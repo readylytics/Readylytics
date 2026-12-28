@@ -8,7 +8,7 @@ Readylytics release artifacts must be signed with Play upload key material that 
 
 `.github/workflows/release.yml` selects an environment from the release ref:
 
-- `beta-release`: restrict deployments to `main`. Every successful `main` release publishes to the Play `beta` track.
+- `beta-release`: restrict deployments to `main`. Every successful `main` release run publishes to the Play `beta` track.
 - `production-release`: restrict deployments to tags matching `v*` and require manual approval. Valid `vMAJOR.MINOR.PATCH` tags publish to the Play `production` track.
 
 Keep signing secrets scoped to these environments. Configure the same upload-key secrets in both because Play requires beta and production bundles to use the upload certificate.
@@ -52,6 +52,8 @@ The workflow grants `id-token: write`, exchanges GitHub's short-lived OIDC token
 - A `main` build uses the latest merged stable tag as its base and publishes `BASE_VERSION-RC<GITHUB_RUN_NUMBER>` to `beta`. Before the first tag, `baseVersionName` from `gradle.properties` is the base.
 - A valid `vMAJOR.MINOR.PATCH` tag publishes `MAJOR.MINOR.PATCH` to `production`.
 - All CI releases use `versionCode = 100000 + GITHUB_RUN_NUMBER`, keeping beta-to-production upgrades monotonic.
+- A push to `main` that only changes docs, tests, debug or benchmark sources, or static-analysis config doesn't publish. The list is `paths-ignore` in `release.yml`, checked by `ReleasePathFilterTest`. Build files such as `build.gradle.kts` still publish. Tags always publish.
+- To publish anyway, run the workflow manually on `main`.
 - Manual workflow runs publish only when targeting `main` or a valid release tag.
 - Both tracks use completed releases. Play edit transactions are serialized by workflow concurrency.
 
