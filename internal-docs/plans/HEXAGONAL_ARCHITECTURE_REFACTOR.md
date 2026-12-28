@@ -1,6 +1,6 @@
 # Plan: Hexagonal Architecture (Ports & Adapters) Remediation
 
-> **Status:** PROPOSED — not started. Written 2026-11-13 against `main` @ `f35bc9f`; revised
+> **Status:** Phase 0 implemented on branch `ccr-7f401dc5-phase0-coverage-gates` (not merged); Phases 1–8 not started. Written 2026-11-13 against `main` @ `f35bc9f`; revised
 > 2026-12-28 against `main` @ `0d5831f` (no Kotlin changed in between, only dependency bumps).
 > Nine phases (0–8). Each phase is independently shippable and behaviour-preserving.
 > Phase 8 (JVM domain core) depends on a compiler spike that is **untested on the current toolchain**.
@@ -74,9 +74,10 @@ Each phase follows the same steps: (a) add a characterization or architecture te
 Phases 3 and 4 move code out of `app.readylytics.health.workers` and `core.database.data.repository`, the only two packages with a working 60% line floor in CI. The destination modules are covered only by the repo-wide 30% floor, so without this phase the moves would quietly lower the bar.
 - In `core/scoring/build.gradle.kts`, change the rule's package to `app.readylytics.health.core.scoring.domain.scoring`. In `core/healthconnect/build.gradle.kts`, change it to `app.readylytics.health.core.healthconnect.domain.sync`.
 - In both files, point `classDirectories` at `intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes`, as `core/database/build.gradle.kts` does. They still use `tmp/kotlin-classes/debug`.
-- **Set the `core:scoring` floor to 0.60** (maintainer decision, 2026-12-28), down from a 0.80 that was never enforced. `CORE_SCORING_JVM_MIGRATION.md` §3.5 measured 0.6 on 2026-09-04. From here the floor may only go up.
-- Run both tasks and record the real numbers. The 0.6 is rounded, so scoring could land just under 0.60; if it does, add tests to reach it. `core:healthconnect` keeps its 0.70 floor, which has never been measured. If it falls short, stop and ask before changing it.
+- **Keep both floors where they are: 0.80 for `core:scoring`** (maintainer decision, 2026-12-28) **and 0.70 for `core:healthconnect`.** They may only go up.
+- Measured line coverage on 2026-12-28, with the rules corrected: `core:scoring` **91.4%** (2,532 of 2,770 lines), `core:healthconnect` **96.8%** (2,103 of 2,172). Both pass.
 - Then add `:core:scoring:jacocoCoverageVerification` and `:core:healthconnect:jacocoCoverageVerification` to the verification step in `.github/workflows/ci.yml`.
+- **Guard:** `CoverageGateOwnershipTest` *(new)* fails if a floor names a package without sources, reads the old class directory, or is missing from CI.
 
 ### Phase 1 — Quick wins: concrete classes to ports (L3, L5, L7)
 - Replace the concrete `SettingsRepository` with the `core:model` interface or a narrower port in every class listed under L5.
@@ -256,4 +257,4 @@ Regenerating a golden file to get a green run counts as a failure.
 - **Phase 8:** the gate was described as blocked, but AGP 9.5.1 has never been tried.
 - **Score card:** it credited moving `HealthChangeSynchronizer`, which no phase did and which isn't needed.
 
-This review read the source, Gradle and CI files. It did not run a build, the coverage tasks or the Phase 8 spike.
+This review read the source, Gradle and CI files. The two Phase 0 coverage tasks were run afterwards; the Phase 8 spike was not.

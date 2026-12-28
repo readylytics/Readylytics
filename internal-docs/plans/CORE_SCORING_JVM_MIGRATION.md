@@ -337,7 +337,7 @@ tasks.register<JacocoCoverageVerification>("jacocoCoverageVerification") {
             limit {
                 counter = "LINE"
                 value = "COVEREDRATIO"
-                minimum = 0.60.toBigDecimal()
+                minimum = 0.80.toBigDecimal()
             }
         }
     }
@@ -390,14 +390,15 @@ Notes on what changed vs. the current file:
 - `implementation(libs.kotlinx.coroutines.android)` → `implementation(libs.kotlinx.coroutines.core)`.
 - `implementation(libs.hilt.android)` + `ksp(libs.hilt.compiler)` → `implementation(libs.javax.inject)`.
 - `testImplementation(project(":core:database-schema"))` is handled separately in §3.7.
-- **Jacoco floor caveat (verified 2026-09-04):** the current (Android) rule targets
-  the wrong package (`app.readylytics.health.domain.scoring` — no such package), so
-  the 80% floor is NOT currently enforced. Measuring the real package
-  (`app.readylytics.health.core.scoring.domain.scoring`) yields **0.6**, not 0.8.
-  **Decision (maintainer, 2026-12-28): the floor is 0.60**, and may only go up from
-  there. Phase 0 of `HEXAGONAL_ARCHITECTURE_REFACTOR.md` corrects the package and
-  sets it in the current Android build file, so the JVM build file above must carry
-  over whatever floor is in force when the migration proceeds.
+- **Jacoco floor caveat (updated 2026-12-28):** the Android rule on `main` targets
+  the wrong package (`app.readylytics.health.domain.scoring` — no such package) and
+  a class directory that is no longer written, so the 80% floor is not enforced
+  there. Phase 0 of `HEXAGONAL_ARCHITECTURE_REFACTOR.md` fixes both and keeps the
+  floor at 0.80. Measuring the real package
+  (`app.readylytics.health.core.scoring.domain.scoring`) gives **91.4%** (2,532 of
+  2,770 lines). This replaces the 0.6 recorded here on 2026-09-04, which could not
+  be reproduced. The JVM build file above must carry over the floor in force when
+  the migration proceeds.
 
 ### 3.6 Run `:core:scoring` tests
 
@@ -406,7 +407,7 @@ Notes on what changed vs. the current file:
 ./gradlew :core:scoring:jacocoCoverageVerification
 ```
 
-Expected: all `core:scoring` tests pass as plain JVM tests, and the 60% coverage
+Expected: all `core:scoring` tests pass as plain JVM tests, and the 80% coverage
 floor on `app.readylytics.health.core.scoring.domain.scoring` holds (see the caveat in §3.5).
 
 ### 3.7 Resolve the `core:database-schema` test dependency (REQUIRED — decide here)
@@ -469,7 +470,7 @@ Expected: full suite green, `lintRelease` at the phase-5 baseline (0 warnings).
   provides `RasSourceModeBootstrapUseCase` correctly.
 - The `core:database-schema` test dependency is resolved per §3.7 and all three
   affected tests still pass.
-- `:core:scoring:jacocoCoverageVerification` still holds its 60% floor (or higher, if raised since).
+- `:core:scoring:jacocoCoverageVerification` still holds its 80% floor (or higher, if raised since).
 - Update the **Status** line at the top of this document from deferred to done, and drop the
   AGP-9.4.0 precondition note.
 
