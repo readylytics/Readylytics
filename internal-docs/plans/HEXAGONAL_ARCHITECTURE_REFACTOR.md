@@ -74,8 +74,8 @@ Each phase follows the same steps: (a) add a characterization or architecture te
 Phases 3 and 4 move code out of `app.readylytics.health.workers` and `core.database.data.repository`, the only two packages with a working 60% line floor in CI. The destination modules are covered only by the repo-wide 30% floor, so without this phase the moves would quietly lower the bar.
 - In `core/scoring/build.gradle.kts`, change the rule's package to `app.readylytics.health.core.scoring.domain.scoring`. In `core/healthconnect/build.gradle.kts`, change it to `app.readylytics.health.core.healthconnect.domain.sync`.
 - In both files, point `classDirectories` at `intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes`, as `core/database/build.gradle.kts` does. They still use `tmp/kotlin-classes/debug`.
-- Run both tasks and record the real numbers.
-- **Decision needed from the maintainer.** `CORE_SCORING_JVM_MIGRATION.md` §3.5 measured scoring at **0.6** against the 0.8 floor on 2026-09-04, so a corrected 0.8 rule is expected to fail. Either raise coverage first, or approve the measured value as a temporary floor that may only go up. Do not lower a floor without that approval.
+- **Set the `core:scoring` floor to 0.60** (maintainer decision, 2026-12-28), down from a 0.80 that was never enforced. `CORE_SCORING_JVM_MIGRATION.md` §3.5 measured 0.6 on 2026-09-04. From here the floor may only go up.
+- Run both tasks and record the real numbers. The 0.6 is rounded, so scoring could land just under 0.60; if it does, add tests to reach it. `core:healthconnect` keeps its 0.70 floor, which has never been measured. If it falls short, stop and ask before changing it.
 - Then add `:core:scoring:jacocoCoverageVerification` and `:core:healthconnect:jacocoCoverageVerification` to the verification step in `.github/workflows/ci.yml`.
 
 ### Phase 1 — Quick wins: concrete classes to ports (L3, L5, L7)
