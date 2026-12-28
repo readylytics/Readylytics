@@ -1,4 +1,4 @@
-package app.readylytics.health.workers
+package app.readylytics.health.core.healthconnect.domain.sync
 
 import app.readylytics.health.core.model.domain.sync.DirtyTicket
 import app.readylytics.health.core.model.domain.sync.ScoreInvalidation

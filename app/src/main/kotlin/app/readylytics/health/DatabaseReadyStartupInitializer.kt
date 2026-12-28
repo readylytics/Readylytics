@@ -131,9 +131,9 @@ internal class DatabaseReadyStartupInitializer(
      * Task 4 wired `MorningRecommendationAssembler` into every `computeDailySummary` call -- now
      * also backfills `workoutRecommendationJson` for every retained day. A user stored at any
      * version below 5 (including 4) needs exactly this same enqueue; only
-     * [HealthResyncWorker.persistPostRecomputeState] is allowed to advance the stored version, and
+     * `HistoricalRecomputeOrchestrator.persistPostRecomputeState` is allowed to advance the stored version, and
      * only once its recompute range provably covered full retained history (see
-     * [HealthResyncWorker.coversRetainedHistory]) -- never here, and never for a bounded pass.
+     * `coversRetainedHistory`) -- never here, and never for a bounded pass.
      */
     private suspend fun scheduleRecomputeResyncIfNeeded(prefs: UserPreferences) {
         val storedScoringVersion = prefs.scoringVersion
@@ -157,7 +157,7 @@ internal class DatabaseReadyStartupInitializer(
                 needsBackfillRecompute -> RecalcTrigger.STARTUP_TRIMP_BACKFILL
                 else -> RecalcTrigger.STARTUP_PENDING_DIRTY
             }
-        // The worker owns the version bump (HealthResyncWorker.persistPostRecomputeState, on
+        // The recompute owns the version bump (HistoricalRecomputeOrchestrator.persistPostRecomputeState, on
         // success only). Never bump here: a killed worker must leave the stale version in
         // place so the next launch re-enqueues idempotently. The backfill gate converges the same
         // way: a recompute writes modelTrimp for every workout it touches, so the count drops to
@@ -172,7 +172,7 @@ internal class DatabaseReadyStartupInitializer(
      * only ever runs forward from a new sync window, never retroactively. Gated on the persisted
      * flag so it is enqueued at most once: [workerScheduler.scheduleSelectedWorkoutRepair]'s
      * `ExistingWorkPolicy.KEEP` additionally guards a second cold start racing the first repair's
-     * completion. Only [HealthResyncWorker]'s repair-only pass, after a successful prune +
+     * completion. Only `HistoricalRecomputeOrchestrator`'s repair-only pass, after a successful prune +
      * recompute, writes the flag true -- a killed/failed pass leaves it false so this re-fires.
      */
     private fun scheduleSelectedWorkoutRepairIfNeeded(prefs: UserPreferences) {

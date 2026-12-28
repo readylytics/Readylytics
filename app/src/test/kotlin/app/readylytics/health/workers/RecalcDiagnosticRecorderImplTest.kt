@@ -17,11 +17,11 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-class RecalcDiagnosticRecorderTest {
+class RecalcDiagnosticRecorderImplTest {
     private val today = LocalDate.of(2026, 9, 24)
     private val store = RecordingStore()
     private val recorder =
-        RecalcDiagnosticRecorder(
+        RecalcDiagnosticRecorderImpl(
             store = store,
             dirtyRangeStore =
                 object : DirtyRangeStore {

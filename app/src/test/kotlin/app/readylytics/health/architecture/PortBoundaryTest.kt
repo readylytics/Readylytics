@@ -74,6 +74,18 @@ class PortBoundaryTest {
     }
 
     @Test
+    fun `workers do not import the database modules`() {
+        val violations =
+            mainFiles { it.hasPackage("app.readylytics.health.workers..") }
+                .importsStartingWith(
+                    "app.readylytics.health.core.database.",
+                    "app.readylytics.health.core.databaseschema.",
+                )
+
+        assertEquals("Workers only schedule and report; reach storage through ports", emptyList<String>(), violations)
+    }
+
+    @Test
     fun `use cases do not live in the database module`() {
         val violations =
             mainFiles { it.hasPackage("app.readylytics.health.core.database..") }

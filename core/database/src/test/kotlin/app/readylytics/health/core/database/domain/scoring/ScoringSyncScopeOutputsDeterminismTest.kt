@@ -45,7 +45,7 @@ import app.readylytics.health.core.database.data.repository.ScoringHeartRateData
 import app.readylytics.health.core.database.data.repository.ScoringSeriesLoader
 import app.readylytics.health.core.database.data.repository.ScoringHistoryRepositoryImpl
 import app.readylytics.health.core.database.data.repository.SleepSessionRepositoryImpl
-import app.readylytics.health.core.model.data.preferences.appliedTrainingReadinessConfig
+import app.readylytics.health.core.model.domain.preferences.appliedTrainingReadinessConfig
 import app.readylytics.health.core.model.domain.model.LoadSourceSelector
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
 import app.readylytics.health.core.model.domain.repository.TransactionRunner

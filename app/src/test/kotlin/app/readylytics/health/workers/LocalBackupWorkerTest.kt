@@ -4,9 +4,9 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
+import app.readylytics.health.core.model.domain.backup.BackupService
 import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
 import app.readylytics.health.core.model.domain.migration.DatabaseReadinessInspector
-import app.readylytics.health.data.backup.LocalBackupManager
 import dagger.Lazy
 import io.mockk.coEvery
 import io.mockk.every
@@ -24,8 +24,8 @@ import kotlin.test.assertEquals
 class LocalBackupWorkerTest {
     private lateinit var context: Context
     private lateinit var workerParams: WorkerParameters
-    private val localBackupManager = mockk<LocalBackupManager>()
-    private val localBackupManagerLazy = mockk<Lazy<LocalBackupManager>>()
+    private val backupService = mockk<BackupService>()
+    private val backupServiceLazy = mockk<Lazy<BackupService>>()
     private val databaseReadinessGate = mockk<DatabaseReadinessInspector>()
 
     @Before
@@ -33,14 +33,14 @@ class LocalBackupWorkerTest {
         context = ApplicationProvider.getApplicationContext()
         workerParams = mockk(relaxed = true)
         every { workerParams.taskExecutor } returns mockk(relaxed = true)
-        every { localBackupManagerLazy.get() } returns localBackupManager
+        every { backupServiceLazy.get() } returns backupService
         every { databaseReadinessGate.inspect() } returns DatabaseReadiness.Ready
     }
 
     @Test
     fun `doWork returns success when backup succeeds`() =
         runBlocking {
-            coEvery { localBackupManager.createBackup() } returns Result.success<java.io.File?>(null)
+            coEvery { backupService.createBackup() } returns Result.success(Unit)
 
             val worker = createWorker()
             val result = worker.doWork()
@@ -51,8 +51,8 @@ class LocalBackupWorkerTest {
     @Test
     fun `doWork returns retry when backup fails with IOException`() =
         runBlocking {
-            coEvery { localBackupManager.createBackup() } returns
-                Result.failure<java.io.File?>(IOException("Disk full"))
+            coEvery { backupService.createBackup() } returns
+                Result.failure<Unit>(IOException("Disk full"))
 
             val worker = createWorker()
             val result = worker.doWork()
@@ -63,8 +63,8 @@ class LocalBackupWorkerTest {
     @Test
     fun `doWork returns failure when backup fails with non-IOException`() =
         runBlocking {
-            coEvery { localBackupManager.createBackup() } returns
-                Result.failure<java.io.File?>(RuntimeException("Encryption error"))
+            coEvery { backupService.createBackup() } returns
+                Result.failure<Unit>(RuntimeException("Encryption error"))
 
             val worker = createWorker()
             val result = worker.doWork()
@@ -83,14 +83,14 @@ class LocalBackupWorkerTest {
             val result = createWorker().doWork()
 
             assertEquals(ListenableWorker.Result.retry(), result)
-            verify(exactly = 0) { localBackupManagerLazy.get() }
+            verify(exactly = 0) { backupServiceLazy.get() }
         }
 
     private fun createWorker() =
         LocalBackupWorker(
             context = context,
             params = workerParams,
-            localBackupManager = localBackupManagerLazy,
+            backupService = backupServiceLazy,
             databaseReadinessGate = databaseReadinessGate,
         )
 }

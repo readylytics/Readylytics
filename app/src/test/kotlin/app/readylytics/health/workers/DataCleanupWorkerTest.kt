@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
-import app.readylytics.health.core.database.data.local.RetentionCleanup
+import app.readylytics.health.core.model.domain.maintenance.RetentionCleaner
 import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
 import app.readylytics.health.core.model.domain.migration.DatabaseReadinessInspector
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
@@ -34,8 +34,8 @@ import kotlin.test.assertEquals
 class DataCleanupWorkerTest {
     private lateinit var context: Context
     private lateinit var workerParams: WorkerParameters
-    private val retentionCleanup = mockk<RetentionCleanup>(relaxed = true)
-    private val retentionCleanupLazy = mockk<Lazy<RetentionCleanup>>()
+    private val retentionCleaner = mockk<RetentionCleaner>(relaxed = true)
+    private val retentionCleanerLazy = mockk<Lazy<RetentionCleaner>>()
     private val databaseReadinessGate = mockk<DatabaseReadinessInspector>()
     private val userPreferencesReader = mockk<UserPreferencesReader>()
     private val fixedClock = Clock.fixed(Instant.parse("2026-08-31T12:00:00Z"), ZoneId.of("UTC"))
@@ -45,7 +45,7 @@ class DataCleanupWorkerTest {
         context = ApplicationProvider.getApplicationContext()
         workerParams = mockk(relaxed = true)
         every { workerParams.taskExecutor } returns mockk(relaxed = true)
-        every { retentionCleanupLazy.get() } returns retentionCleanup
+        every { retentionCleanerLazy.get() } returns retentionCleaner
         every { databaseReadinessGate.inspect() } returns DatabaseReadiness.Ready
     }
 
@@ -59,7 +59,7 @@ class DataCleanupWorkerTest {
             val result = worker.doWork()
 
             assertEquals(ListenableWorker.Result.success(), result)
-            coVerify(exactly = 1) { retentionCleanup.deleteBefore(any(), any()) }
+            coVerify(exactly = 1) { retentionCleaner.deleteBefore(any(), any()) }
         }
 
     @Test
@@ -72,7 +72,7 @@ class DataCleanupWorkerTest {
             val result = worker.doWork()
 
             assertEquals(ListenableWorker.Result.success(), result)
-            coVerify(exactly = 0) { retentionCleanup.deleteBefore(any(), any()) }
+            coVerify(exactly = 0) { retentionCleaner.deleteBefore(any(), any()) }
         }
 
     @Test
@@ -80,7 +80,7 @@ class DataCleanupWorkerTest {
         runBlocking {
             val prefs = UserPreferences(retentionDaysEnabled = true, retentionDays = 30)
             every { userPreferencesReader.userPreferences } returns flowOf(prefs)
-            coEvery { retentionCleanup.deleteBefore(any(), any()) } throws RuntimeException("Database error")
+            coEvery { retentionCleaner.deleteBefore(any(), any()) } throws RuntimeException("Database error")
 
             val worker = createWorker()
             val result = worker.doWork()
@@ -96,7 +96,7 @@ class DataCleanupWorkerTest {
             val result = createWorker().doWork()
 
             assertEquals(ListenableWorker.Result.retry(), result)
-            verify(exactly = 0) { retentionCleanupLazy.get() }
+            verify(exactly = 0) { retentionCleanerLazy.get() }
         }
 
     @Test
@@ -104,13 +104,13 @@ class DataCleanupWorkerTest {
         runBlocking {
             val prefs = UserPreferences(retentionDaysEnabled = true, retentionDays = 30)
             every { userPreferencesReader.userPreferences } returns flowOf(prefs)
-            coEvery { retentionCleanup.deleteBefore(any(), any()) } returns
+            coEvery { retentionCleaner.deleteBefore(any(), any()) } returns
                 ScoreInvalidation.AffectedRange(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31))
 
             val result = createWorker().doWork()
 
             assertEquals(ListenableWorker.Result.success(), result)
-            coVerify(exactly = 1) { retentionCleanup.deleteBefore(any(), any()) }
+            coVerify(exactly = 1) { retentionCleaner.deleteBefore(any(), any()) }
         }
 
     @Test
@@ -124,7 +124,7 @@ class DataCleanupWorkerTest {
                 )
             every { userPreferencesReader.userPreferences } returns flowOf(prefs)
             val contextSlot = slot<ScoringRunContext>()
-            coEvery { retentionCleanup.deleteBefore(any(), capture(contextSlot)) } returns
+            coEvery { retentionCleaner.deleteBefore(any(), capture(contextSlot)) } returns
                 ScoreInvalidation.AffectedRange(LocalDate.of(2026, 8, 31), LocalDate.of(2026, 9, 1))
 
             createWorker().doWork()
@@ -137,7 +137,7 @@ class DataCleanupWorkerTest {
         DataCleanupWorker(
             context = context,
             params = workerParams,
-            retentionCleanup = retentionCleanupLazy,
+            retentionCleaner = retentionCleanerLazy,
             userPreferencesReader = userPreferencesReader,
             databaseReadinessGate = databaseReadinessGate,
             clock = fixedClock,
