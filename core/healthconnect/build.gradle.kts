@@ -39,7 +39,7 @@ tasks.register<JacocoCoverageVerification>("jacocoCoverageVerification") {
         },
     )
     classDirectories.setFrom(
-        fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/debug")) {
+        fileTree(layout.buildDirectory.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes")) {
             fileFilter.forEach { exclude(it) }
         },
     )
@@ -53,7 +53,7 @@ tasks.register<JacocoCoverageVerification>("jacocoCoverageVerification") {
     violationRules {
         rule {
             element = "PACKAGE"
-            includes = listOf("app.readylytics.health.domain.sync")
+            includes = listOf("app.readylytics.health.core.healthconnect.domain.sync")
             limit {
                 counter = "LINE"
                 value = "COVEREDRATIO"
