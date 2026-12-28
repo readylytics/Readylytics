@@ -1,12 +1,15 @@
 package app.readylytics.health.data.backup
 
-import app.readylytics.health.core.database.data.local.HealthDatabase
+import app.readylytics.health.core.model.domain.backup.BackupSnapshotIdentity
+import app.readylytics.health.core.model.domain.backup.HealthDataSnapshotSource
 import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
 import app.readylytics.health.core.model.domain.sync.HealthMutationCoordinator
 import app.readylytics.health.core.model.domain.sync.HistoricalRunIdentity
+import app.readylytics.health.core.model.domain.sync.MaintenanceMarkerStore
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import net.lingala.zip4j.io.outputstream.ZipOutputStream
 import net.lingala.zip4j.model.ZipParameters
 import net.lingala.zip4j.model.enums.AesKeyStrength
@@ -21,13 +24,15 @@ import javax.inject.Singleton
 class BackupSnapshotExporter
     @Inject
     constructor(
-        private val healthDatabase: HealthDatabase,
+        private val snapshotSource: HealthDataSnapshotSource,
         private val healthMutationCoordinator: HealthMutationCoordinator,
+        private val maintenanceMarkerStore: MaintenanceMarkerStore,
         private val userPreferencesReader: UserPreferencesReader,
         private val layoutRepositories: RestoreLayoutRepositories,
-        private val backupStreamWriter: BackupStreamWriter,
         private val clock: Clock,
     ) {
+        private val json = Json { encodeDefaults = true }
+
         suspend fun captureEncrypted(
             target: File,
             password: CharArray,
@@ -39,8 +44,7 @@ class BackupSnapshotExporter
             healthMutationCoordinator.withMaintenance(operationId) {
                 var exported = false
                 try {
-                    val mutationState = healthDatabase.healthMutationStateDao().current()
-                    val sourceGeneration = mutationState.sourceGeneration
+                    val sourceGeneration = snapshotSource.sourceGeneration()
                     val prefs = userPreferencesReader.userPreferences.first()
                     val layouts = captureLayouts()
                     val capturedPreferences = buildUserPreferencesBackup(prefs, layouts)
@@ -52,7 +56,7 @@ class BackupSnapshotExporter
                         BackupSnapshotIdentity(
                             sourceGeneration = sourceGeneration,
                             scoringSnapshotId = scoringSnapshotId,
-                            schemaVersion = HealthDatabase.DATABASE_VERSION,
+                            schemaVersion = snapshotSource.schemaVersion,
                             exportedAtEpochMs = exportedAtEpochMs,
                         )
 
@@ -66,11 +70,12 @@ class BackupSnapshotExporter
 
                     ZipOutputStream(target.outputStream().buffered(), password).use { zip ->
                         zip.putNextEntry(parameters)
-                        if (pageHook != null) {
-                            backupStreamWriter.writeJsonStreaming(zip, capturedPreferences, identity, pageHook)
-                        } else {
-                            backupStreamWriter.writeJsonStreaming(zip, capturedPreferences, identity)
-                        }
+                        snapshotSource.writeSnapshot(
+                            output = zip,
+                            identity = identity,
+                            preferencesJson = json.encodeToString(capturedPreferences),
+                            onPageWritten = pageHook,
+                        )
                         zip.closeEntry()
                     }
 
@@ -80,9 +85,7 @@ class BackupSnapshotExporter
                     if (!exported) {
                         target.delete()
                         withContext(NonCancellable) {
-                            runCatching {
-                                healthDatabase.healthMutationStateDao().setMaintenance(null, null)
-                            }
+                            runCatching { maintenanceMarkerStore.clear() }
                         }
                     }
                 }

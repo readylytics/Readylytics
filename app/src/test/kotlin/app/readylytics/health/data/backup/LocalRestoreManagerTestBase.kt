@@ -3,6 +3,13 @@ package app.readylytics.health.data.backup
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import app.readylytics.health.core.database.data.backup.CoverageRestoreLoader
+import app.readylytics.health.core.database.data.backup.RestoreBatchLoader
+import app.readylytics.health.core.database.data.backup.RestoreDatabaseOperations
+import app.readylytics.health.core.database.data.backup.RestoreInventoryValidator
+import app.readylytics.health.core.database.data.backup.RestoreVitalsLoader
+import app.readylytics.health.core.database.data.backup.RoomBackupCoverageInspector
+import app.readylytics.health.core.database.data.backup.RoomMaintenanceMarkerStore
 import app.readylytics.health.core.database.data.local.HealthDatabase
 import app.readylytics.health.core.model.domain.dashboard.CardConfigurationRepository
 import app.readylytics.health.core.model.domain.sleep.SleepLayoutRepository
@@ -65,10 +72,10 @@ abstract class LocalRestoreManagerTestBase {
             LocalRestoreManager(
                 context = context,
                 userPreferencesReader = settingsRepo,
-                restoreDatabaseOperations = restoreDbOps,
+                snapshotSink = restoreDbOps,
                 encryptionManager = encryptionManager,
                 auditTrailRepository = auditTrailRepository,
-                inventoryValidator = RestoreInventoryValidator(),
+                snapshotInspector = RestoreInventoryValidator(),
                 ioDispatcher = Dispatchers.Unconfined,
                 restoreMaintenanceCoordinator = restoreMaintenanceCoordinator,
                 clock = clock,
@@ -123,10 +130,16 @@ abstract class LocalRestoreManagerTestBase {
             app.readylytics.health.core.database.data.local
                 .HealthMutationCoordinatorImpl(db.healthMutationStateDao())
         restoreJournal = RestoreOperationJournal(context, encryptionManager)
-        val coverageChecker = RestoreRecommendationCoverageChecker(db, settingsRepo, workerScheduler, clock)
+        val coverageChecker =
+            RestoreRecommendationCoverageChecker(
+                RoomBackupCoverageInspector(db.dailySummaryDao()),
+                settingsRepo,
+                workerScheduler,
+                clock,
+            )
         return RestoreMaintenanceCoordinator(
             healthMutationCoordinator = mutationCoordinator,
-            healthDatabase = db,
+            maintenanceMarkerStore = RoomMaintenanceMarkerStore(db.healthMutationStateDao()),
             journal = restoreJournal,
             restorePrefsApplier = prefsApplier,
             encryptionManager = encryptionManager,

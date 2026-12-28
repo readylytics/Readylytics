@@ -1,6 +1,7 @@
 package app.readylytics.health.data.backup
 
 import app.readylytics.health.core.model.domain.backup.BackupLocation
+import app.readylytics.health.core.model.domain.backup.HealthDataSnapshotInspector
 import net.lingala.zip4j.ZipFile
 import java.io.File
 import javax.inject.Inject
@@ -10,7 +11,7 @@ import javax.inject.Singleton
 class VerifiedArchivePublisher
     @Inject
     constructor(
-        private val inventoryValidator: RestoreInventoryValidator,
+        private val snapshotInspector: HealthDataSnapshotInspector,
     ) {
         suspend fun publishAndVerify(
             store: BackupStore,
@@ -51,7 +52,7 @@ class VerifiedArchivePublisher
                         zip.getFileHeader("backup.json")
                             ?: error("Archive missing backup.json entry")
                     zip.getInputStream(header).use { jsonStream ->
-                        inventoryValidator.validate(jsonStream)
+                        snapshotInspector.validate(jsonStream)
                     }
                 }
             } finally {

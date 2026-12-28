@@ -1,7 +1,6 @@
 package app.readylytics.health.data.backup
 
-import app.readylytics.health.core.database.data.local.HealthDatabase
-import app.readylytics.health.core.database.data.mapper.WorkoutRecommendationCodec
+import app.readylytics.health.core.model.domain.backup.BackupCoverageInspector
 import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
 import app.readylytics.health.core.model.domain.util.RetentionBounds
 import app.readylytics.health.core.model.domain.util.logE
@@ -18,7 +17,7 @@ import javax.inject.Singleton
  * succeeds, after that too -- see the caller), decides whether the restored `daily_summaries` rows
  * need a local workout-recommendation backfill.
  *
- * Deliberately checked against the restored rows themselves via [WorkoutRecommendationCodec] --
+ * Deliberately checked against the restored rows themselves via [BackupCoverageInspector] --
  * never against the restored `scoringVersion` preference, which a backup can carry incorrectly
  * (e.g. it predates a rule-version bump the restored `scoringVersion` doesn't reflect). This is a
  * genuine "is the data there" check, not a "does the label claim it's there" check.
@@ -50,7 +49,7 @@ import javax.inject.Singleton
 class RestoreRecommendationCoverageChecker
     @Inject
     constructor(
-        private val healthDatabase: HealthDatabase,
+        private val coverageInspector: BackupCoverageInspector,
         private val userPreferencesReader: UserPreferencesReader,
         private val workerScheduler: WorkerScheduler,
         private val clock: Clock,
@@ -59,9 +58,6 @@ class RestoreRecommendationCoverageChecker
             try {
                 val prefs = userPreferencesReader.userPreferences.first()
                 val retentionCutoffMs = RetentionBounds.resolveRetentionCutoffMs(prefs, Instant.now(clock))
-                val summaries =
-                    retentionCutoffMs?.let { healthDatabase.dailySummaryDao().getSince(it) }
-                        ?: healthDatabase.dailySummaryDao().getAllSummaries()
                 // "None of the retained rows carry a payload", not "any row is missing one". A
                 // single missing day is not evidence the backup predates the feature, and it is not
                 // repairable: `MorningRecommendationAssembler` legitimately yields no snapshot for a
@@ -69,10 +65,7 @@ class RestoreRecommendationCoverageChecker
                 // failure is deterministic for the same stored data. Under an "any" test such a day
                 // would make every future restore of this database schedule another full
                 // recompute-only pass that can never change the answer.
-                val uncovered =
-                    summaries.isNotEmpty() &&
-                        summaries.none { WorkoutRecommendationCodec.decode(it.workoutRecommendationJson) != null }
-                if (uncovered) {
+                if (coverageInspector.lacksWorkoutRecommendations(retentionCutoffMs)) {
                     workerScheduler.scheduleResyncWorker(recomputeOnly = true)
                 }
             } catch (e: CancellationException) {

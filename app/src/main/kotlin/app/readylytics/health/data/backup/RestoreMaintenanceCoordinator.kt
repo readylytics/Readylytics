@@ -1,12 +1,13 @@
 package app.readylytics.health.data.backup
 
-import app.readylytics.health.core.database.data.local.HealthDatabase
+import app.readylytics.health.core.model.domain.backup.BackupManifest
 import app.readylytics.health.core.model.domain.backup.RestorePhase
 import app.readylytics.health.core.model.domain.backup.RestoreResult
 import app.readylytics.health.core.model.domain.backup.RestoreStage
 import app.readylytics.health.core.model.domain.security.EncryptionManager
 import app.readylytics.health.core.model.domain.sync.HealthChangeTokenStore
 import app.readylytics.health.core.model.domain.sync.HealthMutationCoordinator
+import app.readylytics.health.core.model.domain.sync.MaintenanceMarkerStore
 import app.readylytics.health.core.model.domain.sync.ResyncCheckpointStore
 import app.readylytics.health.core.model.domain.util.logE
 import app.readylytics.health.core.model.domain.util.logI
@@ -30,7 +31,7 @@ class RestoreMaintenanceCoordinator
     @Inject
     constructor(
         private val healthMutationCoordinator: HealthMutationCoordinator,
-        private val healthDatabase: HealthDatabase,
+        private val maintenanceMarkerStore: MaintenanceMarkerStore,
         private val journal: RestoreOperationJournal,
         private val restorePrefsApplier: RestorePreferencesApplier,
         private val encryptionManager: EncryptionManager,
@@ -127,14 +128,14 @@ class RestoreMaintenanceCoordinator
         private suspend fun cleanupIfUncommitted(operationId: String) {
             withContext(NonCancellable) {
                 runCatching {
-                    val dbState = healthDatabase.healthMutationStateDao().getOrCreate()
+                    val marker = maintenanceMarkerStore.load()
                     val currentJournal = journal.read()
-                    if (dbState.maintenancePhase != "DATABASE_COMMITTED" &&
+                    if (!marker.databaseCommitted &&
                         (currentJournal == null || currentJournal.phase == RestorePhase.VALIDATED)
                     ) {
                         journal.delete()
-                        if (dbState.maintenanceOperationId == operationId) {
-                            healthDatabase.healthMutationStateDao().setMaintenance(null, null)
+                        if (marker.operationId == operationId) {
+                            maintenanceMarkerStore.clear()
                         }
                     }
                 }
@@ -143,16 +144,16 @@ class RestoreMaintenanceCoordinator
 
         suspend fun recoverInterruptedRestoreOnStartup(): Boolean =
             restoreMutex.withLock {
-                val dbState = healthDatabase.healthMutationStateDao().getOrCreate()
+                val marker = maintenanceMarkerStore.load()
                 val journalData = journal.read()
                 if (journalData == null) {
-                    if (dbState.maintenanceOperationId != null && dbState.maintenancePhase != "DATABASE_COMMITTED") {
-                        healthDatabase.healthMutationStateDao().setMaintenance(null, null)
+                    if (marker.operationId != null && !marker.databaseCommitted) {
+                        maintenanceMarkerStore.clear()
                     }
                     return@withLock false
                 }
 
-                if (dbState.maintenancePhase == "DATABASE_COMMITTED" ||
+                if (marker.databaseCommitted ||
                     journalData.phase >= RestorePhase.DATABASE_COMMITTED
                 ) {
                     logI("RestoreMaintenanceCoordinator") {
@@ -192,8 +193,8 @@ class RestoreMaintenanceCoordinator
                     }
                 } else {
                     journal.delete()
-                    if (dbState.maintenanceOperationId == journalData.operationId) {
-                        healthDatabase.healthMutationStateDao().setMaintenance(null, null)
+                    if (marker.operationId == journalData.operationId) {
+                        maintenanceMarkerStore.clear()
                     }
                     false
                 }
@@ -201,6 +202,6 @@ class RestoreMaintenanceCoordinator
 
         suspend fun isMaintenancePending(): Boolean =
             restoreMutex.withLock {
-                healthDatabase.healthMutationStateDao().get()?.maintenanceOperationId != null
+                maintenanceMarkerStore.isPending()
             }
     }

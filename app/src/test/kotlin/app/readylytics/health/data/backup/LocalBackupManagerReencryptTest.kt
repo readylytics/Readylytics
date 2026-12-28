@@ -4,6 +4,10 @@ import android.content.Context
 import android.net.Uri
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import app.readylytics.health.core.database.data.backup.BackupStreamWriter
+import app.readylytics.health.core.database.data.backup.CoverageBackupWriter
+import app.readylytics.health.core.database.data.backup.RestoreInventoryValidator
+import app.readylytics.health.core.database.data.backup.RoomMaintenanceMarkerStore
 import app.readylytics.health.core.database.data.local.HealthDatabase
 import app.readylytics.health.core.database.data.local.HealthMutationCoordinatorImpl
 import app.readylytics.health.core.databaseschema.data.local.entity.HealthMutationStateEntity
@@ -174,11 +178,11 @@ class LocalBackupManagerReencryptTest {
             )
         val exporter =
             BackupSnapshotExporter(
-                db,
+                BackupStreamWriter(db, CoverageBackupWriter(db)),
                 coordinator,
+                RoomMaintenanceMarkerStore(db.healthMutationStateDao()),
                 customSettingsRepo,
                 layoutRepos,
-                BackupStreamWriter(db, CoverageBackupWriter(db)),
                 Clock.systemDefaultZone(),
             )
         val rotService =

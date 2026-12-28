@@ -2,6 +2,9 @@ package app.readylytics.health.data.backup
 
 import android.net.Uri
 import androidx.room.Room
+import app.readylytics.health.core.database.data.backup.BackupStreamWriter
+import app.readylytics.health.core.database.data.backup.CoverageBackupWriter
+import app.readylytics.health.core.database.data.backup.RoomMaintenanceMarkerStore
 import app.readylytics.health.core.database.data.local.HealthDatabase
 import app.readylytics.health.core.database.data.local.HealthMutationCoordinatorImpl
 import app.readylytics.health.core.model.domain.backup.BackupInventoryPolicy
@@ -88,11 +91,11 @@ class BackupRoundTripTest : LocalRestoreManagerTestBase() {
         val preferences =
             mockk<UserPreferencesReader> { every { userPreferences } returns flowOf(UserPreferences()) }
         return BackupSnapshotExporter(
-            source,
+            BackupStreamWriter(source, CoverageBackupWriter(source)),
             HealthMutationCoordinatorImpl(source.healthMutationStateDao()),
+            RoomMaintenanceMarkerStore(source.healthMutationStateDao()),
             preferences,
             emptyLayoutRepositories(),
-            BackupStreamWriter(source, CoverageBackupWriter(source)),
             clock,
         )
     }
