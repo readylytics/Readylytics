@@ -12,24 +12,27 @@ import java.io.File
 class CoverageGateOwnershipTest {
     private val root = sequenceOf(File("."), File("..")).first { File(it, "settings.gradle.kts").exists() }
 
-    /** Build file to the module whose sources its package floor covers. */
+    /** Build file to the modules whose sources its package floors cover. */
     private val gatedModules =
         mapOf(
-            "build.gradle.kts" to "app",
-            "core/database/build.gradle.kts" to "core/database",
-            "core/healthconnect/build.gradle.kts" to "core/healthconnect",
-            "core/scoring/build.gradle.kts" to "core/scoring",
+            "build.gradle.kts" to listOf("app", "core/scoring"),
+            "core/database/build.gradle.kts" to listOf("core/database"),
+            "core/healthconnect/build.gradle.kts" to listOf("core/healthconnect"),
+            "core/scoring/build.gradle.kts" to listOf("core/scoring"),
         )
 
     @Test
     fun `coverage floors name packages that exist`() {
-        gatedModules.forEach { (buildFile, module) ->
+        gatedModules.forEach { (buildFile, modules) ->
             val packages = coveragePackages(File(root, buildFile).readText())
             assertTrue("$buildFile should declare a package coverage floor", packages.isNotEmpty())
             packages.forEach { name ->
-                val directory = File(root, "$module/src/main/kotlin/${name.replace('.', '/')}")
-                val sources = directory.listFiles { file -> file.extension == "kt" }.orEmpty()
-                assertTrue("$buildFile has a coverage floor for $name, which has no sources", sources.isNotEmpty())
+                val hasSources =
+                    modules.any { module ->
+                        val directory = File(root, "$module/src/main/kotlin/${name.replace('.', '/')}")
+                        directory.listFiles { file -> file.extension == "kt" }.orEmpty().isNotEmpty()
+                    }
+                assertTrue("$buildFile has a coverage floor for $name, which has no sources", hasSources)
             }
         }
     }
@@ -45,14 +48,17 @@ class CoverageGateOwnershipTest {
     fun `CI enforces every module coverage floor`() {
         val workflow = File(root, ".github/workflows/ci.yml").readText()
         val missing =
-            gatedModules.values
-                .filter { it != "app" }
-                .map { ":${it.replace('/', ':')}:jacocoCoverageVerification" }
+            gatedModules.keys
+                .filter { it != "build.gradle.kts" }
+                .map { ":${it.removeSuffix("/build.gradle.kts").replace('/', ':')}:jacocoCoverageVerification" }
                 .filterNot { it in workflow }
 
         assertEquals("ci.yml should run these coverage gates", emptyList<String>(), missing)
     }
 
     private fun coveragePackages(buildScript: String): List<String> =
-        Regex("""includes = listOf\("([^"]+)"\)""").findAll(buildScript).map { it.groupValues[1] }.toList()
+        Regex("""includes = listOf\(([^)]*)\)""")
+            .findAll(buildScript)
+            .flatMap { list -> Regex(""""([^"]+)"""").findAll(list.groupValues[1]).map { it.groupValues[1] } }
+            .toList()
 }
