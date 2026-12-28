@@ -1,6 +1,6 @@
 package app.readylytics.health.core.database.data.repository
 
-import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryEntity
+import app.readylytics.health.core.model.domain.repository.DailyRasValues
 import app.readylytics.health.core.model.domain.repository.WalkForwardRasWindow
 import app.readylytics.health.core.scoring.domain.scoring.RasCalculator
 import java.time.LocalDate
@@ -52,12 +52,12 @@ class RasTotalsComputer
         private suspend fun sumRasLastSixDays(
             targetDate: LocalDate,
             zoneId: ZoneId,
-            selector: (DailySummaryEntity) -> Float?,
+            selector: (DailyRasValues) -> Float?,
         ): Float {
             val previousDaysMs =
                 (1..6).map { i ->
                     targetDate.minusDays(i.toLong()).atStartOfDay(zoneId).toInstant().toEpochMilli()
                 }
-            return seriesLoader.loadPreviousDaysSummaries(previousDaysMs).mapNotNull(selector).sum()
+            return seriesLoader.loadPreviousDaysRas(previousDaysMs, zoneId).mapNotNull(selector).sum()
         }
     }

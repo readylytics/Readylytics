@@ -1,8 +1,8 @@
 package app.readylytics.health.core.database.data.repository
 
-import app.readylytics.health.core.databaseschema.data.local.entity.HeartRateRecordEntity
-import app.readylytics.health.core.databaseschema.data.local.entity.WorkoutRecordEntity
+import app.readylytics.health.core.model.domain.model.DomainHeartRateSample
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.scoring.ScoringWorkout
 import app.readylytics.health.core.model.domain.scoring.WorkoutHrQuality
 import app.readylytics.health.core.scoring.domain.scoring.ComputeDailyTrimpUseCase
 import app.readylytics.health.core.scoring.domain.scoring.ComputeWorkoutTrimpUseCase
@@ -14,6 +14,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.Instant
 
 class DailyTrimpInputRevisionTest {
     private val loader = mockk<ScoringDayDataLoader>()
@@ -59,8 +60,8 @@ class DailyTrimpInputRevisionTest {
         }
 
     private suspend fun score(
-        workout: WorkoutRecordEntity,
-        samples: List<HeartRateRecordEntity>,
+        workout: ScoringWorkout,
+        samples: List<DomainHeartRateSample>,
     ): DailyTrimpComputer.ProcessedWorkoutDay {
         coEvery { loader.loadWorkouts(any(), any()) } returns listOf(workout)
         coEvery { hrLoader.loadExerciseHrSamples(any()) } returns samples
@@ -73,9 +74,9 @@ class DailyTrimpInputRevisionTest {
     }
 
     private fun cached(
-        workout: WorkoutRecordEntity,
+        workout: ScoringWorkout,
         result: DailyTrimpComputer.ProcessedWorkoutDay,
-    ): WorkoutRecordEntity {
+    ): ScoringWorkout {
         val update = result.workoutModelTrimpUpdates.single()
         return workout.copy(
             modelTrimp = update.modelTrimp,
@@ -87,29 +88,15 @@ class DailyTrimpInputRevisionTest {
     }
 
     private fun workout() =
-        WorkoutRecordEntity(
+        ScoringWorkout(
             id = "workout",
             startTime = 0L,
             endTime = 120_000L,
             exerciseType = "RUNNING",
-            durationMinutes = 2,
-            zone1Minutes = 0f,
-            zone2Minutes = 0f,
-            zone3Minutes = 0f,
-            zone4Minutes = 0f,
-            zone5Minutes = 0f,
-            trimp = 5f,
-            avgHr = 130f,
         )
 
     private fun samples() =
         listOf(0L, 60_000L, 120_000L).map { time ->
-            HeartRateRecordEntity(
-                sourceRecordRef = 1L,
-                timestampMs = time,
-                beatsPerMinute = 130,
-                recordType = "EXERCISE",
-                sessionId = "workout",
-            )
+            DomainHeartRateSample(time = Instant.ofEpochMilli(time), beatsPerMinute = 130)
         }
 }

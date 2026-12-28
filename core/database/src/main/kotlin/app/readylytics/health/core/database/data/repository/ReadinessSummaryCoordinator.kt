@@ -1,30 +1,24 @@
 package app.readylytics.health.core.database.data.repository
 
-import app.readylytics.health.core.databaseschema.data.local.entity.SleepSessionEntity
-import app.readylytics.health.core.database.data.mapper.SleepSessionMapper
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.model.RecoveryFlag
+import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.model.getOrNull
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
 import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
 import app.readylytics.health.core.model.domain.repository.WalkForwardTrimpContext
+import app.readylytics.health.core.model.domain.scoring.ScoringConstants
 import app.readylytics.health.core.scoring.domain.scoring.AssembleDailySummaryUseCase
 import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
 import app.readylytics.health.core.scoring.domain.scoring.BuildLoadSeriesUseCase
 import app.readylytics.health.core.scoring.domain.scoring.ComputeSleepMetricsUseCase
-import app.readylytics.health.core.scoring.domain.scoring.SleepMetricsRequest
-import app.readylytics.health.core.scoring.domain.scoring.LongInterval
 import app.readylytics.health.core.scoring.domain.scoring.ResolveDailyBaselinesUseCase
 import app.readylytics.health.core.scoring.domain.scoring.ScoringConfig
-import app.readylytics.health.core.model.domain.scoring.ScoringConstants
+import app.readylytics.health.core.scoring.domain.scoring.SleepMetricsRequest
 import app.readylytics.health.core.scoring.domain.scoring.TrimpDateBucketer
 import app.readylytics.health.core.scoring.domain.scoring.sleep.CoreRecoveryInput
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDayAggregate
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDayAggregator
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDayPolicy
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDaySegment
-import app.readylytics.health.core.scoring.domain.scoring.sleep.findPreviousCoreEndZoneOffsetSeconds
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
@@ -51,8 +45,6 @@ class ReadinessSummaryCoordinator
             val fetchStartMs = targetDate.minusDays(1).atStartOfDay(zoneId).toInstant().toEpochMilli()
             val fetchEndMs = targetDate.plusDays(1).atStartOfDay(zoneId).toInstant().toEpochMilli()
             val sessions = dataLoader.loadOverlappingSessions(fetchStartMs, fetchEndMs)
-            if (sessions.isEmpty()) return null
-
             val policy =
                 SleepDayPolicy(
                     coreMergeGapMinutes = prefs.coreMergeGapMinutes,
@@ -61,86 +53,7 @@ class ReadinessSummaryCoordinator
                     supplementalArchitectureCoveragePercent = prefs.supplementalArchitectureCoveragePercent,
                     scoringZoneId = zoneId,
                 )
-            // Aggregated once over the whole fetched window (not per-day via aggregateForScoreDay)
-            // so the same pass also yields yesterday's/earlier days' core clusters, needed below to
-            // resolve the previous-core offset independently of any baseline-window statistics.
-            val aggregationResult =
-                SleepDayAggregator.aggregate(
-                    segments = sessions.map(::toSleepDaySegment),
-                    policy = policy,
-                )
-            val aggregate = aggregationResult.aggregates.firstOrNull { it.scoreDay == targetDate } ?: return null
-
-            val coreSessionIds = aggregate.coreCluster.segments.map { it.stableId }.toSet()
-            val coreSessions = sessions.filter { it.id in coreSessionIds }
-            val baseSession = coreSessions.minByOrNull { it.endTime } ?: return null
-            val stageTotals = aggregate.architectureTotals
-            val scoringSession =
-                baseSession.copy(
-                    startTime = aggregate.recoveryWindow.startTimeMs,
-                    endTime = aggregate.recoveryWindow.endTimeMs,
-                    durationMinutes = aggregate.totalDurationMinutes,
-                    efficiency = aggregateEfficiency(coreSessions),
-                    deepSleepMinutes = stageTotals.deepMinutes,
-                    remSleepMinutes = stageTotals.remMinutes,
-                    lightSleepMinutes = stageTotals.lightMinutes,
-                    awakeMinutes = stageTotals.awakeMinutes,
-                )
-            val allSleepIntervals =
-                buildList {
-                    aggregate.coreCluster.segments.forEach {
-                        add(LongInterval(it.startTimeMs, it.endTimeMs))
-                    }
-                    aggregate.supplementalBlocks.forEach {
-                        add(LongInterval(it.segment.startTimeMs, it.segment.endTimeMs))
-                    }
-                }
-            val previousCoreEndZoneOffsetSeconds =
-                findPreviousCoreEndZoneOffsetSeconds(
-                    aggregationResult.aggregates,
-                    aggregate.scoreDay,
-                    aggregate.coreCluster.startTimeMs,
-                )
-            val coreRecoveryInput = CoreRecoveryInput.from(aggregate, previousCoreEndZoneOffsetSeconds)
-
-            return SleepAggregationContext(
-                aggregate = aggregate,
-                scoringSession = scoringSession,
-                coreSessionIds = coreSessionIds,
-                allSleepIntervals = allSleepIntervals,
-                coreRecoveryInput = coreRecoveryInput,
-            )
-        }
-
-        private fun toSleepDaySegment(session: SleepSessionEntity): SleepDaySegment {
-            val durationMinutes =
-                if (session.durationMinutes > 0) {
-                    session.durationMinutes
-                } else {
-                    ((session.endTime - session.startTime) / 60_000L).toInt()
-                }
-            return SleepDaySegment(
-                stableId = session.id,
-                startTimeMs = session.startTime,
-                endTimeMs = session.endTime,
-                durationMinutes = durationMinutes,
-                lightSleepMinutes = session.lightSleepMinutes,
-                deepSleepMinutes = session.deepSleepMinutes,
-                remSleepMinutes = session.remSleepMinutes,
-                awakeMinutes = session.awakeMinutes,
-                efficiency = session.efficiency,
-                startZoneOffsetSeconds = session.startZoneOffsetSeconds,
-                endZoneOffsetSeconds = session.endZoneOffsetSeconds,
-                sourcePackageName = session.deviceName,
-            )
-        }
-
-        private fun aggregateEfficiency(coreSessions: List<SleepSessionEntity>): Float {
-            val weightedSessions = coreSessions.filter { it.durationMinutes > 0 }
-            if (weightedSessions.isEmpty()) return 0f
-            val numerator = weightedSessions.sumOf { it.efficiency.toDouble() * it.durationMinutes.toDouble() }
-            val denominator = weightedSessions.sumOf { it.durationMinutes }.toDouble()
-            return if (denominator > 0.0) (numerator / denominator).toFloat() else weightedSessions.first().efficiency
+            return if (sessions.isEmpty()) null else aggregateSleepDay(sessions, targetDate, policy)
         }
 
         suspend fun computeUncalibratedSummary(
@@ -323,7 +236,7 @@ class ReadinessSummaryCoordinator
             return if (base.session != null) {
                 computeSleepMetricsUseCase(
                     SleepMetricsRequest(
-                        session = SleepSessionMapper.toDomain(base.session),
+                        session = base.session,
                         core = base.coreRecoveryInput ?: fallbackCoreRecoveryInput(base.session),
                         dayMidnight = context.targetDate.atStartOfDay(context.zoneId).toInstant(),
                         targetDate = context.targetDate,
@@ -373,7 +286,7 @@ class ReadinessSummaryCoordinator
  * available. Kept as a file-level function (rather than a member) to keep
  * [ReadinessSummaryCoordinator]'s own method count under detekt's `TooManyFunctions` threshold.
  */
-private fun fallbackCoreRecoveryInput(session: SleepSessionEntity): CoreRecoveryInput =
+private fun fallbackCoreRecoveryInput(session: SleepSession): CoreRecoveryInput =
     CoreRecoveryInput.fromSingleSession(
         sessionId = session.id,
         startTimeMs = session.startTime,
@@ -384,7 +297,7 @@ private fun fallbackCoreRecoveryInput(session: SleepSessionEntity): CoreRecovery
     )
 
 data class ReadinessBaseInputs(
-    val session: SleepSessionEntity?,
+    val session: SleepSession?,
     val currentSessionIds: Set<String>,
     val baseSummary: DailySummary,
     val avgSpo2: Float?,
@@ -405,12 +318,4 @@ data class CalibratedScoringContext(
     val sleepDayPolicy: SleepDayPolicy,
     val trimpContext: WalkForwardTrimpContext?,
     val baselineContext: WalkForwardBaselineContext?,
-)
-
-data class SleepAggregationContext(
-    val aggregate: SleepDayAggregate,
-    val scoringSession: SleepSessionEntity,
-    val coreSessionIds: Set<String>,
-    val allSleepIntervals: List<LongInterval>,
-    val coreRecoveryInput: CoreRecoveryInput,
 )

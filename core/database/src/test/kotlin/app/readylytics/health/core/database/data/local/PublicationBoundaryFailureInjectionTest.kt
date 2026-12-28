@@ -143,7 +143,6 @@ class PublicationBoundaryFailureInjectionTest {
                         DayAssembly.Computed(newSummary),
                         ZoneOffset.UTC,
                         emptyList(),
-                        emptyList(),
                         publication,
                     )
                 }
@@ -177,7 +176,6 @@ class PublicationBoundaryFailureInjectionTest {
                     DayAssembly.Computed(summary1),
                     ZoneOffset.UTC,
                     emptyList(),
-                    emptyList(),
                     publication1,
                 ),
             )
@@ -207,7 +205,6 @@ class PublicationBoundaryFailureInjectionTest {
                     DayAssembly.Computed(summary2),
                     ZoneOffset.UTC,
                     emptyList(),
-                    emptyList(),
                     publication2,
                 ),
             )
@@ -232,7 +229,6 @@ class PublicationBoundaryFailureInjectionTest {
                 loader.persistDayAssembly(
                     DayAssembly.Computed(summary1),
                     ZoneOffset.UTC,
-                    emptyList(),
                     emptyList(),
                     publication1,
                 ),
@@ -284,7 +280,6 @@ class PublicationBoundaryFailureInjectionTest {
                     loader.persistDayAssembly(
                         DayAssembly.Computed(summary),
                         ZoneOffset.UTC,
-                        emptyList(),
                         emptyList(),
                         publication,
                     ),

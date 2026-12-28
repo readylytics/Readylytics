@@ -1,7 +1,6 @@
 package app.readylytics.health.core.database.data.repository
 
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
-import app.readylytics.health.core.model.domain.repository.DailyRasValues
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
 import app.readylytics.health.core.model.domain.repository.Vo2MaxKey
 import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
@@ -13,7 +12,6 @@ import app.readylytics.health.core.model.domain.scoring.ScoringConstants
 import app.readylytics.health.core.model.domain.sync.ScoringRunContext
 import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
 import app.readylytics.health.core.scoring.domain.scoring.TrimpDateBucketer
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.TreeMap
@@ -105,16 +103,7 @@ class WalkForwardContextLoader
                 (1..WalkForwardRasWindow.MAX_WINDOW_DAYS).map { i ->
                     startDate.minusDays(i.toLong()).atStartOfDay(zoneId).toInstant().toEpochMilli()
                 }
-            val previousSummaries = seriesLoader.loadPreviousDaysSummaries(seedMidnights)
-            val seedDays =
-                previousSummaries.map { summary ->
-                    DailyRasValues(
-                        date = Instant.ofEpochMilli(summary.dateMidnightMs).atZone(zoneId).toLocalDate(),
-                        rasWorkoutOnly = summary.rasWorkoutOnly,
-                        rasEverydayHr = summary.rasEverydayHr,
-                    )
-                }
-            return WalkForwardRasWindow(seedDays)
+            return WalkForwardRasWindow(seriesLoader.loadPreviousDaysRas(seedMidnights, zoneId))
         }
 
         suspend fun vo2Max(

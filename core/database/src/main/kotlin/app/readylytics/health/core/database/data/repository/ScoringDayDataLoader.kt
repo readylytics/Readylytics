@@ -1,15 +1,17 @@
 package app.readylytics.health.core.database.data.repository
 
 import app.readylytics.health.core.database.data.mapper.DailySummaryMapper
+import app.readylytics.health.core.database.data.mapper.ScoringWorkoutMapper
+import app.readylytics.health.core.database.data.mapper.SleepSessionMapper
 import app.readylytics.health.core.databaseschema.data.local.dao.DailySummaryDao
 import app.readylytics.health.core.databaseschema.data.local.dao.SleepSessionDao
 import app.readylytics.health.core.databaseschema.data.local.dao.WorkoutDao
-import app.readylytics.health.core.databaseschema.data.local.entity.SleepSessionEntity
-import app.readylytics.health.core.databaseschema.data.local.entity.WorkoutRecordEntity
 import app.readylytics.health.core.model.domain.model.DailySummary
+import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.repository.FatigueWorkoutInput
 import app.readylytics.health.core.model.domain.repository.TransactionRunner
 import app.readylytics.health.core.model.domain.scoring.DayAssembly
+import app.readylytics.health.core.model.domain.scoring.ScoringWorkout
 import app.readylytics.health.core.model.domain.scoring.summaryOrNull
 import app.readylytics.health.core.scoring.domain.scoring.ComputeDailyTrimpUseCase
 import java.time.LocalDate
@@ -34,19 +36,24 @@ class ScoringDayDataLoader
         suspend fun loadWorkouts(
             dayMidnightMs: Long,
             nextDayMidnightMs: Long,
-        ): List<WorkoutRecordEntity> = workoutDao.getWorkoutsInRange(dayMidnightMs, nextDayMidnightMs)
+        ): List<ScoringWorkout> =
+            workoutDao.getWorkoutsInRange(dayMidnightMs, nextDayMidnightMs).map(ScoringWorkoutMapper::toDomain)
 
         // from resolveSleepAggregation L682
         suspend fun loadOverlappingSessions(
             fetchStartMs: Long,
             fetchEndMs: Long,
-        ): List<SleepSessionEntity> = sleepSessionDao.getOverlapping(fetchStartMs, fetchEndMs)
+        ): List<SleepSession> =
+            sleepSessionDao.getOverlapping(fetchStartMs, fetchEndMs).map(SleepSessionMapper::toDomain)
 
         // from computeDailySummary L197
         suspend fun loadSessionEndingInRange(
             dayMidnightMs: Long,
             nextDayMidnightMs: Long,
-        ): SleepSessionEntity? = sleepSessionDao.getSessionEndingInRange(dayMidnightMs, nextDayMidnightMs)
+        ): SleepSession? =
+            sleepSessionDao
+                .getSessionEndingInRange(dayMidnightMs, nextDayMidnightMs)
+                ?.let(SleepSessionMapper::toDomain)
 
         // from single-day residual-fatigue fallback
         suspend fun loadCanonicalFatigueInputsThrough(evaluationTimeMs: Long): List<FatigueWorkoutInput> =
@@ -83,14 +90,13 @@ class ScoringDayDataLoader
         suspend fun persistDayAssembly(
             assembly: DayAssembly,
             zoneId: ZoneId,
-            workouts: List<WorkoutRecordEntity>,
             updates: List<ComputeDailyTrimpUseCase.WorkoutModelTrimpUpdate>,
             publication: DirtySummaryPublisher.DayPublication? = null,
         ): Boolean {
             val summary = assembly.summaryOrNull() ?: return false
             val persistAction: suspend () -> Unit = {
                 persistDailySummary(summary, zoneId)
-                workoutDao.persistModelTrimp(workouts, updates)
+                workoutDao.persistModelTrimp(updates)
             }
             return if (dirtySummaryPublisher != null) {
                 val captured = requireNotNull(publication) { "Capture publication before computing the day" }
@@ -107,14 +113,15 @@ class ScoringDayDataLoader
         }
     }
 
-private suspend fun WorkoutDao.persistModelTrimp(
-    workouts: List<WorkoutRecordEntity>,
-    updates: List<ComputeDailyTrimpUseCase.WorkoutModelTrimpUpdate>,
-) {
+/**
+ * Re-reads the stored rows inside the caller's transaction, so every column scoring does not know
+ * about is written back unchanged.
+ */
+private suspend fun WorkoutDao.persistModelTrimp(updates: List<ComputeDailyTrimpUseCase.WorkoutModelTrimpUpdate>) {
     if (updates.isEmpty()) return
     val updateMap = updates.associateBy { it.workoutId }
     upsertAll(
-        workouts.filter { it.id in updateMap }.map { workout ->
+        getByIds(updateMap.keys.toList()).map { workout ->
             val update = updateMap.getValue(workout.id)
             workout.copy(
                 modelTrimp = update.modelTrimp,

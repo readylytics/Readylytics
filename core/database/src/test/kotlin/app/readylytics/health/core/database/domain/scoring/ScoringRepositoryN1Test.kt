@@ -1,21 +1,13 @@
 package app.readylytics.health.core.database.domain.scoring
+import app.readylytics.health.core.database.data.repository.BodyMetricsDataLoader
+import app.readylytics.health.core.database.data.repository.ReadinessSummaryCoordinator
+import app.readylytics.health.core.database.data.repository.ScoringDayDataLoader
+import app.readylytics.health.core.database.data.repository.ScoringHeartRateDataLoader
+import app.readylytics.health.core.database.data.repository.ScoringHistoryRepositoryImpl
+import app.readylytics.health.core.database.data.repository.ScoringSeriesLoader
 import app.readylytics.health.core.database.testutil.ScoringTestLoaders
 import app.readylytics.health.core.database.testutil.ScoringTestUseCases
 import app.readylytics.health.core.database.testutil.createScoringRepositoryForTest
-import app.readylytics.health.core.scoring.domain.scoring.ComputeTrainingReadinessUseCase
-
-import app.readylytics.health.core.scoring.domain.scoring.AssembleDailySummaryUseCase
-import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
-import app.readylytics.health.core.scoring.domain.scoring.BuildLoadSeriesUseCase
-import app.readylytics.health.core.scoring.domain.scoring.CompositeScoringCalculator
-import app.readylytics.health.core.scoring.domain.scoring.ComputeDailyTrimpUseCase
-import app.readylytics.health.core.scoring.domain.scoring.ComputeSleepMetricsUseCase
-import app.readylytics.health.core.scoring.domain.scoring.SleepMetricsCollaborators
-import app.readylytics.health.core.scoring.domain.scoring.ComputeWorkoutTrimpUseCase
-import app.readylytics.health.core.scoring.domain.scoring.ResolveDailyBaselinesUseCase
-import app.readylytics.health.core.scoring.domain.scoring.ScoringCalculator
-import app.readylytics.health.core.scoring.domain.scoring.ScoringConfigFactory
-
 import app.readylytics.health.core.databaseschema.data.local.dao.BloodPressureRecordDao
 import app.readylytics.health.core.databaseschema.data.local.dao.BodyFatRecordDao
 import app.readylytics.health.core.databaseschema.data.local.dao.BodyTemperatureRecordDao
@@ -27,28 +19,31 @@ import app.readylytics.health.core.databaseschema.data.local.dao.OxygenSaturatio
 import app.readylytics.health.core.databaseschema.data.local.dao.SleepHrRawSummary
 import app.readylytics.health.core.databaseschema.data.local.dao.SleepHrSample
 import app.readylytics.health.core.databaseschema.data.local.dao.SleepSessionDao
-import app.readylytics.health.core.databaseschema.data.local.dao.SleepStageDao
 import app.readylytics.health.core.databaseschema.data.local.dao.Vo2MaxRecordDao
 import app.readylytics.health.core.databaseschema.data.local.dao.WeightRecordDao
 import app.readylytics.health.core.databaseschema.data.local.dao.WorkoutDao
 import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.HeartRateRecordEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.SleepSessionEntity
-import app.readylytics.health.core.model.domain.model.RecordType
 import app.readylytics.health.core.model.data.preferences.Gender
 import app.readylytics.health.core.model.data.preferences.PhysiologyProfile
-import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.data.preferences.UserPreferences
-import app.readylytics.health.core.database.data.repository.BodyMetricsDataLoader
-import app.readylytics.health.core.database.data.repository.ReadinessSummaryCoordinator
-import app.readylytics.health.core.database.data.repository.ScoringDayDataLoader
-import app.readylytics.health.core.database.data.repository.ScoringHeartRateDataLoader
-import app.readylytics.health.core.database.data.repository.ScoringSeriesLoader
-import app.readylytics.health.core.database.data.repository.ScoringHistoryRepositoryImpl
-import app.readylytics.health.core.database.data.repository.SleepSessionRepositoryImpl
-import app.readylytics.health.core.model.domain.security.EncryptionManager
+import app.readylytics.health.core.model.domain.model.RecordType
+import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.domain.repository.ScoringRepository
-import app.readylytics.health.core.scoring.domain.scoring.CircadianConsistencyRepository
+import app.readylytics.health.core.model.domain.security.EncryptionManager
+import app.readylytics.health.core.scoring.domain.scoring.AssembleDailySummaryUseCase
+import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
+import app.readylytics.health.core.scoring.domain.scoring.BuildLoadSeriesUseCase
+import app.readylytics.health.core.scoring.domain.scoring.CompositeScoringCalculator
+import app.readylytics.health.core.scoring.domain.scoring.ComputeDailyTrimpUseCase
+import app.readylytics.health.core.scoring.domain.scoring.ComputeSleepMetricsUseCase
+import app.readylytics.health.core.scoring.domain.scoring.ComputeTrainingReadinessUseCase
+import app.readylytics.health.core.scoring.domain.scoring.ComputeWorkoutTrimpUseCase
+import app.readylytics.health.core.scoring.domain.scoring.ResolveDailyBaselinesUseCase
+import app.readylytics.health.core.scoring.domain.scoring.ScoringCalculator
+import app.readylytics.health.core.scoring.domain.scoring.ScoringConfigFactory
+import app.readylytics.health.core.scoring.domain.scoring.SleepMetricsCollaborators
 import app.readylytics.health.core.scoring.domain.scoring.sleep.CurrentNightHrvResolver
 import app.readylytics.health.core.scoring.domain.scoring.sleep.HrCoverageValidator
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepModifierResolver
@@ -72,20 +67,24 @@ import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScoringRepositoryN1Test {
-    private lateinit var heartRateDao: HeartRateDao
-    private lateinit var sleepSessionDao: SleepSessionDao
-    private lateinit var sleepStageDao: SleepStageDao
-    private lateinit var hrvDao: HrvDao
-    private lateinit var workoutDao: WorkoutDao
-    private lateinit var dailySummaryDao: DailySummaryDao
-    private lateinit var settingsRepo: SettingsRepository
-    private lateinit var scoringCalculator: ScoringCalculator
-    private lateinit var weightRecordDao: WeightRecordDao
-    private lateinit var bodyFatRecordDao: BodyFatRecordDao
-    private lateinit var bloodPressureRecordDao: BloodPressureRecordDao
-    private lateinit var minuteBucketDao: MinuteBucketDao
+    private val heartRateDao: HeartRateDao = mockk()
+    private val sleepSessionDao: SleepSessionDao = mockk()
+    private val hrvDao: HrvDao = mockk()
+    private val workoutDao: WorkoutDao = mockk()
+    private val dailySummaryDao: DailySummaryDao = mockk()
+    private val settingsRepo: SettingsRepository = mockk()
+    private val scoringCalculator: ScoringCalculator =
+        CompositeScoringCalculator(
+            SleepScoringStrategy(LoadScoringStrategy()),
+            RasScoringStrategy(),
+            LoadScoringStrategy(),
+        )
+    private val weightRecordDao: WeightRecordDao = mockk()
+    private val bodyFatRecordDao: BodyFatRecordDao = mockk()
+    private val bloodPressureRecordDao: BloodPressureRecordDao = mockk()
+    private val minuteBucketDao: MinuteBucketDao = mockk(relaxed = true)
     private lateinit var repo: ScoringRepository
-    private lateinit var computeWorkoutTrimpUseCase: ComputeWorkoutTrimpUseCase
+    private val computeWorkoutTrimpUseCase: ComputeWorkoutTrimpUseCase = spyk(ComputeWorkoutTrimpUseCase())
 
     private val today = LocalDate.of(2026, 8, 27)
     private val todayMidnight =
@@ -112,27 +111,24 @@ class ScoringRepositoryN1Test {
 
     @Before
     fun setUp() {
-        heartRateDao = mockk()
-        sleepSessionDao = mockk()
-        sleepStageDao = mockk(relaxed = true)
-        hrvDao = mockk()
-        workoutDao = mockk()
-        dailySummaryDao = mockk()
-        settingsRepo = mockk()
-        weightRecordDao = mockk()
-        bodyFatRecordDao = mockk()
-        bloodPressureRecordDao = mockk()
-        minuteBucketDao = mockk(relaxed = true)
+        every { settingsRepo.userPreferences } returns
+            MutableStateFlow(UserPreferences(physiologyProfile = PhysiologyProfile.ACTIVE))
+        stubBodyMetrics()
+        stubSleepSessions()
+        stubWorkouts()
+        stubHrv()
+        stubHeartRate()
+        stubDailySummaries()
+        repo = createRepository()
+    }
 
+    private fun stubBodyMetrics() {
         coEvery { weightRecordDao.getLatestUpTo(any()) } returns null
         coEvery { bodyFatRecordDao.getLatestUpTo(any()) } returns null
         coEvery { bloodPressureRecordDao.getLatestUpTo(any()) } returns null
-        // SCORE-001: computeDailySummary now writes modelTrimp back onto touched workout rows.
-        coEvery { workoutDao.upsertAll(any()) } returns Unit
+    }
 
-        every { settingsRepo.userPreferences } returns
-            MutableStateFlow(UserPreferences(physiologyProfile = PhysiologyProfile.ACTIVE))
-
+    private fun stubSleepSessions() {
         coEvery { sleepSessionDao.countSince(any()) } returns 10
         val historicSessions = (1..9).map { makeSleepSession("historic_$it", it) }
         val todaySession = makeSleepSession("today", 0)
@@ -140,7 +136,11 @@ class ScoringRepositoryN1Test {
         coEvery { sleepSessionDao.getOverlapping(any(), any()) } returns emptyList()
         coEvery { sleepSessionDao.getSince(any()) } returns historicSessions + todaySession
         coEvery { sleepSessionDao.getBetween(any(), any()) } returns historicSessions + todaySession
+    }
 
+    private fun stubWorkouts() {
+        // SCORE-001: computeDailySummary now writes modelTrimp back onto touched workout rows.
+        coEvery { workoutDao.upsertAll(any()) } returns Unit
         coEvery { workoutDao.getTrimpPoints(any(), any()) } returns emptyList()
         coEvery { workoutDao.getTotalTrimp(any(), any()) } returns 0f
         coEvery { workoutDao.getTotalDurationMinutes(any(), any()) } returns 0
@@ -150,14 +150,18 @@ class ScoringRepositoryN1Test {
         coEvery { workoutDao.getCanonicalFatigueInputsThrough(any()) } returns emptyList()
         coEvery { workoutDao.getCanonicalFatigueSeed(any()) } returns emptyList()
         coEvery { workoutDao.countUnbackfilledThrough(any(), any()) } returns 0
+    }
 
+    private fun stubHrv() {
         coEvery { hrvDao.getSleepRmssdValues(any()) } returns listOf(60f, 60f, 60f)
         coEvery { hrvDao.getSleepRmssdValuesSince(any(), any()) } returns listOf(60f, 60f, 60f)
         coEvery { hrvDao.getSleepRmssdForSession(any()) } returns listOf(60f, 60f)
         coEvery { hrvDao.getRmssdInTimeRange(any(), any()) } returns listOf(60f, 60f)
         coEvery { hrvDao.getSleepRmssdValuesForSessions(any()) } returns listOf(60f, 60f, 60f)
         coEvery { hrvDao.getSleepRmssdForSessionsMap(any()) } returns emptyMap()
+    }
 
+    private fun stubHeartRate() {
         coEvery { heartRateDao.getAvgSleepHrPerSession(any()) } returns listOf(55, 55, 55)
         coEvery { heartRateDao.getAvgSleepHr(any()) } returns 55
         coEvery { heartRateDao.getAvgSleepHrForSessions(any()) } returns emptyMap()
@@ -175,61 +179,23 @@ class ScoringRepositoryN1Test {
         coEvery { heartRateDao.getSleepHrSamplesForSessions(any()) } returns emptyList()
         coEvery { heartRateDao.getVisibleSleepHrProjectionForSessions(any()) } returns emptyList()
         coEvery { heartRateDao.getVisibleSleepHrSummaryForSessions(any()) } returns emptyList()
+    }
 
+    private fun stubDailySummaries() {
         coEvery { dailySummaryDao.getByDate(any()) } returns null
         coEvery { dailySummaryDao.getByDates(any()) } returns emptyList()
         coEvery { dailySummaryDao.getEverydayTrimpPoints(any(), any()) } returns emptyList()
         coEvery { dailySummaryDao.upsert(any()) } returns Unit
+    }
 
-        scoringCalculator =
-            CompositeScoringCalculator(
-                SleepScoringStrategy(LoadScoringStrategy()),
-                RasScoringStrategy(),
-                LoadScoringStrategy(),
-            )
-
+    private fun createRepository(): ScoringRepository {
         val scoringHistoryRepository =
             ScoringHistoryRepositoryImpl(heartRateDao, hrvDao, sleepSessionDao, dailySummaryDao, minuteBucketDao)
         val baselineComputer = BaselineComputer(scoringHistoryRepository, scoringCalculator)
         val scoringConfigFactory = ScoringConfigFactory()
-        val encryptionManager = mockk<EncryptionManager>(relaxed = true)
-        val hrvResolver = CurrentNightHrvResolver(scoringHistoryRepository)
-        val sleepPercentileRhrCalculator = SleepPercentileRhrCalculator(scoringHistoryRepository)
-        val nadirAnalyzer = SleepNadirAnalyzer(scoringCalculator)
-        val coverageValidator = HrCoverageValidator()
-        val sleepModifierResolver = mockk<SleepModifierResolver>()
-        coEvery { sleepModifierResolver.resolve(any(), any(), any(), any()) } returns
-            app.readylytics.health.core.scoring.domain.scoring.sleep.SleepModifiers(null, null)
         val computeSleepMetricsUseCase =
-            ComputeSleepMetricsUseCase(
-                SleepMetricsCollaborators(
-                    baselineComputer,
-                    scoringHistoryRepository,
-                    scoringCalculator,
-                    scoringConfigFactory,
-                    encryptionManager,
-                    hrvResolver,
-                    sleepPercentileRhrCalculator,
-                    nadirAnalyzer,
-                    coverageValidator,
-                    sleepModifierResolver,
-                ),
-            )
-        computeWorkoutTrimpUseCase = spyk(ComputeWorkoutTrimpUseCase())
-        val oxygenSaturationRecordDao = mockk<OxygenSaturationRecordDao>(relaxed = true)
-        val bodyTemperatureRecordDao = mockk<BodyTemperatureRecordDao>(relaxed = true)
-        val vo2MaxRecordDao = mockk<Vo2MaxRecordDao>(relaxed = true)
-
+            createSleepMetricsUseCase(scoringHistoryRepository, baselineComputer, scoringConfigFactory)
         val dataLoader = ScoringDayDataLoader(workoutDao, sleepSessionDao, dailySummaryDao)
-        val bodyMetricsDataLoader =
-            BodyMetricsDataLoader(
-                weightRecordDao,
-                bodyFatRecordDao,
-                bloodPressureRecordDao,
-                oxygenSaturationRecordDao,
-                bodyTemperatureRecordDao,
-                vo2MaxRecordDao,
-            )
         val seriesLoader = ScoringSeriesLoader(workoutDao, dailySummaryDao)
         val heartRateDataLoader = ScoringHeartRateDataLoader(heartRateDao, minuteBucketDao)
         val buildLoadSeriesUseCase = BuildLoadSeriesUseCase(scoringCalculator)
@@ -247,26 +213,75 @@ class ScoringRepositoryN1Test {
                 assembleDailySummaryUseCase = assembleDailySummaryUseCase,
             )
 
-        repo =
-            createScoringRepositoryForTest(
-                loaders = ScoringTestLoaders(
-                    dataLoader = dataLoader,
-                    bodyMetricsDataLoader = bodyMetricsDataLoader,
-                    seriesLoader = seriesLoader,
-                    heartRateDataLoader = heartRateDataLoader,
-                ),
-                useCases = ScoringTestUseCases(
-                    computeDailyTrimp = ComputeDailyTrimpUseCase(computeWorkoutTrimpUseCase),
-                    resolveDailyBaselines = resolveDailyBaselinesUseCase,
-                    computeTrainingReadiness = ComputeTrainingReadinessUseCase(scoringCalculator),
-                ),
-                settingsRepo = settingsRepo,
-                baselineComputer = baselineComputer,
-                scoringConfigFactory = scoringConfigFactory,
-                scoringHistoryRepository = scoringHistoryRepository,
-                readinessSummaryCoordinator = readinessSummaryCoordinator,
-            )
+        return createScoringRepositoryForTest(
+            loaders = ScoringTestLoaders(
+                dataLoader = dataLoader,
+                bodyMetricsDataLoader = createBodyMetricsDataLoader(),
+                seriesLoader = seriesLoader,
+                heartRateDataLoader = heartRateDataLoader,
+            ),
+            useCases = ScoringTestUseCases(
+                computeDailyTrimp = ComputeDailyTrimpUseCase(computeWorkoutTrimpUseCase),
+                resolveDailyBaselines = resolveDailyBaselinesUseCase,
+                computeTrainingReadiness = ComputeTrainingReadinessUseCase(scoringCalculator),
+            ),
+            settingsRepo = settingsRepo,
+            baselineComputer = baselineComputer,
+            scoringConfigFactory = scoringConfigFactory,
+            scoringHistoryRepository = scoringHistoryRepository,
+            readinessSummaryCoordinator = readinessSummaryCoordinator,
+        )
     }
+
+    private fun createBodyMetricsDataLoader() =
+        BodyMetricsDataLoader(
+            weightRecordDao,
+            bodyFatRecordDao,
+            bloodPressureRecordDao,
+            mockk<OxygenSaturationRecordDao>(relaxed = true),
+            mockk<BodyTemperatureRecordDao>(relaxed = true),
+            mockk<Vo2MaxRecordDao>(relaxed = true),
+        )
+
+    private fun createSleepMetricsUseCase(
+        scoringHistoryRepository: ScoringHistoryRepositoryImpl,
+        baselineComputer: BaselineComputer,
+        scoringConfigFactory: ScoringConfigFactory,
+    ): ComputeSleepMetricsUseCase {
+        val encryptionManager = mockk<EncryptionManager>(relaxed = true)
+        val hrvResolver = CurrentNightHrvResolver(scoringHistoryRepository)
+        val sleepPercentileRhrCalculator = SleepPercentileRhrCalculator(scoringHistoryRepository)
+        val nadirAnalyzer = SleepNadirAnalyzer(scoringCalculator)
+        val coverageValidator = HrCoverageValidator()
+        val sleepModifierResolver = mockk<SleepModifierResolver>()
+        coEvery { sleepModifierResolver.resolve(any(), any(), any(), any()) } returns
+            app.readylytics.health.core.scoring.domain.scoring.sleep.SleepModifiers(null, null)
+        return ComputeSleepMetricsUseCase(
+            SleepMetricsCollaborators(
+                baselineComputer,
+                scoringHistoryRepository,
+                scoringCalculator,
+                scoringConfigFactory,
+                encryptionManager,
+                hrvResolver,
+                sleepPercentileRhrCalculator,
+                nadirAnalyzer,
+                coverageValidator,
+                sleepModifierResolver,
+            ),
+        )
+    }
+
+    private fun profilePreferences(
+        profile: PhysiologyProfile,
+        rasScalingFactor: Float,
+    ) = UserPreferences(
+        physiologyProfile = profile,
+        rasScalingFactor = rasScalingFactor,
+        maxHeartRate = 190,
+        age = 30,
+        gender = Gender.fromString("Male"),
+    )
 
     @Test
     fun `profile differentiation produces different RAS gains`() =
@@ -295,6 +310,7 @@ class ScoringRepositoryN1Test {
                     avgHr = 150f,
                 )
             coEvery { workoutDao.getWorkoutsInRange(dayMidnight, nextDayMidnight) } returns listOf(workout)
+            coEvery { workoutDao.getByIds(listOf(workout.id)) } returns listOf(workout)
 
             val samples =
                 (0 until 60).map { i ->
@@ -314,28 +330,12 @@ class ScoringRepositoryN1Test {
 
             // Profile: ATHLETE (SF=0.15)
             every { settingsRepo.userPreferences } returns
-                MutableStateFlow(
-                    UserPreferences(
-                        physiologyProfile = PhysiologyProfile.ATHLETE,
-                        rasScalingFactor = 0.15f,
-                        maxHeartRate = 190,
-                        age = 30,
-                        gender = Gender.fromString("Male"),
-                    ),
-                )
+                MutableStateFlow(profilePreferences(PhysiologyProfile.ATHLETE, rasScalingFactor = 0.15f))
             repo.computeAndPersistDailySummary(today)
 
             // Profile: SEDENTARY (SF=0.25)
             every { settingsRepo.userPreferences } returns
-                MutableStateFlow(
-                    UserPreferences(
-                        physiologyProfile = PhysiologyProfile.SEDENTARY,
-                        rasScalingFactor = 0.25f,
-                        maxHeartRate = 190,
-                        age = 30,
-                        gender = Gender.fromString("Male"),
-                    ),
-                )
+                MutableStateFlow(profilePreferences(PhysiologyProfile.SEDENTARY, rasScalingFactor = 0.25f))
             repo.computeAndPersistDailySummary(today)
 
             coVerify(exactly = 2) { dailySummaryDao.upsert(any()) }
@@ -460,6 +460,7 @@ class ScoringRepositoryN1Test {
                     avgHr = 150f,
                 )
             coEvery { workoutDao.getWorkoutsInRange(any(), any()) } returns listOf(workout)
+            coEvery { workoutDao.getByIds(listOf(workout.id)) } returns listOf(workout)
             coEvery {
                 heartRateDao.getVisibleByTypeAndTimeRange(RecordType.EXERCISE.name, any(), any())
             } returns

@@ -3,6 +3,7 @@ package app.readylytics.health.core.database.data.repository.recommendation
 import app.readylytics.health.core.database.data.repository.CalibrationGate
 import app.readylytics.health.core.database.data.repository.ResidualFatigueComputer
 import app.readylytics.health.core.database.data.repository.ScoringDayContext
+import app.readylytics.health.core.database.data.repository.toSleepDaySegment
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.model.Result
 import app.readylytics.health.core.model.domain.model.SleepSession
@@ -22,7 +23,6 @@ import app.readylytics.health.core.scoring.domain.scoring.components.EmergencyFl
 import app.readylytics.health.core.scoring.domain.scoring.sleep.CoreRecoveryInput
 import app.readylytics.health.core.scoring.domain.scoring.sleep.CurrentNightHrvResolver
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDayAggregator
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDaySegment
 import app.readylytics.health.core.scoring.domain.scoring.sleep.findPreviousCoreEndZoneOffsetSeconds
 import java.time.Instant
 import java.time.LocalDate
@@ -34,7 +34,6 @@ internal const val CIRCADIAN_HISTORY_WINDOW_MS =
     ScoringConstants.CIRCADIAN_CONSISTENCY_WINDOW_DAYS.toLong() * 24L * 60L * 60L * 1000L
 
 private const val MILLIS_PER_DAY = 86_400_000L
-private const val MILLIS_PER_MINUTE = 60_000L
 
 /**
  * The sleep history the morning assembly needs for one day: everything starting within
@@ -97,23 +96,6 @@ private fun resolvePreviousCoreEndZoneOffsetSeconds(
             ?: session.startTime
     return findPreviousCoreEndZoneOffsetSeconds(aggregates, context.targetDate, currentCoreStartTimeMs)
 }
-
-private fun SleepSession.toSleepDaySegment(): SleepDaySegment =
-    SleepDaySegment(
-        stableId = id,
-        startTimeMs = startTime,
-        endTimeMs = endTime,
-        durationMinutes =
-            if (durationMinutes > 0) durationMinutes else ((endTime - startTime) / MILLIS_PER_MINUTE).toInt(),
-        lightSleepMinutes = lightSleepMinutes,
-        deepSleepMinutes = deepSleepMinutes,
-        remSleepMinutes = remSleepMinutes,
-        awakeMinutes = awakeMinutes,
-        efficiency = efficiency,
-        startZoneOffsetSeconds = startZoneOffsetSeconds,
-        endZoneOffsetSeconds = endZoneOffsetSeconds,
-        sourcePackageName = deviceName,
-    )
 
 /**
  * Resolves every recovery input the workout-recommendation evaluator needs, as of the moment the

@@ -1,9 +1,9 @@
 package app.readylytics.health.core.database.data.repository
+import app.readylytics.health.core.database.data.mapper.DailySummaryMapper
+import app.readylytics.health.core.database.testutil.FIXED_TEST_CLOCK
 import app.readylytics.health.core.database.testutil.ScoringTestLoaders
 import app.readylytics.health.core.database.testutil.ScoringTestUseCases
-import app.readylytics.health.core.database.testutil.FIXED_TEST_CLOCK
 import app.readylytics.health.core.database.testutil.createScoringRepositoryForTest
-import app.readylytics.health.core.database.data.mapper.DailySummaryMapper
 import app.readylytics.health.core.databaseschema.data.local.dao.*
 import app.readylytics.health.core.databaseschema.data.local.entity.BodyTemperatureRecordEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryEntity
@@ -424,6 +424,7 @@ class ScoringRepositoryImplTest {
             } returns Result.success(DailySummaryMapper.toDomain(DailySummaryEntity(0L), zoneId))
 
             val workoutSlot = slot<List<WorkoutRecordEntity>>()
+            coEvery { workoutDao.getByIds(listOf("w1")) } returns listOf(workout)
             coEvery { workoutDao.upsertAll(capture(workoutSlot)) } returns Unit
 
             repo.computeAndPersistDailySummary(today)

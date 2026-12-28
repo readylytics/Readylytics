@@ -1,10 +1,8 @@
 package app.readylytics.health.core.database.data.repository
+import app.readylytics.health.core.database.data.mapper.DailySummaryMapper
 import app.readylytics.health.core.database.testutil.ScoringTestLoaders
 import app.readylytics.health.core.database.testutil.ScoringTestUseCases
 import app.readylytics.health.core.database.testutil.createScoringRepositoryForTest
-import app.readylytics.health.core.scoring.domain.scoring.ComputeTrainingReadinessUseCase
-
-import app.readylytics.health.core.database.data.mapper.DailySummaryMapper
 import app.readylytics.health.core.databaseschema.data.local.dao.BloodPressureRecordDao
 import app.readylytics.health.core.databaseschema.data.local.dao.BodyFatRecordDao
 import app.readylytics.health.core.databaseschema.data.local.dao.BodyTemperatureRecordDao
@@ -36,6 +34,7 @@ import app.readylytics.health.core.scoring.domain.scoring.BuildLoadSeriesUseCase
 import app.readylytics.health.core.scoring.domain.scoring.ComputeDailyTrimpUseCase
 import app.readylytics.health.core.scoring.domain.scoring.ComputeResidualFatigueUseCase
 import app.readylytics.health.core.scoring.domain.scoring.ComputeSleepMetricsUseCase
+import app.readylytics.health.core.scoring.domain.scoring.ComputeTrainingReadinessUseCase
 import app.readylytics.health.core.scoring.domain.scoring.ComputeWorkoutTrimpUseCase
 import app.readylytics.health.core.scoring.domain.scoring.ResolveDailyBaselinesUseCase
 import app.readylytics.health.core.scoring.domain.scoring.ScoringCalculator
@@ -287,6 +286,9 @@ abstract class ResidualFatigueWalkForwardTestBase {
         val store = ProductionWorkoutStore(mutableMapOf(workout.id to workout), mutableListOf())
         stubProductionWorkoutQueries(store, workout, includeHeartRateSample)
         stubProductionFatigueQueries(store)
+        coEvery { workoutDao.getByIds(any()) } answers {
+            firstArg<List<String>>().mapNotNull { store.workouts[it] }
+        }
         coEvery { workoutDao.upsertAll(any()) } answers {
             firstArg<List<WorkoutRecordEntity>>().forEach {
                 store.workouts[it.id] = it

@@ -2,8 +2,8 @@ package app.readylytics.health.core.database.data.repository
 
 import app.readylytics.health.core.databaseschema.data.local.dao.DailySummaryDao
 import app.readylytics.health.core.databaseschema.data.local.dao.WorkoutDao
-import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryEntity
 import app.readylytics.health.core.model.domain.model.TimestampedTrimp
+import app.readylytics.health.core.model.domain.repository.DailyRasValues
 import app.readylytics.health.core.model.domain.util.toLocalDateIn
 import java.time.LocalDate
 import java.time.ZoneId
@@ -17,8 +17,17 @@ class ScoringSeriesLoader
         private val workoutDao: WorkoutDao,
         private val dailySummaryDao: DailySummaryDao,
     ) {
-        suspend fun loadPreviousDaysSummaries(previousDaysMs: List<Long>): List<DailySummaryEntity> =
-            dailySummaryDao.getByDates(previousDaysMs)
+        suspend fun loadPreviousDaysRas(
+            previousDaysMs: List<Long>,
+            zoneId: ZoneId,
+        ): List<DailyRasValues> =
+            dailySummaryDao.getByDates(previousDaysMs).map { summary ->
+                DailyRasValues(
+                    date = summary.dateMidnightMs.toLocalDateIn(zoneId),
+                    rasWorkoutOnly = summary.rasWorkoutOnly,
+                    rasEverydayHr = summary.rasEverydayHr,
+                )
+            }
 
         suspend fun loadWorkoutTrimpPoints(fromMs: Long, toMs: Long): List<TimestampedTrimp> =
             workoutDao.getTrimpPoints(fromMs, toMs)
