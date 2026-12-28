@@ -1,25 +1,24 @@
 package app.readylytics.health.core.database.domain.scoring
 
-import app.readylytics.health.core.model.domain.scoring.ScoringConstants
-import app.readylytics.health.core.scoring.domain.scoring.BackfillHistoricalBaselinesUseCase
-import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
-import app.readylytics.health.core.scoring.domain.scoring.ComputeHistoricalBaselinesUseCase
-import app.readylytics.health.core.scoring.domain.scoring.ScoringCalculator
-
+import app.readylytics.health.core.database.data.mapper.DailySummaryMapper
+import app.readylytics.health.core.database.testutil.createScoringHistoryRepositoryForTest
 import app.readylytics.health.core.databaseschema.data.local.dao.DailySummaryDao
 import app.readylytics.health.core.databaseschema.data.local.dao.HeartRateDao
 import app.readylytics.health.core.databaseschema.data.local.dao.HrvDao
 import app.readylytics.health.core.databaseschema.data.local.dao.MinuteBucketDao
 import app.readylytics.health.core.databaseschema.data.local.dao.SleepSessionDao
 import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryEntity
-import app.readylytics.health.core.database.data.mapper.DailySummaryMapper
 import app.readylytics.health.core.model.data.preferences.PhysiologyProfile
-import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.data.preferences.UserPreferences
-import app.readylytics.health.core.database.data.repository.ScoringHistoryRepositoryImpl
 import app.readylytics.health.core.model.domain.model.DailySummary
+import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
 import app.readylytics.health.core.model.domain.repository.TransactionRunner
+import app.readylytics.health.core.model.domain.scoring.ScoringConstants
+import app.readylytics.health.core.scoring.domain.scoring.BackfillHistoricalBaselinesUseCase
+import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
+import app.readylytics.health.core.scoring.domain.scoring.ComputeHistoricalBaselinesUseCase
+import app.readylytics.health.core.scoring.domain.scoring.ScoringCalculator
 import app.readylytics.health.core.scoring.domain.scoring.strategies.LoadScoringStrategy
 import app.readylytics.health.core.scoring.domain.util.stdev
 import io.mockk.coEvery
@@ -380,7 +379,13 @@ class BackfillBaselinesUseCaseTest {
         coEvery { freezeDailySummaryDao.getByDate(any()) } returns null
 
         val scoringHistoryRepository =
-            ScoringHistoryRepositoryImpl(heartRateDao, hrvDao, sleepSessionDao, freezeDailySummaryDao, minuteBucketDao)
+            createScoringHistoryRepositoryForTest(
+                heartRateDao,
+                hrvDao,
+                sleepSessionDao,
+                freezeDailySummaryDao,
+                minuteBucketDao,
+            )
         freezeBaselineComputer = BaselineComputer(scoringHistoryRepository, scoringCalculator)
     }
 
@@ -424,7 +429,7 @@ class BackfillBaselinesUseCaseTest {
             coEvery { hrvDao.getSleepRmssdValuesForSessions(any()) } returns emptyList()
 
             val scoringHistoryRepository =
-                ScoringHistoryRepositoryImpl(
+                createScoringHistoryRepositoryForTest(
                     heartRateDao,
                     hrvDao,
                     sleepSessionDao,
@@ -476,7 +481,7 @@ class BackfillBaselinesUseCaseTest {
             coEvery { sleepSessionDao.getBetween(any(), any()) } returns emptyList()
 
             val scoringHistoryRepository =
-                ScoringHistoryRepositoryImpl(
+                createScoringHistoryRepositoryForTest(
                     heartRateDao,
                     hrvDao,
                     sleepSessionDao,

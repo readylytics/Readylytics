@@ -86,6 +86,18 @@ class PortBoundaryTest {
     }
 
     @Test
+    fun `only two database files use the scoring module`() {
+        // The first checks sleep eligibility, the second validates stored recommendations.
+        val exempt = setOf("ScoringHistoryRepositoryImpl.kt", "WorkoutRecommendationCodec.kt")
+        val violations =
+            mainFiles {
+                it.hasPackage("app.readylytics.health.core.database..") && it.nameWithExtension !in exempt
+            }.importsStartingWith("app.readylytics.health.core.scoring.")
+
+        assertEquals("Storage must not depend on scoring", emptyList<String>(), violations)
+    }
+
+    @Test
     fun `use cases do not live in the database module`() {
         val violations =
             mainFiles { it.hasPackage("app.readylytics.health.core.database..") }

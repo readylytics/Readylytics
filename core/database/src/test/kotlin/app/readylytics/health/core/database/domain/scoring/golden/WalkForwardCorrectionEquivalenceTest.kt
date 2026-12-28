@@ -6,20 +6,21 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.readylytics.health.core.database.data.local.HealthDatabase
 import app.readylytics.health.core.database.data.local.RoomTransactionRunner
 import app.readylytics.health.core.database.data.repository.BodyMetricsDataLoader
-import app.readylytics.health.core.database.data.repository.ReadinessSummaryCoordinator
 import app.readylytics.health.core.database.data.repository.ScoringDayDataLoader
 import app.readylytics.health.core.database.data.repository.ScoringHeartRateDataLoader
 import app.readylytics.health.core.database.data.repository.ScoringHistoryRepositoryImpl
-import app.readylytics.health.core.database.data.repository.ScoringRuntime
 import app.readylytics.health.core.database.data.repository.ScoringSeriesLoader
 import app.readylytics.health.core.database.data.repository.SleepSessionRepositoryImpl
 import app.readylytics.health.core.database.testutil.FIXED_TEST_CLOCK
 import app.readylytics.health.core.database.testutil.ScoringTestLoaders
 import app.readylytics.health.core.database.testutil.ScoringTestUseCases
+import app.readylytics.health.core.database.testutil.createScoringHistoryRepositoryForTest
 import app.readylytics.health.core.database.testutil.createScoringRepositoryForTest
 import app.readylytics.health.core.model.data.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.repository.WalkForwardContexts
 import app.readylytics.health.core.model.domain.sync.ScoringRunContext
+import app.readylytics.health.core.scoring.domain.dailysummary.ReadinessSummaryCoordinator
+import app.readylytics.health.core.scoring.domain.dailysummary.ScoringRuntime
 import app.readylytics.health.core.scoring.domain.recompute.DailyRecomputeSupport
 import app.readylytics.health.core.scoring.domain.scoring.AssembleDailySummaryUseCase
 import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
@@ -43,14 +44,14 @@ import app.readylytics.health.core.scoring.domain.scoring.strategies.RasScoringS
 import app.readylytics.health.core.scoring.domain.scoring.strategies.SleepScoringStrategy
 import app.readylytics.health.core.testing.FakeEncryptionManager
 import app.readylytics.health.core.testing.FakeSettingsRepository
-import java.time.LocalDate
-import java.time.ZoneId
-import kotlin.test.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.test.assertEquals
 
 /**
  * Task 5 Step 4: Proves that incremental correction replays across early, middle, and recent
@@ -175,7 +176,7 @@ class WalkForwardCorrectionEquivalenceTest {
         val prefs = UserPreferences(scoringZoneId = zoneId.id)
         val settingsRepo = FakeSettingsRepository(prefs)
         val historyRepo =
-            ScoringHistoryRepositoryImpl(
+            createScoringHistoryRepositoryForTest(
                 db.heartRateDao(), db.hrvDao(), db.sleepSessionDao(), db.dailySummaryDao(), db.minuteBucketDao(),
             )
         val loadScoringStrategy = LoadScoringStrategy()

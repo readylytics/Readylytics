@@ -1,8 +1,8 @@
-package app.readylytics.health.core.database.data.repository.recommendation
+package app.readylytics.health.core.scoring.domain.dailysummary.recommendation
 
-import app.readylytics.health.core.model.data.preferences.scoringZone
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.preferences.scoringZone
 import app.readylytics.health.core.model.domain.recommendation.WorkoutRecommendationExample
 import app.readylytics.health.core.model.domain.repository.DailySummaryRepository
 import app.readylytics.health.core.model.domain.repository.WorkoutData

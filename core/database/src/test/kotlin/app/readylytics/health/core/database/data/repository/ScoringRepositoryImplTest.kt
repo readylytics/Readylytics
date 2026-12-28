@@ -19,6 +19,9 @@ import app.readylytics.health.core.model.domain.repository.ScoringHistoryReposit
 import app.readylytics.health.core.model.domain.scoring.*
 import app.readylytics.health.core.model.domain.scoring.WorkoutHrQuality
 import app.readylytics.health.core.model.domain.sync.HistoricalRunIdentity
+import app.readylytics.health.core.scoring.domain.dailysummary.ReadinessSummaryCoordinator
+import app.readylytics.health.core.scoring.domain.dailysummary.ScoringRepositoryImpl
+import app.readylytics.health.core.scoring.domain.dailysummary.ScoringRuntime
 import app.readylytics.health.core.scoring.domain.scoring.AssembleDailySummaryUseCase
 import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
 import app.readylytics.health.core.scoring.domain.scoring.BuildLoadSeriesUseCase

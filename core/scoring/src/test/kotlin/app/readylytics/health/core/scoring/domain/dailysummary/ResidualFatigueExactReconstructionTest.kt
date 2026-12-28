@@ -1,7 +1,8 @@
-package app.readylytics.health.core.database.data.repository
+package app.readylytics.health.core.scoring.domain.dailysummary
 
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.repository.FatigueWorkoutInput
+import app.readylytics.health.core.model.domain.repository.ScoringDayStore
 import app.readylytics.health.core.model.domain.repository.WalkForwardFatigueContext
 import app.readylytics.health.core.model.domain.scoring.ResidualFatigueConfig
 import app.readylytics.health.core.model.domain.sync.ScoringRunContext
@@ -22,7 +23,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ResidualFatigueExactReconstructionTest {
-    private val dataLoader = mockk<ScoringDayDataLoader>()
+    private val dataLoader = mockk<ScoringDayStore>()
     private val useCase = ComputeResidualFatigueUseCase()
     private val computer = ResidualFatigueComputer(dataLoader, useCase)
     private val zoneId = ZoneId.of("UTC")

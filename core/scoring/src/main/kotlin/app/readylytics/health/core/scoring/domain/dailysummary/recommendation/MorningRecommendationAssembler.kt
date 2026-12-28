@@ -1,12 +1,12 @@
-package app.readylytics.health.core.database.data.repository.recommendation
+package app.readylytics.health.core.scoring.domain.dailysummary.recommendation
 
-import app.readylytics.health.core.database.data.repository.ScoringDayContext
 import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.recommendation.WorkoutRecommendationSnapshot
 import app.readylytics.health.core.model.domain.recommendation.WorkoutRecommendationState
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
 import app.readylytics.health.core.model.domain.repository.SleepSessionRepository
 import app.readylytics.health.core.model.domain.repository.WalkForwardFatigueContext
+import app.readylytics.health.core.scoring.domain.dailysummary.ScoringDayContext
 import app.readylytics.health.core.scoring.domain.recommendation.ComputeWorkoutRecommendationUseCase
 import app.readylytics.health.core.scoring.domain.recommendation.SelectMorningSleepSession
 import app.readylytics.health.core.scoring.domain.recommendation.SelectWorkoutRecommendationExamples
@@ -19,11 +19,11 @@ import javax.inject.Singleton
 /**
  * Rule version stamped onto every snapshot this assembler produces.
  *
- * `internal` (not `private`) so [app.readylytics.health.core.database.data.mapper.WorkoutRecommendationCodec]
- * can validate a decoded payload against the *same* constant on read-back, rather than a
- * hand-duplicated copy that could silently drift out of sync with a future rule-version bump here.
+ * Public so `WorkoutRecommendationCodec` in `core:database` can validate a decoded payload against
+ * the *same* constant on read-back, rather than a hand-duplicated copy that could silently drift out
+ * of sync with a future rule-version bump here.
  */
-internal const val RULE_VERSION = 1
+const val RULE_VERSION = 1
 
 /** How far back examples are drawn from, relative to the wake time. */
 private const val EXAMPLE_WINDOW_DAYS = 30L
@@ -39,10 +39,10 @@ private val AVAILABLE_STATES =
 /**
  * States that can be illustrated with past workouts; every other state ships no examples.
  *
- * `internal` for the same reason as [RULE_VERSION]: [app.readylytics.health.core.database.data.mapper.WorkoutRecommendationCodec]
- * validates a decoded snapshot's examples against this same set rather than a duplicated copy.
+ * Public for the same reason as [RULE_VERSION]: `WorkoutRecommendationCodec` validates a decoded
+ * snapshot's examples against this same set rather than a duplicated copy.
  */
-internal val EXAMPLE_STATES =
+val EXAMPLE_STATES =
     setOf(WorkoutRecommendationState.EASY, WorkoutRecommendationState.HARDER)
 
 /**

@@ -1,6 +1,5 @@
-package app.readylytics.health.core.database.data.repository
+package app.readylytics.health.core.scoring.domain.dailysummary
 
-import app.readylytics.health.core.database.data.repository.recommendation.MorningRecommendationAssembler
 import app.readylytics.health.core.model.di.DefaultDispatcher
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.model.SleepSession
@@ -16,6 +15,7 @@ import app.readylytics.health.core.model.domain.scoring.summaryOrNull
 import app.readylytics.health.core.model.domain.sync.ScoringRunContext
 import app.readylytics.health.core.model.domain.util.logD
 import app.readylytics.health.core.model.domain.util.logE
+import app.readylytics.health.core.scoring.domain.dailysummary.recommendation.MorningRecommendationAssembler
 import app.readylytics.health.core.scoring.domain.scoring.EverydayHrLoadResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher

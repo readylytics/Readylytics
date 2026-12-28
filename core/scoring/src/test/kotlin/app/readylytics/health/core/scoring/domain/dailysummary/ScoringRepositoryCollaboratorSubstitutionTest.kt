@@ -1,11 +1,9 @@
-package app.readylytics.health.core.database.data.repository
+package app.readylytics.health.core.scoring.domain.dailysummary
 
-import app.readylytics.health.core.database.testutil.ScoringTestLoaders
-import app.readylytics.health.core.database.testutil.ScoringTestUseCases
-import app.readylytics.health.core.database.testutil.createScoringRepositoryForTest
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.repository.ScoringDayStore
 import app.readylytics.health.core.model.domain.scoring.DayAssembly
 import app.readylytics.health.core.model.domain.scoring.DayAssemblyUnavailableReason
 import io.mockk.coEvery
@@ -14,10 +12,12 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
+import java.time.Clock
 import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertEquals
@@ -30,7 +30,7 @@ import kotlin.test.assertFailsWith
  * whatever [DayAssembler] it is given.
  */
 class ScoringRepositoryCollaboratorSubstitutionTest {
-    private val dataLoader = mockk<ScoringDayDataLoader>(relaxed = true)
+    private val dataLoader = mockk<ScoringDayStore>(relaxed = true)
     private val settingsRepo = mockk<SettingsRepository>()
     private val dayAssembler = mockk<DayAssembler>()
     private val commitCount = AtomicInteger(0)
@@ -42,26 +42,13 @@ class ScoringRepositoryCollaboratorSubstitutionTest {
     }
 
     private fun createRepo(): ScoringRepositoryImpl =
-        createScoringRepositoryForTest(
-            loaders =
-                ScoringTestLoaders(
-                    dataLoader = dataLoader,
-                    bodyMetricsDataLoader = mockk(relaxed = true),
-                    seriesLoader = mockk(relaxed = true),
-                    heartRateDataLoader = mockk(relaxed = true),
-                ),
-            useCases =
-                ScoringTestUseCases(
-                    computeDailyTrimp = mockk(relaxed = true),
-                    resolveDailyBaselines = mockk(relaxed = true),
-                    computeTrainingReadiness = mockk(relaxed = true),
-                ),
+        ScoringRepositoryImpl(
             settingsRepo = settingsRepo,
-            baselineComputer = mockk(relaxed = true),
-            scoringConfigFactory = mockk(relaxed = true),
-            scoringHistoryRepository = mockk(relaxed = true),
-            readinessSummaryCoordinator = mockk(relaxed = true),
             dayAssembler = dayAssembler,
+            dataLoader = dataLoader,
+            residualFatigueComputer = mockk(relaxed = true),
+            walkForwardContextLoader = mockk(relaxed = true),
+            runtime = ScoringRuntime(Dispatchers.Unconfined, Clock.systemUTC()),
         )
 
     private fun computedDay(assembly: DayAssembly): ComputedDay =

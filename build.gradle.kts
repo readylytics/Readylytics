@@ -135,7 +135,12 @@ tasks.register<JacocoCoverageVerification>("jacocoCoverageVerification") {
         rule { limit { counter = "INSTRUCTION"; value = "COVEREDRATIO"; minimum = "0.30".toBigDecimal() } }
         rule {
             element = "PACKAGE"
-            includes = listOf("app.readylytics.health.workers")
+            // Daily scoring is measured here, not per module: its Room-backed tests live in core:database.
+            includes = listOf(
+                "app.readylytics.health.workers",
+                "app.readylytics.health.core.scoring.domain.dailysummary",
+                "app.readylytics.health.core.scoring.domain.dailysummary.recommendation",
+            )
             limit { counter = "LINE"; value = "COVEREDRATIO"; minimum = "0.60".toBigDecimal() }
         }
     }

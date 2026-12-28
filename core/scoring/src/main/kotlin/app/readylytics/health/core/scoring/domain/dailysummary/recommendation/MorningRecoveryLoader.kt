@@ -1,9 +1,5 @@
-package app.readylytics.health.core.database.data.repository.recommendation
+package app.readylytics.health.core.scoring.domain.dailysummary.recommendation
 
-import app.readylytics.health.core.database.data.repository.CalibrationGate
-import app.readylytics.health.core.database.data.repository.ResidualFatigueComputer
-import app.readylytics.health.core.database.data.repository.ScoringDayContext
-import app.readylytics.health.core.database.data.repository.toSleepDaySegment
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.model.Result
 import app.readylytics.health.core.model.domain.model.SleepSession
@@ -13,6 +9,10 @@ import app.readylytics.health.core.model.domain.repository.SleepSessionRepositor
 import app.readylytics.health.core.model.domain.repository.WalkForwardFatigueContext
 import app.readylytics.health.core.model.domain.scoring.ScoringConstants
 import app.readylytics.health.core.model.domain.util.logW
+import app.readylytics.health.core.scoring.domain.dailysummary.CalibrationGate
+import app.readylytics.health.core.scoring.domain.dailysummary.ResidualFatigueComputer
+import app.readylytics.health.core.scoring.domain.dailysummary.ScoringDayContext
+import app.readylytics.health.core.scoring.domain.dailysummary.toSleepDaySegment
 import app.readylytics.health.core.scoring.domain.recommendation.WorkoutRecommendationInput
 import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
 import app.readylytics.health.core.scoring.domain.scoring.CircadianWakeBaseline

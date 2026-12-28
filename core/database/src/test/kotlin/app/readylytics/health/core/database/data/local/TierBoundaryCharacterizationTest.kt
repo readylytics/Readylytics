@@ -3,9 +3,9 @@ package app.readylytics.health.core.database.data.local
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.readylytics.health.core.database.data.mapper.ScoringWorkoutMapper
-import app.readylytics.health.core.database.data.repository.ScoringDayDataLoader
 import app.readylytics.health.core.database.data.repository.ScoringHeartRateDataLoader
 import app.readylytics.health.core.database.data.repository.ScoringHistoryRepositoryImpl
+import app.readylytics.health.core.database.testutil.createScoringHistoryRepositoryForTest
 import app.readylytics.health.core.databaseschema.data.local.dao.getOrCreateSourceRef
 import app.readylytics.health.core.databaseschema.data.local.entity.HeartRateRecordEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.WorkoutRecordEntity
@@ -152,7 +152,7 @@ class TierBoundaryCharacterizationTest {
     }
 
     private fun scoringHistoryRepository(): ScoringHistoryRepositoryImpl =
-        ScoringHistoryRepositoryImpl(
+        createScoringHistoryRepositoryForTest(
             database.heartRateDao(),
             database.hrvDao(),
             database.sleepSessionDao(),

@@ -1,10 +1,10 @@
-package app.readylytics.health.core.database.data.repository
+package app.readylytics.health.core.scoring.domain.dailysummary
 
-import app.readylytics.health.core.model.data.preferences.scoringZone
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.model.ReadinessResult
 import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.preferences.scoringZone
 import app.readylytics.health.core.model.domain.repository.ScoringDayStore
 import app.readylytics.health.core.model.domain.repository.ScoringRepository
 import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
@@ -143,7 +143,7 @@ class ScoringRepositoryImpl
     }
 
 /** Thrown when a [DayAssembly.Unavailable] reaches a caller that requires a genuine candidate. */
-internal class DayAssemblyUnavailableException(
+class DayAssemblyUnavailableException(
     reason: String,
 ) : IllegalStateException("Day assembly unavailable: $reason")
 
