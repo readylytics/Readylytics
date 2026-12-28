@@ -69,9 +69,14 @@ jobs:
         if: ${{ !cancelled() }}
         run: ./gradlew jacocoTestReport
 
-      - name: Enforce coverage gates (aggregate + core:database repository floor)
+      - name: Enforce coverage gates (aggregate + per-module package floors)
         if: ${{ !cancelled() }}
-        run: ./gradlew jacocoCoverageVerification :core:database:jacocoCoverageVerification
+        run: |
+          ./gradlew --continue \
+            jacocoCoverageVerification \
+            :core:database:jacocoCoverageVerification \
+            :core:scoring:jacocoCoverageVerification \
+            :core:healthconnect:jacocoCoverageVerification
 
       # --- Artifact Upload Phase ---
 
