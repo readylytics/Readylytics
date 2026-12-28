@@ -13,7 +13,6 @@ import app.readylytics.health.core.database.data.repository.ScoringHistoryReposi
 import app.readylytics.health.core.database.data.repository.ScoringRuntime
 import app.readylytics.health.core.database.data.repository.ScoringSeriesLoader
 import app.readylytics.health.core.database.data.repository.SleepSessionRepositoryImpl
-import app.readylytics.health.core.database.domain.sync.DailyRecomputeSupport
 import app.readylytics.health.core.database.testutil.FIXED_TEST_CLOCK
 import app.readylytics.health.core.database.testutil.ScoringTestLoaders
 import app.readylytics.health.core.database.testutil.ScoringTestUseCases
@@ -21,6 +20,7 @@ import app.readylytics.health.core.database.testutil.createScoringRepositoryForT
 import app.readylytics.health.core.model.data.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.repository.WalkForwardContexts
 import app.readylytics.health.core.model.domain.sync.ScoringRunContext
+import app.readylytics.health.core.scoring.domain.recompute.DailyRecomputeSupport
 import app.readylytics.health.core.scoring.domain.scoring.AssembleDailySummaryUseCase
 import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
 import app.readylytics.health.core.scoring.domain.scoring.BuildLoadSeriesUseCase

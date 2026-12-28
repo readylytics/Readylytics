@@ -1,6 +1,6 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
-import app.readylytics.health.core.database.domain.scoring.TrainingReadinessProjectionRecomputeUseCase
+import app.readylytics.health.core.scoring.domain.recompute.TrainingReadinessProjectionRecomputeUseCase
 import app.readylytics.health.core.model.domain.model.Result
 import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.domain.preferences.UserPreferences

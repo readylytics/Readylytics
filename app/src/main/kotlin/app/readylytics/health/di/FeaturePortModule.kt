@@ -1,10 +1,12 @@
 package app.readylytics.health.di
 
 import app.readylytics.health.core.healthconnect.domain.sync.ForegroundSyncController
+import app.readylytics.health.core.model.domain.scoring.RecomputeToday
 import app.readylytics.health.core.model.domain.sync.ForegroundSyncGateway
 import app.readylytics.health.core.model.domain.sync.HealthDataRefresh
 import app.readylytics.health.core.model.domain.sync.HistoricalResyncController
 import app.readylytics.health.core.model.domain.user.UserProfileActions
+import app.readylytics.health.core.scoring.domain.recompute.RecomputeTodayUseCase
 import app.readylytics.health.data.sync.HealthDataRefreshAdapter
 import app.readylytics.health.domain.user.UserUseCase
 import app.readylytics.health.workers.HistoricalResyncControllerImpl
@@ -32,6 +34,10 @@ abstract class FeaturePortModule {
     @Binds
     @Singleton
     abstract fun bindUserProfileActions(impl: UserUseCase): UserProfileActions
+
+    @Binds
+    @Singleton
+    abstract fun bindRecomputeToday(impl: RecomputeTodayUseCase): RecomputeToday
 
     @Binds
     @Singleton

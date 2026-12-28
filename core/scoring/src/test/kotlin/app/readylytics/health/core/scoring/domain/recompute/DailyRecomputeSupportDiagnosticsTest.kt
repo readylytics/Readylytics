@@ -1,6 +1,5 @@
-package app.readylytics.health.core.database.domain.sync
+package app.readylytics.health.core.scoring.domain.recompute
 
-import app.readylytics.health.core.database.testutil.FIXED_TEST_CLOCK
 import app.readylytics.health.core.model.domain.model.Result
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.repository.ScoringRepository
@@ -19,7 +18,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.Clock
 import java.time.Instant
+import java.time.ZoneOffset
 
 class DailyRecomputeSupportDiagnosticsTest {
     private val captured = mutableListOf<LogContext>()
@@ -48,6 +49,7 @@ class DailyRecomputeSupportDiagnosticsTest {
     @Test
     fun `failed day logs the recompute phase and its offset from the run's today`() =
         runTest {
+            val now = Instant.parse("2026-10-08T12:00:00Z")
             val scoringRepository =
                 mockk<ScoringRepository> {
                     coEvery { computeAndPersistDailySummary(any(), any(), any(), any(), any()) } throws
@@ -57,10 +59,10 @@ class DailyRecomputeSupportDiagnosticsTest {
                 scoringRepository,
                 mockk(relaxed = true),
                 mockk(relaxed = true),
-                clock = FIXED_TEST_CLOCK,
+                clock = Clock.fixed(now, ZoneOffset.UTC),
             )
             val prefs = UserPreferences()
-            val runContext = ScoringRunContext.capture(prefs, Instant.parse("2026-10-08T12:00:00Z"))
+            val runContext = ScoringRunContext.capture(prefs, now)
 
             val result =
                 support.recomputeDay(

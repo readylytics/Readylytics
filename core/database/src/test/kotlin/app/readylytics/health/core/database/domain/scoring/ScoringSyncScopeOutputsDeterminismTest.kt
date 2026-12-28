@@ -2,6 +2,7 @@ package app.readylytics.health.core.database.domain.scoring
 import app.readylytics.health.core.database.testutil.ScoringTestLoaders
 import app.readylytics.health.core.database.testutil.ScoringTestUseCases
 import app.readylytics.health.core.database.testutil.createScoringRepositoryForTest
+import app.readylytics.health.core.scoring.domain.recompute.TrainingReadinessProjectionRecomputeUseCase
 import app.readylytics.health.core.scoring.domain.scoring.ComputeTrainingReadinessUseCase
 
 import app.readylytics.health.core.scoring.domain.scoring.AssembleDailySummaryUseCase
