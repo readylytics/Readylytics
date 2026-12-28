@@ -1,9 +1,12 @@
 # Plan: Convert `core:scoring` to a pure JVM module
 
-> **Status:** DEFERRED — blocked on an AGP whose bundled built-in Kotlin compiler is
+> **Status:** DEFERRED — needs an AGP whose bundled built-in Kotlin compiler is
 > confirmed compatible with the matching standalone Kotlin release. **AGP 9.4.0 was
 > attempted and does NOT qualify** (see §1/§2 spike result, 2026-09-04). Do not start
 > until the precondition in §2 passes. Written 2026-08-18.
+> **Untested on the current toolchain (2026-12-28):** the project moved to AGP 9.5.1 /
+> Kotlin 2.4.21 on 2026-11-08 (`f35bc9f`) and no spike is recorded for that pair.
+> Re-run §2 before assuming the blocker still applies, and record the result here.
 > Scheduled as Phase 8 of [`HEXAGONAL_ARCHITECTURE_REFACTOR.md`](HEXAGONAL_ARCHITECTURE_REFACTOR.md).
 
 This plan is the "migration we couldn't do" during the repo-wide architecture remediation that
@@ -33,7 +36,7 @@ Root cause:
   its **own** Kotlin compiler, artifact `com.android.tools.external.com-intellij:kotlin-compiler:32.3.1`
   (a different build than the Maven-released compiler).
 - The standalone `kotlin("jvm")` plugin uses the Maven `org.jetbrains.kotlin:kotlin-compiler-embeddable`
-  (currently `2.3.21` in `gradle/libs.versions.toml`).
+  (`2.3.21` in `gradle/libs.versions.toml` at the time; `2.4.21` as of 2026-12-28).
 - These two compiler builds serialize the incremental-compilation classpath
   snapshot in mutually incompatible formats. When the standalone JVM compiler
   reads a sibling module's classes that were produced by the built-in compiler
@@ -142,10 +145,10 @@ javax-inject = { module = "javax.inject:javax.inject", version = "1" }
 
 ### 3.2 Replace `BuildConfig.DEBUG` with a compile-time constant
 
-Create `core/scoring/src/main/kotlin/app/readylytics/health/domain/scoring/ScoringDebug.kt`:
+Create `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/ScoringDebug.kt`:
 
 ```kotlin
-package app.readylytics.health.domain.scoring
+package app.readylytics.health.core.scoring.domain.scoring
 
 /**
  * Compile-time debug flag for scoring diagnostics.
@@ -190,10 +193,8 @@ package app.readylytics.health.di
 
 import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
-import app.readylytics.health.core.scoring.domain.scoring.AdaptiveRhrBaselineProvider
 import app.readylytics.health.core.scoring.domain.scoring.CompositeScoringCalculator
 import app.readylytics.health.core.scoring.domain.scoring.RasSourceModeBootstrapUseCase
-import app.readylytics.health.core.scoring.domain.scoring.RhrBaselineProvider
 import app.readylytics.health.core.scoring.domain.scoring.ScoringCalculator
 import dagger.Binds
 import dagger.Module
@@ -208,10 +209,6 @@ abstract class ScoringModule {
     @Binds
     @Singleton
     abstract fun bindScoringCalculator(impl: CompositeScoringCalculator): ScoringCalculator
-
-    @Binds
-    @Singleton
-    abstract fun bindRhrBaselineProvider(impl: AdaptiveRhrBaselineProvider): RhrBaselineProvider
 
     companion object {
         @Provides
@@ -410,18 +407,18 @@ Notes on what changed vs. the current file:
 ```
 
 Expected: all `core:scoring` tests pass as plain JVM tests, and the 80% coverage
-floor on `app.readylytics.health.domain.scoring` still holds.
+floor on `app.readylytics.health.core.scoring.domain.scoring` holds (see the caveat in §3.5).
 
 ### 3.7 Resolve the `core:database-schema` test dependency (REQUIRED — decide here)
 
 `core:scoring` has **three** test files that import Room entities from
 `core:database-schema` (an Android module):
 
-- `core/scoring/src/test/kotlin/app/readylytics/health/domain/scoring/ComputeSleepMetricsUseCaseTest.kt`
+- `core/scoring/src/test/kotlin/app/readylytics/health/core/scoring/domain/scoring/ComputeSleepMetricsUseCaseTest.kt`
   (`DailySummaryEntity`, `SleepSessionEntity`)
-- `core/scoring/src/test/kotlin/app/readylytics/health/domain/scoring/BaselineFreezeBehaviorTest.kt`
+- `core/scoring/src/test/kotlin/app/readylytics/health/core/scoring/domain/scoring/BaselineFreezeBehaviorTest.kt`
   (`DailySummaryEntity`)
-- `core/scoring/src/test/kotlin/app/readylytics/health/domain/scoring/SleepScoringE2eTest.kt`
+- `core/scoring/src/test/kotlin/app/readylytics/health/core/scoring/domain/scoring/SleepScoringE2eTest.kt`
   (`DailySummaryEntity`, `SleepSessionEntity`)
 
 These entities are `@Entity`/`@PrimaryKey`/`@ColumnInfo` data classes whose only
@@ -433,7 +430,7 @@ A JVM `core:scoring` test task cannot consume an Android module on its classpath
 the same way, so one of these is required:
 
 - **(A) Refactor the three tests to use domain fixtures.** `core:model` already
-  provides `app.readylytics.health.domain.model.DailySummary` and
+  provides `app.readylytics.health.core.model.domain.model.DailySummary` and
   `…SleepSession`. Replace the `*Entity(...)` fixture builders with their domain
   equivalents and drop `testImplementation(project(":core:database-schema"))`.
   Cleanest from a purity standpoint; some fixture-shape work.
@@ -469,7 +466,7 @@ Expected: full suite green, `lintRelease` at the phase-5 baseline (0 warnings).
   only debug flag.
 - No `dagger.*`/`hilt.*` import remains in `core:scoring`; the merged
   `ScoringModule` lives in `:app` and Hilt still binds `ScoringCalculator` and
-  `RhrBaselineProvider` correctly.
+  provides `RasSourceModeBootstrapUseCase` correctly.
 - The `core:database-schema` test dependency is resolved per §3.7 and all three
   affected tests still pass.
 - `:core:scoring:jacocoCoverageVerification` still holds its 80% floor.
