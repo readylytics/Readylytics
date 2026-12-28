@@ -7,7 +7,7 @@ import app.readylytics.health.core.model.domain.audit.AuditEvent
 import app.readylytics.health.core.model.domain.audit.AuditTrailRepository
 import app.readylytics.health.core.model.domain.backup.RestoreResult
 import app.readylytics.health.core.model.domain.backup.WrongBackupPasswordException
-import app.readylytics.health.data.preferences.SettingsRepository
+import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
 import app.readylytics.health.data.security.EncryptionManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -27,7 +27,7 @@ class LocalRestoreManager
     @Inject
     constructor(
         @param:ApplicationContext private val context: Context,
-        private val settingsRepository: SettingsRepository,
+        private val userPreferencesReader: UserPreferencesReader,
         private val restoreDatabaseOperations: RestoreDatabaseOperations,
         private val encryptionManager: EncryptionManager,
         private val auditTrailRepository: AuditTrailRepository,
@@ -50,7 +50,7 @@ class LocalRestoreManager
                         val password =
                             providedPassword
                                 ?.takeIf { it.isNotBlank() }
-                                ?: settingsRepository.userPreferences.first().backupPasswordHash?.let {
+                                ?: userPreferencesReader.userPreferences.first().backupPasswordHash?.let {
                                     encryptionManager.decrypt(it)
                                 }
 
@@ -111,7 +111,7 @@ class LocalRestoreManager
             val password =
                 providedPassword
                     ?.takeIf { it.isNotBlank() }
-                    ?: settingsRepository.userPreferences.first().backupPasswordHash?.let {
+                    ?: userPreferencesReader.userPreferences.first().backupPasswordHash?.let {
                         encryptionManager.decrypt(it)
                     }
 

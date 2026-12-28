@@ -118,7 +118,7 @@ class RestoreRollbackInstrumentedTest {
         manager =
             LocalRestoreManager(
                 context = context,
-                settingsRepository = settingsRepo,
+                userPreferencesReader = settingsRepo,
                 restoreDatabaseOperations = restoreDbOps,
                 encryptionManager = encryptionManager,
                 auditTrailRepository = auditTrailRepo,

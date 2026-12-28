@@ -14,6 +14,7 @@ import app.readylytics.health.benchmark.BenchmarkDataSeeder
 import app.readylytics.health.core.database.data.security.SqlCipherKeyManager
 import app.readylytics.health.core.model.di.ApplicationScope
 import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
+import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
 import app.readylytics.health.core.model.domain.repository.WorkoutTrimpBackfillStatus
 import app.readylytics.health.core.model.domain.sync.DirtyRangeStore
 import app.readylytics.health.core.model.domain.sync.HealthMutationCoordinator
@@ -29,7 +30,6 @@ import app.readylytics.health.crashreport.CachePrune
 import app.readylytics.health.crashreport.CrashReportHandler
 import app.readylytics.health.data.backup.RestoreMaintenanceCoordinator
 import app.readylytics.health.data.preferences.PhysiologyPreferences
-import app.readylytics.health.data.preferences.SettingsRepository
 import app.readylytics.health.di.ReleaseLogSink
 import app.readylytics.health.domain.migration.DatabaseMigrationController
 import app.readylytics.health.util.SecureFileLogSink
@@ -48,7 +48,7 @@ class HealthDashboardApplication :
     LifecycleEventObserver,
     Configuration.Provider {
     @Inject
-    lateinit var settingsRepo: Lazy<SettingsRepository>
+    lateinit var userPreferencesReader: Lazy<UserPreferencesReader>
 
     @Inject
     lateinit var workerScheduler: WorkerScheduler
@@ -137,7 +137,7 @@ class HealthDashboardApplication :
         val startupInitializer =
             DatabaseReadyStartupInitializer(
                 backfillHistoricalBaselines = backfillHistoricalBaselines,
-                settingsRepository = settingsRepo,
+                userPreferencesReader = userPreferencesReader,
                 physiologyPreferences = physiologyPreferences,
                 workerScheduler = workerScheduler,
                 workoutTrimpBackfillStatus = workoutTrimpBackfillStatus,
@@ -148,7 +148,7 @@ class HealthDashboardApplication :
                 healthMutationCoordinator = healthMutationCoordinator,
             )
         val startupCoordinator = DatabaseReadyStartupCoordinator(startupInitializer)
-        val preferencesPrewarmer = PreferencesPrewarmer(settingsRepo)
+        val preferencesPrewarmer = PreferencesPrewarmer(userPreferencesReader)
         appScope.launch { preferencesPrewarmer.prewarm() }
         appScope.launch {
             startupCoordinator.observe(databaseMigrationController.state)

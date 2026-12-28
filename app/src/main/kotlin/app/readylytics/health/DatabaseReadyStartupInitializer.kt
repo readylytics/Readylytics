@@ -4,6 +4,7 @@ import android.content.Context
 import app.readylytics.health.core.model.data.preferences.SettingsDefaults
 import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
 import app.readylytics.health.core.model.domain.repository.WorkoutTrimpBackfillStatus
 import app.readylytics.health.core.model.domain.sync.DirtyRangeStore
 import app.readylytics.health.core.model.domain.sync.DirtyTicket
@@ -18,7 +19,6 @@ import app.readylytics.health.core.scoring.domain.scoring.BackfillHistoricalBase
 import app.readylytics.health.crashreport.CachePrune
 import app.readylytics.health.data.backup.RestoreMaintenanceCoordinator
 import app.readylytics.health.data.preferences.PhysiologyPreferences
-import app.readylytics.health.data.preferences.SettingsRepository
 import app.readylytics.health.domain.migration.DatabaseMigrationUiState
 import dagger.Lazy
 import kotlinx.coroutines.CancellationException
@@ -31,7 +31,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 internal class DatabaseReadyStartupInitializer(
     private val backfillHistoricalBaselines: Lazy<BackfillHistoricalBaselinesUseCase>,
-    private val settingsRepository: Lazy<SettingsRepository>,
+    private val userPreferencesReader: Lazy<UserPreferencesReader>,
     private val physiologyPreferences: Lazy<PhysiologyPreferences>,
     private val workerScheduler: WorkerScheduler,
     private val workoutTrimpBackfillStatus: Lazy<WorkoutTrimpBackfillStatus>,
@@ -86,18 +86,18 @@ internal class DatabaseReadyStartupInitializer(
                     physiologyPreferences.get().migrateTrimpDefaultsIfNeeded()
                 }
 
-            val settings = settingsRepository.get()
+            val preferences = userPreferencesReader.get().userPreferences
             if (!trimpDefaultsMigrationSucceeded) {
                 logI(TAG) { "Checking recompute gates after TRIMP normalization migration failure" }
             }
             runNonFatal("Recompute-only resync check") {
-                scheduleRecomputeResyncIfNeeded(settings.userPreferences.first())
+                scheduleRecomputeResyncIfNeeded(preferences.first())
             }
             runNonFatal("Selected workout repair check") {
-                scheduleSelectedWorkoutRepairIfNeeded(settings.userPreferences.first())
+                scheduleSelectedWorkoutRepairIfNeeded(preferences.first())
             }
 
-            scheduleStartupWorkers(settings)
+            scheduleStartupWorkers(preferences.first())
             StartupInitializationResult.COMPLETE
         } catch (e: CancellationException) {
             initialized.set(false)
@@ -109,21 +109,13 @@ internal class DatabaseReadyStartupInitializer(
         }
     }
 
-    private suspend fun scheduleStartupWorkers(settings: SettingsRepository) {
-        val backupSchedule = settings.backupSchedule.first()
-        val backgroundSyncEnabled = settings.backgroundSyncEnabled.first()
-        val periodicSyncMinutes =
-            if (backgroundSyncEnabled) {
-                settings.backgroundSyncIntervalMinutes.first()
-            } else {
-                null
-            }
-        workerScheduler.scheduleBackupWorker(backupSchedule)
+    private fun scheduleStartupWorkers(prefs: UserPreferences) {
+        workerScheduler.scheduleBackupWorker(prefs.backupSchedule)
         workerScheduler.scheduleBirthdayWorker()
         workerScheduler.scheduleDataCleanupWorker()
         workerScheduler.scheduleDataRollupWorker()
-        if (periodicSyncMinutes != null) {
-            workerScheduler.schedulePeriodicSync(periodicSyncMinutes.toLong())
+        if (prefs.backgroundSyncEnabled) {
+            workerScheduler.schedulePeriodicSync(prefs.backgroundSyncIntervalMinutes.toLong())
         } else {
             workerScheduler.cancelPeriodicSync()
         }

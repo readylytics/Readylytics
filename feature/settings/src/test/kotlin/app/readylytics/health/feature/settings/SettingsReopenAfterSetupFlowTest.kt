@@ -89,6 +89,8 @@ class SettingsReopenAfterSetupFlowTest {
                     }
                 }
 
+                override suspend fun updateAge(age: Int) = Unit
+
                 override suspend fun updateGender(gender: String?) {
                     preferences.update { it.copy(gender = Gender.fromStringOrNull(gender)) }
                 }

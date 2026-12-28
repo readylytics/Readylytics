@@ -40,6 +40,19 @@ subprojects {
     }
 }
 
+// Robolectric downloads its Android jars itself when tests start, bypassing Gradle's repositories
+// and cache. Its default host, repo1.maven.org, rate-limits those ~150 MB files (HTTP 429), which
+// fails every Robolectric test class. Use Google's Maven Central mirror, which serves the same files.
+subprojects {
+    tasks.withType<Test>().configureEach {
+        systemProperty("robolectric.dependency.repo.id", "google-maven-central-mirror")
+        systemProperty(
+            "robolectric.dependency.repo.url",
+            "https://maven-central.storage-download.googleapis.com/maven2",
+        )
+    }
+}
+
 val coverageProjects = listOf(
     ":app",
     ":core:model", ":core:database-schema", ":core:scoring", ":core:database", ":core:healthconnect",

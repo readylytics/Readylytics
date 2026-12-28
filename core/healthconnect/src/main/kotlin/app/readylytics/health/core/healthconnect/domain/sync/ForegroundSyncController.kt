@@ -29,6 +29,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
+import javax.inject.Provider
 import javax.inject.Singleton
 
 @Singleton
@@ -37,7 +38,7 @@ class ForegroundSyncController
     constructor(
         private val settingsRepo: SettingsRepository,
         private val syncUseCase: HealthSyncUseCase,
-        private val workerScheduler: dagger.Lazy<WorkerScheduler>,
+        private val workerScheduler: Provider<WorkerScheduler>,
         private val clock: Clock,
     ) : ForegroundSyncGateway {
         private val syncMutex = Mutex()

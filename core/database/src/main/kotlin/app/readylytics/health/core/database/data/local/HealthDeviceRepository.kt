@@ -7,6 +7,7 @@ import app.readylytics.health.core.databaseschema.data.local.dao.HrvDao
 import app.readylytics.health.core.databaseschema.data.local.dao.MinuteBucketMaintenanceDao
 import app.readylytics.health.core.databaseschema.data.local.dao.SleepSessionDao
 import app.readylytics.health.core.databaseschema.data.local.dao.WorkoutDao
+import app.readylytics.health.core.model.domain.repository.HealthDeviceLookup
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -31,7 +32,7 @@ class HealthDeviceRepository
         private val hrvDao: HrvDao,
         private val workoutDao: WorkoutDao,
         private val minuteBucketMaintenanceDao: MinuteBucketMaintenanceDao,
-    ) {
+    ) : HealthDeviceLookup {
         // TTL in milliseconds (5 minutes)
         companion object {
             private const val CACHE_TTL_MS = 5 * 60 * 1000L
@@ -68,7 +69,7 @@ class HealthDeviceRepository
          * Thread-safe: Multiple concurrent calls won't cause double-fetch.
          * The Mutex ensures only the first caller fetches; others wait for cached result.
          */
-        suspend fun getAvailableDevices(): List<String> {
+        override suspend fun getAvailableDevices(): List<String> {
             // Check if cached and not expired
             val now = elapsedRealtimeMs()
             val cached = deviceCache.value
@@ -91,7 +92,7 @@ class HealthDeviceRepository
          * Invalidate cache immediately (call after sync completes).
          * This ensures next getAvailableDevices() call fetches fresh data.
          */
-        fun invalidateCache() {
+        override fun invalidateCache() {
             deviceCache.value = null
         }
 

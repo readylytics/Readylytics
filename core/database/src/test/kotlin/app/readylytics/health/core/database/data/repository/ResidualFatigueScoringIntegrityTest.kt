@@ -622,6 +622,7 @@ class ResidualFatigueScoringIntegrityTest {
         override suspend fun updateLastSyncTimestamp(timestamp: Long) = Unit
         override suspend fun updateBirthday(date: LocalDate) = Unit
         override suspend fun updateScoringVersion(version: Int) = Unit
+        override suspend fun updateInstallDate(dateTimeMs: Long) = Unit
         override suspend fun updateSelectedWorkoutRepairCompleted(completed: Boolean) = Unit
         override suspend fun updateSleepScoreRecalcBaseline(
             weightProfile: SleepScoreWeightProfile,

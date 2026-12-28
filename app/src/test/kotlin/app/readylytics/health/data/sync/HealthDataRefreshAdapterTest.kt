@@ -1,4 +1,4 @@
-package app.readylytics.health.domain.sync
+package app.readylytics.health.data.sync
 
 import app.readylytics.health.core.healthconnect.domain.sync.HealthSyncUseCase
 import app.readylytics.health.core.healthconnect.domain.sync.SETTINGS_REFRESH_WINDOW_DAYS

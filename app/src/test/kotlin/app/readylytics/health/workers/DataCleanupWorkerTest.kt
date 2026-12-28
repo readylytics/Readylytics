@@ -8,9 +8,9 @@ import app.readylytics.health.core.database.data.local.RetentionCleanup
 import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
 import app.readylytics.health.core.model.domain.migration.DatabaseReadinessInspector
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
 import app.readylytics.health.core.model.domain.sync.ScoreInvalidation
 import app.readylytics.health.core.model.domain.sync.ScoringRunContext
-import app.readylytics.health.data.preferences.SettingsRepository
 import dagger.Lazy
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -37,7 +37,7 @@ class DataCleanupWorkerTest {
     private val retentionCleanup = mockk<RetentionCleanup>(relaxed = true)
     private val retentionCleanupLazy = mockk<Lazy<RetentionCleanup>>()
     private val databaseReadinessGate = mockk<DatabaseReadinessInspector>()
-    private val settingsRepo = mockk<SettingsRepository>()
+    private val userPreferencesReader = mockk<UserPreferencesReader>()
     private val fixedClock = Clock.fixed(Instant.parse("2026-08-31T12:00:00Z"), ZoneId.of("UTC"))
 
     @Before
@@ -53,7 +53,7 @@ class DataCleanupWorkerTest {
     fun `doWork returns success and deletes before cutoff when retention is enabled`() =
         runBlocking {
             val prefs = UserPreferences(retentionDaysEnabled = true, retentionDays = 30)
-            every { settingsRepo.userPreferences } returns flowOf(prefs)
+            every { userPreferencesReader.userPreferences } returns flowOf(prefs)
 
             val worker = createWorker()
             val result = worker.doWork()
@@ -66,7 +66,7 @@ class DataCleanupWorkerTest {
     fun `doWork returns success and does not delete when retention is disabled`() =
         runBlocking {
             val prefs = UserPreferences(retentionDaysEnabled = false)
-            every { settingsRepo.userPreferences } returns flowOf(prefs)
+            every { userPreferencesReader.userPreferences } returns flowOf(prefs)
 
             val worker = createWorker()
             val result = worker.doWork()
@@ -79,7 +79,7 @@ class DataCleanupWorkerTest {
     fun `doWork returns failure when cleanup throws an exception`() =
         runBlocking {
             val prefs = UserPreferences(retentionDaysEnabled = true, retentionDays = 30)
-            every { settingsRepo.userPreferences } returns flowOf(prefs)
+            every { userPreferencesReader.userPreferences } returns flowOf(prefs)
             coEvery { retentionCleanup.deleteBefore(any(), any()) } throws RuntimeException("Database error")
 
             val worker = createWorker()
@@ -103,7 +103,7 @@ class DataCleanupWorkerTest {
     fun `a cleanup that touched data still succeeds without scheduling a recompute`() =
         runBlocking {
             val prefs = UserPreferences(retentionDaysEnabled = true, retentionDays = 30)
-            every { settingsRepo.userPreferences } returns flowOf(prefs)
+            every { userPreferencesReader.userPreferences } returns flowOf(prefs)
             coEvery { retentionCleanup.deleteBefore(any(), any()) } returns
                 ScoreInvalidation.AffectedRange(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31))
 
@@ -122,7 +122,7 @@ class DataCleanupWorkerTest {
                     retentionDays = 30,
                     scoringZoneId = "Pacific/Kiritimati",
                 )
-            every { settingsRepo.userPreferences } returns flowOf(prefs)
+            every { userPreferencesReader.userPreferences } returns flowOf(prefs)
             val contextSlot = slot<ScoringRunContext>()
             coEvery { retentionCleanup.deleteBefore(any(), capture(contextSlot)) } returns
                 ScoreInvalidation.AffectedRange(LocalDate.of(2026, 8, 31), LocalDate.of(2026, 9, 1))
@@ -138,7 +138,7 @@ class DataCleanupWorkerTest {
             context = context,
             params = workerParams,
             retentionCleanup = retentionCleanupLazy,
-            settingsRepo = settingsRepo,
+            userPreferencesReader = userPreferencesReader,
             databaseReadinessGate = databaseReadinessGate,
             clock = fixedClock,
         )

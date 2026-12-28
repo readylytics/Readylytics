@@ -1,0 +1,74 @@
+package app.readylytics.health.architecture
+
+import com.lemonappdev.konsist.api.Konsist
+import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** Keeps app-shell code on the `core:model` ports instead of the concrete adapters behind them. */
+class PortBoundaryTest {
+    @Test
+    fun `app domain does not import androidx or workers`() {
+        val violations =
+            mainFiles { it.hasPackage("app.readylytics.health.domain..") }
+                .importsStartingWith("androidx.", "app.readylytics.health.workers.")
+
+        assertEquals("app/domain must stay free of infrastructure", emptyList<String>(), violations)
+    }
+
+    @Test
+    fun `concrete SettingsRepository is only used by its own package and Hilt`() {
+        val concrete = "app.readylytics.health.data.preferences.SettingsRepository"
+        // Restoring a backup writes the whole DataStore proto in one batchUpdate call. That is an
+        // adapter-level operation with no port, so this file keeps the concrete type.
+        val exempt = setOf("RestorePreferencesApplier.kt")
+        val violations =
+            mainFiles { file ->
+                !file.hasPackage("app.readylytics.health.data.preferences..") &&
+                    !file.hasPackage("app.readylytics.health.di..") &&
+                    file.nameWithExtension !in exempt
+            }.filter { concrete in it.text }.map { it.nameWithExtension }
+
+        assertEquals("Inject a core:model preferences port instead", emptyList<String>(), violations)
+    }
+
+    @Test
+    fun `app ui does not import the database module`() {
+        val violations =
+            mainFiles { it.hasPackage("app.readylytics.health.ui..") }
+                .importsStartingWith("app.readylytics.health.core.database.")
+
+        assertEquals("app/ui must go through core:model ports", emptyList<String>(), violations)
+    }
+
+    @Test
+    fun `feature modules use the Health Connect SDK only for permissions and settings links`() {
+        val allowed =
+            setOf(
+                "ActivityVolumeSection.kt",
+                "DataSettings.kt",
+                "OnboardingPermissionGateHelpers.kt",
+                "OnboardingRoute.kt",
+                "PermissionBullets.kt",
+            )
+        val violations =
+            mainFiles { it.hasPackage("app.readylytics.health.feature..") && it.nameWithExtension !in allowed }
+                .importsStartingWith("androidx.health.connect.")
+
+        assertEquals("Read health data from Room, never from Health Connect", emptyList<String>(), violations)
+    }
+
+    private fun mainFiles(predicate: (KoFileDeclaration) -> Boolean): List<KoFileDeclaration> =
+        Konsist
+            .scopeFromProject()
+            .files
+            .filter { "/src/main/" in it.path.replace('\\', '/') }
+            .filter(predicate)
+
+    private fun List<KoFileDeclaration>.importsStartingWith(vararg prefixes: String): List<String> =
+        flatMap { file ->
+            file.imports
+                .filter { import -> prefixes.any { import.name.startsWith(it) } }
+                .map { "${file.nameWithExtension}: ${it.name}" }
+        }
+}

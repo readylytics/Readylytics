@@ -18,6 +18,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import javax.inject.Provider
 import kotlin.test.assertFailsWith
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -31,7 +32,7 @@ class ForegroundSyncControllerTest {
     // clock instance the tests build their expected dates from.
     private val fixedClock = Clock.fixed(Instant.parse("2024-06-15T12:00:00Z"), ZoneId.of("UTC"))
     private val controller =
-        ForegroundSyncController(settingsRepo, syncUseCase, dagger.Lazy { workerScheduler }, fixedClock)
+        ForegroundSyncController(settingsRepo, syncUseCase, Provider { workerScheduler }, fixedClock)
 
     @Test
     fun `evaluateAndSync should not run multiple syncs concurrently`() =
@@ -400,7 +401,7 @@ class ForegroundSyncControllerTest {
             // MAX_INLINE_RECOMPUTE_DAYS instead of the small, exact value asserted below.
             val historicalClock = Clock.fixed(Instant.parse("2019-01-10T00:00:00Z"), ZoneId.of("UTC"))
             val historicalController =
-                ForegroundSyncController(settingsRepo, syncUseCase, dagger.Lazy { workerScheduler }, historicalClock)
+                ForegroundSyncController(settingsRepo, syncUseCase, Provider { workerScheduler }, historicalClock)
             val zone = ZoneId.of("UTC")
             val lastSyncMs =
                 LocalDate
