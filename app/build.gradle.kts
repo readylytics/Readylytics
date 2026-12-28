@@ -442,6 +442,7 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     baselineProfile(project(":benchmark"))
 
+    testImplementation(project(":core:testing"))
     testImplementation(libs.junit)
     testImplementation(kotlin("test"))
     testImplementation(libs.konsist)
@@ -480,7 +481,21 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
+// The architecture tests read these files directly. Without declaring them, Gradle would treat the
+// tests as up to date, or reuse a cached result, when only a workflow or build file changed.
+val architectureTestInputs =
+    files(
+        rootProject.fileTree(".github/workflows"),
+        rootProject.file("settings.gradle.kts"),
+        rootProject.allprojects.map { it.buildFile },
+    )
+
 tasks.withType<Test>().configureEach {
+    inputs
+        .files(
+            architectureTestInputs,
+        ).withPropertyName("architectureTestInputs")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     jvmArgs("-Xshare:off", "-Djdk.attach.allowAttachSelf=true")
     systemProperty("robolectric.coverage.enabled", "true")
     systemProperty("update.golden", providers.systemProperty("update.golden").getOrElse("false"))

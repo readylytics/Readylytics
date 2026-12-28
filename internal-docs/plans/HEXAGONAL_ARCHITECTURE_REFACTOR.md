@@ -1,6 +1,6 @@
 # Plan: Hexagonal Architecture (Ports & Adapters) Remediation
 
-> **Status:** Phase 0 merged (#383); Phase 1 implemented on branch `ccr-7f401dc5-phase1-ports`; Phases 2–8 not started. Written 2026-11-13 against `main` @ `f35bc9f`; revised
+> **Status:** Phases 0 (#383) and 1 (#384) merged; Phase 7 implemented on branch `ccr-7f401dc5-phase7-testing`; Phases 2–6 and 8 not started. Written 2026-11-13 against `main` @ `f35bc9f`; revised
 > 2026-12-28 against `main` @ `0d5831f` (no Kotlin changed in between, only dependency bumps).
 > Nine phases (0–8). Each phase is independently shippable and behaviour-preserving.
 > Phase 8 (JVM domain core) depends on a compiler spike that is **untested on the current toolchain**.
@@ -192,9 +192,12 @@ Regenerating a golden file to get a green run counts as a failure.
 - **Guard:** `feature.*.usecase..` doesn't import `core.ui..`.
 
 ### Phase 7 — Test-double hygiene (L7)
-- Add a `core:testing` *(new)* module using `readylytics.android-library-conventions`. It holds shared fakes for the duplicated and most-mocked ports: `FakeAuditTrailRepository` (5 declarations today), `FakeHealthConnectRepository` (2), `FakeCrashReportStore` (2), `FakeUserPreferencesReader`, `FakeSettingsRepository`, and `FakeDailySummaryRepository` *(new)*.
-- Add it as `testImplementation` where needed and replace the duplicated private fakes. Don't migrate MockK usages wholesale.
+- Add a `core:testing` module using `readylytics.android-library-conventions`. It holds the fakes that were declared more than once: `FakeAuditTrailRepository` (5 copies), `FakeSettingsRepository` (3), `FakeCrashReportStore` (2), `FakeEncryptionManager` (2) and `FakeUserPreferencesReader`.
+- Add it as `testImplementation` where needed and replace the duplicated private fakes. `database-benchmark` uses it as a normal dependency. Don't migrate MockK usages wholesale.
+- **Health Connect stays out of `core:testing`.** Three near-identical fakes in `core:healthconnect` now extend `EmptyHealthConnectRepository` in that module's own tests. In `core:testing` it would count as production code and break detekt's `TooManyFunctions`. The on-device fake in `app` models real permission and paging behaviour, so it stays separate.
+- `FakeDailySummaryRepository` *(new)* is added by the first phase whose tests need it.
 - `core:model` and `core:scoring` tests must not depend on it, or Phase 8 would pull an Android module onto a JVM test classpath.
+- **Guard:** `SharedTestDoublesTest` keeps `core:testing` out of production dependencies, `core:model` and `core:scoring`, and fails if a shared fake is declared again.
 - Optionally rename `CircadianConsistencyRepository` to `CircadianConsistencyCalculator`, since it isn't a port.
 
 ### Phase 8 — Compiler-enforced domain purity: `core:model` + `core:scoring` as `kotlin("jvm")`

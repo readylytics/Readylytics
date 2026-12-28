@@ -68,6 +68,8 @@ import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepPercentileR
 import app.readylytics.health.core.scoring.domain.scoring.strategies.LoadScoringStrategy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.RasScoringStrategy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.SleepScoringStrategy
+import app.readylytics.health.core.testing.FakeEncryptionManager
+import app.readylytics.health.core.testing.FakeSettingsRepository
 import kotlinx.coroutines.runBlocking
 import java.time.Clock
 import java.time.LocalDate
@@ -81,8 +83,8 @@ object ScoringBenchmarkHelper {
     fun createScoringRepository(
         db: HealthDatabase,
         zoneId: ZoneId,
-        settingsRepo: SettingsRepository = BenchmarkFakeSettingsRepository(UserPreferences(scoringZoneId = zoneId.id)),
-        encryptionManager: EncryptionManager = BenchmarkFakeEncryptionManager(),
+        settingsRepo: SettingsRepository = FakeSettingsRepository(UserPreferences(scoringZoneId = zoneId.id)),
+        encryptionManager: EncryptionManager = FakeEncryptionManager(),
     ): ScoringRepositoryImpl {
         val scoringHistoryRepository =
             ScoringHistoryRepositoryImpl(

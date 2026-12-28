@@ -80,5 +80,6 @@ dependencies {
     implementation(project(":core:database-schema"))
     implementation(project(":core:scoring"))
     implementation(project(":core:healthconnect"))
+    implementation(project(":core:testing"))
     implementation(libs.hilt.android)
 }

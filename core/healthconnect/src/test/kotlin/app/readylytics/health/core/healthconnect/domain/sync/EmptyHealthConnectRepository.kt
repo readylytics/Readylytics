@@ -1,4 +1,4 @@
-package app.readylytics.health.benchmark
+package app.readylytics.health.core.healthconnect.domain.sync
 
 import app.readylytics.health.core.model.domain.model.DomainBloodPressureRecord
 import app.readylytics.health.core.model.domain.model.DomainBodyFatRecord
@@ -11,70 +11,25 @@ import app.readylytics.health.core.model.domain.model.DomainSleepSessionRecord
 import app.readylytics.health.core.model.domain.model.DomainStepsRecord
 import app.readylytics.health.core.model.domain.model.DomainVo2MaxRecord
 import app.readylytics.health.core.model.domain.model.DomainWeightRecord
-import app.readylytics.health.core.model.domain.preferences.SettingsRepository
-import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.repository.HealthConnectRepository
 import app.readylytics.health.core.model.domain.repository.PermissionStatus
 import app.readylytics.health.core.model.domain.repository.ReadOutcome
 import app.readylytics.health.core.model.domain.repository.ReadRetryScope
-import app.readylytics.health.core.model.domain.scoring.SleepScoreWeightProfile
-import app.readylytics.health.core.model.domain.scoring.TrainingReadinessConfig
-import app.readylytics.health.core.model.domain.security.EncryptionManager
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-class BenchmarkFakeSettingsRepository(
-    initial: UserPreferences,
-) : SettingsRepository {
-    private val state = MutableStateFlow(initial)
-    override val userPreferences: Flow<UserPreferences> = state
-
-    override suspend fun bootstrapRasSourceModeIfUnset(hasWorkoutOnlyHistory: Boolean) = Unit
-
-    override suspend fun updateMaxHeartRate(bpm: Int) = Unit
-
-    override suspend fun migrateDeviceSelectionIfNeeded() = Unit
-
-    override suspend fun updateLastSyncTimestamp(timestamp: Long) = Unit
-
-    override suspend fun updateBirthday(date: LocalDate) = Unit
-
-    override suspend fun updateScoringVersion(version: Int) = Unit
-
-    override suspend fun updateInstallDate(dateTimeMs: Long) = Unit
-
-    override suspend fun updateSelectedWorkoutRepairCompleted(completed: Boolean) = Unit
-
-    override suspend fun updateSleepScoreRecalcBaseline(
-        weightProfile: SleepScoreWeightProfile,
-        goalSleepHours: Float,
-        hypersomniaOnsetPercent: Int,
-    ) = Unit
-
-    override suspend fun updateTrainingReadinessConfig(config: TrainingReadinessConfig) = Unit
-}
-
-class BenchmarkFakeEncryptionManager : EncryptionManager {
-    override fun encrypt(plaintext: String): String = plaintext
-
-    override fun decrypt(ciphertext: String): String? = ciphertext
-}
-
-class BenchmarkFakeHealthConnectRepository(
-    var pagesSequence: Sequence<List<DomainHeartRateRecord>> = emptySequence(),
-    var stepsPagesSequence: Sequence<List<DomainStepsRecord>> = emptySequence(),
-) : HealthConnectRepository {
-    var onStepsPageProcessed: (Int) -> Unit = {}
-    var stepsOutcome: ReadOutcome<Unit> = ReadOutcome.Available(Unit)
-
+/** Grants every permission and returns no data. Tests override only the reads they care about. */
+internal open class EmptyHealthConnectRepository : HealthConnectRepository {
     override val criticalPermissions: Set<String> = emptySet()
+
     override val requiredPermissions: Set<String> = emptySet()
+
     override val optionalPermissions: Set<String> = emptySet()
+
     override val allPermissions: Set<String> = emptySet()
-    override val backgroundReadPermission: String = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"
+
+    override val backgroundReadPermission: String = ""
 
     override fun isAvailable(): Boolean = true
 
@@ -108,7 +63,7 @@ class BenchmarkFakeHealthConnectRepository(
         from: Instant,
         to: Instant,
         retryScope: ReadRetryScope?,
-    ): ReadOutcome<List<DomainHeartRateRecord>> = ReadOutcome.Available(pagesSequence.flatten().toList())
+    ): ReadOutcome<List<DomainHeartRateRecord>> = ReadOutcome.Available(emptyList())
 
     override suspend fun readHrvSamples(
         from: Instant,
@@ -122,14 +77,7 @@ class BenchmarkFakeHealthConnectRepository(
         startPageToken: String?,
         retryScope: ReadRetryScope?,
         onPage: suspend (records: List<DomainHeartRateRecord>, nextPageToken: String?) -> Unit,
-    ): ReadOutcome<Unit> {
-        val pages = pagesSequence.toList()
-        for (i in pages.indices) {
-            val nextToken = if (i < pages.size - 1) "token_${i + 1}" else null
-            onPage(pages[i], nextToken)
-        }
-        return ReadOutcome.Available(Unit)
-    }
+    ): ReadOutcome<Unit> = ReadOutcome.Available(Unit)
 
     override suspend fun readHrvSamplesPaged(
         from: Instant,
@@ -157,13 +105,7 @@ class BenchmarkFakeHealthConnectRepository(
         to: Instant,
         retryScope: ReadRetryScope?,
         onPage: suspend (records: List<DomainStepsRecord>) -> Unit,
-    ): ReadOutcome<Unit> {
-        for (page in stepsPagesSequence) {
-            onPage(page)
-            onStepsPageProcessed(page.size)
-        }
-        return stepsOutcome
-    }
+    ): ReadOutcome<Unit> = ReadOutcome.Available(Unit)
 
     override suspend fun readSteps(
         from: Instant,
@@ -178,8 +120,7 @@ class BenchmarkFakeHealthConnectRepository(
         retryScope: ReadRetryScope?,
     ): ReadOutcome<Map<LocalDate, Long>> = ReadOutcome.Available(emptyMap())
 
-    override suspend fun discoverDevices(windowDays: Int): List<String> =
-        listOf("fixture-origin-0", "fixture-origin-1", "fixture-origin-2")
+    override suspend fun discoverDevices(windowDays: Int): List<String> = emptyList()
 
     override suspend fun readWeightRecords(
         from: Instant,
