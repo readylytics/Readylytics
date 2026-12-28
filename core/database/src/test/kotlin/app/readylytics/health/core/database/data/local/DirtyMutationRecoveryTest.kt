@@ -16,7 +16,7 @@ import app.readylytics.health.core.databaseschema.data.local.entity.WorkoutRecor
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.model.HealthDataType
 import app.readylytics.health.core.model.domain.model.ReadinessResult
-import app.readylytics.health.core.scoring.domain.scoring.ComputeDailyTrimpUseCase
+import app.readylytics.health.core.model.domain.scoring.WorkoutModelTrimpUpdate
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -403,7 +403,7 @@ class DirtyMutationRecoveryTest {
                         app.readylytics.health.core.model.domain.scoring.DayAssembly
                             .Computed(summary),
                         ZoneOffset.UTC,
-                        listOf(ComputeDailyTrimpUseCase.WorkoutModelTrimpUpdate(workout.id, 42f)),
+                        listOf(WorkoutModelTrimpUpdate(workout.id, 42f)),
                         publication,
                     )
                 }

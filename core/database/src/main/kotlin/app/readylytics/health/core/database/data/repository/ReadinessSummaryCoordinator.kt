@@ -5,7 +5,9 @@ import app.readylytics.health.core.model.domain.model.RecoveryFlag
 import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.model.getOrNull
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.repository.ScoringDayStore
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
+import app.readylytics.health.core.model.domain.repository.ScoringSeriesSource
 import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
 import app.readylytics.health.core.model.domain.repository.WalkForwardTrimpContext
 import app.readylytics.health.core.model.domain.scoring.ScoringConstants
@@ -28,8 +30,8 @@ import javax.inject.Singleton
 class ReadinessSummaryCoordinator
     @Inject
     constructor(
-        private val dataLoader: ScoringDayDataLoader,
-        private val seriesLoader: ScoringSeriesLoader,
+        private val dataLoader: ScoringDayStore,
+        private val seriesLoader: ScoringSeriesSource,
         private val scoringHistoryRepository: ScoringHistoryRepository,
         private val baselineComputer: BaselineComputer,
         private val buildLoadSeriesUseCase: BuildLoadSeriesUseCase,

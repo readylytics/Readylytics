@@ -4,9 +4,12 @@ import app.readylytics.health.core.model.domain.model.DomainHeartRateSample
 import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.preferences.SettingsDefaults
 import app.readylytics.health.core.model.domain.repository.FatigueWorkoutInput
+import app.readylytics.health.core.model.domain.repository.ScoringDayStore
+import app.readylytics.health.core.model.domain.repository.ScoringHeartRateSource
 import app.readylytics.health.core.model.domain.repository.WalkForwardTrimpContext
 import app.readylytics.health.core.model.domain.scoring.ScoringWorkout
 import app.readylytics.health.core.model.domain.scoring.WorkoutHrQuality
+import app.readylytics.health.core.model.domain.scoring.WorkoutModelTrimpUpdate
 import app.readylytics.health.core.model.domain.scoring.WorkoutScoringIdentity
 import app.readylytics.health.core.model.domain.sync.HistoricalRunIdentity
 import app.readylytics.health.core.scoring.domain.scoring.AssembleEverydayLoadInputUseCase
@@ -21,8 +24,8 @@ import javax.inject.Singleton
 
 @Singleton
 class DailyTrimpComputer @Inject constructor(
-    private val dataLoader: ScoringDayDataLoader,
-    private val heartRateDataLoader: ScoringHeartRateDataLoader,
+    private val dataLoader: ScoringDayStore,
+    private val heartRateDataLoader: ScoringHeartRateSource,
     private val computeDailyTrimpUseCase: ComputeDailyTrimpUseCase,
     private val assembleEverydayLoadInputUseCase: AssembleEverydayLoadInputUseCase,
 ) {
@@ -30,7 +33,7 @@ class DailyTrimpComputer @Inject constructor(
         val workouts: List<ScoringWorkout>,
         val dailyTrimpRaw: Float?,
         val fatigueInputs: List<FatigueWorkoutInput>,
-        val workoutModelTrimpUpdates: List<ComputeDailyTrimpUseCase.WorkoutModelTrimpUpdate> = emptyList(),
+        val workoutModelTrimpUpdates: List<WorkoutModelTrimpUpdate> = emptyList(),
     )
 
     suspend fun processWorkouts(context: ScoringDayContext): ProcessedWorkoutDay {

@@ -6,15 +6,16 @@ import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.repository.DailyRasValues
+import app.readylytics.health.core.model.domain.repository.ScoringDayStore
 import app.readylytics.health.core.model.domain.repository.WalkForwardContexts
 import app.readylytics.health.core.model.domain.repository.WalkForwardFatigueContext
 import app.readylytics.health.core.model.domain.scoring.DayAssembly
 import app.readylytics.health.core.model.domain.scoring.DayAssemblyUnavailableReason
+import app.readylytics.health.core.model.domain.scoring.WorkoutModelTrimpUpdate
 import app.readylytics.health.core.model.domain.scoring.summaryOrNull
 import app.readylytics.health.core.model.domain.sync.ScoringRunContext
 import app.readylytics.health.core.model.domain.util.logD
 import app.readylytics.health.core.model.domain.util.logE
-import app.readylytics.health.core.scoring.domain.scoring.ComputeDailyTrimpUseCase
 import app.readylytics.health.core.scoring.domain.scoring.EverydayHrLoadResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -33,7 +34,7 @@ class DayAssembler
     @Inject
     constructor(
         private val readinessSummaryCoordinator: ReadinessSummaryCoordinator,
-        private val dataLoader: ScoringDayDataLoader,
+        private val dataLoader: ScoringDayStore,
         private val dailyTrimpComputer: DailyTrimpComputer,
         private val rasTotalsComputer: RasTotalsComputer,
         private val finalSummaryAssembler: FinalSummaryAssembler,
@@ -167,7 +168,7 @@ class DayAssembler
 
 data class ComputedDay(
     val assembly: DayAssembly,
-    val workoutUpdates: List<ComputeDailyTrimpUseCase.WorkoutModelTrimpUpdate>,
+    val workoutUpdates: List<WorkoutModelTrimpUpdate>,
     /**
      * Applies this day's mutations to the shared walk-forward contexts (`contexts.trimp`).
      * Callers must only invoke this AFTER a successful persist (or, for the non-persisting

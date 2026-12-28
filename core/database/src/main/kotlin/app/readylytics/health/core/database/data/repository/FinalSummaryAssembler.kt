@@ -5,6 +5,7 @@ import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.preferences.Vo2MaxEstimationMethod
 import app.readylytics.health.core.model.domain.preferences.appliedTrainingReadinessConfig
 import app.readylytics.health.core.model.domain.repository.FatigueWorkoutInput
+import app.readylytics.health.core.model.domain.repository.ScoringBodyMetricsSource
 import app.readylytics.health.core.model.domain.repository.Vo2MaxKey
 import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
 import app.readylytics.health.core.model.domain.repository.WalkForwardFatigueContext
@@ -43,7 +44,7 @@ class FinalSummaryAssembler @Inject constructor(
     private val baseSummaryAssembler: BaseSummaryAssembler,
     private val calibrationGate: CalibrationGate,
     private val baselineComputer: BaselineComputer,
-    private val bodyMetricsDataLoader: BodyMetricsDataLoader,
+    private val bodyMetricsDataLoader: ScoringBodyMetricsSource,
     private val readinessSummaryCoordinator: ReadinessSummaryCoordinator,
     private val residualFatigueComputer: ResidualFatigueComputer,
     private val computeTrainingReadiness: ComputeTrainingReadinessUseCase,

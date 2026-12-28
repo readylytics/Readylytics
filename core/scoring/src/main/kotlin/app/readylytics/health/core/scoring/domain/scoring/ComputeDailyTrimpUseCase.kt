@@ -3,6 +3,7 @@ package app.readylytics.health.core.scoring.domain.scoring
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.scoring.CanonicalWorkoutResult
 import app.readylytics.health.core.model.domain.scoring.WorkoutHrQuality
+import app.readylytics.health.core.model.domain.scoring.WorkoutModelTrimpUpdate
 import app.readylytics.health.core.model.domain.scoring.WorkoutScoringIdentity
 import app.readylytics.health.core.scoring.domain.util.HeartRateFormulas
 import javax.inject.Inject
@@ -50,15 +51,6 @@ class ComputeDailyTrimpUseCase
                         null
                     }
         }
-
-        data class WorkoutModelTrimpUpdate(
-            val workoutId: String,
-            val modelTrimp: Float?,
-            val quality: WorkoutHrQuality = WorkoutHrQuality.RAW,
-            val sourceRevision: Long = 0L,
-            val scoringSnapshotId: String = "",
-            val algorithmRevision: Int = 1,
-        )
 
         data class CanonicalWorkoutTrimp(
             val workoutId: String,

@@ -5,6 +5,7 @@ import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.model.ReadinessResult
 import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.repository.ScoringDayStore
 import app.readylytics.health.core.model.domain.repository.ScoringRepository
 import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
 import app.readylytics.health.core.model.domain.repository.WalkForwardContexts
@@ -36,7 +37,7 @@ class ScoringRepositoryImpl
     constructor(
         private val settingsRepo: SettingsRepository,
         private val dayAssembler: DayAssembler,
-        private val dataLoader: ScoringDayDataLoader,
+        private val dataLoader: ScoringDayStore,
         private val residualFatigueComputer: ResidualFatigueComputer,
         private val walkForwardContextLoader: WalkForwardContextLoader,
         runtime: ScoringRuntime,
