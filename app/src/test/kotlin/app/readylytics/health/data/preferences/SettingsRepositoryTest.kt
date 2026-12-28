@@ -57,6 +57,7 @@ class SettingsRepositoryTest {
                 thresholds = mockk<ThresholdPreferences>(relaxed = true),
                 sleep = SleepPreferences(dataStore),
                 ui = mockk<UIPreferences>(relaxed = true),
+                device = mockk<DevicePreferences>(relaxed = true),
                 sync = mockk<SyncPreferences>(relaxed = true),
                 backup = mockk<BackupPreferences>(relaxed = true),
                 clock = testClock,
@@ -276,6 +277,7 @@ class SettingsRepositoryTest {
                     thresholds = mockk<ThresholdPreferences>(relaxed = true),
                     sleep = SleepPreferences(dataStore),
                     ui = mockk<UIPreferences>(relaxed = true),
+                    device = mockk<DevicePreferences>(relaxed = true),
                     sync = SyncPreferences(dataStore, clock = testClock),
                     backup = mockk<BackupPreferences>(relaxed = true),
                     clock = testClock,
@@ -541,6 +543,7 @@ class SettingsRepositoryTest {
                     thresholds = mockThresholds,
                     sleep = mockSleep,
                     ui = mockk<UIPreferences>(relaxed = true),
+                    device = mockk<DevicePreferences>(relaxed = true),
                     sync = mockSync,
                     backup = mockk<BackupPreferences>(relaxed = true),
                     clock = testClock,
@@ -549,6 +552,8 @@ class SettingsRepositoryTest {
             // PhysiologySettings
             repo.updateGender("MALE")
             coVerify(exactly = 1) { mockPhysiology.updateGender("MALE") }
+            repo.updateAge(31)
+            coVerify(exactly = 1) { mockPhysiology.updateAge(31) }
 
             // HeartRateZoneSettings
             repo.updateAutoCalculateMaxHr(false)
@@ -571,6 +576,10 @@ class SettingsRepositoryTest {
             // SyncSettings
             repo.updateSyncPreference(SyncPreference.BY_TIME)
             coVerify(exactly = 1) { mockSync.updateSyncPreference(SyncPreference.BY_TIME) }
+
+            // Core repository port
+            repo.updateInstallDate(1_000L)
+            coVerify(exactly = 1) { mockSync.updateInstallDate(1_000L) }
         }
 
     @Test
@@ -579,6 +588,7 @@ class SettingsRepositoryTest {
             val mockPhysiology = mockk<PhysiologyPreferences>(relaxed = true)
             val mockSleep = mockk<SleepPreferences>(relaxed = true)
             val mockUi = mockk<UIPreferences>(relaxed = true)
+            val mockDevice = mockk<DevicePreferences>(relaxed = true)
             val mockBackup = mockk<BackupPreferences>(relaxed = true)
 
             val repo =
@@ -588,6 +598,7 @@ class SettingsRepositoryTest {
                     thresholds = mockk<ThresholdPreferences>(relaxed = true),
                     sleep = mockSleep,
                     ui = mockUi,
+                    device = mockDevice,
                     sync = mockk<SyncPreferences>(relaxed = true),
                     backup = mockBackup,
                     clock = testClock,
@@ -599,7 +610,7 @@ class SettingsRepositoryTest {
 
             // ThemeSettings (via DisplaySettings)
             repo.updateAppTheme(AppTheme.DARK)
-            coVerify(exactly = 1) { mockUi.updateAppTheme(AppTheme.DARK) }
+            assertEquals(AppTheme.DARK, repo.userPreferences.first().appTheme)
 
             // DisplayGoalSettings (via DisplaySettings)
             repo.updateUnitSystem(UnitSystem.METRIC)
@@ -619,7 +630,7 @@ class SettingsRepositoryTest {
 
             // DeviceSettings
             repo.updatePrimaryDevice("Watch 1")
-            coVerify(exactly = 1) { mockUi.updatePrimaryDevice("Watch 1") }
+            coVerify(exactly = 1) { mockDevice.updatePrimaryDevice("Watch 1") }
 
             // BackupSettings
             repo.updateBackupSchedule(BackupSchedule.WEEKLY)
@@ -634,6 +645,6 @@ class SettingsRepositoryTest {
             coVerify(exactly = 1) { mockPhysiology.updateMaxHeartRate(190) }
 
             repo.migrateDeviceSelectionIfNeeded()
-            coVerify(exactly = 1) { mockUi.migrateDeviceSelectionIfNeeded() }
+            coVerify(exactly = 1) { mockDevice.migrateDeviceSelectionIfNeeded() }
         }
 }

@@ -1,4 +1,4 @@
-package app.readylytics.health.domain.migration
+package app.readylytics.health.workers
 
 import androidx.work.Data
 import androidx.work.WorkInfo
@@ -9,7 +9,7 @@ import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
 import app.readylytics.health.core.model.domain.migration.DatabaseReadinessInspector
 import app.readylytics.health.core.model.domain.migration.V7MigrationPhase
 import app.readylytics.health.core.model.workers.WorkerScheduler
-import app.readylytics.health.workers.DatabaseMigrationWorker
+import app.readylytics.health.domain.migration.DatabaseMigrationUiState
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -23,7 +23,7 @@ import java.util.UUID
 import kotlin.test.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class DatabaseMigrationControllerTest {
+class DatabaseMigrationControllerImplTest {
     private val workInfos = MutableStateFlow<List<WorkInfo>>(emptyList())
     private val scheduler = mockk<WorkerScheduler>(relaxed = true)
     private val gate = mockk<DatabaseReadinessInspector>()

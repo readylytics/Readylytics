@@ -1,7 +1,7 @@
 package app.readylytics.health
 
+import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
 import app.readylytics.health.core.model.domain.util.logE
-import app.readylytics.health.data.preferences.SettingsRepository
 import dagger.Lazy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
@@ -18,11 +18,11 @@ import kotlinx.coroutines.flow.first
  * DatabaseReadiness.Ready, and gating the pre-warm on the DB migration would defeat its purpose.
  */
 internal class PreferencesPrewarmer(
-    private val settingsRepository: Lazy<SettingsRepository>,
+    private val userPreferencesReader: Lazy<UserPreferencesReader>,
 ) {
     suspend fun prewarm() {
         try {
-            settingsRepository.get().userPreferences.first()
+            userPreferencesReader.get().userPreferences.first()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

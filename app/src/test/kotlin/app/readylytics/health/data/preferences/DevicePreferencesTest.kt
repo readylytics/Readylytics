@@ -6,9 +6,11 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.dataStoreFile
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import app.readylytics.health.core.database.data.local.HealthDeviceRepository
 import app.readylytics.health.core.model.domain.model.HealthDataType
+import app.readylytics.health.core.model.domain.repository.HealthDeviceLookup
+import io.mockk.coEvery
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,10 +27,11 @@ import java.time.Instant
 import java.time.ZoneId
 
 @RunWith(AndroidJUnit4::class)
-class UIPreferencesDeviceTest {
+class DevicePreferencesTest {
     private val clock = Clock.fixed(Instant.parse("2026-01-01T12:00:00Z"), ZoneId.of("UTC"))
     private lateinit var dataStore: DataStore<UserPreferencesProto>
-    private lateinit var uiPreferences: UIPreferences
+    private val healthDeviceLookup = mockk<HealthDeviceLookup>(relaxed = true)
+    private lateinit var devicePreferences: DevicePreferences
 
     @Before
     fun setup() {
@@ -40,13 +43,13 @@ class UIPreferencesDeviceTest {
                 scope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
                 produceFile = { context.dataStoreFile(fileName) },
             )
-        uiPreferences = UIPreferences(dataStore, mockk<HealthDeviceRepository>(relaxed = true))
+        devicePreferences = DevicePreferences(dataStore, healthDeviceLookup)
     }
 
     @Test
     fun `updateDeviceForDataType stores selection and toDomainModel exposes it`() =
         runTest {
-            uiPreferences.updateDeviceForDataType(HealthDataType.STEPS.name, "Pixel Watch")
+            devicePreferences.updateDeviceForDataType(HealthDataType.STEPS.name, "Pixel Watch")
 
             val prefs = dataStore.data.first().toDomainModel(clock)
             assertEquals("Pixel Watch", prefs.deviceByDataType[HealthDataType.STEPS.name])
@@ -55,8 +58,8 @@ class UIPreferencesDeviceTest {
     @Test
     fun `updateDeviceForDataType with null clears the selection`() =
         runTest {
-            uiPreferences.updateDeviceForDataType(HealthDataType.STEPS.name, "Pixel Watch")
-            uiPreferences.updateDeviceForDataType(HealthDataType.STEPS.name, null)
+            devicePreferences.updateDeviceForDataType(HealthDataType.STEPS.name, "Pixel Watch")
+            devicePreferences.updateDeviceForDataType(HealthDataType.STEPS.name, null)
 
             val prefs = dataStore.data.first().toDomainModel(clock)
             assertNull(prefs.deviceByDataType[HealthDataType.STEPS.name])
@@ -67,7 +70,7 @@ class UIPreferencesDeviceTest {
         runTest {
             dataStore.updateData { it.toBuilder().setPrimaryDeviceName("Legacy Watch").build() }
 
-            uiPreferences.migrateDeviceSelectionIfNeeded()
+            devicePreferences.migrateDeviceSelectionIfNeeded()
 
             val proto = dataStore.data.first()
             assertFalse(proto.hasPrimaryDeviceName())
@@ -79,14 +82,25 @@ class UIPreferencesDeviceTest {
     @Test
     fun `migration is a no-op when per-type selections already exist`() =
         runTest {
-            uiPreferences.updateDeviceForDataType(HealthDataType.SLEEP.name, "Oura")
+            devicePreferences.updateDeviceForDataType(HealthDataType.SLEEP.name, "Oura")
             dataStore.updateData { it.toBuilder().setPrimaryDeviceName("Legacy Watch").build() }
 
-            uiPreferences.migrateDeviceSelectionIfNeeded()
+            devicePreferences.migrateDeviceSelectionIfNeeded()
 
             val proto = dataStore.data.first()
             // Existing per-type map preserved; legacy field left untouched.
             assertEquals("Oura", proto.deviceByDataTypeMap[HealthDataType.SLEEP.name])
             assertEquals(1, proto.deviceByDataTypeMap.size)
+        }
+
+    @Test
+    fun `available devices and cache invalidation go through the device lookup port`() =
+        runTest {
+            coEvery { healthDeviceLookup.getAvailableDevices() } returns listOf("Oura", "Pixel Watch")
+
+            assertEquals(listOf("Oura", "Pixel Watch"), devicePreferences.getAvailableDevices())
+            devicePreferences.clearDeviceCache()
+
+            verify(exactly = 1) { healthDeviceLookup.invalidateCache() }
         }
 }

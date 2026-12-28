@@ -1,9 +1,9 @@
 package app.readylytics.health.data.backup
 
 import app.readylytics.health.core.database.data.local.HealthDatabase
+import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
 import app.readylytics.health.core.model.domain.sync.HealthMutationCoordinator
 import app.readylytics.health.core.model.domain.sync.HistoricalRunIdentity
-import app.readylytics.health.data.preferences.SettingsRepository
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -23,7 +23,7 @@ class BackupSnapshotExporter
     constructor(
         private val healthDatabase: HealthDatabase,
         private val healthMutationCoordinator: HealthMutationCoordinator,
-        private val settingsRepository: SettingsRepository,
+        private val userPreferencesReader: UserPreferencesReader,
         private val layoutRepositories: RestoreLayoutRepositories,
         private val backupStreamWriter: BackupStreamWriter,
         private val clock: Clock,
@@ -41,7 +41,7 @@ class BackupSnapshotExporter
                 try {
                     val mutationState = healthDatabase.healthMutationStateDao().current()
                     val sourceGeneration = mutationState.sourceGeneration
-                    val prefs = settingsRepository.userPreferences.first()
+                    val prefs = userPreferencesReader.userPreferences.first()
                     val layouts = captureLayouts()
                     val capturedPreferences = buildUserPreferencesBackup(prefs, layouts)
 

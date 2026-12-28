@@ -4,6 +4,11 @@ import android.content.Context
 import androidx.work.WorkManager
 import app.readylytics.health.core.database.data.migration.DatabaseReadinessGate
 import app.readylytics.health.core.model.domain.migration.DatabaseReadinessInspector
+import app.readylytics.health.core.model.workers.WorkerScheduler
+import app.readylytics.health.domain.migration.DatabaseMigrationController
+import app.readylytics.health.workers.DatabaseMigrationControllerImpl
+import app.readylytics.health.workers.WorkerSchedulerImpl
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -13,26 +18,24 @@ import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
-object WorkerModule {
-    @Provides
+abstract class WorkerModule {
+    @Binds
     @Singleton
-    fun provideWorkManager(
-        @ApplicationContext context: Context,
-    ): WorkManager = WorkManager.getInstance(context)
+    abstract fun bindWorkerScheduler(impl: WorkerSchedulerImpl): WorkerScheduler
 
-    @Provides
+    @Binds
     @Singleton
-    fun provideWorkerScheduler(
-        impl: app.readylytics.health.workers.WorkerSchedulerImpl,
-    ): app.readylytics.health.core.model.workers.WorkerScheduler = impl
+    abstract fun bindDatabaseMigrationController(impl: DatabaseMigrationControllerImpl): DatabaseMigrationController
 
-    @Provides
+    @Binds
     @Singleton
-    fun provideDatabaseMigrationController(
-        impl: app.readylytics.health.domain.migration.DatabaseMigrationControllerImpl,
-    ): app.readylytics.health.domain.migration.DatabaseMigrationController = impl
+    abstract fun bindDatabaseReadinessInspector(impl: DatabaseReadinessGate): DatabaseReadinessInspector
 
-    @Provides
-    @Singleton
-    fun provideDatabaseReadinessInspector(gate: DatabaseReadinessGate): DatabaseReadinessInspector = gate
+    companion object {
+        @Provides
+        @Singleton
+        fun provideWorkManager(
+            @ApplicationContext context: Context,
+        ): WorkManager = WorkManager.getInstance(context)
+    }
 }

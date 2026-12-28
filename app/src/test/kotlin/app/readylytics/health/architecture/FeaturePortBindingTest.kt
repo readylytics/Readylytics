@@ -17,8 +17,8 @@ import app.readylytics.health.core.model.domain.sync.ForegroundSyncGateway
 import app.readylytics.health.core.model.domain.sync.HealthDataRefresh
 import app.readylytics.health.core.model.domain.sync.HistoricalResyncController
 import app.readylytics.health.data.preferences.SettingsRepository
-import app.readylytics.health.domain.sync.HealthDataRefreshAdapter
-import app.readylytics.health.domain.sync.HistoricalResyncControllerImpl
+import app.readylytics.health.data.sync.HealthDataRefreshAdapter
+import app.readylytics.health.workers.HistoricalResyncControllerImpl
 import org.junit.Test
 import kotlin.test.assertTrue
 

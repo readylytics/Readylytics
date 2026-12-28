@@ -7,10 +7,10 @@ import androidx.work.WorkerParameters
 import app.readylytics.health.core.database.data.local.RetentionCleanup
 import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
 import app.readylytics.health.core.model.domain.migration.DatabaseReadinessInspector
+import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
 import app.readylytics.health.core.model.domain.sync.ScoringRunContext
 import app.readylytics.health.core.model.domain.util.logE
 import app.readylytics.health.core.model.domain.util.logI
-import app.readylytics.health.data.preferences.SettingsRepository
 import dagger.Lazy
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -31,7 +31,7 @@ class DataCleanupWorker
         @Assisted context: Context,
         @Assisted params: WorkerParameters,
         private val retentionCleanup: Lazy<RetentionCleanup>,
-        private val settingsRepo: SettingsRepository,
+        private val userPreferencesReader: UserPreferencesReader,
         private val databaseReadinessGate: DatabaseReadinessInspector,
         private val clock: Clock,
     ) : CoroutineWorker(context, params) {
@@ -41,21 +41,24 @@ class DataCleanupWorker
             }
             val cleanup = retentionCleanup.get()
             return try {
-                val prefs = settingsRepo.userPreferences.first()
-                val runContext = ScoringRunContext.capture(prefs, clock.instant())
-                if (!prefs.retentionDaysEnabled) return Result.success()
-
-                val touched = cleanup.deleteBefore(runContext.retentionStartMs, runContext)
-                if (touched != null) {
-                    logI(TAG) { "Deleted retention-expired data ${touched.start}..${touched.endInclusive}" }
-                }
-
+                deleteExpiredData(cleanup)
                 Result.success()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 logE(TAG, e) { "Data cleanup failed" }
                 Result.failure()
+            }
+        }
+
+        private suspend fun deleteExpiredData(cleanup: RetentionCleanup) {
+            val prefs = userPreferencesReader.userPreferences.first()
+            val runContext = ScoringRunContext.capture(prefs, clock.instant())
+            if (!prefs.retentionDaysEnabled) return
+
+            val touched = cleanup.deleteBefore(runContext.retentionStartMs, runContext)
+            if (touched != null) {
+                logI(TAG) { "Deleted retention-expired data ${touched.start}..${touched.endInclusive}" }
             }
         }
 

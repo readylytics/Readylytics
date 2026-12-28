@@ -2,10 +2,10 @@ package app.readylytics.health.data.backup
 
 import app.readylytics.health.core.database.data.local.HealthDatabase
 import app.readylytics.health.core.database.data.mapper.WorkoutRecommendationCodec
+import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
 import app.readylytics.health.core.model.domain.util.RetentionBounds
 import app.readylytics.health.core.model.domain.util.logE
 import app.readylytics.health.core.model.workers.WorkerScheduler
-import app.readylytics.health.data.preferences.SettingsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import java.time.Clock
@@ -51,13 +51,13 @@ class RestoreRecommendationCoverageChecker
     @Inject
     constructor(
         private val healthDatabase: HealthDatabase,
-        private val settingsRepository: SettingsRepository,
+        private val userPreferencesReader: UserPreferencesReader,
         private val workerScheduler: WorkerScheduler,
         private val clock: Clock,
     ) {
         suspend fun scheduleRecomputeIfIncomplete() {
             try {
-                val prefs = settingsRepository.userPreferences.first()
+                val prefs = userPreferencesReader.userPreferences.first()
                 val retentionCutoffMs = RetentionBounds.resolveRetentionCutoffMs(prefs, Instant.now(clock))
                 val summaries =
                     retentionCutoffMs?.let { healthDatabase.dailySummaryDao().getSince(it) }

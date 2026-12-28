@@ -8,10 +8,7 @@ import org.junit.Test
 class CleanArchTest {
     private val domainPackageGlobs =
         listOf(
-            "app.readylytics.health.domain.migration..",
-            "app.readylytics.health.domain.security..",
-            "app.readylytics.health.domain.sync..",
-            "app.readylytics.health.domain.user..",
+            "app.readylytics.health.domain..",
             "app.readylytics.health.core.model.domain..",
             "app.readylytics.health.core.scoring.domain..",
             "app.readylytics.health.core.database.domain..",
@@ -28,6 +25,7 @@ class CleanArchTest {
             "app.readylytics.health.data.migration.",
             "app.readylytics.health.data.preferences.",
             "app.readylytics.health.data.security.",
+            "app.readylytics.health.data.sync.",
             "app.readylytics.health.data.util.",
             "app.readylytics.health.core.database.data.",
             "app.readylytics.health.core.healthconnect.data.",

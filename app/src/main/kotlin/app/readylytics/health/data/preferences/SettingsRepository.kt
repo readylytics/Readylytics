@@ -1,10 +1,6 @@
 package app.readylytics.health.data.preferences
 
 import androidx.datastore.core.DataStore
-import app.readylytics.health.core.model.data.preferences.AppTheme
-import app.readylytics.health.core.model.data.preferences.BackupSchedule
-import app.readylytics.health.core.model.data.preferences.FallbackThemeColor
-import app.readylytics.health.core.model.data.preferences.SyncPreference
 import app.readylytics.health.core.model.domain.preferences.AboutPreferences
 import app.readylytics.health.core.model.domain.preferences.BackupSettings
 import app.readylytics.health.core.model.domain.preferences.DeviceSettings
@@ -36,6 +32,7 @@ class SettingsRepository
         private val thresholds: ThresholdPreferences,
         private val sleep: SleepPreferences,
         private val ui: UIPreferences,
+        private val device: DevicePreferences,
         private val sync: SyncPreferences,
         private val backup: BackupPreferences,
         private val clock: Clock,
@@ -46,11 +43,11 @@ class SettingsRepository
         HeartRateZoneSettings by HeartRateZoneSettingsDelegate(physiology),
         SleepSettings by SleepSettingsDelegate(sleep, physiology, sync),
         ThresholdSettings by ThresholdSettingsDelegate(thresholds, sleep),
-        DisplaySettings by DisplaySettingsDelegate(ui, sleep, physiology),
+        DisplaySettings by DisplaySettingsDelegate(ThemePreferences(dataStore), ui, sleep, physiology),
         SyncSettings by SyncSettingsDelegate(sync),
-        DeviceSettings by DeviceSettingsDelegate(ui),
+        DeviceSettings by device,
         BackupSettings by BackupSettingsDelegate(backup),
-        LegacyPreferences by LegacyPreferencesDelegate(physiology, sync) {
+        LegacyPreferences by LegacyPreferencesDelegate(sync) {
         /**
          * The primary flow of user preferences.
          */
@@ -60,44 +57,6 @@ class SettingsRepository
                     if (e is IOException) emit(UserPreferencesProto.getDefaultInstance()) else throw e
                 }.map { it.toDomainModel(clock) }
 
-        // --- Specific Flows (Legacy from AppConfigRepository) ---
-
-        val syncPreference: Flow<SyncPreference> = userPreferences.map { it.syncPreference }
-
-        val syncIntervalHours: Flow<Int> = userPreferences.map { it.syncIntervalHours }
-
-        val backgroundSyncEnabled: Flow<Boolean> = userPreferences.map { it.backgroundSyncEnabled }
-
-        val backgroundSyncIntervalMinutes: Flow<Int> = userPreferences.map { it.backgroundSyncIntervalMinutes }
-
-        val lastSyncTimestamp: Flow<Long> = userPreferences.map { it.lastSyncTimestamp }
-
-        val appTheme: Flow<AppTheme> = userPreferences.map { it.appTheme }
-
-        val dynamicColorEnabled: Flow<Boolean> = userPreferences.map { it.dynamicColorEnabled }
-
-        val fallbackThemeColor: Flow<FallbackThemeColor> = userPreferences.map { it.fallbackThemeColor }
-
-        val isCustomPaletteEnabled: Flow<Boolean> = userPreferences.map { it.isCustomPaletteEnabled }
-
-        val customSecondaryColor: Flow<Long> = userPreferences.map { it.customSecondaryColor }
-
-        val customTertiaryColor: Flow<Long> = userPreferences.map { it.customTertiaryColor }
-
-        val customPrimaryColor: Flow<Long> = userPreferences.map { it.customPrimaryColor }
-
-        val backupSchedule: Flow<BackupSchedule> = userPreferences.map { it.backupSchedule }
-
-        val lastBackupTimestampFlow: Flow<Long> = userPreferences.map { it.lastBackupTimestamp }
-
-        val backupDirectoryUri: Flow<String?> = userPreferences.map { it.backupDirectoryUri }
-
-        val primaryDeviceName: Flow<String?> = userPreferences.map { it.primaryDeviceName }
-
-        val deviceByDataType: Flow<Map<String, String>> = userPreferences.map { it.deviceByDataType }
-
-        val deviceChangeNoticeDismissed: Flow<Boolean> = userPreferences.map { it.deviceChangeNoticeDismissed }
-
         // --- Explicit core repository and overlapping methods ---
 
         override suspend fun bootstrapRasSourceModeIfUnset(hasWorkoutOnlyHistory: Boolean) =
@@ -105,7 +64,7 @@ class SettingsRepository
 
         override suspend fun updateMaxHeartRate(bpm: Int) = physiology.updateMaxHeartRate(bpm)
 
-        override suspend fun migrateDeviceSelectionIfNeeded() = ui.migrateDeviceSelectionIfNeeded()
+        override suspend fun migrateDeviceSelectionIfNeeded() = device.migrateDeviceSelectionIfNeeded()
 
         override suspend fun updateLastSyncTimestamp(timestamp: Long) = sync.updateLastSyncTimestamp(timestamp)
 

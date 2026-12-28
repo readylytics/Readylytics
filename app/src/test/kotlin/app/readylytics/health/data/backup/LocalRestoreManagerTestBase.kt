@@ -66,7 +66,7 @@ abstract class LocalRestoreManagerTestBase {
         manager =
             LocalRestoreManager(
                 context = context,
-                settingsRepository = settingsRepo,
+                userPreferencesReader = settingsRepo,
                 restoreDatabaseOperations = restoreDbOps,
                 encryptionManager = encryptionManager,
                 auditTrailRepository = auditTrailRepository,

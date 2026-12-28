@@ -22,6 +22,7 @@ interface AboutPreferences {
 
 interface PhysiologySettings {
     suspend fun updateBirthday(date: LocalDate)
+    suspend fun updateAge(age: Int)
     suspend fun updateGender(gender: String?)
     suspend fun updateHeight(heightCm: Float?)
     suspend fun updatePhysiologyProfile(profile: PhysiologyProfile)

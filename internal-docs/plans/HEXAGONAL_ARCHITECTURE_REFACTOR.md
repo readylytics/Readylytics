@@ -1,6 +1,6 @@
 # Plan: Hexagonal Architecture (Ports & Adapters) Remediation
 
-> **Status:** Phase 0 implemented on branch `ccr-7f401dc5-phase0-coverage-gates` (not merged); Phases 1–8 not started. Written 2026-11-13 against `main` @ `f35bc9f`; revised
+> **Status:** Phase 0 merged (#383); Phase 1 implemented on branch `ccr-7f401dc5-phase1-ports`; Phases 2–8 not started. Written 2026-11-13 against `main` @ `f35bc9f`; revised
 > 2026-12-28 against `main` @ `0d5831f` (no Kotlin changed in between, only dependency bumps).
 > Nine phases (0–8). Each phase is independently shippable and behaviour-preserving.
 > Phase 8 (JVM domain core) depends on a compiler spike that is **untested on the current toolchain**.
@@ -77,22 +77,23 @@ Phases 3 and 4 move code out of `app.readylytics.health.workers` and `core.datab
 - **Keep both floors where they are: 0.80 for `core:scoring`** (maintainer decision, 2026-12-28) **and 0.70 for `core:healthconnect`.** They may only go up.
 - Measured line coverage on 2026-12-28, with the rules corrected: `core:scoring` **91.4%** (2,532 of 2,770 lines), `core:healthconnect` **96.8%** (2,103 of 2,172). Both pass.
 - Then add `:core:scoring:jacocoCoverageVerification` and `:core:healthconnect:jacocoCoverageVerification` to the verification step in `.github/workflows/ci.yml`.
-- **Guard:** `CoverageGateOwnershipTest` *(new)* fails if a floor names a package without sources, reads the old class directory, or is missing from CI.
+- **Guard:** `CoverageGateOwnershipTest` fails if a floor names a package without sources, reads the old class directory, or is missing from CI.
 
 ### Phase 1 — Quick wins: concrete classes to ports (L3, L5, L7)
 - Replace the concrete `SettingsRepository` with the `core:model` interface or a narrower port in every class listed under L5.
   - `ThemeViewModel`: derive its flows from `UserPreferencesReader.userPreferences` with plain `map`, exactly as the concrete class does today. `DisplaySettings` has setters only.
-  - `updateAge` (`BirthdayCheckWorker`) and `updateInstallDate` (`SyncViewModel`) are on no port. Add them to the `SettingsRepository` interface.
+  - `updateAge` (`BirthdayCheckWorker`) and `updateInstallDate` (`SyncViewModel`) were on no port. `updateAge` joins `PhysiologySettings`, next to `updateBirthday`; `updateInstallDate` joins the `SettingsRepository` interface.
   - The other four backup classes only read `userPreferences`, so they can take `UserPreferencesReader`. `RestorePreferencesApplier` calls `batchUpdate`, which is on no port and belongs to the DataStore adapter; keep it as a named exception in the guard.
 - `SyncViewModel`: replace `SelectedDateRepository` with `SelectedDateStore`, and `ForegroundSyncController` with `ForegroundSyncGateway`. Both ports already have every member it uses.
-- `UIPreferences`: put `HealthDeviceRepository` behind a `HealthDeviceLookup` *(new)* port in `core:model/domain/repository`, bound in `DatabaseRepositoryModule`.
-- Move the WorkManager adapters out of `app/domain`: `HistoricalResyncControllerImpl` and `DatabaseMigrationControllerImpl` go to `app/workers/`. The `DatabaseMigrationController` interface and `DatabaseMigrationUiState` share a file with the implementation today; split it and leave them in `domain/migration`. Move `HealthDataRefreshAdapter` to `app/data/sync/` *(new)*.
+- `UIPreferences`: put `HealthDeviceRepository` behind a `HealthDeviceLookup` port in `core:model/domain/repository`, bound in `LookupBindingsModule` (`DatabaseRepositoryModule` is at its ten-function limit). The device functions move to `DevicePreferences`, the only class that takes the port, and the theme functions to `ThemePreferences`. That also clears the `TooManyFunctions` baseline entry for `UIPreferences`.
+- Move the WorkManager adapters out of `app/domain`: `HistoricalResyncControllerImpl` and `DatabaseMigrationControllerImpl` go to `app/workers/`. The `DatabaseMigrationController` interface and `DatabaseMigrationUiState` share a file with the implementation today; split it and leave them in `domain/migration`. Move `HealthDataRefreshAdapter` to `app/data/sync/`.
 - `WorkerModule`: use `@Binds` for everything except `WorkManager`, which still needs `@Provides`.
+- `FeaturePortModule`: move the settings bindings to `SettingsPortModule`, which clears its `TooManyFunctions` baseline entry. `DataCleanupWorker.doWork` is restructured to clear its `ReturnCount` entry.
 - `ForegroundSyncController`: replace `dagger.Lazy<WorkerScheduler>` with `javax.inject.Provider`, and update the two constructions in `ForegroundSyncControllerTest`.
-- **Guards** (`CleanArchTest`):
+- **Guards** (`PortBoundaryTest`):
   - `app/domain` has no `androidx.*` or `app.readylytics.health.workers` imports.
   - The concrete `data.preferences.SettingsRepository` is referenced only in `data/preferences`, `di` and any named exception above.
-  - `ui/**` ViewModels don't import `core.database`.
+  - `app/ui/**` doesn't import `core.database`.
   - In `feature/**` main, `androidx.health.connect` is imported only by `OnboardingRoute.kt`, `OnboardingPermissionGateHelpers.kt`, `PermissionBullets.kt`, `DataSettings.kt` and `ActivityVolumeSection.kt`.
 
 ### Phase 2 — Sync application layer out of the DB adapter (L2, part 1)

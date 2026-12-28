@@ -19,7 +19,6 @@ import app.readylytics.health.core.model.domain.migration.V7MigrationPhase
 import app.readylytics.health.core.model.domain.migration.V7MigrationResult
 import app.readylytics.health.core.model.workers.WorkerScheduler
 import app.readylytics.health.data.migration.DatabasePreparationRunner
-import app.readylytics.health.domain.migration.DatabaseMigrationControllerImpl
 import com.google.common.util.concurrent.Futures
 import dagger.Lazy
 import io.mockk.coEvery
