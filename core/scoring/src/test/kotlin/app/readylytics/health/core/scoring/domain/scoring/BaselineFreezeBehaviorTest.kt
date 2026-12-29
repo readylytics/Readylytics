@@ -1,6 +1,6 @@
 package app.readylytics.health.core.scoring.domain.scoring
 
-import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryEntity
+import app.readylytics.health.core.model.domain.model.DailySummary
 import org.junit.Test
 import java.time.LocalDate
 import kotlin.test.assertEquals
@@ -14,21 +14,21 @@ import kotlin.test.assertNull
  * must return null when frozen, allowing the stored frozen values to be used.
  *
  * Strategy: Integration-style tests with test data builders.
- * Verify freeze gate behavior at the entity level.
+ * Verify freeze gate behavior on the domain model.
  */
 
-fun frozenSummary(): DailySummaryEntity =
-    DailySummaryEntity(
-        dateMidnightMs = LocalDate.of(2026, 5, 15).toEpochDay() * 86400000,
+fun frozenSummary(): DailySummary =
+    DailySummary(
+        date = LocalDate.of(2026, 5, 15),
         baselineCalculatedAtDate = LocalDate.of(2026, 5, 15),
         hrvMuMssd = 50f,
         hrvSigmaMssd = 10f,
         rhrBpm = 60f,
     )
 
-fun liveSummary(): DailySummaryEntity =
-    DailySummaryEntity(
-        dateMidnightMs = LocalDate.of(2026, 5, 31).toEpochDay() * 86400000,
+fun liveSummary(): DailySummary =
+    DailySummary(
+        date = LocalDate.of(2026, 5, 31),
         baselineCalculatedAtDate = null,
         hrvMuMssd = null,
         hrvSigmaMssd = null,

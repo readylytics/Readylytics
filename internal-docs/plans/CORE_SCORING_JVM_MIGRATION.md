@@ -1,9 +1,13 @@
 # Plan: Convert `core:scoring` to a pure JVM module
 
-> **Status:** Being done together with `core:model` (Path B of Phase 8), because converting
+> **Status:** DONE, together with `core:model` (Path B of Phase 8), because converting
 > `core:scoring` alone still crashes the compiler on AGP 9.5.1 / Kotlin 2.4.21. See the
 > 2026-12-29 spike below. Written 2026-08-18.
-> Scheduled as Phase 8 of [`HEXAGONAL_ARCHITECTURE_REFACTOR.md`](HEXAGONAL_ARCHITECTURE_REFACTOR.md).
+>
+> **Different from the steps in §3:** both modules use `readylytics.jvm-library-conventions`
+> instead of the build file and artifact-type rules in §3.4 and §3.5. `ScoringDebug.kt` (§3.2) was not
+> needed: the debug message is built inside `logD`, which the release log sink already rejects.
+> Done as Phase 8 of [`HEXAGONAL_ARCHITECTURE_REFACTOR.md`](HEXAGONAL_ARCHITECTURE_REFACTOR.md).
 
 This plan is the "migration we couldn't do" during the repo-wide architecture remediation that
 landed on the `feat/code-review` branch: converting `:core:scoring` from an Android library to

@@ -1,45 +1,18 @@
 plugins {
-    id("readylytics.android-library-conventions")
-    alias(libs.plugins.ksp)
-    id("jacoco")
+    id("readylytics.jvm-library-conventions")
 }
-
-android {
-    namespace = "app.readylytics.health.core.scoring"
-    buildFeatures {
-        buildConfig = true
-    }
-    buildTypes {
-        debug {
-            enableUnitTestCoverage = true
-        }
-    }
-}
-
-val fileFilter =
-    listOf(
-        "**/R.class",
-        "**/R$*.class",
-        "**/BuildConfig.*",
-        "**/Manifest*.*",
-        "**/*Test*.*",
-        "android/**/*.*",
-        "**/*_Factory*",
-        "**/*_Impl*",
-        "**/di/**",
-    )
 
 tasks.register<JacocoCoverageVerification>("jacocoCoverageVerification") {
-    dependsOn("testDebugUnitTest")
+    dependsOn("test")
 
     executionData.setFrom(
         fileTree(layout.buildDirectory.get()) {
-            include("outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec")
+            include("jacoco/test.exec")
         },
     )
     classDirectories.setFrom(
-        fileTree(layout.buildDirectory.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes")) {
-            fileFilter.forEach { exclude(it) }
+        fileTree(layout.buildDirectory.dir("classes/kotlin/main")) {
+            exclude("**/*Test*.*")
         },
     )
     sourceDirectories.setFrom(
@@ -64,11 +37,8 @@ tasks.register<JacocoCoverageVerification>("jacocoCoverageVerification") {
 
 dependencies {
     implementation(project(":core:model"))
-    implementation(libs.androidx.core.ktx)
-    testImplementation(project(":core:database-schema"))
-    implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.hilt.android)
-    ksp(libs.hilt.compiler)
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.javax.inject)
 
     testImplementation(libs.junit)
     testImplementation(kotlin("test"))
