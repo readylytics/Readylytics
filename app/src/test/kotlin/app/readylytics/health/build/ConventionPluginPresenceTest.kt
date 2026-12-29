@@ -30,12 +30,15 @@ class ConventionPluginPresenceTest {
         val pluginDir = File(root, "build-logic/src/main/kotlin")
         assertTrue(File(pluginDir, "readylytics.kotlin-android-conventions.gradle.kts").exists())
         assertTrue(File(pluginDir, "readylytics.android-library-conventions.gradle.kts").exists())
+        assertTrue(File(pluginDir, "readylytics.jvm-library-conventions.gradle.kts").exists())
         assertTrue(File(pluginDir, "readylytics.room-conventions.gradle.kts").exists())
 
-        listOf("core/model", "core/scoring", "core/database", "core/healthconnect").forEach { module ->
+        listOf("core/scoring", "core/database", "core/healthconnect").forEach { module ->
             val buildFile = File(root, "$module/build.gradle.kts").readText()
             assertContains(buildFile, "id(\"readylytics.android-library-conventions\")")
         }
+        val modelBuildFile = File(root, "core/model/build.gradle.kts").readText()
+        assertContains(modelBuildFile, "id(\"readylytics.jvm-library-conventions\")")
 
         val databaseBuildFile = File(root, "core/database/build.gradle.kts").readText()
         assertContains(databaseBuildFile, "id(\"readylytics.room-conventions\")")

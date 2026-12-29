@@ -1,6 +1,6 @@
 # Plan: Hexagonal Architecture (Ports & Adapters) Remediation
 
-> **Status:** Phases 0 (#383), 1 (#384) and 7 (#385) merged; Phase 2 in review (#386); Phase 3 (#387) and Phases 4a (#389), 4b (#390), 4c (#391), 5 (#392) and 6 stacked on it; Phase 8 not started. Written 2026-11-13 against `main` @ `f35bc9f`; revised
+> **Status:** Phases 0 (#383), 1 (#384) and 7 (#385) merged; Phase 2 in review (#386); Phase 3 (#387) and Phases 4a (#389), 4b (#390), 4c (#391), 5 (#392), 6 (#393) and 8a stacked on it; Phase 8b not started. Written 2026-11-13 against `main` @ `f35bc9f`; revised
 > 2026-12-28 against `main` @ `0d5831f` (no Kotlin changed in between, only dependency bumps).
 > Nine phases (0–8). Each phase is independently shippable and behaviour-preserving.
 > Phase 8 (JVM domain core) depends on a compiler spike that is **untested on the current toolchain**.
@@ -205,23 +205,22 @@ Regenerating a golden file to get a green run counts as a failure.
 ### Phase 8 — Compiler-enforced domain purity: `core:model` + `core:scoring` as `kotlin("jvm")`
 **Goal.** Purity of the core is enforced only by Konsist today. As JVM modules, any `android.*`, `androidx.*`, Room or Health Connect import there fails the build, and their tests need no Android test task.
 
-**Gate: untested on the current toolchain.** The conversion crashed in `shrinkAndSaveClasspathSnapshot` with AGP 9.3.1 and 9.4.0, because AGP's bundled Kotlin compiler and the standalone `kotlin("jvm")` compiler wrote incompatible classpath snapshots. The project has been on **AGP 9.5.1 / Kotlin 2.4.21** since 2026-11-08, and no spike is recorded for that pair. It may or may not still crash.
-- Run the spike in `CORE_SCORING_JVM_MIGRATION.md` §2: compile, delete `build/`, and recompile at least twice, green every time. The 9.4.0 attempt passed once and then failed every clean rebuild.
-- Record the result there either way. If it fails, repeat at the next AGP or Kotlin bump.
+**Gate: Path A fails, Path B passes (2026-12-29, AGP 9.5.1 / Kotlin 2.4.21).** Converting only `core:scoring` still crashes in `:core:scoring:compileKotlin`. Converting both modules passed three clean rebuilds, including the Android modules that consume them. Details are in `CORE_SCORING_JVM_MIGRATION.md` §1. So Path B is used.
 
-**Path A — scoring only (default).** Follow `CORE_SCORING_JVM_MIGRATION.md` §3.1–3.8:
+**Path A — scoring only (not usable, see the gate).** Follow `CORE_SCORING_JVM_MIGRATION.md` §3.1–3.8:
 - Add the catalog entries, and replace `BuildConfig.DEBUG`.
 - Move the bindings in `core/scoring/di/{ScoringModule,ScoringBindsModule}` to `app/di`.
 - De-Android `core:model`'s dependencies: `androidx.core.ktx` becomes `kotlinx.coroutines.core`, and `hilt.android` becomes `javax.inject`.
 - Convert `core/scoring/build.gradle.kts`, using the artifact-type rules to consume `core:model`.
 - Resolve the `core:database-schema` test dependency with option (A): rewrite the 3 tests to use domain fixtures.
 
-**Path B — model first (if Path A's spike still crashes).** Convert `core:model`, then `core:scoring`, so the standalone compiler never reads classes built by the bundled one.
+**Path B — model first (chosen).** Convert `core:model`, then `core:scoring`, so the standalone compiler never reads classes built by the bundled one.
 - The spike must also confirm the reverse direction: every Android module must consume the JVM `core:model` jar across clean rebuilds.
 - Land it as two PRs: 8a (`core:model`), then 8b (`core:scoring`).
+- Both use a new `readylytics.jvm-library-conventions` plugin. It pins the JDK API to Java 8, because without `android.jar` and Android lint nothing else would stop a call that minSdk 26 lacks. It also adds a `testDebugUnitTest` alias, so CI and the release workflow keep running these tests.
 
 **Guards:**
-- An architecture test, `DomainModulePurityTest` *(new)*, reads both build files. It asserts that converted modules apply `kotlin("jvm")` and no `com.android.*` plugin, and have no dependency on the database, Health Connect or UI modules, test scope included. On Path A it covers `core:scoring` only.
+- An architecture test, `DomainModulePurityTest` *(new)*, reads both build files. It asserts that converted modules apply `kotlin("jvm")` and no `com.android.*` plugin, and have no dependency on the database, Health Connect or UI modules, test scope included. 8a covers `core:model`; 8b adds `core:scoring`.
 - Keep the existing Konsist purity assertions.
 
 **Docs:** mark `CORE_SCORING_JVM_MIGRATION.md` as done, and update the "Logic Isolation" bullet in `.claude/CLAUDE.md`.

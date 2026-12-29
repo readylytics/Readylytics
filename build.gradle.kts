@@ -100,9 +100,17 @@ val coverageExclusions = listOf(
     "**/ui/sync/**",
     "**/health/util/**",
 )
+// JVM modules write classes and execution data to different places than Android modules.
+val jvmProjects = setOf(":core:model")
 val coveredProjects = coverageProjects.map(::project)
 val coveredClasses = coveredProjects.map { module ->
-    module.fileTree("${module.layout.buildDirectory.get()}/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes") {
+    val classes =
+        if (module.path in jvmProjects) {
+            "classes/kotlin/main"
+        } else {
+            "intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes"
+        }
+    module.fileTree("${module.layout.buildDirectory.get()}/$classes") {
         exclude(coverageExclusions)
     }
 }
@@ -110,7 +118,13 @@ val coveredSources = coveredProjects.flatMap { module ->
     listOf(module.file("src/main/kotlin"), module.file("src/main/java"))
 }
 val coveredExecutionData = coveredProjects.map { module ->
-    module.file("${module.layout.buildDirectory.get()}/outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec")
+    val executionData =
+        if (module.path in jvmProjects) {
+            "jacoco/test.exec"
+        } else {
+            "outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec"
+        }
+    module.file("${module.layout.buildDirectory.get()}/$executionData")
 }
 
 tasks.register<JacocoReport>("jacocoTestReport") {
