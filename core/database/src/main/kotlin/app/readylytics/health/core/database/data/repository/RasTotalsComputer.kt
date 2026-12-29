@@ -1,6 +1,7 @@
 package app.readylytics.health.core.database.data.repository
 
 import app.readylytics.health.core.model.domain.repository.DailyRasValues
+import app.readylytics.health.core.model.domain.repository.ScoringSeriesSource
 import app.readylytics.health.core.model.domain.repository.WalkForwardRasWindow
 import app.readylytics.health.core.scoring.domain.scoring.RasCalculator
 import java.time.LocalDate
@@ -13,7 +14,7 @@ import kotlin.math.round
 class RasTotalsComputer
     @Inject
     constructor(
-        private val seriesLoader: ScoringSeriesLoader,
+        private val seriesLoader: ScoringSeriesSource,
     ) {
         data class RasTotals(
             val dailyRas: Float,

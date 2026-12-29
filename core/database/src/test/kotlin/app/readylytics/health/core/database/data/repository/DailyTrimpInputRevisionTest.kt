@@ -2,6 +2,7 @@ package app.readylytics.health.core.database.data.repository
 
 import app.readylytics.health.core.model.domain.model.DomainHeartRateSample
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.repository.LoadedWorkoutSamples
 import app.readylytics.health.core.model.domain.scoring.ScoringWorkout
 import app.readylytics.health.core.model.domain.scoring.WorkoutHrQuality
 import app.readylytics.health.core.scoring.domain.scoring.ComputeDailyTrimpUseCase

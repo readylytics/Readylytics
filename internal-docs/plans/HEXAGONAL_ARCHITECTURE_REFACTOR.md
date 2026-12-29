@@ -1,6 +1,6 @@
 # Plan: Hexagonal Architecture (Ports & Adapters) Remediation
 
-> **Status:** Phases 0 (#383), 1 (#384) and 7 (#385) merged; Phase 2 in review (#386); Phase 3 (#387) and Phase 4a stacked on it; Phases 4b, 4c, 5, 6 and 8 not started. Written 2026-11-13 against `main` @ `f35bc9f`; revised
+> **Status:** Phases 0 (#383), 1 (#384) and 7 (#385) merged; Phase 2 in review (#386); Phase 3 (#387) and Phases 4a (#389) and 4b stacked on it; Phases 4c, 5, 6 and 8 not started. Written 2026-11-13 against `main` @ `f35bc9f`; revised
 > 2026-12-28 against `main` @ `0d5831f` (no Kotlin changed in between, only dependency bumps).
 > Nine phases (0–8). Each phase is independently shippable and behaviour-preserving.
 > Phase 8 (JVM domain core) depends on a compiler spike that is **untested on the current toolchain**.

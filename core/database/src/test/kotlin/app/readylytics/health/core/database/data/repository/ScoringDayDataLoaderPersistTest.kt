@@ -7,7 +7,7 @@ import app.readylytics.health.core.databaseschema.data.local.entity.WorkoutRecor
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.scoring.DayAssembly
 import app.readylytics.health.core.model.domain.scoring.WorkoutHrQuality
-import app.readylytics.health.core.scoring.domain.scoring.ComputeDailyTrimpUseCase
+import app.readylytics.health.core.model.domain.scoring.WorkoutModelTrimpUpdate
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -60,7 +60,7 @@ class ScoringDayDataLoaderPersistTest {
         }
 
     private fun update(id: String) =
-        ComputeDailyTrimpUseCase.WorkoutModelTrimpUpdate(
+        WorkoutModelTrimpUpdate(
             workoutId = id,
             modelTrimp = 99f,
             quality = WorkoutHrQuality.WARM_APPROXIMATE,

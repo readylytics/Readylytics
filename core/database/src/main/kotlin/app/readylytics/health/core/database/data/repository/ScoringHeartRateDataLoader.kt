@@ -7,16 +7,13 @@ import app.readylytics.health.core.databaseschema.data.local.entity.HeartRateRec
 import app.readylytics.health.core.model.domain.model.DomainHeartRateSample
 import app.readylytics.health.core.model.domain.model.HrMinuteBucketRow
 import app.readylytics.health.core.model.domain.model.RecordType
+import app.readylytics.health.core.model.domain.repository.LoadedWorkoutSamples
+import app.readylytics.health.core.model.domain.repository.ScoringHeartRateSource
 import app.readylytics.health.core.model.domain.scoring.ScoringWorkout
 import app.readylytics.health.core.model.domain.scoring.WorkoutHrQuality
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
-
-data class LoadedWorkoutSamples(
-    val samples: List<DomainHeartRateSample>,
-    val quality: WorkoutHrQuality,
-)
 
 /**
  * Scoring-side heart-rate loader for workout metrics and the everyday-HR load calculator.
@@ -34,7 +31,7 @@ class ScoringHeartRateDataLoader
     @Inject
     constructor(
         private val authoritativeReader: AuthoritativeHeartRateReader,
-    ) {
+    ) : ScoringHeartRateSource {
         /**
          * Fixture convenience: assembles the reader from the two DAOs a Room-backed test already
          * has, so the many existing call sites across the test suite keep compiling without each
@@ -47,7 +44,7 @@ class ScoringHeartRateDataLoader
             minuteBucketDao: MinuteBucketDao,
         ) : this(AuthoritativeHeartRateReader(heartRateDao, minuteBucketDao))
 
-        suspend fun loadExerciseHrSamples(workouts: List<ScoringWorkout>): List<DomainHeartRateSample> {
+        override suspend fun loadExerciseHrSamples(workouts: List<ScoringWorkout>): List<DomainHeartRateSample> {
             if (workouts.isEmpty()) return emptyList()
             return authoritativeReader
                 .rawByTypeInRange(
@@ -57,7 +54,7 @@ class ScoringHeartRateDataLoader
                 ).map { it.toSample() }
         }
 
-        suspend fun loadWorkoutSamplesWithQuality(
+        override suspend fun loadWorkoutSamplesWithQuality(
             workout: ScoringWorkout,
             hotSamples: List<DomainHeartRateSample>,
         ): LoadedWorkoutSamples {
@@ -81,7 +78,7 @@ class ScoringHeartRateDataLoader
             hotSamples: List<DomainHeartRateSample>,
         ): List<DomainHeartRateSample> = loadWorkoutSamplesWithQuality(workout, hotSamples).samples
 
-        suspend fun loadMergedMinuteBuckets(dayStartMs: Long, dayEndMs: Long): List<HrMinuteBucketRow> =
+        override suspend fun loadMergedMinuteBuckets(dayStartMs: Long, dayEndMs: Long): List<HrMinuteBucketRow> =
             authoritativeReader.minuteBuckets(dayStartMs, dayEndMs)
     }
 

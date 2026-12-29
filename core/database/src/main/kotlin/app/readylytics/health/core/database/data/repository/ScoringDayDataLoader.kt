@@ -8,12 +8,14 @@ import app.readylytics.health.core.databaseschema.data.local.dao.SleepSessionDao
 import app.readylytics.health.core.databaseschema.data.local.dao.WorkoutDao
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.model.SleepSession
+import app.readylytics.health.core.model.domain.repository.DayPublicationHandle
 import app.readylytics.health.core.model.domain.repository.FatigueWorkoutInput
+import app.readylytics.health.core.model.domain.repository.ScoringDayStore
 import app.readylytics.health.core.model.domain.repository.TransactionRunner
 import app.readylytics.health.core.model.domain.scoring.DayAssembly
 import app.readylytics.health.core.model.domain.scoring.ScoringWorkout
+import app.readylytics.health.core.model.domain.scoring.WorkoutModelTrimpUpdate
 import app.readylytics.health.core.model.domain.scoring.summaryOrNull
-import app.readylytics.health.core.scoring.domain.scoring.ComputeDailyTrimpUseCase
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
@@ -28,26 +30,26 @@ class ScoringDayDataLoader
         private val dailySummaryDao: DailySummaryDao,
         private val transactionRunner: TransactionRunner? = null,
         private val dirtySummaryPublisher: DirtySummaryPublisher? = null,
-    ) {
-        suspend fun captureDayPublication(day: LocalDate): DirtySummaryPublisher.DayPublication? =
+    ) : ScoringDayStore {
+        override suspend fun captureDayPublication(day: LocalDate): DayPublicationHandle? =
             dirtySummaryPublisher?.captureDay(day)
 
         // from processWorkouts L298
-        suspend fun loadWorkouts(
+        override suspend fun loadWorkouts(
             dayMidnightMs: Long,
             nextDayMidnightMs: Long,
         ): List<ScoringWorkout> =
             workoutDao.getWorkoutsInRange(dayMidnightMs, nextDayMidnightMs).map(ScoringWorkoutMapper::toDomain)
 
         // from resolveSleepAggregation L682
-        suspend fun loadOverlappingSessions(
+        override suspend fun loadOverlappingSessions(
             fetchStartMs: Long,
             fetchEndMs: Long,
         ): List<SleepSession> =
             sleepSessionDao.getOverlapping(fetchStartMs, fetchEndMs).map(SleepSessionMapper::toDomain)
 
         // from computeDailySummary L197
-        suspend fun loadSessionEndingInRange(
+        override suspend fun loadSessionEndingInRange(
             dayMidnightMs: Long,
             nextDayMidnightMs: Long,
         ): SleepSession? =
@@ -56,25 +58,25 @@ class ScoringDayDataLoader
                 ?.let(SleepSessionMapper::toDomain)
 
         // from single-day residual-fatigue fallback
-        suspend fun loadCanonicalFatigueInputsThrough(evaluationTimeMs: Long): List<FatigueWorkoutInput> =
+        override suspend fun loadCanonicalFatigueInputsThrough(evaluationTimeMs: Long): List<FatigueWorkoutInput> =
             workoutDao.getCanonicalFatigueInputsThrough(evaluationTimeMs)
 
         // from fetchWalkForwardFatigueContext
-        suspend fun loadCanonicalFatigueSeed(startBeforeMs: Long): List<FatigueWorkoutInput> =
+        override suspend fun loadCanonicalFatigueSeed(startBeforeMs: Long): List<FatigueWorkoutInput> =
             workoutDao.getCanonicalFatigueSeed(startBeforeMs)
 
-        suspend fun loadUnbackfilledCountBefore(
+        override suspend fun loadUnbackfilledCountBefore(
             retentionStartMs: Long,
             startBeforeMs: Long,
         ): Int = workoutDao.countUnbackfilledBefore(retentionStartMs, startBeforeMs)
 
-        suspend fun loadUnbackfilledCountThrough(
+        override suspend fun loadUnbackfilledCountThrough(
             retentionStartMs: Long,
             evaluationTimeMs: Long,
         ): Int = workoutDao.countUnbackfilledThrough(retentionStartMs, evaluationTimeMs)
 
         // from persist L626
-        suspend fun persistDailySummary(
+        override suspend fun persistDailySummary(
             summary: DailySummary,
             zoneId: ZoneId,
         ) {
@@ -87,11 +89,11 @@ class ScoringDayDataLoader
          * previously persisted for this day is left entirely untouched. Returns whether a write
          * happened, so the caller can tell "no candidate this pass" apart from "persisted successfully."
          */
-        suspend fun persistDayAssembly(
+        override suspend fun persistDayAssembly(
             assembly: DayAssembly,
             zoneId: ZoneId,
-            updates: List<ComputeDailyTrimpUseCase.WorkoutModelTrimpUpdate>,
-            publication: DirtySummaryPublisher.DayPublication? = null,
+            updates: List<WorkoutModelTrimpUpdate>,
+            publication: DayPublicationHandle?,
         ): Boolean {
             val summary = assembly.summaryOrNull() ?: return false
             val persistAction: suspend () -> Unit = {
@@ -99,7 +101,10 @@ class ScoringDayDataLoader
                 workoutDao.persistModelTrimp(updates)
             }
             return if (dirtySummaryPublisher != null) {
-                val captured = requireNotNull(publication) { "Capture publication before computing the day" }
+                val captured =
+                    requireNotNull(publication as? DirtySummaryPublisher.DayPublication) {
+                        "Capture publication before computing the day"
+                    }
                 require(captured.day == summary.date)
                 dirtySummaryPublisher.publishDay(captured, persistAction)
             } else {
@@ -117,7 +122,7 @@ class ScoringDayDataLoader
  * Re-reads the stored rows inside the caller's transaction, so every column scoring does not know
  * about is written back unchanged.
  */
-private suspend fun WorkoutDao.persistModelTrimp(updates: List<ComputeDailyTrimpUseCase.WorkoutModelTrimpUpdate>) {
+private suspend fun WorkoutDao.persistModelTrimp(updates: List<WorkoutModelTrimpUpdate>) {
     if (updates.isEmpty()) return
     val updateMap = updates.associateBy { it.workoutId }
     upsertAll(

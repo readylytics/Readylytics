@@ -9,6 +9,8 @@ import app.readylytics.health.core.databaseschema.data.local.dao.WeightRecordDao
 import app.readylytics.health.core.databaseschema.data.local.entity.Vo2MaxRecordEntity
 import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.model.Vo2MaxReading
+import app.readylytics.health.core.model.domain.repository.LatestBodyMetrics
+import app.readylytics.health.core.model.domain.repository.ScoringBodyMetricsSource
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -22,8 +24,8 @@ class BodyMetricsDataLoader
         private val oxygenSaturationRecordDao: OxygenSaturationRecordDao,
         private val bodyTemperatureRecordDao: BodyTemperatureRecordDao,
         private val vo2MaxRecordDao: Vo2MaxRecordDao,
-    ) {
-        suspend fun loadAvgSpo2(session: SleepSession?): Float? {
+    ) : ScoringBodyMetricsSource {
+        override suspend fun loadAvgSpo2(session: SleepSession?): Float? {
             if (session == null) return null
             val spo2Samples = oxygenSaturationRecordDao.getByTimeRange(session.startTime, session.endTime)
             return if (spo2Samples.isNotEmpty()) {
@@ -33,7 +35,7 @@ class BodyMetricsDataLoader
             }
         }
 
-        suspend fun loadAvgBodyTemp(session: SleepSession?): Float? {
+        override suspend fun loadAvgBodyTemp(session: SleepSession?): Float? {
             if (session == null) return null
             val bodyTempSamples = bodyTemperatureRecordDao.getByTimeRange(session.startTime, session.endTime)
             return if (bodyTempSamples.isNotEmpty()) {
@@ -43,14 +45,7 @@ class BodyMetricsDataLoader
             }
         }
 
-        data class LatestBodyMetrics(
-            val weightKg: Float?,
-            val bodyFatPercent: Float?,
-            val bloodPressureSystolic: Int?,
-            val bloodPressureDiastolic: Int?,
-        )
-
-        suspend fun loadLatestBodyMetrics(nextDayMidnightMs: Long): LatestBodyMetrics {
+        override suspend fun loadLatestBodyMetrics(nextDayMidnightMs: Long): LatestBodyMetrics {
             val weight = weightRecordDao.getLatestUpTo(nextDayMidnightMs)
             val bodyFat = bodyFatRecordDao.getLatestUpTo(nextDayMidnightMs)
             val bp = bloodPressureRecordDao.getLatestUpTo(nextDayMidnightMs)
@@ -62,10 +57,10 @@ class BodyMetricsDataLoader
             )
         }
 
-        suspend fun loadLatestVo2Max(minTimestampMs: Long, endExclusiveMs: Long): Vo2MaxReading? =
+        override suspend fun loadLatestVo2Max(minTimestampMs: Long, endExclusiveMs: Long): Vo2MaxReading? =
             vo2MaxRecordDao.getLatestInRange(minTimestampMs, endExclusiveMs)?.toReading()
 
-        suspend fun loadVo2MaxRange(fromMs: Long, toMs: Long): List<Vo2MaxReading> =
+        override suspend fun loadVo2MaxRange(fromMs: Long, toMs: Long): List<Vo2MaxReading> =
             vo2MaxRecordDao.getByTimeRange(fromMs, toMs).map { it.toReading() }
     }
 

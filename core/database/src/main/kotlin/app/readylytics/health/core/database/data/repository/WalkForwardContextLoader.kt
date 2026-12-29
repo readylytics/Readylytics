@@ -1,7 +1,9 @@
 package app.readylytics.health.core.database.data.repository
 
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.repository.ScoringBodyMetricsSource
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
+import app.readylytics.health.core.model.domain.repository.ScoringSeriesSource
 import app.readylytics.health.core.model.domain.repository.Vo2MaxKey
 import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
 import app.readylytics.health.core.model.domain.repository.WalkForwardFatigueContext
@@ -31,8 +33,8 @@ private const val VO2_MAX_LOOKBACK_DAYS = 30L
 class WalkForwardContextLoader
     @Inject
     constructor(
-        private val seriesLoader: ScoringSeriesLoader,
-        private val bodyMetricsDataLoader: BodyMetricsDataLoader,
+        private val seriesLoader: ScoringSeriesSource,
+        private val bodyMetricsDataLoader: ScoringBodyMetricsSource,
         private val baselineComputer: BaselineComputer,
         private val scoringHistoryRepository: ScoringHistoryRepository,
         private val residualFatigueComputer: ResidualFatigueComputer,

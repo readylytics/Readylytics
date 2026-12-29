@@ -2,6 +2,7 @@ package app.readylytics.health.core.database.data.repository
 
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.repository.FatigueWorkoutInput
+import app.readylytics.health.core.model.domain.repository.ScoringDayStore
 import app.readylytics.health.core.model.domain.repository.WalkForwardFatigueContext
 import app.readylytics.health.core.model.domain.scoring.ResidualFatigueConfig
 import app.readylytics.health.core.model.domain.scoring.ScoringWorkout
@@ -21,7 +22,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class ResidualFatigueComputer @Inject constructor(
-    private val dataLoader: ScoringDayDataLoader,
+    private val dataLoader: ScoringDayStore,
     private val computeResidualFatigueUseCase: ComputeResidualFatigueUseCase,
 ) {
     /**

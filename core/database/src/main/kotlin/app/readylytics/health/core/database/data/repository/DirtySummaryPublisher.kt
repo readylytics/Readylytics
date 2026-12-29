@@ -3,6 +3,7 @@ package app.readylytics.health.core.database.data.repository
 import app.readylytics.health.core.databaseschema.data.local.dao.DirtyRangeDao
 import app.readylytics.health.core.databaseschema.data.local.dao.HealthMutationStateDao
 import app.readylytics.health.core.databaseschema.data.local.entity.DirtyRangeEntity
+import app.readylytics.health.core.model.domain.repository.DayPublicationHandle
 import app.readylytics.health.core.model.domain.repository.TransactionRunner
 import java.time.LocalDate
 import javax.inject.Inject
@@ -20,7 +21,7 @@ class DirtySummaryPublisher
             val day: LocalDate,
             val sourceGeneration: Long,
             val tickets: List<DirtyRangeEntity>,
-        )
+        ) : DayPublicationHandle
 
         /** Capture before reading any scoring inputs, including days without pending tickets. */
         suspend fun captureDay(day: LocalDate): DayPublication =
