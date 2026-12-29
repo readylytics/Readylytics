@@ -11,7 +11,6 @@ import app.readylytics.health.core.model.domain.backup.RestoreService
 import app.readylytics.health.core.model.domain.backup.WrongBackupPasswordException
 import app.readylytics.health.core.model.domain.preferences.BackupSettings
 import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
-import app.readylytics.health.core.model.domain.security.EncryptionManager
 import app.readylytics.health.core.model.domain.util.logE
 import app.readylytics.health.core.ui.common.UiText
 import app.readylytics.health.feature.settings.R
@@ -48,7 +47,6 @@ class LocalBackupViewModel
         private val backupSettings: BackupSettings,
         private val backupService: BackupService,
         private val restoreService: RestoreService,
-        private val encryptionManager: EncryptionManager,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
         private val clock: Clock,
     ) : ViewModel() {
@@ -128,156 +126,130 @@ class LocalBackupViewModel
 
         fun onEvent(event: SettingsEvent) {
             when (event) {
-                SettingsEvent.CreateLocalBackup -> {
-                    viewModelScope.launch {
-                        val currentHash = settingsRepo.userPreferences.first().backupPasswordHash
-                        if (currentHash == null) {
-                            transientState.update { it.copy(showSetPasswordDialog = true) }
-                        } else {
-                            startBackup()
-                        }
-                    }
-                }
-                is SettingsEvent.RestoreLocalBackup -> {
-                    viewModelScope.launch {
-                        transientState.update { it.copy(isRestoring = true, backupError = null) }
-                        restoreService
-                            .validate(event.file.location)
-                            .onSuccess {
-                                transientState.update {
-                                    it.copy(
-                                        isRestoring = false,
-                                        showRestoreConfirmDialog = true,
-                                        pendingRestoreFile = event.file,
-                                    )
-                                }
-                            }.onFailure { e ->
-                                transientState.update {
-                                    it.copy(
-                                        isRestoring = false,
-                                        backupError =
-                                            e.toBackupError(
-                                                defaultRes = CoreUiR.string.error_backup_restore_validation,
-                                            ),
-                                    )
-                                }
-                            }
-                    }
-                }
-                SettingsEvent.RestoreConfirmed -> {
-                    val file = transientState.value.pendingRestoreFile ?: return
-                    transientState.update { it.copy(showRestoreConfirmDialog = false, isRestoring = true) }
-                    viewModelScope.launch {
-                        when (val result = restoreService.applyRestore(file.location)) {
-                            RestoreResult.SuccessRequiresRestart -> {
-                                _sideEffect.emit(SideEffect.RestartApp)
-                            }
-                            is RestoreResult.PartialSuccessRequiresRestart -> {
-                                transientState.update {
-                                    it.copy(
-                                        isRestoring = false,
-                                        backupError = UiText.StringRes(CoreUiR.string.restore_partial_success_message),
-                                    )
-                                }
-                                _sideEffect.emit(SideEffect.RestartApp)
-                            }
-                            is RestoreResult.Failure -> {
-                                transientState.update {
-                                    it.copy(
-                                        isRestoring = false,
-                                        backupError =
-                                            result.cause.toBackupError(
-                                                defaultRes = R.string.error_backup_restore_failed,
-                                            ),
-                                    )
-                                }
-                            }
-                            RestoreResult.Success -> {
-                                transientState.update { it.copy(isRestoring = false, restoreSuccess = true) }
-                            }
-                        }
-                    }
-                }
-                SettingsEvent.RestoreDismissed -> {
+                SettingsEvent.CreateLocalBackup -> createBackup()
+                is SettingsEvent.RestoreLocalBackup -> validateRestore(event.file)
+                SettingsEvent.RestoreConfirmed -> applyPendingRestore()
+                SettingsEvent.RestoreDismissed ->
                     transientState.update { it.copy(showRestoreConfirmDialog = false, pendingRestoreFile = null) }
-                }
-                is SettingsEvent.ChangeBackupDirectory -> {
+                is SettingsEvent.ChangeBackupDirectory ->
                     viewModelScope.launch {
                         _sideEffect.emit(SideEffect.TakePersistableUriPermission(event.path))
                         backupSettings.updateBackupDirectoryUri(event.path)
                     }
-                }
-                is SettingsEvent.DeleteLocalBackup -> {
-                    viewModelScope.launch {
-                        backupService
-                            .deleteBackup(event.file.location)
-                            .onFailure { e ->
-                                logE("LocalBackupViewModel", e) { "Failed to delete backup" }
-                                transientState.update {
-                                    it.copy(backupError = UiText.StringRes(R.string.error_backup_delete_failed))
-                                }
-                            }
-                        // Force refresh the list
-                        transientState.update { it.copy(refreshTrigger = it.refreshTrigger + 1) }
-                    }
-                }
-                SettingsEvent.DismissBackupError -> {
-                    transientState.update { it.copy(backupError = null) }
-                }
-                SettingsEvent.OpenSetPasswordDialog -> {
-                    transientState.update { it.copy(showSetPasswordDialog = true) }
-                }
-                SettingsEvent.DismissSetPasswordDialog -> {
+                is SettingsEvent.DeleteLocalBackup -> deleteBackup(event.file)
+                SettingsEvent.DismissBackupError -> transientState.update { it.copy(backupError = null) }
+                SettingsEvent.OpenSetPasswordDialog -> transientState.update { it.copy(showSetPasswordDialog = true) }
+                SettingsEvent.DismissSetPasswordDialog ->
                     transientState.update { it.copy(showSetPasswordDialog = false) }
-                }
-                is SettingsEvent.UpdateBackupPassword -> {
+                is SettingsEvent.UpdateBackupPassword -> updatePassword(event.raw, event.autoStartBackup)
+                is SettingsEvent.VerifyBackupPassword ->
                     viewModelScope.launch {
-                        transientState.update {
-                            it.copy(
-                                isReencrypting = true,
-                                showSetPasswordDialog = false,
-                                backupError = null,
-                            )
-                        }
-
-                        backupService
-                            .rotatePassword(event.raw)
-                            .onSuccess {
-                                transientState.update { it.copy(refreshTrigger = it.refreshTrigger + 1) }
-                                if (event.autoStartBackup) {
-                                    startBackup()
-                                }
-                            }.onFailure { e ->
-                                logE("LocalBackupViewModel", e) { "Backup password rotation failed" }
-                                transientState.update {
-                                    it.copy(backupError = UiText.StringRes(R.string.error_backup_reencrypt_failed))
-                                }
-                            }
-
-                        transientState.update { it.copy(isReencrypting = false) }
-                    }
-                }
-                is SettingsEvent.VerifyBackupPassword -> {
-                    viewModelScope.launch {
-                        val currentHash = settingsRepo.userPreferences.first().backupPasswordHash
-                        val matches =
-                            if (currentHash == null) {
-                                event.test.isEmpty()
-                            } else {
-                                // EncryptionManager.decrypt already catches internally and returns
-                                // null on failure, so this cannot throw; a null result compares
-                                // false against the entered password, which is the desired outcome.
-                                encryptionManager.decrypt(currentHash) == event.test
-                            }
+                        val matches = backupService.verifyPassword(event.test)
                         transientState.update { it.copy(passwordVerificationResult = matches) }
                     }
-                }
-                SettingsEvent.ClearPasswordVerificationResult -> {
+                SettingsEvent.ClearPasswordVerificationResult ->
                     transientState.update { it.copy(passwordVerificationResult = null) }
-                }
                 is SettingsEvent.BackupScheduleChanged ->
                     viewModelScope.launch { backupSettings.updateBackupSchedule(schedule = event.schedule) }
                 else -> {}
+            }
+        }
+
+        private fun createBackup() {
+            viewModelScope.launch {
+                if (settingsRepo.userPreferences.first().backupPasswordHash == null) {
+                    transientState.update { it.copy(showSetPasswordDialog = true) }
+                } else {
+                    startBackup()
+                }
+            }
+        }
+
+        private fun validateRestore(file: BackupFileInfo) {
+            viewModelScope.launch {
+                transientState.update { it.copy(isRestoring = true, backupError = null) }
+                restoreService
+                    .validate(file.location)
+                    .onSuccess {
+                        transientState.update {
+                            it.copy(isRestoring = false, showRestoreConfirmDialog = true, pendingRestoreFile = file)
+                        }
+                    }.onFailure { e ->
+                        transientState.update {
+                            it.copy(
+                                isRestoring = false,
+                                backupError =
+                                    e.toBackupError(defaultRes = CoreUiR.string.error_backup_restore_validation),
+                            )
+                        }
+                    }
+            }
+        }
+
+        private fun applyPendingRestore() {
+            val file = transientState.value.pendingRestoreFile ?: return
+            transientState.update { it.copy(showRestoreConfirmDialog = false, isRestoring = true) }
+            viewModelScope.launch {
+                when (val result = restoreService.applyRestore(file.location)) {
+                    RestoreResult.SuccessRequiresRestart -> _sideEffect.emit(SideEffect.RestartApp)
+                    is RestoreResult.PartialSuccessRequiresRestart -> {
+                        transientState.update {
+                            it.copy(
+                                isRestoring = false,
+                                backupError = UiText.StringRes(CoreUiR.string.restore_partial_success_message),
+                            )
+                        }
+                        _sideEffect.emit(SideEffect.RestartApp)
+                    }
+                    is RestoreResult.Failure ->
+                        transientState.update {
+                            it.copy(
+                                isRestoring = false,
+                                backupError =
+                                    result.cause.toBackupError(defaultRes = R.string.error_backup_restore_failed),
+                            )
+                        }
+                    RestoreResult.Success ->
+                        transientState.update { it.copy(isRestoring = false, restoreSuccess = true) }
+                }
+            }
+        }
+
+        private fun deleteBackup(file: BackupFileInfo) {
+            viewModelScope.launch {
+                backupService
+                    .deleteBackup(file.location)
+                    .onFailure { e ->
+                        logE("LocalBackupViewModel", e) { "Failed to delete backup" }
+                        transientState.update {
+                            it.copy(backupError = UiText.StringRes(R.string.error_backup_delete_failed))
+                        }
+                    }
+                // Force refresh the list
+                transientState.update { it.copy(refreshTrigger = it.refreshTrigger + 1) }
+            }
+        }
+
+        private fun updatePassword(
+            newPassword: String,
+            autoStartBackup: Boolean,
+        ) {
+            viewModelScope.launch {
+                transientState.update {
+                    it.copy(isReencrypting = true, showSetPasswordDialog = false, backupError = null)
+                }
+                backupService
+                    .rotatePassword(newPassword)
+                    .onSuccess {
+                        transientState.update { it.copy(refreshTrigger = it.refreshTrigger + 1) }
+                        if (autoStartBackup) startBackup()
+                    }.onFailure { e ->
+                        logE("LocalBackupViewModel", e) { "Backup password rotation failed" }
+                        transientState.update {
+                            it.copy(backupError = UiText.StringRes(R.string.error_backup_reencrypt_failed))
+                        }
+                    }
+                transientState.update { it.copy(isReencrypting = false) }
             }
         }
 

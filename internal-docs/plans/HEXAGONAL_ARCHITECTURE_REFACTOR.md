@@ -1,6 +1,6 @@
 # Plan: Hexagonal Architecture (Ports & Adapters) Remediation
 
-> **Status:** Phases 0 (#383), 1 (#384) and 7 (#385) merged; Phase 2 in review (#386); Phase 3 (#387) and Phases 4a (#389), 4b (#390), 4c (#391) and 5 stacked on it; Phases 6 and 8 not started. Written 2026-11-13 against `main` @ `f35bc9f`; revised
+> **Status:** Phases 0 (#383), 1 (#384) and 7 (#385) merged; Phase 2 in review (#386); Phase 3 (#387) and Phases 4a (#389), 4b (#390), 4c (#391), 5 (#392) and 6 stacked on it; Phase 8 not started. Written 2026-11-13 against `main` @ `f35bc9f`; revised
 > 2026-12-28 against `main` @ `0d5831f` (no Kotlin changed in between, only dependency bumps).
 > Nine phases (0–8). Each phase is independently shippable and behaviour-preserving.
 > Phase 8 (JVM domain core) depends on a compiler spike that is **untested on the current toolchain**.
@@ -185,11 +185,12 @@ Regenerating a golden file to get a green run counts as a failure.
 
 ### Phase 6 — Inbound adapters: domain logic out of ViewModels (L6)
 - `WeightDetailViewModel`: replace the inline BMI with `HealthMetricsCalculator.calculateBmi`, which has the same formula. Don't use `BmiService`: it validates input and returns a `Result`.
-- Move lean mass, `HeartRateDetailViewModel.computeZoneTotals` (including its 10-minute gap constant) and the per-day blood pressure, weight and body-fat averaging into pure functions in `core:scoring`, with boundary tests. Reuse `HealthMetricsCalculator.calculateDailyBpAverage` only if its truncation matches what the screen shows today.
-- Add an `ObserveSleepDayUseCase` *(new)*. It replaces the untyped 8-flow `combine` in `SleepViewModel` with a typed data class.
+- Move lean mass, `HeartRateDetailViewModel.computeZoneTotals` (including its 10-minute gap constant) and the per-day blood pressure, weight and body-fat averaging into pure functions in `core:scoring`, with boundary tests. `HealthMetricsCalculator.calculateDailyBpAverage` is not reused: it truncates to whole numbers, while the chart shows the exact average.
+- Add an `ObserveSleepDayUseCase` *(new)*. It replaces the untyped 8-flow `combine` in `SleepViewModel` with a typed data class, and the `SleepRepositories`/`SleepDispatchers` bundles.
 - Split `feature/vitals/.../overview/VitalsViewModel.kt` to under 400 lines with an `ObserveVitalsOverviewUseCase` *(new)*.
-- Dashboard: move the `*PresentationFactory` files and `DashboardMetricPresentationHelpers.kt` from `usecase/` to `presentation/` *(new)*, and move presentation mapping out of `GetDashboardDataUseCase`. `HeartRateDaySummary` lives in `core:ui`; give it a home in `core:model`, or the use case can't drop its `core.ui` import.
+- Dashboard: move the `*PresentationFactory` files and `DashboardMetricPresentationHelpers.kt` from `usecase/` to `presentation/` *(new)*, and move presentation mapping out of `GetDashboardDataUseCase`. It did nothing else, so the whole class became `presentation/DashboardCardsFactory`. `HeartRateDaySummary` moves from `core:ui` to `core:model`.
 - `LocalBackupViewModel`: move password verification behind the `BackupService` port.
+- The baselined detekt issues in the touched ViewModels, `SleepScreen` and `DashboardRecoveryMetricPresentationFactory` are fixed on the way. The sleep and vitals ViewModels expose their customization callbacks as one `layout` object.
 - **Guard:** `feature.*.usecase..` doesn't import `core.ui..`.
 
 ### Phase 7 — Test-double hygiene (L7)

@@ -17,6 +17,7 @@ import app.readylytics.health.core.model.domain.vitals.VitalsChartConfiguration
 import app.readylytics.health.core.model.domain.vitals.VitalsChartId
 import app.readylytics.health.core.model.domain.vitals.VitalsLayoutRepository
 import app.readylytics.health.core.testing.FakeUserPreferencesReader
+import app.readylytics.health.feature.vitals.usecase.ObserveVitalsOverviewUseCase
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -31,6 +32,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
+import java.time.Clock
 import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -124,13 +126,18 @@ abstract class VitalsViewModelTestBase {
 
     protected fun createViewModel() =
         VitalsViewModel(
-            dailySummaryRepository = dailySummaryRepository,
-            dailyMetricsRepository = dailyMetricsRepository,
-            settingsRepo = settingsRepo,
+            observeVitalsOverview =
+                ObserveVitalsOverviewUseCase(
+                    dailySummaryRepository = dailySummaryRepository,
+                    dailyMetricsRepository = dailyMetricsRepository,
+                    bodyTemperatureBaselineProvider = bodyTemperatureBaselineProvider,
+                    settingsRepo = settingsRepo,
+                    clock = Clock.systemDefaultZone(),
+                    ioDispatcher = testDispatcher,
+                ),
             selectedDateRepository = selectedDateStore,
             foregroundSyncController = foregroundSyncGateway,
             savedStateHandle = SavedStateHandle(),
-            bodyTemperatureBaselineProvider = bodyTemperatureBaselineProvider,
             vitalsLayoutRepository = vitalsLayoutRepository,
             permissionChecker = permissionChecker,
             ioDispatcher = testDispatcher,

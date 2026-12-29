@@ -66,19 +66,19 @@ fun VitalsRoute(
         onNavigateToRhr = onNavigateToRhr,
         onNavigateToCardioFitness = onNavigateToCardioFitness,
         onToggleVitalsManagement = {
-            viewModel.toggleVitalsCardManagement()
-            viewModel.toggleVitalsChartManagement()
+            viewModel.layout.toggleVitalsCardManagement()
+            viewModel.layout.toggleVitalsChartManagement()
         },
         onCancelVitalsManagement = {
-            viewModel.onCancelVitalsCardManagement()
-            viewModel.onCancelVitalsChartManagement()
+            viewModel.layout.onCancelVitalsCardManagement()
+            viewModel.layout.onCancelVitalsChartManagement()
         },
-        onToggleVitalsCardVisibility = viewModel::onToggleVitalsCardVisibility,
-        onReorderVitalsCards = viewModel::onReorderVitalsCards,
-        onVitalsCardDisplayModeChanged = viewModel::onVitalsCardDisplayModeChanged,
-        onToggleChartVisibility = viewModel::onToggleVitalsChartVisibility,
-        onReorderVitalsCharts = viewModel::onReorderVitalsCharts,
-        onResetVitalsToDefaults = viewModel::onResetVitalsToDefaults,
+        onToggleVitalsCardVisibility = viewModel.layout::onToggleVitalsCardVisibility,
+        onReorderVitalsCards = viewModel.layout::onReorderVitalsCards,
+        onVitalsCardDisplayModeChanged = viewModel.layout::onVitalsCardDisplayModeChanged,
+        onToggleChartVisibility = viewModel.layout::onToggleVitalsChartVisibility,
+        onReorderVitalsCharts = viewModel.layout::onReorderVitalsCharts,
+        onResetVitalsToDefaults = viewModel.layout::onResetVitalsToDefaults,
     )
 }
 

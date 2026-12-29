@@ -1094,7 +1094,7 @@ formula:
   (`feature/settings/`) expose it as a slider (0.25°C step) that survives app restart. This threshold
   only feeds the dashboard-card/Vitals-chart deviation badge below — it is never read by
   `domain/scoring/**`.
-- **Dashboard card.** `DashboardMetricPresentationFactory` (§3, `feature/dashboard/.../usecase/`)
+- **Dashboard card.** `DashboardMetricPresentationFactory` (§3, `feature/dashboard/.../presentation/`)
   builds `CardId.BODY_TEMPERATURE`'s `UniversalMetricPresentation` from `summary.avgSleepingBodyTemp`,
   the resolved baseline, and `preferences.bodyTempElevatedThresholdCelsius`: `MetricStatus.CALIBRATING`
   when there's no reading yet, `NEUTRAL` while the baseline itself is still calibrating (shows a
@@ -1108,7 +1108,7 @@ formula:
   `CardId.BODY_TEMPERATURE` as visible — and `DashboardFlowIntermediate`'s card-state flow filters it
   out of the live management sheet — whenever `hasBodyTemperaturePermission()` reports `false`, so a
   revoked permission both hides the card and cannot silently re-enable it later.
-- **Vitals trend chart.** `VitalsViewModel` (`feature/vitals/.../overview/VitalsViewModel.kt`) observes
+- **Vitals trend chart.** `ObserveVitalsOverviewUseCase` (`feature/vitals/.../usecase/`) observes
   the per-day baseline via `BodyTemperatureBaselineProvider.observeBaseline(date)` alongside the existing
   HRV/RHR/SpO2 trend series. Room summary emissions (including recalculation) recalculate the
   display-only baseline stream, while scoring-zone preference changes independently resubscribe its
@@ -2665,10 +2665,12 @@ Feature paths and ViewModels maintain strict ownership of time queries by accept
 | `feature/workouts/src/main/kotlin/app/readylytics/health/feature/workouts/ResidualFatigueAxis.kt`           | UI — chart axis                                     | DST-aware x-axis tick positions and labels for the residual fatigue curve |
 | `feature/dashboard/src/main/kotlin/app/readylytics/health/feature/dashboard/DashboardViewModel.kt` | UI — dashboard state                                | summary, cards, RAS, recalc progress                                                     |
 | `ui/sync/SyncViewModel.kt`                                                 | UI — sync state                                     | `recalcProgress` forward                                                                 |
+| `feature/vitals/src/main/kotlin/app/readylytics/health/feature/vitals/usecase/ObserveVitalsOverviewUseCase.kt` | Domain — vitals data streams | summary history, chart preferences, and the selected day's metrics + body temperature baseline |
 | `feature/vitals/src/main/kotlin/app/readylytics/health/feature/vitals/overview/VitalsViewModel.kt`         | UI — vitals state                                   | HRV / RHR / SpO2 / body temperature trends + bands                                       |
 | `feature/vitals/src/main/kotlin/app/readylytics/health/feature/vitals/overview/VitalsTrendSection.kt`      | UI — Vico chart                                     | body temperature trend chart + baseline reference line (display-only, see §1.5)          |
 | `core/model/src/main/kotlin/app/readylytics/health/core/model/domain/service/BodyTemperatureBaselineCalculator.kt`    | Domain — display-only baseline (non-scoring)         | 14-day plain trailing average baseline                                                      |
 | `core/model/src/main/kotlin/app/readylytics/health/core/model/domain/service/BodyTemperatureBaselineProvider.kt`      | Domain — display-only baseline (non-scoring)         | `observeBaseline(date)` stream; Room summary/scoring-zone emissions recalculate dashboard + Vitals baseline |
+| `feature/sleep/src/main/kotlin/app/readylytics/health/feature/sleep/usecase/ObserveSleepDayUseCase.kt` | Domain — sleep data streams | summary, session, stages, HR/HRV samples and trend days of one selected day |
 | `feature/sleep/src/main/kotlin/app/readylytics/health/feature/sleep/SleepViewModel.kt`                      | UI — sleep state                                    | sleep score, stage timeline, sleep window/duration trend data, `sleepHrSamples`          |
 | `feature/workouts/src/main/kotlin/app/readylytics/health/feature/workouts/WorkoutsViewModel.kt`             | UI — workouts state                                 | TRIMP / strain / RAS                                                                     |
 | `feature/workouts/src/main/kotlin/app/readylytics/health/feature/workouts/WorkoutsStateFactory.kt`           | UI — workouts state assembly                        | Pure presentation state assembly, series padding, and RAS breakdown                      |
@@ -2796,7 +2798,7 @@ SleepManagementBottomSheet / SleepOverviewScreen (UI interaction)
   ▼ emits layout updates (reorder, toggle visibility, change display mode, reset defaults)
 SleepViewModel
   │
-  ▼ delegates to SleepLayoutDelegate (wrapping three generic LayoutManagementDelegate instances: top cards / charts / metric cards)
+  ▼ exposes `layout`, a SleepLayoutDelegate (wrapping three generic LayoutManagementDelegate instances: top cards / charts / metric cards)
 SleepFlowIntermediate (combines repository flows with daily summary state)
   │
   ▼ updates layout state via

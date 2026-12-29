@@ -17,6 +17,12 @@ object HealthMetricsCalculator {
         return weightKg / (heightM * heightM)
     }
 
+    /** Body mass without the fat share, in kilograms. */
+    fun calculateLeanMassKg(
+        weightKg: Float,
+        bodyFatPercent: Float,
+    ): Float = weightKg * (1f - bodyFatPercent / 100f)
+
     /** Classify a BMI value into a [BmiStatus]. Delegates to [BodyCompositionAssessment]. */
     fun assessBmi(bmi: Float): BmiStatus = BodyCompositionAssessment.assessBmi(bmi).status
 

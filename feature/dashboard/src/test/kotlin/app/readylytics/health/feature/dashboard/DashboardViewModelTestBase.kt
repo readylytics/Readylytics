@@ -22,8 +22,8 @@ import app.readylytics.health.core.scoring.domain.airecommendation.TodayPromptDa
 import app.readylytics.health.core.scoring.domain.airecommendation.WorkoutPatternSummary
 import app.readylytics.health.core.scoring.domain.scoring.CircadianConsistencyRepository
 import app.readylytics.health.core.scoring.domain.scoring.CircadianConsistencyResult
+import app.readylytics.health.feature.dashboard.presentation.DashboardCardsFactory
 import app.readylytics.health.feature.dashboard.usecase.GetCurrentResidualFatigueUseCase
-import app.readylytics.health.feature.dashboard.usecase.GetDashboardDataUseCase
 import app.readylytics.health.feature.dashboard.usecase.LiveResidualFatigue
 import app.readylytics.health.feature.dashboard.usecase.ObserveDashboardRasIncreaseUseCase
 import app.readylytics.health.feature.dashboard.usecase.ObserveDashboardStrainIncreaseUseCase
@@ -49,7 +49,7 @@ import java.time.LocalDate
 abstract class DashboardViewModelTestBase {
     protected val testDispatcher = StandardTestDispatcher()
     protected lateinit var dailySummaryRepository: DailySummaryRepository
-    protected lateinit var getDashboardDataUseCase: GetDashboardDataUseCase
+    protected lateinit var dashboardCardsFactory: DashboardCardsFactory
     protected lateinit var foregroundSyncController: ForegroundSyncGateway
     protected lateinit var selectedDateRepository: SelectedDateStore
     protected lateinit var settingsRepo: UserPreferencesReader
@@ -72,7 +72,7 @@ abstract class DashboardViewModelTestBase {
         Dispatchers.setMain(testDispatcher)
 
         dailySummaryRepository = mockk(relaxed = true)
-        getDashboardDataUseCase = mockk(relaxed = true)
+        dashboardCardsFactory = mockk(relaxed = true)
         foregroundSyncController = mockk(relaxed = true)
         selectedDateRepository = mockk(relaxed = true)
         settingsRepo = mockk(relaxed = true)
@@ -105,7 +105,6 @@ abstract class DashboardViewModelTestBase {
     protected fun buildViewModel(clock: java.time.Clock = java.time.Clock.systemDefaultZone()): DashboardViewModel {
         val useCases =
             DashboardUseCases(
-                getDashboardData = getDashboardDataUseCase,
                 observeDashboardStrainIncrease = observeDashboardStrainIncreaseUseCase,
                 observeDashboardRasIncrease = observeDashboardRasIncreaseUseCase,
                 getDailyPromptData = getDailyPromptDataUseCase,
@@ -130,7 +129,7 @@ abstract class DashboardViewModelTestBase {
             permissionChecker = permissionChecker,
             clock = clock,
             defaultDispatcher = testDispatcher,
-            stateTransformer = DashboardUiStateTransformer(useCases, clock),
+            stateTransformer = DashboardUiStateTransformer(useCases, dashboardCardsFactory, clock),
         )
     }
 
@@ -164,7 +163,7 @@ abstract class DashboardViewModelTestBase {
         every { bodyTemperatureBaselineProvider.observeBaseline(any()) } returns flowOf(null)
         coEvery { permissionChecker.hasBodyTemperaturePermission() } returns true
         every {
-            getDashboardDataUseCase.invoke(
+            dashboardCardsFactory.build(
                 summary = summary,
                 prefs = preferences,
                 date = selectedDate,
@@ -177,7 +176,7 @@ abstract class DashboardViewModelTestBase {
             )
         } returns
             Result.success(
-                GetDashboardDataUseCase.DashboardCards(
+                DashboardCardsFactory.DashboardCards(
                     cardDataMap = emptyMap(),
                     rasDailyBreakdown = emptyList(),
                 ),
@@ -208,7 +207,7 @@ abstract class DashboardViewModelTestBase {
         every { bodyTemperatureBaselineProvider.observeBaseline(any()) } returns flowOf(null)
         coEvery { permissionChecker.hasBodyTemperaturePermission() } returns true
         every {
-            getDashboardDataUseCase.invoke(
+            dashboardCardsFactory.build(
                 summary = any(),
                 prefs = any(),
                 date = any(),
@@ -222,7 +221,7 @@ abstract class DashboardViewModelTestBase {
             )
         } returns
             Result.success(
-                GetDashboardDataUseCase.DashboardCards(
+                DashboardCardsFactory.DashboardCards(
                     cardDataMap = emptyMap(),
                     rasDailyBreakdown = emptyList(),
                 ),

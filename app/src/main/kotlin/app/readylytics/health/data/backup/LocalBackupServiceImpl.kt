@@ -6,7 +6,10 @@ import app.readylytics.health.core.model.domain.backup.BackupFileInfo
 import app.readylytics.health.core.model.domain.backup.BackupLocation
 import app.readylytics.health.core.model.domain.backup.BackupOperationState
 import app.readylytics.health.core.model.domain.backup.BackupService
+import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
+import app.readylytics.health.core.model.domain.security.EncryptionManager
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -16,6 +19,8 @@ class LocalBackupServiceImpl
     constructor(
         private val localBackupManager: LocalBackupManager,
         private val backupRotationService: BackupRotationService,
+        private val settingsRepo: UserPreferencesReader,
+        private val encryptionManager: EncryptionManager,
     ) : BackupService {
         override val operationState: StateFlow<BackupOperationState> =
             backupRotationService.operationState
@@ -29,6 +34,12 @@ class LocalBackupServiceImpl
 
         override suspend fun rotatePassword(newPassword: String): Result<Unit> =
             backupRotationService.rotatePassword(newPassword)
+
+        override suspend fun verifyPassword(candidate: String): Boolean {
+            val stored = settingsRepo.userPreferences.first().backupPasswordHash
+            // decrypt returns null when the stored value is unreadable, which then matches nothing.
+            return if (stored == null) candidate.isEmpty() else encryptionManager.decrypt(stored) == candidate
+        }
 
         override suspend fun reencryptBackups(
             oldPassword: String?,

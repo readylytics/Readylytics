@@ -60,6 +60,15 @@ class PortBoundaryTest {
     }
 
     @Test
+    fun `feature use cases do not import the UI module`() {
+        val violations =
+            mainFiles { it.hasPackage("app.readylytics.health.feature..usecase..") }
+                .importsStartingWith("app.readylytics.health.core.ui.")
+
+        assertEquals("Return domain data and map it for display outside usecase", emptyList<String>(), violations)
+    }
+
+    @Test
     fun `Health Connect module does not use the database modules`() {
         val violations =
             Konsist
