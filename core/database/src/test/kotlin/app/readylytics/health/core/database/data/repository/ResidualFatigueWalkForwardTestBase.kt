@@ -28,6 +28,8 @@ import app.readylytics.health.core.model.domain.repository.WalkForwardContexts
 import app.readylytics.health.core.model.domain.repository.WalkForwardTrimpContext
 import app.readylytics.health.core.model.domain.scoring.ResidualFatigueConfig
 import app.readylytics.health.core.model.domain.sync.ScoringRunContext
+import app.readylytics.health.core.scoring.domain.dailysummary.ReadinessSummaryCoordinator
+import app.readylytics.health.core.scoring.domain.dailysummary.ScoringRepositoryImpl
 import app.readylytics.health.core.scoring.domain.scoring.AssembleDailySummaryUseCase
 import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
 import app.readylytics.health.core.scoring.domain.scoring.BuildLoadSeriesUseCase

@@ -2,12 +2,14 @@ package app.readylytics.health.di
 
 import app.readylytics.health.core.model.domain.dashboard.CardConfigurationRepository
 import app.readylytics.health.core.model.domain.preferences.CircadianThresholdPreferences
+import app.readylytics.health.core.model.domain.repository.ScoringRepository
 import app.readylytics.health.core.model.domain.sleep.SleepLayoutRepository
 import app.readylytics.health.core.model.domain.sync.HealthChangeTokenStore
 import app.readylytics.health.core.model.domain.sync.ResyncCheckpointStore
 import app.readylytics.health.core.model.domain.vitals.VitalsLayoutRepository
 import app.readylytics.health.core.model.domain.workouts.WorkoutDetailLayoutRepository
 import app.readylytics.health.core.model.domain.workouts.WorkoutsLayoutRepository
+import app.readylytics.health.core.scoring.domain.dailysummary.ScoringRepositoryImpl
 import app.readylytics.health.data.preferences.CardConfigurationRepositoryImpl
 import app.readylytics.health.data.preferences.DataStoreCircadianThresholdPreferences
 import app.readylytics.health.data.preferences.HealthChangeTokenStoreImpl
@@ -26,6 +28,10 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class RepositoryModule {
+    @Binds
+    @Singleton
+    abstract fun bindScoringRepository(impl: ScoringRepositoryImpl): ScoringRepository
+
     @Binds
     @Singleton
     abstract fun bindHealthChangeTokenStore(impl: HealthChangeTokenStoreImpl): HealthChangeTokenStore

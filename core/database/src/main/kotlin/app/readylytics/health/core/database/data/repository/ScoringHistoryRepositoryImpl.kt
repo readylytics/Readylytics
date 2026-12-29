@@ -1,30 +1,24 @@
 package app.readylytics.health.core.database.data.repository
 
+import app.readylytics.health.core.database.data.local.AuthoritativeHeartRateReader
 import app.readylytics.health.core.database.data.mapper.DailySummaryMapper
 import app.readylytics.health.core.database.data.mapper.HeartRateRecordMapper
 import app.readylytics.health.core.database.data.mapper.SleepSessionMapper
+import app.readylytics.health.core.databaseschema.data.local.dao.DailySummaryDao
+import app.readylytics.health.core.databaseschema.data.local.dao.HeartRateDao
+import app.readylytics.health.core.databaseschema.data.local.dao.HrvDao
+import app.readylytics.health.core.databaseschema.data.local.dao.SleepSessionDao
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.model.HeartRateRecord
 import app.readylytics.health.core.model.domain.model.SleepHrSample
 import app.readylytics.health.core.model.domain.model.SleepSession
-import app.readylytics.health.core.databaseschema.data.local.dao.DailySummaryDao
-import app.readylytics.health.core.databaseschema.data.local.dao.HeartRateDao
-import app.readylytics.health.core.databaseschema.data.local.dao.HrvDao
-import app.readylytics.health.core.databaseschema.data.local.dao.MinuteBucketDao
-import app.readylytics.health.core.databaseschema.data.local.dao.SleepSessionDao
-import app.readylytics.health.core.database.data.local.AuthoritativeHeartRateReader
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
-import app.readylytics.health.core.scoring.domain.scoring.CompositeScoringCalculator
 import app.readylytics.health.core.scoring.domain.scoring.ScoringCalculator
-import app.readylytics.health.core.scoring.domain.scoring.strategies.LoadScoringStrategy
-import app.readylytics.health.core.scoring.domain.scoring.strategies.RasScoringStrategy
-import app.readylytics.health.core.scoring.domain.scoring.strategies.SleepScoringStrategy
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.math.round
 
 @Singleton
 @Suppress("TooManyFunctions") // Implements every member of the ScoringHistoryRepository domain
@@ -38,42 +32,9 @@ class ScoringHistoryRepositoryImpl
         private val sleepSessionDao: SleepSessionDao,
         private val dailySummaryDao: DailySummaryDao,
         private val authoritativeReader: AuthoritativeHeartRateReader,
-        // Task C2: eligibility (validateNight) for countEligibleSleepDaysThrough{,Batch}. Defaulted
-        // to a real (pure, zero-arg-constructible) calculator so the many existing 5-arg call sites
-        // across the test suite keep compiling; production DI always supplies the bound
-        // ScoringCalculator implementation via ScoringBindsModule regardless of this default.
-        private val scoringCalculator: ScoringCalculator =
-            CompositeScoringCalculator(
-                sleepStrategy = SleepScoringStrategy(LoadScoringStrategy()),
-                rasStrategy = RasScoringStrategy(),
-                loadStrategy = LoadScoringStrategy(),
-            ),
+        // Eligibility (validateNight) for countEligibleSleepDaysThrough{,Batch}.
+        private val scoringCalculator: ScoringCalculator,
     ) : ScoringHistoryRepository {
-        /**
-         * Fixture convenience (see `ScoringHeartRateDataLoader`'s secondary constructor for the
-         * rationale): assembles the reader from the DAOs a Room-backed test already has.
-         */
-        constructor(
-            heartRateDao: HeartRateDao,
-            hrvDao: HrvDao,
-            sleepSessionDao: SleepSessionDao,
-            dailySummaryDao: DailySummaryDao,
-            minuteBucketDao: MinuteBucketDao,
-            scoringCalculator: ScoringCalculator =
-                CompositeScoringCalculator(
-                    sleepStrategy = SleepScoringStrategy(LoadScoringStrategy()),
-                    rasStrategy = RasScoringStrategy(),
-                    loadStrategy = LoadScoringStrategy(),
-                ),
-        ) : this(
-            heartRateDao = heartRateDao,
-            hrvDao = hrvDao,
-            sleepSessionDao = sleepSessionDao,
-            dailySummaryDao = dailySummaryDao,
-            authoritativeReader = AuthoritativeHeartRateReader(heartRateDao, minuteBucketDao),
-            scoringCalculator = scoringCalculator,
-        )
-
         override suspend fun getSleepSessionsSince(fromMs: Long): List<SleepSession> =
             sleepSessionDao.getSince(fromMs).map(SleepSessionMapper::toDomain)
 

@@ -2,7 +2,7 @@ package app.readylytics.health.core.database.data.local
 
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import app.readylytics.health.core.database.data.repository.ScoringHistoryRepositoryImpl
+import app.readylytics.health.core.database.testutil.createScoringHistoryRepositoryForTest
 import app.readylytics.health.core.databaseschema.data.local.dao.getOrCreateSourceRef
 import app.readylytics.health.core.databaseschema.data.local.entity.HeartRateRecordEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.HrvRecordEntity
@@ -135,7 +135,7 @@ class HeartRatePlausibilityTest {
     @Test
     fun `getSleepHrProjectionForSessions returns non-decreasing beatsPerMinute within a session`() = runBlocking {
         val repo =
-            ScoringHistoryRepositoryImpl(
+            createScoringHistoryRepositoryForTest(
                 database.heartRateDao(), database.hrvDao(), database.sleepSessionDao(),
                 database.dailySummaryDao(), database.minuteBucketDao(),
             )

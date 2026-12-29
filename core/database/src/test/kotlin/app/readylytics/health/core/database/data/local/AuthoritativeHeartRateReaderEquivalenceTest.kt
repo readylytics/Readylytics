@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.readylytics.health.core.database.data.repository.HeartRateRepositoryImpl
 import app.readylytics.health.core.database.data.repository.ScoringHeartRateDataLoader
 import app.readylytics.health.core.database.data.repository.ScoringHistoryRepositoryImpl
+import app.readylytics.health.core.database.testutil.createScoringCalculatorForTest
 import app.readylytics.health.core.databaseschema.data.local.dao.getOrCreateSourceRef
 import app.readylytics.health.core.databaseschema.data.local.entity.HeartRateRecordEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.HrMinuteBucketEntity
@@ -13,13 +14,13 @@ import app.readylytics.health.core.databaseschema.data.local.entity.SleepSession
 import app.readylytics.health.core.model.domain.model.HrMinuteBucketRow
 import app.readylytics.health.core.model.domain.repository.HeartRateResolution
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -328,6 +329,7 @@ class AuthoritativeHeartRateReaderEquivalenceTest {
                     sleepSessionDao = database.sleepSessionDao(),
                     dailySummaryDao = database.dailySummaryDao(),
                     authoritativeReader = reader,
+                    scoringCalculator = createScoringCalculatorForTest(),
                 )
             assertEquals(3, repository.getSleepHrProjectionForSessions(listOf("sleep-1")).size)
             assertEquals(
@@ -369,6 +371,7 @@ class AuthoritativeHeartRateReaderEquivalenceTest {
                     sleepSessionDao = database.sleepSessionDao(),
                     dailySummaryDao = database.dailySummaryDao(),
                     authoritativeReader = reader,
+                    scoringCalculator = createScoringCalculatorForTest(),
                 )
             val forScoring = scoringHistory.getHeartRateRecordsByTimeRange(0L, MINUTE_MS - 1)
             assertEquals(10, forScoring.size)
@@ -399,6 +402,7 @@ class AuthoritativeHeartRateReaderEquivalenceTest {
                     sleepSessionDao = database.sleepSessionDao(),
                     dailySummaryDao = database.dailySummaryDao(),
                     authoritativeReader = reader,
+                    scoringCalculator = createScoringCalculatorForTest(),
                 )
             val records = scoringHistory.getHeartRateRecordsByTimeRange(0L, 2 * MINUTE_MS - 1)
             assertEquals(3, records.size)

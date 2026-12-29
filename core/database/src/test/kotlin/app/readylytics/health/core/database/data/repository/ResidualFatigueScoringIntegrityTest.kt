@@ -8,6 +8,7 @@ import app.readylytics.health.core.database.data.local.RoomTransactionRunner
 import app.readylytics.health.core.database.testutil.FIXED_TEST_CLOCK
 import app.readylytics.health.core.database.testutil.ScoringTestLoaders
 import app.readylytics.health.core.database.testutil.ScoringTestUseCases
+import app.readylytics.health.core.database.testutil.createScoringHistoryRepositoryForTest
 import app.readylytics.health.core.database.testutil.createScoringRepositoryForTest
 import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryEntity
 import app.readylytics.health.core.model.data.preferences.PhysiologyProfile
@@ -18,6 +19,8 @@ import app.readylytics.health.core.model.domain.repository.WalkForwardContexts
 import app.readylytics.health.core.model.domain.scoring.LoadSourceMode
 import app.readylytics.health.core.model.domain.scoring.TrimpModel
 import app.readylytics.health.core.model.domain.sync.ScoringRunContext
+import app.readylytics.health.core.scoring.domain.dailysummary.ReadinessSummaryCoordinator
+import app.readylytics.health.core.scoring.domain.dailysummary.ScoringRepositoryImpl
 import app.readylytics.health.core.scoring.domain.recompute.DailyRecomputeSupport
 import app.readylytics.health.core.scoring.domain.scoring.AssembleDailySummaryUseCase
 import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
@@ -41,6 +44,12 @@ import app.readylytics.health.core.scoring.domain.scoring.strategies.RasScoringS
 import app.readylytics.health.core.scoring.domain.scoring.strategies.SleepScoringStrategy
 import app.readylytics.health.core.testing.FakeEncryptionManager
 import app.readylytics.health.core.testing.FakeSettingsRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -48,12 +57,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.runTest
-import org.junit.After
-import org.junit.Before
-import org.junit.Test
-import org.junit.runner.RunWith
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -506,7 +509,7 @@ class ResidualFatigueScoringIntegrityTest {
         database: HealthDatabase,
         settingsRepo: SettingsRepository,
     ): ScoringRepositoryImpl {
-        val scoringHistoryRepository = ScoringHistoryRepositoryImpl(
+        val scoringHistoryRepository = createScoringHistoryRepositoryForTest(
             database.heartRateDao(), database.hrvDao(), database.sleepSessionDao(),
             database.dailySummaryDao(), database.minuteBucketDao(),
         )

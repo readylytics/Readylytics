@@ -1,4 +1,4 @@
-package app.readylytics.health.core.database.data.repository
+package app.readylytics.health.core.scoring.domain.dailysummary
 
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.repository.ScoringBodyMetricsSource

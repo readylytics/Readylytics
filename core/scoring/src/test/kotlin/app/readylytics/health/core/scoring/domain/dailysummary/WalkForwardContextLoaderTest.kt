@@ -1,10 +1,12 @@
-package app.readylytics.health.core.database.data.repository
+package app.readylytics.health.core.scoring.domain.dailysummary
 
 import app.readylytics.health.core.model.domain.model.TimestampedTrimp
 import app.readylytics.health.core.model.domain.model.Vo2MaxReading
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.repository.DailyRasValues
+import app.readylytics.health.core.model.domain.repository.ScoringBodyMetricsSource
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
+import app.readylytics.health.core.model.domain.repository.ScoringSeriesSource
 import app.readylytics.health.core.model.domain.repository.Vo2MaxKey
 import app.readylytics.health.core.model.domain.repository.WalkForwardFatigueContext
 import app.readylytics.health.core.model.domain.repository.WalkForwardRasWindow
@@ -27,8 +29,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 class WalkForwardContextLoaderTest {
-    private val seriesLoader = mockk<ScoringSeriesLoader>()
-    private val bodyMetricsDataLoader = mockk<BodyMetricsDataLoader>()
+    private val seriesLoader = mockk<ScoringSeriesSource>()
+    private val bodyMetricsDataLoader = mockk<ScoringBodyMetricsSource>()
     private val baselineComputer = mockk<BaselineComputer>()
     private val scoringHistoryRepository = mockk<ScoringHistoryRepository>()
     private val residualFatigueComputer = mockk<ResidualFatigueComputer>()

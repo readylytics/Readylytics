@@ -1,4 +1,4 @@
-package app.readylytics.health.core.scoring.domain.util
+package app.readylytics.health.core.model.domain.util
 
 import kotlin.math.ceil
 import kotlin.math.floor

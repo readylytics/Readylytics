@@ -1,34 +1,19 @@
 package app.readylytics.health.benchmark
 
+import app.readylytics.health.core.database.data.local.AuthoritativeHeartRateReader
 import app.readylytics.health.core.database.data.local.HealthDatabase
 import app.readylytics.health.core.database.data.local.HealthRecordDaos
 import app.readylytics.health.core.database.data.local.RoomHealthIngestionStore
 import app.readylytics.health.core.database.data.local.RoomTransactionRunner
-import app.readylytics.health.core.database.data.repository.BaseSummaryAssembler
 import app.readylytics.health.core.database.data.repository.BodyMetricsDataLoader
-import app.readylytics.health.core.database.data.repository.CalibrationGate
 import app.readylytics.health.core.database.data.repository.DailySummaryRepositoryImpl
-import app.readylytics.health.core.database.data.repository.DailyTrimpComputer
-import app.readylytics.health.core.database.data.repository.DayAssembler
-import app.readylytics.health.core.database.data.repository.FinalSummaryAssembler
 import app.readylytics.health.core.database.data.repository.HeartRateRepositoryImpl
-import app.readylytics.health.core.database.data.repository.RasTotalsComputer
-import app.readylytics.health.core.database.data.repository.ReadinessSummaryCoordinator
-import app.readylytics.health.core.database.data.repository.ResidualFatigueComputer
-import app.readylytics.health.core.database.data.repository.ScoringDayContextResolver
 import app.readylytics.health.core.database.data.repository.ScoringDayDataLoader
 import app.readylytics.health.core.database.data.repository.ScoringHeartRateDataLoader
 import app.readylytics.health.core.database.data.repository.ScoringHistoryRepositoryImpl
-import app.readylytics.health.core.database.data.repository.ScoringRepositoryImpl
-import app.readylytics.health.core.database.data.repository.ScoringRuntime
 import app.readylytics.health.core.database.data.repository.ScoringSeriesLoader
 import app.readylytics.health.core.database.data.repository.SleepSessionRepositoryImpl
-import app.readylytics.health.core.database.data.repository.Vo2MaxScoringDependencies
-import app.readylytics.health.core.database.data.repository.WalkForwardContextLoader
 import app.readylytics.health.core.database.data.repository.WorkoutRepositoryImpl
-import app.readylytics.health.core.database.data.repository.recommendation.MorningRecommendationAssembler
-import app.readylytics.health.core.database.data.repository.recommendation.MorningRecoveryLoader
-import app.readylytics.health.core.database.data.repository.recommendation.WorkoutExampleLoader
 import app.readylytics.health.core.databaseschema.data.local.entity.HealthSourceRecordEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.HeartRateRecordEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.HrvRecordEntity
@@ -42,6 +27,22 @@ import app.readylytics.health.core.model.domain.security.EncryptionManager
 import app.readylytics.health.core.scoring.domain.cardio.MaterkoAdaptedVo2MaxCalculator
 import app.readylytics.health.core.scoring.domain.cardio.UthVo2MaxCalculator
 import app.readylytics.health.core.scoring.domain.cardio.Vo2MaxSourceResolver
+import app.readylytics.health.core.scoring.domain.dailysummary.BaseSummaryAssembler
+import app.readylytics.health.core.scoring.domain.dailysummary.CalibrationGate
+import app.readylytics.health.core.scoring.domain.dailysummary.DailyTrimpComputer
+import app.readylytics.health.core.scoring.domain.dailysummary.DayAssembler
+import app.readylytics.health.core.scoring.domain.dailysummary.FinalSummaryAssembler
+import app.readylytics.health.core.scoring.domain.dailysummary.RasTotalsComputer
+import app.readylytics.health.core.scoring.domain.dailysummary.ReadinessSummaryCoordinator
+import app.readylytics.health.core.scoring.domain.dailysummary.ResidualFatigueComputer
+import app.readylytics.health.core.scoring.domain.dailysummary.ScoringDayContextResolver
+import app.readylytics.health.core.scoring.domain.dailysummary.ScoringRepositoryImpl
+import app.readylytics.health.core.scoring.domain.dailysummary.ScoringRuntime
+import app.readylytics.health.core.scoring.domain.dailysummary.Vo2MaxScoringDependencies
+import app.readylytics.health.core.scoring.domain.dailysummary.WalkForwardContextLoader
+import app.readylytics.health.core.scoring.domain.dailysummary.recommendation.MorningRecommendationAssembler
+import app.readylytics.health.core.scoring.domain.dailysummary.recommendation.MorningRecoveryLoader
+import app.readylytics.health.core.scoring.domain.dailysummary.recommendation.WorkoutExampleLoader
 import app.readylytics.health.core.scoring.domain.scoring.AssembleDailySummaryUseCase
 import app.readylytics.health.core.scoring.domain.scoring.AssembleEverydayLoadInputUseCase
 import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
@@ -86,20 +87,21 @@ object ScoringBenchmarkHelper {
         settingsRepo: SettingsRepository = FakeSettingsRepository(UserPreferences(scoringZoneId = zoneId.id)),
         encryptionManager: EncryptionManager = FakeEncryptionManager(),
     ): ScoringRepositoryImpl {
-        val scoringHistoryRepository =
-            ScoringHistoryRepositoryImpl(
-                db.heartRateDao(),
-                db.hrvDao(),
-                db.sleepSessionDao(),
-                db.dailySummaryDao(),
-                db.minuteBucketDao(),
-            )
         val loadScoringStrategy = LoadScoringStrategy()
         val scoringCalculator =
             CompositeScoringCalculator(
                 sleepStrategy = SleepScoringStrategy(loadScoringStrategy),
                 rasStrategy = RasScoringStrategy(),
                 loadStrategy = loadScoringStrategy,
+            )
+        val scoringHistoryRepository =
+            ScoringHistoryRepositoryImpl(
+                db.heartRateDao(),
+                db.hrvDao(),
+                db.sleepSessionDao(),
+                db.dailySummaryDao(),
+                AuthoritativeHeartRateReader(db.heartRateDao(), db.minuteBucketDao()),
+                scoringCalculator,
             )
         val baselineComputer = BaselineComputer(scoringHistoryRepository, scoringCalculator)
         val scoringConfigFactory = ScoringConfigFactory()

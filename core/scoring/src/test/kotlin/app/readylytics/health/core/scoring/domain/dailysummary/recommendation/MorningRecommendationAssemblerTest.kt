@@ -1,9 +1,5 @@
-package app.readylytics.health.core.database.data.repository.recommendation
+package app.readylytics.health.core.scoring.domain.dailysummary.recommendation
 
-import app.readylytics.health.core.database.data.repository.CalibrationGate
-import app.readylytics.health.core.database.data.repository.ResidualFatigueComputer
-import app.readylytics.health.core.database.data.repository.ScoringDayContext
-import app.readylytics.health.core.database.data.repository.ScoringDayDataLoader
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.model.RecoveryFlag
 import app.readylytics.health.core.model.domain.model.Result
@@ -15,14 +11,18 @@ import app.readylytics.health.core.model.domain.recommendation.WorkoutRecommenda
 import app.readylytics.health.core.model.domain.recommendation.WorkoutRecommendationState
 import app.readylytics.health.core.model.domain.repository.DailySummaryRepository
 import app.readylytics.health.core.model.domain.repository.FatigueWorkoutInput
+import app.readylytics.health.core.model.domain.repository.ScoringDayStore
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
-import app.readylytics.health.core.model.domain.sync.ScoringRunContext
 import app.readylytics.health.core.model.domain.repository.SleepSessionRepository
 import app.readylytics.health.core.model.domain.repository.WorkoutData
 import app.readylytics.health.core.model.domain.repository.WorkoutRepository
 import app.readylytics.health.core.model.domain.scoring.WorkoutIntensityLevel
 import app.readylytics.health.core.model.domain.scoring.WorkoutLoadLevel
+import app.readylytics.health.core.model.domain.sync.ScoringRunContext
+import app.readylytics.health.core.scoring.domain.dailysummary.CalibrationGate
+import app.readylytics.health.core.scoring.domain.dailysummary.ResidualFatigueComputer
+import app.readylytics.health.core.scoring.domain.dailysummary.ScoringDayContext
 import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
 import app.readylytics.health.core.scoring.domain.scoring.ComputeResidualFatigueUseCase
 import app.readylytics.health.core.scoring.domain.scoring.ComputeSleepMetricsUseCase
@@ -76,7 +76,7 @@ class MorningRecommendationAssemblerTest {
     private val sleepSessionRepository = mockk<SleepSessionRepository>()
     private val computeSleepMetrics = mockk<ComputeSleepMetricsUseCase>()
     private val hrvResolver = mockk<CurrentNightHrvResolver>()
-    private val fatigueDataLoader = mockk<ScoringDayDataLoader>()
+    private val fatigueDataLoader = mockk<ScoringDayStore>()
     private val workoutRepository = mockk<WorkoutRepository>()
     private val dailySummaryRepository = mockk<DailySummaryRepository>()
     private val displayMetrics = mockk<GetWorkoutDisplayMetricsUseCase>()

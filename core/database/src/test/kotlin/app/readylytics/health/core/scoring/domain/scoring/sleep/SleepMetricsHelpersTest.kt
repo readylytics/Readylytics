@@ -1,20 +1,19 @@
 package app.readylytics.health.core.scoring.domain.scoring.sleep
 
-import app.readylytics.health.core.scoring.domain.scoring.sleep.CoreRecoveryInput
-import app.readylytics.health.core.scoring.domain.scoring.sleep.CurrentNightHrvResolver
-import app.readylytics.health.core.scoring.domain.scoring.sleep.HrCoverageValidator
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepNadirAnalyzer
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepPercentileRhrCalculator
-
+import app.readylytics.health.core.database.data.mapper.SleepSessionMapper
+import app.readylytics.health.core.database.testutil.createScoringHistoryRepositoryForTest
 import app.readylytics.health.core.databaseschema.data.local.dao.DailySummaryDao
 import app.readylytics.health.core.databaseschema.data.local.dao.HeartRateDao
 import app.readylytics.health.core.databaseschema.data.local.dao.HrvDao
 import app.readylytics.health.core.databaseschema.data.local.dao.MinuteBucketDao
 import app.readylytics.health.core.databaseschema.data.local.dao.SleepHrSample
 import app.readylytics.health.core.databaseschema.data.local.dao.SleepSessionDao
-import app.readylytics.health.core.database.data.mapper.SleepSessionMapper
-import app.readylytics.health.core.database.data.repository.ScoringHistoryRepositoryImpl
 import app.readylytics.health.core.scoring.domain.scoring.ScoringCalculator
+import app.readylytics.health.core.scoring.domain.scoring.sleep.CoreRecoveryInput
+import app.readylytics.health.core.scoring.domain.scoring.sleep.CurrentNightHrvResolver
+import app.readylytics.health.core.scoring.domain.scoring.sleep.HrCoverageValidator
+import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepNadirAnalyzer
+import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepPercentileRhrCalculator
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -36,7 +35,7 @@ class CurrentNightHrvResolverTest {
     private val dailySummaryDao = mockk<DailySummaryDao>(relaxed = true)
     private val minuteBucketDao = mockk<MinuteBucketDao>(relaxed = true)
     private val scoringHistoryRepository =
-        ScoringHistoryRepositoryImpl(heartRateDao, hrvDao, sleepSessionDao, dailySummaryDao, minuteBucketDao)
+        createScoringHistoryRepositoryForTest(heartRateDao, hrvDao, sleepSessionDao, dailySummaryDao, minuteBucketDao)
     private val resolver = CurrentNightHrvResolver(scoringHistoryRepository)
 
     @Test
@@ -107,7 +106,7 @@ class SleepPercentileRhrCalculatorTest {
     private val dailySummaryDao = mockk<DailySummaryDao>(relaxed = true)
     private val minuteBucketDao = mockk<MinuteBucketDao>(relaxed = true)
     private val scoringHistoryRepository =
-        ScoringHistoryRepositoryImpl(heartRateDao, hrvDao, sleepSessionDao, dailySummaryDao, minuteBucketDao)
+        createScoringHistoryRepositoryForTest(heartRateDao, hrvDao, sleepSessionDao, dailySummaryDao, minuteBucketDao)
     private val collector = SleepPercentileRhrCalculator(scoringHistoryRepository)
 
     @Test
@@ -253,7 +252,7 @@ class SleepNadirAnalyzerTest {
     private val dailySummaryDao = mockk<DailySummaryDao>(relaxed = true)
     private val minuteBucketDao = mockk<MinuteBucketDao>(relaxed = true)
     private val scoringHistoryRepository =
-        ScoringHistoryRepositoryImpl(heartRateDao, hrvDao, sleepSessionDao, dailySummaryDao, minuteBucketDao)
+        createScoringHistoryRepositoryForTest(heartRateDao, hrvDao, sleepSessionDao, dailySummaryDao, minuteBucketDao)
     private val scoringCalculator = mockk<ScoringCalculator>()
     private val analyzer = SleepNadirAnalyzer(scoringCalculator)
 
