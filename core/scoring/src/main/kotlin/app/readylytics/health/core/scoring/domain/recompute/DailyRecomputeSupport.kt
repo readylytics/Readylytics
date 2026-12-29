@@ -1,4 +1,4 @@
-package app.readylytics.health.core.database.domain.sync
+package app.readylytics.health.core.scoring.domain.recompute
 
 import app.readylytics.health.core.scoring.domain.scoring.ComputeSleepMetricsUseCase
 

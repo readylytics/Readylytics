@@ -1,6 +1,6 @@
 # Plan: Hexagonal Architecture (Ports & Adapters) Remediation
 
-> **Status:** Phases 0 (#383) and 1 (#384) merged; Phase 7 implemented on branch `ccr-7f401dc5-phase7-testing`; Phases 2–6 and 8 not started. Written 2026-11-13 against `main` @ `f35bc9f`; revised
+> **Status:** Phases 0 (#383), 1 (#384) and 7 (#385) merged; Phase 2 implemented on branch `ccr-7f401dc5-phase2-recompute`; Phases 3–6 and 8 not started. Written 2026-11-13 against `main` @ `f35bc9f`; revised
 > 2026-12-28 against `main` @ `0d5831f` (no Kotlin changed in between, only dependency bumps).
 > Nine phases (0–8). Each phase is independently shippable and behaviour-preserving.
 > Phase 8 (JVM domain core) depends on a compiler spike that is **untested on the current toolchain**.
@@ -97,15 +97,15 @@ Phases 3 and 4 move code out of `app.readylytics.health.workers` and `core.datab
   - In `feature/**` main, `androidx.health.connect` is imported only by `OnboardingRoute.kt`, `OnboardingPermissionGateHelpers.kt`, `PermissionBullets.kt`, `DataSettings.kt` and `ActivityVolumeSection.kt`.
 
 ### Phase 2 — Sync application layer out of the DB adapter (L2, part 1)
-- Move these to `core.scoring.domain.recompute` *(new package)*, with no logic change. All three depend only on `core:model` ports and `core:scoring`:
+- Move these to `core.scoring.domain.recompute`, with no logic change. All three depend only on `core:model` ports and `core:scoring`:
   - `core/database/domain/sync/DailyRecomputeSupport.kt`
   - `core/database/domain/scoring/TrainingReadinessProjectionRecomputeUseCase.kt`
   - `core/database/domain/scoring/RecomputeTodayUseCase.kt`
-- Move the `@Binds` for `RecomputeToday` from `ScoringSyncBindingsModule` to a module in `app/di`.
-- Move the unit tests that use fakes or mocks to `core:scoring`. Tests that need Room (`WalkForwardCorrectionEquivalenceTest`, `WalkForwardTransactionEquivalenceTest`, `ScoringSyncScopeOutputsDeterminismTest`, `ResidualFatigueScoringIntegrityTest`) stay in `core:database` and only update imports.
+- Move the `@Binds` for `RecomputeToday` from `ScoringSyncBindingsModule` to `FeaturePortModule` in `app/di`.
+- Move the unit tests that use fakes or mocks to `core:scoring`. `RecomputeTodayUseCase` recognises maintenance by the message `HealthMutationCoordinatorImpl` throws, so `RecomputeTodayCoordinationTest` in `core:database` keeps checking the two together. Tests that need Room (`WalkForwardCorrectionEquivalenceTest`, `WalkForwardTransactionEquivalenceTest`, `ScoringSyncScopeOutputsDeterminismTest`, `ResidualFatigueScoringIntegrityTest`) stay in `core:database` and only update imports.
 - Update imports in `core/healthconnect/domain/sync/{DailySyncUseCase,ResyncRangeUseCase,HistoricalRecomputePhase,FullHistoricalResyncUseCase}.kt` and that module's tests.
 - **Remove** `implementation(project(":core:database"))` from `core/healthconnect/build.gradle.kts`. Its tests import only the moved classes, so no `testImplementation` is needed.
-- **Guards:** `core:healthconnect` never imports `core.database`, tests included. No class under `core.database..` is named `*UseCase`.
+- **Guards** (in `PortBoundaryTest`)**:** `core:healthconnect` never imports `core.database`, tests included. No class under `core.database..` is named `*UseCase`.
 - **Docs:** update the `DailyRecomputeSupport` row and other moved paths in `internal-docs/DATA_FLOW.md`.
 
 ### Phase 3 — Thin workers (L4)

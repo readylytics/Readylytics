@@ -66,9 +66,8 @@ tasks.register<JacocoCoverageVerification>("jacocoCoverageVerification") {
 dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:scoring"))
-    implementation(project(":core:database"))
-    // core:database-schema dropped (R2-ARCH-002/DI-001): no main-source file references DAO or
-    // entity types directly anymore now the Changes API path routes through HealthIngestionStore.
+    // No core:database or core:database-schema: storage is reached only through core:model ports.
+    // PortBoundaryTest enforces this.
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.hilt.android)

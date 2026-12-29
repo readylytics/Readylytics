@@ -1,6 +1,5 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
-import app.readylytics.health.core.database.domain.sync.DailyRecomputeSupport
 import app.readylytics.health.core.healthconnect.testutil.FIXED_TEST_CLOCK
 import app.readylytics.health.core.model.data.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.model.DomainExerciseSessionRecord
@@ -19,6 +18,7 @@ import app.readylytics.health.core.model.domain.repository.ScoringRepository
 import app.readylytics.health.core.model.domain.repository.WalDiagnostics
 import app.readylytics.health.core.model.domain.sync.*
 import app.readylytics.health.core.model.domain.sync.link.SessionLinkReconciler
+import app.readylytics.health.core.scoring.domain.recompute.DailyRecomputeSupport
 import app.readylytics.health.core.scoring.domain.scoring.RasSourceModeBootstrapUseCase
 import io.mockk.coEvery
 import io.mockk.coJustRun

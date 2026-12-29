@@ -1,4 +1,4 @@
-package app.readylytics.health.core.database.domain.scoring
+package app.readylytics.health.core.scoring.domain.recompute
 
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository

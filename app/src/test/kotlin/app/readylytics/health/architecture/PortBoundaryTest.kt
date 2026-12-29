@@ -5,7 +5,7 @@ import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Keeps app-shell code on the `core:model` ports instead of the concrete adapters behind them. */
+/** Keeps the app shell and the adapters on `core:model` ports instead of each other's concrete classes. */
 class PortBoundaryTest {
     @Test
     fun `app domain does not import androidx or workers`() {
@@ -56,6 +56,31 @@ class PortBoundaryTest {
                 .importsStartingWith("androidx.health.connect.")
 
         assertEquals("Read health data from Room, never from Health Connect", emptyList<String>(), violations)
+    }
+
+    @Test
+    fun `Health Connect module does not use the database modules`() {
+        val violations =
+            Konsist
+                .scopeFromProject()
+                .files
+                .filter { it.hasPackage("app.readylytics.health.core.healthconnect..") }
+                .importsStartingWith(
+                    "app.readylytics.health.core.database.",
+                    "app.readylytics.health.core.databaseschema.",
+                )
+
+        assertEquals("Store synced data through a core:model port", emptyList<String>(), violations)
+    }
+
+    @Test
+    fun `use cases do not live in the database module`() {
+        val violations =
+            mainFiles { it.hasPackage("app.readylytics.health.core.database..") }
+                .flatMap { file -> file.classes().map { it.name } }
+                .filter { it.endsWith("UseCase") }
+
+        assertEquals("Move use cases to core:scoring", emptyList<String>(), violations)
     }
 
     private fun mainFiles(predicate: (KoFileDeclaration) -> Boolean): List<KoFileDeclaration> =

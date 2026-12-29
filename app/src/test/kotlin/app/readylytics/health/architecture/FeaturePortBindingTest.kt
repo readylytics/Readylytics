@@ -13,9 +13,11 @@ import app.readylytics.health.core.model.domain.preferences.SleepSettings
 import app.readylytics.health.core.model.domain.preferences.SyncSettings
 import app.readylytics.health.core.model.domain.preferences.ThresholdSettings
 import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
+import app.readylytics.health.core.model.domain.scoring.RecomputeToday
 import app.readylytics.health.core.model.domain.sync.ForegroundSyncGateway
 import app.readylytics.health.core.model.domain.sync.HealthDataRefresh
 import app.readylytics.health.core.model.domain.sync.HistoricalResyncController
+import app.readylytics.health.core.scoring.domain.recompute.RecomputeTodayUseCase
 import app.readylytics.health.data.preferences.SettingsRepository
 import app.readylytics.health.data.sync.HealthDataRefreshAdapter
 import app.readylytics.health.workers.HistoricalResyncControllerImpl
@@ -39,6 +41,7 @@ class FeaturePortBindingTest {
         assertImplements<ForegroundSyncController, ForegroundSyncGateway>()
         assertImplements<HealthDataRefreshAdapter, HealthDataRefresh>()
         assertImplements<HistoricalResyncControllerImpl, HistoricalResyncController>()
+        assertImplements<RecomputeTodayUseCase, RecomputeToday>()
     }
 
     private inline fun <reified Implementation : Any, reified Contract : Any> assertImplements() {
