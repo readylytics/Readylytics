@@ -1,7 +1,6 @@
 package app.readylytics.health.core.healthconnect.data.healthconnect
 
 import app.readylytics.health.core.model.domain.repository.ReadRetryScope
-import app.readylytics.health.core.healthconnect.domain.sync.retryWithBackoff
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.DistanceRecord
@@ -175,7 +174,7 @@ class IntervalTotalsReader
             try {
                 do {
                     val response =
-                        retryWithBackoff(budget = retryScope) {
+                        retryingRead(retryScope) {
                             client.readRecords(
                                 ReadRecordsRequest(
                                     recordType = T::class,

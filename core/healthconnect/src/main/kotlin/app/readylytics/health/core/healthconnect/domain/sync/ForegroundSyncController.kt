@@ -9,6 +9,8 @@ import app.readylytics.health.core.model.domain.preferences.SyncPreference
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.preferences.scoringZone
 import app.readylytics.health.core.model.domain.sync.*
+import app.readylytics.health.core.model.domain.util.DiagnosticFields
+import app.readylytics.health.core.model.domain.util.SyncStatus
 import app.readylytics.health.core.model.domain.util.logD
 import app.readylytics.health.core.model.domain.util.logE
 import app.readylytics.health.core.model.domain.util.logI
@@ -64,6 +66,7 @@ class ForegroundSyncController
                 SyncPreference.NEVER -> {
                     logI(
                         "ForegroundSyncController",
+                        DiagnosticFields(status = SyncStatus.SKIPPED),
                     ) { "Sync disabled by user preference" }
                     return
                 }
@@ -110,7 +113,10 @@ class ForegroundSyncController
             val windowDays = uncappedWindowDays.coerceAtMost(MAX_INLINE_RECOMPUTE_DAYS)
             executeSync(isFirstSync = false, windowDays = windowDays)
             if (uncappedWindowDays > MAX_INLINE_RECOMPUTE_DAYS) {
-                logI("ForegroundSyncController") {
+                logI(
+                    "ForegroundSyncController",
+                    DiagnosticFields(status = SyncStatus.HISTORICAL_RESYNC_REQUIRED),
+                ) {
                     "Catch-up window ($uncappedWindowDays days) exceeds the inline cap " +
                         "($MAX_INLINE_RECOMPUTE_DAYS); ran the capped window and enqueued the resync worker"
                 }
@@ -174,7 +180,10 @@ class ForegroundSyncController
         }
 
         private suspend fun escalateToHistoricalResync(reason: String) {
-            logI("ForegroundSyncController") {
+            logI(
+                "ForegroundSyncController",
+                DiagnosticFields(status = SyncStatus.HISTORICAL_RESYNC_REQUIRED),
+            ) {
                 "Sync requires historical resync, enqueuing worker: $reason"
             }
             workerScheduler.get().scheduleResyncWorker(
@@ -188,7 +197,7 @@ class ForegroundSyncController
             windowDays: Int? = null,
         ) {
             if (!syncMutex.tryLock()) {
-                logD("ForegroundSyncController") {
+                logI("ForegroundSyncController", DiagnosticFields(status = SyncStatus.SKIPPED)) {
                     "Sync already in progress, skipping redundant request"
                 }
                 return
@@ -223,18 +232,18 @@ class ForegroundSyncController
                     // is deferred, not escalated. No historical-worker handoff (the two-flow
                     // contract), no completion snackbar, no crash -- the next foreground/periodic
                     // sync retries the same idempotent range.
-                    logI("ForegroundSyncController") {
+                    logI("ForegroundSyncController", DiagnosticFields(status = SyncStatus.DEFERRED)) {
                         "Daily sync deferred (data too dense); will retry on next sync"
                     }
                 } else {
                     result.getOrThrow()
-                    logI("ForegroundSyncController") { "Sync success" }
+                    logI("ForegroundSyncController", DiagnosticFields(status = SyncStatus.COMPLETED)) { "Sync success" }
                     _syncCompletedEvent.emit(Unit)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                logE("ForegroundSyncController", e) { "Sync failed" }
+                logE("ForegroundSyncController", e, DiagnosticFields(status = SyncStatus.FAILED)) { "Sync failed" }
                 throw e
             } finally {
                 _isSyncing.value = false

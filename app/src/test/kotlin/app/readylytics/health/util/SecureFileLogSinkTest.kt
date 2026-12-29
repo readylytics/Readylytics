@@ -2,6 +2,7 @@ package app.readylytics.health.util
 
 import android.content.Context
 import android.util.Log
+import app.readylytics.health.BuildConfig
 import app.readylytics.health.core.model.domain.sync.ResyncPhase
 import app.readylytics.health.core.model.domain.util.DiagnosticFields
 import app.readylytics.health.core.model.domain.util.DomainLogSink
@@ -30,6 +31,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneOffset
 
 class SecureFileLogSinkTest {
     @get:Rule
@@ -668,6 +673,7 @@ class SecureFileLogSinkTest {
 
             assertEquals(
                 listOf(
+                    SESSION_LINE,
                     "INFO component=ForegroundSyncController",
                     "INFO component=RestoreMaintenanceCoordinator",
                     "WARNING component=HealthConnectRepository",
@@ -676,7 +682,11 @@ class SecureFileLogSinkTest {
                     "BACKUP_FAILED component=LocalBackupWorker",
                     "OPERATION_FAILED",
                 ),
-                sink.readLogsDecrypted().trim().lines(),
+                sink
+                    .readLogsDecrypted()
+                    .trim()
+                    .lines()
+                    .map { it.substringAfter(' ') },
             )
         }
 
@@ -702,12 +712,62 @@ class SecureFileLogSinkTest {
 
             val content = sink.readLogsDecrypted()
             assertTrue(
-                content.lines().contains(
-                    "OPERATION_FAILED component=DailyRecomputeSupport phase=RECOMPUTE dayOffset=-3",
-                ),
+                content.lines().any {
+                    it.endsWith("Z OPERATION_FAILED component=DailyRecomputeSupport phase=RECOMPUTE dayOffset=-3")
+                },
             )
             assertFalse(content.contains("2026-10-05"))
             assertFalse(content.contains("bpm=187"))
+        }
+
+    private fun plainTextSink(clock: Clock) =
+        SecureFileLogSink(
+            context = mockContext,
+            maxFileSize = 10_000L,
+            encryptStreams = false,
+            coroutineContext = Dispatchers.Unconfined,
+            clock = clock,
+        )
+
+    private val noon = Clock.fixed(Instant.parse("2026-10-05T12:00:00.250Z"), ZoneOffset.UTC)
+
+    @Test
+    fun `entries carry their time and each start is marked with the app version`() =
+        runBlocking {
+            plainTextSink(noon).run {
+                log(LogLevel.INFO, "DailySyncUseCase", "Starting", null, LogContext())
+                log(LogLevel.INFO, "DailySyncUseCase", "Done", null, LogContext())
+                readLogsDecrypted()
+            }
+            val afterRestart = plainTextSink(Clock.offset(noon, Duration.ofMinutes(1)))
+            afterRestart.log(LogLevel.INFO, "DailySyncUseCase", "Starting", null, LogContext())
+
+            assertEquals(
+                listOf(
+                    "2026-10-05T12:00:00.250Z $SESSION_LINE",
+                    "2026-10-05T12:00:00.250Z INFO component=DailySyncUseCase",
+                    "2026-10-05T12:00:00.250Z INFO component=DailySyncUseCase",
+                    "2026-10-05T12:01:00.250Z $SESSION_LINE",
+                    "2026-10-05T12:01:00.250Z INFO component=DailySyncUseCase",
+                ),
+                afterRestart.readLogsDecrypted().trim().lines(),
+            )
+        }
+
+    @Test
+    fun `export leaves out entries from builds without timestamps but keeps them on disk`() =
+        runBlocking {
+            val logFile = File(File(cacheDir, SecureFileLogSink.LOG_DIRECTORY_NAME), "prod_logs.txt")
+            logFile.parentFile?.mkdirs()
+            logFile.writeText("OPERATION_FAILED\nType: java.lang.IllegalStateException\n")
+
+            val sink = plainTextSink(noon)
+            sink.log(LogLevel.INFO, "DailySyncUseCase", "Starting", null, LogContext())
+            val export = sink.readLogsDecrypted()
+
+            assertTrue(export.startsWith("2026-10-05T12:00:00.250Z $SESSION_LINE\n"))
+            assertFalse(export.contains("IllegalStateException"))
+            assertTrue(logFile.readText().contains("IllegalStateException"))
         }
 
     @Test
@@ -732,4 +792,8 @@ class SecureFileLogSinkTest {
                 Log.println(Log.ERROR, any(), match { it.contains("LOG_WRITE_FAILED") })
             }
         }
+
+    private companion object {
+        const val SESSION_LINE = "SESSION app=${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+    }
 }

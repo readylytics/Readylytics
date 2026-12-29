@@ -18,22 +18,45 @@ class DiagnosticFieldsTest {
         fields.forEach { field ->
             assertTrue(
                 field.type.isEnum || field.type == Integer::class.java,
-                "DiagnosticFields.${field.name} is ${field.type.name}; only enums or a relative Int may be emitted",
+                "DiagnosticFields.${field.name} is ${field.type.name}; only enums or an approved Int may be emitted",
             )
         }
     }
 
     @Test
-    fun `the only Int is the relative day offset`() {
-        assertEquals(listOf("dayOffsetFromToday"), fields.filter { it.type == Integer::class.java }.map { it.name })
+    fun `the only Ints are the relative day offset, duration and retry number`() {
+        assertEquals(
+            listOf("dayOffsetFromToday", "durationMs", "retryAttempt"),
+            fields.filter { it.type == Integer::class.java }.map { it.name }.sorted(),
+        )
     }
 
     @Test
     fun `enum fields are exactly the approved bounded enums`() {
         assertEquals(
-            setOf(HealthDataType::class.java, ResyncPhase::class.java, CountBucket::class.java),
+            setOf(
+                HealthDataType::class.java,
+                ResyncPhase::class.java,
+                CountBucket::class.java,
+                SyncStep::class.java,
+                SyncStatus::class.java,
+                HealthConnectErrorCode::class.java,
+            ),
             fields.filter { it.type.isEnum }.map { it.type }.toSet(),
         )
+    }
+
+    @Test
+    fun `render emits sync step, status, duration, attempt and error code`() {
+        val fields =
+            DiagnosticFields(
+                step = SyncStep.RECOMPUTE,
+                status = SyncStatus.COMPLETED,
+                durationMs = 1_250,
+                retryAttempt = 2,
+                healthConnectError = HealthConnectErrorCode.INTERNAL,
+            )
+        assertEquals("step=RECOMPUTE status=COMPLETED durationMs=1250 attempt=2 hcError=INTERNAL", fields.render())
     }
 
     @Test

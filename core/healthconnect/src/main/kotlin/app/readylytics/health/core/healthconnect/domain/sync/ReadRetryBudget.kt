@@ -1,7 +1,6 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
 import app.readylytics.health.core.model.domain.repository.ReadRetryScope
-import app.readylytics.health.core.model.domain.util.logD
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
@@ -40,7 +39,7 @@ internal class ReadRetryBudget(
                     val attempt = releaseAttempt(e)
                     if (!policy.shouldRetry(e, attempt)) throw e
                     val delayMs = policy.delayForAttempt(attempt)
-                    logD("ReadRetryBudget") { "$label failed (window attempt $attempt); backing off ${delayMs}ms" }
+                    logReadRetry("ReadRetryBudget", e, attempt, delayMs)
                     delayFn(delayMs)
                     continue
                 }

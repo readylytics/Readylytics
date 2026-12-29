@@ -1,7 +1,6 @@
 package app.readylytics.health.core.healthconnect.data.healthconnect
 
 import app.readylytics.health.core.model.domain.repository.ReadRetryScope
-import app.readylytics.health.core.healthconnect.domain.sync.retryWithBackoff
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.StepsRecord
@@ -113,7 +112,7 @@ class StepRecordReader
                 if (!hasStepsPermission()) return@withContext ReadOutcome.Denied
                 try {
                     val result =
-                        retryWithBackoff(budget = retryScope) {
+                        retryingRead(retryScope) {
                             client.aggregate(
                                 AggregateRequest(
                                     metrics = setOf(StepsRecord.COUNT_TOTAL),
@@ -152,7 +151,7 @@ class StepRecordReader
                 if (!hasStepsPermission()) return@withContext ReadOutcome.Denied
                 try {
                     val response =
-                        retryWithBackoff(budget = retryScope) {
+                        retryingRead(retryScope) {
                             client.aggregateGroupByPeriod(
                                 AggregateGroupByPeriodRequest(
                                     metrics = setOf(StepsRecord.COUNT_TOTAL),
@@ -240,7 +239,7 @@ class StepRecordReader
             try {
                 do {
                     val response =
-                        retryWithBackoff(budget = retryScope) {
+                        retryingRead(retryScope) {
                             client.readRecords(
                                 ReadRecordsRequest(
                                     recordType = StepsRecord::class,

@@ -115,7 +115,7 @@ class WorkoutRecommendationDocumentationDriftTest {
         val normalized = normalizeWhitespace(dataFlowMd)
         assertTrue(
             normalized.contains("this recompute never triggers a Health Connect fetch merely to repair examples"),
-            "DATA_FLOW.md's DailySyncUseCase.resolveInlineOldestTargetDay section must restate the " +
+            "DATA_FLOW.md's DailySyncWindow.resolveInlineOldestTargetDay section must restate the " +
                 "no-Health-Connect-fetch-for-example-repair guarantee",
         )
     }
