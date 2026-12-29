@@ -1,12 +1,8 @@
 # Plan: Convert `core:scoring` to a pure JVM module
 
-> **Status:** DEFERRED — needs an AGP whose bundled built-in Kotlin compiler is
-> confirmed compatible with the matching standalone Kotlin release. **AGP 9.4.0 was
-> attempted and does NOT qualify** (see §1/§2 spike result, 2026-09-04). Do not start
-> until the precondition in §2 passes. Written 2026-08-18.
-> **Untested on the current toolchain (2026-12-28):** the project moved to AGP 9.5.1 /
-> Kotlin 2.4.21 on 2026-11-08 (`f35bc9f`) and no spike is recorded for that pair.
-> Re-run §2 before assuming the blocker still applies, and record the result here.
+> **Status:** Being done together with `core:model` (Path B of Phase 8), because converting
+> `core:scoring` alone still crashes the compiler on AGP 9.5.1 / Kotlin 2.4.21. See the
+> 2026-12-29 spike below. Written 2026-08-18.
 > Scheduled as Phase 8 of [`HEXAGONAL_ARCHITECTURE_REFACTOR.md`](HEXAGONAL_ARCHITECTURE_REFACTOR.md).
 
 This plan is the "migration we couldn't do" during the repo-wide architecture remediation that
@@ -82,6 +78,20 @@ blocked on a future AGP whose bundled compiler genuinely shares the snapshot for
 or on removing the Android-built-module-on-JVM-classpath boundary entirely (see the
 §3.4 alternative: convert `core:model` to `kotlin("jvm")` too — bigger blast radius,
 separate PR).
+
+**2026-12-29 update — AGP 9.5.1 / Kotlin 2.4.21.** All runs used `--no-build-cache` and
+deleted the build folders first.
+
+- **`core:scoring` alone (Path A): still crashes**, on the first run, with the same
+  `Index 33 out of bounds for length 3` in `:core:scoring:compileKotlin`. The artifact-type
+  rules in §3.5 are therefore not usable on this toolchain.
+- **`core:model` and `core:scoring` together (Path B): passes three times in a row.** The
+  standalone compiler then never reads classes built by AGP's compiler. The other direction
+  works: `core:database-schema`, `core:database` and `core:healthconnect` compile against the
+  two JVM jars.
+
+Path B lands as two PRs: `core:model` first (8a), then `core:scoring` (8b). It uses the shared
+`readylytics.jvm-library-conventions` plugin instead of the build file in §3.5.
 
 **What was already landed** (keep this): `org.gradle.caching=true` in
 `gradle.properties` (commit `ab15774`).

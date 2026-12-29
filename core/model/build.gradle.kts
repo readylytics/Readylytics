@@ -1,16 +1,12 @@
 plugins {
-    id("readylytics.android-library-conventions")
+    id("readylytics.jvm-library-conventions")
     alias(libs.plugins.kotlin.serialization)
 }
 
-android {
-    namespace = "app.readylytics.health.core.model"
-}
-
 dependencies {
-    implementation(libs.androidx.core.ktx)
+    implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.hilt.android)
+    implementation(libs.javax.inject)
 
     testImplementation(libs.junit)
     testImplementation(kotlin("test"))
