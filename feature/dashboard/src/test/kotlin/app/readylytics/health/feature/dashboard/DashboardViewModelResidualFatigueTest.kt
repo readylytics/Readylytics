@@ -38,7 +38,7 @@ class DashboardViewModelResidualFatigueTest : DashboardViewModelTestBase() {
                 getCurrentResidualFatigueUseCase(selectedDate, ZoneId.of("UTC"))
             }
             verify {
-                getDashboardDataUseCase.invoke(
+                dashboardCardsFactory.build(
                     summary = summary,
                     prefs = any(),
                     date = selectedDate,
@@ -77,7 +77,7 @@ class DashboardViewModelResidualFatigueTest : DashboardViewModelTestBase() {
 
             coVerify(exactly = 2) { getCurrentResidualFatigueUseCase(any(), any()) }
             verify {
-                getDashboardDataUseCase.invoke(
+                dashboardCardsFactory.build(
                     summary = any(),
                     prefs = any(),
                     date = any(),
@@ -114,7 +114,7 @@ class DashboardViewModelResidualFatigueTest : DashboardViewModelTestBase() {
             coVerify(exactly = 1) { getCurrentResidualFatigueUseCase(any(), any()) }
         }
 
-    // Regression: this lookup runs outside GetDashboardDataUseCase's try/catch and does an
+    // Regression: this lookup runs outside DashboardCardsFactory's try/catch and does an
     // unbounded workout scan, so a DB failure escaped the combine transform and killed stateIn's
     // sharing coroutine — where the same failure during card building degrades to an errorMessage.
     @Test
@@ -132,7 +132,7 @@ class DashboardViewModelResidualFatigueTest : DashboardViewModelTestBase() {
 
             assertEquals(summary, state.summary)
             verify {
-                getDashboardDataUseCase.invoke(
+                dashboardCardsFactory.build(
                     summary = any(),
                     prefs = any(),
                     date = any(),

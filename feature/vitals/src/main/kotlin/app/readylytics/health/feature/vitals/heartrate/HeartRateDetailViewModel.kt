@@ -10,6 +10,7 @@ import app.readylytics.health.core.model.domain.model.HeartRateStatusClassifier
 import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
 import app.readylytics.health.core.model.domain.preferences.scoringZone
 import app.readylytics.health.core.model.domain.repository.HeartRateRepository
+import app.readylytics.health.core.scoring.domain.calculation.calculateZoneShares
 import app.readylytics.health.core.ui.model.HrSample
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -128,26 +129,12 @@ class HeartRateDetailViewModel
         }
     }
 
-private fun computeZoneTotals(samples: List<HrSample>): Map<Int, ZoneTotal> {
-    if (samples.size < 2) return emptyMap()
-
-    val durationByZone = mutableMapOf<Int, Long>()
-    for (i in 0 until samples.size - 1) {
-        val segmentMs = samples[i + 1].timeMs - samples[i].timeMs
-        if (segmentMs in 0L..10 * 60 * 1000L) {
-            durationByZone[samples[i].zone] =
-                (durationByZone[samples[i].zone] ?: 0L) + segmentMs
+private fun computeZoneTotals(samples: List<HrSample>): Map<Int, ZoneTotal> =
+    calculateZoneShares(samples, timeMs = HrSample::timeMs, zone = HrSample::zone)
+        .mapValues { (_, share) ->
+            ZoneTotal(
+                durationMs = share.durationMs,
+                percent = share.fraction,
+                formattedPercent = MetricFormatter.formatZonePercent(share.fraction),
+            )
         }
-    }
-
-    val totalMs = durationByZone.values.sum().takeIf { it > 0 } ?: return emptyMap()
-
-    return durationByZone.mapValues { (_, ms) ->
-        val fraction = ms.toFloat() / totalMs.toFloat()
-        ZoneTotal(
-            durationMs = ms,
-            percent = fraction,
-            formattedPercent = MetricFormatter.formatZonePercent(fraction),
-        )
-    }
-}

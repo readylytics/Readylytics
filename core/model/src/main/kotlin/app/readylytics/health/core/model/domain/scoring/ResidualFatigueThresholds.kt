@@ -11,7 +11,7 @@ import app.readylytics.health.core.model.domain.model.MetricStatus
  * the caller's resolved gain before comparison.
  *
  * This is the single source of truth for the classification: both the Residual Fatigue dashboard
- * card ([app.readylytics.health.feature.dashboard.usecase.ResidualFatiguePresentationFactory]) and
+ * card ([app.readylytics.health.feature.dashboard.presentation.ResidualFatiguePresentationFactory]) and
  * the workout-recommendation evaluator call [classify] rather than duplicating the comparison.
  */
 object ResidualFatigueThresholds {

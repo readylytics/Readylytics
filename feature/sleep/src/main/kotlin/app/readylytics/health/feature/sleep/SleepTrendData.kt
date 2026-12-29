@@ -1,12 +1,6 @@
 package app.readylytics.health.feature.sleep
 
-import app.readylytics.health.core.model.data.preferences.scoringZone
-import app.readylytics.health.core.model.domain.preferences.UserPreferences
-import app.readylytics.health.core.model.domain.repository.SleepSessionData
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDayPolicy
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDaySegment
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepTrendDay
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepTrendDayAssembler
 import app.readylytics.health.core.ui.common.DailyDataPoint
 import app.readylytics.health.core.ui.common.PeriodAverageSummary
 import app.readylytics.health.core.ui.common.TimeRange
@@ -14,25 +8,6 @@ import app.readylytics.health.core.ui.common.aggregateByRange
 import app.readylytics.health.core.ui.common.padBucketsToRange
 import java.time.LocalDate
 import java.time.ZoneId
-
-internal data class SleepScoringPrefs(
-    val scoringZoneId: ZoneId,
-    val coreMergeGapMinutes: Int,
-    val supplementalCutoffMinutesOfDay: Int,
-    val minimumCountedSleepSegmentMinutes: Int,
-    val supplementalArchitectureCoveragePercent: Int,
-    val goalSleepHours: Float,
-)
-
-internal fun UserPreferences.toSleepScoringPrefs() =
-    SleepScoringPrefs(
-        scoringZoneId = scoringZone(),
-        coreMergeGapMinutes = coreMergeGapMinutes,
-        supplementalCutoffMinutesOfDay = supplementalCutoffMinutesOfDay,
-        minimumCountedSleepSegmentMinutes = minimumCountedSleepSegmentMinutes,
-        supplementalArchitectureCoveragePercent = supplementalArchitectureCoveragePercent,
-        goalSleepHours = goalSleepHours,
-    )
 
 internal data class SleepTrendData(
     val startOffsetPoints: List<DailyDataPoint>,
@@ -44,52 +19,12 @@ internal data class SleepTrendData(
     val actualDurationSummary: PeriodAverageSummary? = null,
 )
 
-internal fun SleepSessionData.toSleepDaySegment(): SleepDaySegment {
-    val normalizedDurationMinutes =
-        if (durationMinutes > 0) {
-            durationMinutes
-        } else {
-            ((endTime - startTime) / 60_000L).toInt()
-        }
-    return SleepDaySegment(
-        stableId = id,
-        startTimeMs = startTime,
-        endTimeMs = endTime,
-        durationMinutes = normalizedDurationMinutes,
-        lightSleepMinutes = lightSleepMinutes,
-        deepSleepMinutes = deepSleepMinutes,
-        remSleepMinutes = remSleepMinutes,
-        awakeMinutes = awakeMinutes,
-        efficiency = efficiency,
-        startZoneOffsetSeconds = startZoneOffsetSeconds,
-        endZoneOffsetSeconds = endZoneOffsetSeconds,
-        sourcePackageName = deviceName,
-    )
-}
-
 internal fun buildSleepTrendData(
-    sessions: List<SleepSessionData>,
+    trendDays: List<SleepTrendDay>,
     range: TimeRange,
     rangeStart: LocalDate,
-    prefs: SleepScoringPrefs,
+    scoringZoneId: ZoneId,
 ): SleepTrendData {
-    val scoringZoneId = prefs.scoringZoneId
-    val policy =
-        SleepDayPolicy(
-            coreMergeGapMinutes = prefs.coreMergeGapMinutes,
-            supplementalCutoffMinutesOfDay = prefs.supplementalCutoffMinutesOfDay,
-            minimumCountedSleepSegmentMinutes = prefs.minimumCountedSleepSegmentMinutes,
-            supplementalArchitectureCoveragePercent = prefs.supplementalArchitectureCoveragePercent,
-            scoringZoneId = scoringZoneId,
-        )
-    val trendDays =
-        SleepTrendDayAssembler.assemble(
-            segments = sessions.map(SleepSessionData::toSleepDaySegment),
-            rangeStart = rangeStart,
-            rangeDays = range.days,
-            policy = policy,
-        )
-
     val (startPoints, spanPoints, actualPoints) = assembleTrendPoints(trendDays, scoringZoneId)
     val trendEndDate = rangeStart.plusDays(range.days.toLong() - 1)
 

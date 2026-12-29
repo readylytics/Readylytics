@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import app.readylytics.health.core.model.domain.dashboard.CardConfiguration
 import app.readylytics.health.core.model.domain.dashboard.CardId
 import app.readylytics.health.core.model.domain.model.DailySummary
+import app.readylytics.health.core.model.domain.model.HeartRateDaySummary
 import app.readylytics.health.core.model.domain.model.InsightType
 import app.readylytics.health.core.model.domain.model.MetricStatus
 import app.readylytics.health.core.model.domain.model.SleepSessionSummary
@@ -13,7 +14,6 @@ import app.readylytics.health.core.scoring.domain.insights.InsightParams
 import app.readylytics.health.core.scoring.domain.scoring.CircadianConsistencyResult
 import app.readylytics.health.core.ui.common.UiText
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricPresentation
-import app.readylytics.health.core.ui.model.HeartRateDaySummary
 import java.time.LocalDate
 
 /** A single "copy today's prompt" request, made distinguishable by a monotonic [requestId]. */

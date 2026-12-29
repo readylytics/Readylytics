@@ -17,29 +17,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
-import java.time.ZoneId
 import kotlin.math.roundToInt
 
 class VitalsStateFactoryTest {
-    @Test
-    fun `vitals range uses the persisted scoring timezone`() {
-        val selectedDate = LocalDate.of(2026, 6, 10)
-        val scoringZone = ZoneId.of("Pacific/Kiritimati")
-
-        val result = resolveVitalsRangeWindow(TimeRange.SEVEN_DAYS, selectedDate, scoringZone)
-
-        assertEquals(
-            selectedDate
-                .minusDays(6)
-                .atStartOfDay(scoringZone)
-                .toInstant()
-                .toEpochMilli(),
-            result.fromMs,
-        )
-        assertEquals(selectedDate.minusDays(6), result.startDate)
-        assertEquals(selectedDate.atStartOfDay(scoringZone).toInstant().toEpochMilli(), result.selectedMidnightMs)
-    }
-
     @Test
     fun `series builder pads and sorts each metric independently`() {
         val start = LocalDate.of(2026, 6, 1)

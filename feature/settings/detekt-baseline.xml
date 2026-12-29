@@ -18,7 +18,6 @@
     <ID>LongMethod:LocalBackupSettings.kt$@Composable fun LocalBackupSection( uiState: LocalBackupState, onEvent: (SettingsEvent) -&gt; Unit, )</ID>
     <ID>LongMethod:LocalBackupSettings.kt$@Composable private fun BackupPasswordSection( uiState: LocalBackupState, onEvent: (SettingsEvent) -&gt; Unit, )</ID>
     <ID>LongMethod:LocalBackupSettings.kt$@Composable private fun SetPasswordDialog( onDismiss: () -&gt; Unit, onConfirm: (String) -&gt; Unit, )</ID>
-    <ID>LongMethod:LocalBackupViewModel.kt$LocalBackupViewModel$fun onEvent(event: SettingsEvent)</ID>
     <ID>LongMethod:SettingsScreen.kt$@Composable fun SettingsRoute( thresholdViewModel: ThresholdSettingsViewModel = hiltViewModel(), sleepViewModel: SleepSettingsViewModel = hiltViewModel(), physiologyViewModel: PhysiologySettingsViewModel = hiltViewModel(), heartRateViewModel: HeartRateZonesViewModel = hiltViewModel(), localBackupViewModel: LocalBackupViewModel = hiltViewModel(), syncViewModel: SyncSettingsViewModel = hiltViewModel(), uiViewModel: UISettingsViewModel = hiltViewModel(), dashboardCardsViewModel: DashboardCardsSettingsViewModel = hiltViewModel(), crashReportViewModel: CrashReportSettingsViewModel = hiltViewModel(), onNavigateToAbout: () -&gt; Unit = {}, onSendIssueReport: (IssueReportRequest) -&gt; Unit = {}, )</ID>
     <ID>LongMethod:SleepSettingsViewModel.kt$SleepSettingsViewModel$fun onEvent(event: SettingsEvent)</ID>
     <ID>LongMethod:ThresholdSettingsViewModel.kt$ThresholdSettingsViewModel$fun onEvent(event: SettingsEvent)</ID>
