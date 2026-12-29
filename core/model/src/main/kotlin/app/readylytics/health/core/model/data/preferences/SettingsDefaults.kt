@@ -30,7 +30,7 @@ object SettingsDefaults {
     const val HYPERSOMNIA_ONSET_PERCENT_STEP = 5
     // v5: full retained-history recompute now also assembles a workout recommendation
     // (MorningRecommendationAssembler) for every day, backfilling `workoutRecommendationJson` on
-    // pre-existing daily_summaries rows. See HealthResyncWorker.persistPostRecomputeState.
+    // pre-existing daily_summaries rows. See HistoricalRecomputeOrchestrator.persistPostRecomputeState.
     // v6: late-nadir threshold uses the core clock recovery window and the deep/REM architecture
     // denominator (plus the stage-fraction plausibility gates) uses stage-eligible duration, so
     // retained history must be recomputed to converge with the live pipeline.

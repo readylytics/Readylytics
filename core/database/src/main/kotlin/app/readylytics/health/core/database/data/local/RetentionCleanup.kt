@@ -2,6 +2,7 @@ package app.readylytics.health.core.database.data.local
 
 import app.readylytics.health.core.databaseschema.data.local.dao.DailySummaryDao
 import app.readylytics.health.core.databaseschema.data.local.dao.Vo2MaxRecordDao
+import app.readylytics.health.core.model.domain.maintenance.RetentionCleaner
 import app.readylytics.health.core.model.domain.repository.TransactionRunner
 import app.readylytics.health.core.model.domain.sync.HealthMutationCoordinator
 import app.readylytics.health.core.model.domain.sync.ScoreInvalidation
@@ -27,8 +28,8 @@ class RetentionCleanup
         private val dailySummaryDao: DailySummaryDao,
         private val vo2MaxRecordDao: Vo2MaxRecordDao,
         private val coordinator: HealthMutationCoordinator,
-    ) {
-        suspend fun deleteBefore(
+    ) : RetentionCleaner {
+        override suspend fun deleteBefore(
             cutoffMs: Long,
             runContext: ScoringRunContext,
         ): ScoreInvalidation.AffectedRange? {

@@ -3,6 +3,7 @@ package app.readylytics.health.workers
 import app.readylytics.health.BuildConfig
 import app.readylytics.health.core.model.di.IoDispatcher
 import app.readylytics.health.core.model.domain.crashreport.RecalcDiagnostic
+import app.readylytics.health.core.model.domain.crashreport.RecalcDiagnosticRecorder
 import app.readylytics.health.core.model.domain.crashreport.RecalcDiagnosticStore
 import app.readylytics.health.core.model.domain.crashreport.formatRecalcDiagnostic
 import app.readylytics.health.core.model.domain.crashreport.shouldRecordRecalcDiagnostic
@@ -22,16 +23,15 @@ import javax.inject.Inject
  * resolves to more than the normal few-day window, so the next app start can offer it for sharing
  * through the crash-report dialog. Best effort: a failure here never affects the recompute itself.
  */
-class RecalcDiagnosticRecorder
+class RecalcDiagnosticRecorderImpl
     @Inject
     constructor(
         private val store: RecalcDiagnosticStore,
         private val dirtyRangeStore: DirtyRangeStore,
         private val clock: Clock,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
-    ) {
-        /** [resolveRange] is only invoked for unexpected triggers. */
-        suspend fun recordIfLarge(
+    ) : RecalcDiagnosticRecorder {
+        override suspend fun recordIfLarge(
             trigger: RecalcTrigger,
             triggerDetail: String?,
             recomputeOnly: Boolean,

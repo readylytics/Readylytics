@@ -632,7 +632,7 @@ class DailySyncUseCaseTest : DailySyncUseCaseTestFixture() {
      * In-memory [DirtyRangeStore] that actually records [journalDirtyRange] calls (unlike the
      * fixture's relaxed mockk, which would silently accept the call without proving a later read
      * sees it) -- so this test can read [pending] back afterward to prove durability, the same way
-     * production code (e.g. `HealthResyncWorker.runNormalRecompute`'s drain) would.
+     * production code (e.g. `HistoricalRecomputeOrchestrator.runNormalRecompute`'s drain) would.
      */
     private class RecordingDirtyRangeStore : DirtyRangeStore {
         private val tickets = mutableListOf<DirtyTicket>()

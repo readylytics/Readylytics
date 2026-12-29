@@ -1,6 +1,6 @@
 # Plan: Hexagonal Architecture (Ports & Adapters) Remediation
 
-> **Status:** Phases 0 (#383), 1 (#384) and 7 (#385) merged; Phase 2 implemented on branch `ccr-7f401dc5-phase2-recompute`; Phases 3–6 and 8 not started. Written 2026-11-13 against `main` @ `f35bc9f`; revised
+> **Status:** Phases 0 (#383), 1 (#384) and 7 (#385) merged; Phase 2 in review (#386); Phase 3 implemented on branch `ccr-7f401dc5-phase3-workers`, stacked on it; Phases 4–6 and 8 not started. Written 2026-11-13 against `main` @ `f35bc9f`; revised
 > 2026-12-28 against `main` @ `0d5831f` (no Kotlin changed in between, only dependency bumps).
 > Nine phases (0–8). Each phase is independently shippable and behaviour-preserving.
 > Phase 8 (JVM domain core) depends on a compiler spike that is **untested on the current toolchain**.
@@ -109,19 +109,19 @@ Phases 3 and 4 move code out of `app.readylytics.health.workers` and `core.datab
 - **Docs:** update the `DailyRecomputeSupport` row and other moved paths in `internal-docs/DATA_FLOW.md`.
 
 ### Phase 3 — Thin workers (L4)
-- Extract a `HistoricalRecomputeOrchestrator` *(new)* into `core:healthconnect/domain/sync/`, next to `FullHistoricalResyncUseCase`. It takes over from `HealthResyncWorker`:
+- Extract a `HistoricalRecomputeOrchestrator` into `core:healthconnect/domain/sync/`, next to `FullHistoricalResyncUseCase`. It takes over from `HealthResyncWorker`:
   - `runTrainingReadinessProjection`, `runSelectedWorkoutRepair`, `pruneExcludedWorkoutsIfSelected`
   - `drainJournaledRepairTickets`, `runNormalRecompute`, `discardExpiredDirtyRanges`, `persistPostRecomputeState`
   - the helpers `resolveNextRange`, `pendingTicketRange` and `coversRetainedHistory`
 - These methods can't move untouched, because they read `inputData` and use app classes:
-  - The worker parses `inputData` once into a `HistoricalRecomputeRequest` *(new)* (mode, range, run id, trigger, trigger detail, TR parameters).
+  - The worker parses `inputData` once into a `HistoricalRecomputeRequest` (mode, range, run id, trigger, trigger detail, TR parameters).
   - `RecalcDiagnosticRecorder` stays in `app` (it uses the app's `BuildConfig`). Put it behind a small port in `core:model`.
   - The orchestrator returns an outcome type. Only the worker maps it to a WorkManager `Result`.
 - Progress goes out through a callback, which the worker maps to `setProgressAsync` and the `ForegroundSyncController.onBackgroundRecalc*` bridge. This keeps the single RecalcProgress path CLAUDE.md requires.
 - The worker keeps input parsing, foreground and notification code, the readiness gate and retry mapping. Expect about 200 lines, not fewer.
 - Preserve the contract: unique work name, `ExistingWorkPolicy.KEEP`, the foreground `dataSync` service, the `KEY_*`/`MODE_*` constants that `WorkerSchedulerImpl` uses, cooperative `ensureActive()`/`yield()`, and re-throwing `CancellationException`.
 - `BirthdayCheckWorker`: share only the pure age calculation. Don't call `UserUseCase.updateBirthday`, which also recomputes today and queues a historical pass.
-- Put `RetentionCleanup`, `DataRollupManager` and `LocalBackupManager` behind ports in `core:model` *(new)*, bound in `core:database/di` and `app/di`.
+- Put `RetentionCleanup` and `DataRollupManager` behind the ports `RetentionCleaner` and `HotTierRollup` in `core:model/domain/maintenance`, bound in `core:database/di`. `LocalBackupWorker` uses the existing `BackupService` port, so it needs no new one.
 - Tests: move logic tests from `HealthResyncWorkerTest`, `HealthResyncWorkerScoringVersionTest` and `HealthResyncWorkerSelectedWorkoutRepairTest` to the orchestrator. The first and last use real Room in places; those cases stay in `app` as integration tests. Keep a thin worker test for progress and retry mapping. The `workers` 60% floor still applies to what remains.
 - **Guard:** `app.readylytics.health.workers` doesn't import `core.database`.
 - **Docs:** update the `HealthResyncWorker` references in `DATA_FLOW.md` and the KDoc links in `DatabaseReadyStartupInitializer`.

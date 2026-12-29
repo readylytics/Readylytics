@@ -8,10 +8,10 @@ import app.readylytics.health.core.model.domain.preferences.Vo2MaxEstimationMeth
 import app.readylytics.health.core.model.domain.preferences.Vo2MaxSourceMode
 import app.readylytics.health.core.model.domain.scoring.TrainingReadinessConfig
 import app.readylytics.health.core.model.domain.scoring.TrimpModel
+import app.readylytics.health.core.model.domain.util.ageInYears
 import app.readylytics.health.core.scoring.domain.scoring.RasCalculator
 import java.time.Clock
 import java.time.LocalDate
-import java.time.Period
 import javax.inject.Inject
 
 internal class PhysiologyPreferences
@@ -103,7 +103,7 @@ internal class PhysiologyPreferences
         suspend fun updateBirthday(date: LocalDate) {
             val today = LocalDate.now(clock)
             val validBirthDate = if (date > today) today else date
-            val age = Period.between(validBirthDate, today).years
+            val age = ageInYears(validBirthDate, today)
 
             dataStore.updateData {
                 it

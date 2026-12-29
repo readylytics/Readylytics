@@ -3,7 +3,7 @@ package app.readylytics.health.workers
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
-import app.readylytics.health.core.database.data.local.DataRollupManager
+import app.readylytics.health.core.model.domain.maintenance.HotTierRollup
 import app.readylytics.health.core.model.domain.sync.ScoreInvalidation
 import dagger.Lazy
 import io.mockk.coEvery
@@ -24,33 +24,33 @@ import java.time.ZoneId
 
 @RunWith(RobolectricTestRunner::class)
 class DataRollupWorkerTest {
-    private val rollupManager = mockk<DataRollupManager>(relaxed = true)
-    private val rollupManagerLazy = mockk<Lazy<DataRollupManager>>()
+    private val hotTierRollup = mockk<HotTierRollup>(relaxed = true)
+    private val hotTierRollupLazy = mockk<Lazy<HotTierRollup>>()
     private val workerParams = mockk<WorkerParameters>(relaxed = true)
     private val fixedClock = Clock.fixed(Instant.parse("2026-08-31T12:00:00Z"), ZoneId.of("UTC"))
 
     @Before
     fun setUp() {
         every { workerParams.taskExecutor } returns mockk(relaxed = true)
-        every { rollupManagerLazy.get() } returns rollupManager
+        every { hotTierRollupLazy.get() } returns hotTierRollup
     }
 
     @Test
     fun `doWork triggers rollup and returns success`() =
         runBlocking {
-            coEvery { rollupManager.rollupExpiredHotTier(any()) } returns
+            coEvery { hotTierRollup.rollupExpiredHotTier(any()) } returns
                 ScoreInvalidation.AffectedRange(LocalDate.of(2026, 8, 1), LocalDate.of(2026, 8, 2))
 
             val result = createWorker().doWork()
 
             assertEquals(ListenableWorker.Result.success(), result)
-            coVerify(exactly = 1) { rollupManager.rollupExpiredHotTier(any()) }
+            coVerify(exactly = 1) { hotTierRollup.rollupExpiredHotTier(any()) }
         }
 
     @Test
     fun `doWork retries when rollup throws`() =
         runBlocking {
-            coEvery { rollupManager.rollupExpiredHotTier(any()) } throws RuntimeException("boom")
+            coEvery { hotTierRollup.rollupExpiredHotTier(any()) } throws RuntimeException("boom")
 
             val result = createWorker().doWork()
 
@@ -61,7 +61,7 @@ class DataRollupWorkerTest {
     fun `rollup cuts off at the hot-tier boundary`() =
         runBlocking {
             val cutoffSlot = slot<Long>()
-            coEvery { rollupManager.rollupExpiredHotTier(capture(cutoffSlot)) } returns null
+            coEvery { hotTierRollup.rollupExpiredHotTier(capture(cutoffSlot)) } returns null
 
             createWorker().doWork()
 
@@ -77,7 +77,7 @@ class DataRollupWorkerTest {
         DataRollupWorker(
             context = ApplicationProvider.getApplicationContext(),
             params = workerParams,
-            rollupManager = rollupManagerLazy,
+            hotTierRollup = hotTierRollupLazy,
             clock = fixedClock,
         )
 }

@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import app.readylytics.health.core.database.data.local.DataRollupManager
+import app.readylytics.health.core.model.domain.maintenance.HotTierRollup
 import app.readylytics.health.core.model.domain.util.RetentionBounds
 import app.readylytics.health.core.model.domain.util.logE
 import app.readylytics.health.core.model.domain.util.logI
@@ -30,13 +30,13 @@ class DataRollupWorker
     constructor(
         @Assisted context: Context,
         @Assisted params: WorkerParameters,
-        private val rollupManager: Lazy<DataRollupManager>,
+        private val hotTierRollup: Lazy<HotTierRollup>,
         private val clock: Clock,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result =
             try {
                 val touched =
-                    rollupManager.get().rollupExpiredHotTier(RetentionBounds.resolveHotTierCutoffMs(clock.instant()))
+                    hotTierRollup.get().rollupExpiredHotTier(RetentionBounds.resolveHotTierCutoffMs(clock.instant()))
                 if (touched != null) {
                     logI(TAG) { "Rolled up ${touched.start}..${touched.endInclusive} into the warm tier" }
                 }
