@@ -5,8 +5,6 @@ import app.readylytics.health.core.scoring.domain.scoring.ComputeSleepMetricsUse
 import app.readylytics.health.core.scoring.domain.scoring.ScoringCalculator
 import app.readylytics.health.core.scoring.domain.scoring.ScoringConfigFactory
 
-import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryEntity
-import app.readylytics.health.core.databaseschema.data.local.entity.SleepSessionEntity
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.model.getOrThrow
@@ -53,15 +51,15 @@ import kotlin.test.assertNull
  */
 
 fun testDailySummary(
-    dateMidnightMs: Long = LocalDate.of(2026, 5, 31).toEpochDay() * 86400000,
+    date: LocalDate = LocalDate.of(2026, 5, 31),
     baselineCalculatedAtDate: LocalDate? = null,
     hrvMuMssd: Float? = null,
     hrvSigmaMssd: Float? = null,
     rhrBpm: Float? = null,
-    isCalibrating: Boolean? = null,
-): DailySummaryEntity =
-    DailySummaryEntity(
-        dateMidnightMs = dateMidnightMs,
+    isCalibrating: Boolean = false,
+): DailySummary =
+    DailySummary(
+        date = date,
         sleepScore = 0f,
         baselineCalculatedAtDate = baselineCalculatedAtDate,
         hrvMuMssd = hrvMuMssd,
@@ -70,8 +68,8 @@ fun testDailySummary(
         isCalibrating = isCalibrating,
     )
 
-fun testSleepSession(durationMinutes: Int = 480): SleepSessionEntity =
-    SleepSessionEntity(
+fun testSleepSession(durationMinutes: Int = 480): SleepSession =
+    SleepSession(
         id = "sleep_${System.currentTimeMillis()}",
         startTime = System.currentTimeMillis() - (8 * 3600 * 1000),
         endTime = System.currentTimeMillis() + (8 * 3600 * 1000),

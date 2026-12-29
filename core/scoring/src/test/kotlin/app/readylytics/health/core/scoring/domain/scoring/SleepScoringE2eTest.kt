@@ -1,7 +1,7 @@
 package app.readylytics.health.core.scoring.domain.scoring
 
-import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryEntity
-import app.readylytics.health.core.databaseschema.data.local.entity.SleepSessionEntity
+import app.readylytics.health.core.model.domain.model.DailySummary
+import app.readylytics.health.core.model.domain.model.SleepSession
 import org.junit.Test
 import java.time.LocalDate
 import kotlin.test.assertEquals
@@ -21,16 +21,16 @@ import kotlin.test.assertTrue
  * Strategy: Simple scenario builders, no complex mocking.
  */
 
-fun newSessionScenario(): DailySummaryEntity =
-    DailySummaryEntity(
-        dateMidnightMs = LocalDate.now().toEpochDay() * 86400000,
+fun newSessionScenario(): DailySummary =
+    DailySummary(
+        date = LocalDate.now(),
         baselineCalculatedAtDate = null,
         isCalibrating = true,
     )
 
-fun calibratedSessionScenario(): DailySummaryEntity =
-    DailySummaryEntity(
-        dateMidnightMs = LocalDate.now().toEpochDay() * 86400000,
+fun calibratedSessionScenario(): DailySummary =
+    DailySummary(
+        date = LocalDate.now(),
         baselineCalculatedAtDate = LocalDate.now().minusDays(30),
         hrvMuMssd = 45f,
         hrvSigmaMssd = 12f,
@@ -38,9 +38,9 @@ fun calibratedSessionScenario(): DailySummaryEntity =
         isCalibrating = false,
     )
 
-fun frozenBaselineScenario(): DailySummaryEntity =
-    DailySummaryEntity(
-        dateMidnightMs = LocalDate.now().toEpochDay() * 86400000,
+fun frozenBaselineScenario(): DailySummary =
+    DailySummary(
+        date = LocalDate.now(),
         baselineCalculatedAtDate = LocalDate.now().minusDays(10),
         hrvMuMssd = 50f,
         hrvSigmaMssd = 11f,
@@ -106,7 +106,7 @@ class SleepScoringE2eTest {
     @Test
     fun validNightDetection() {
         val session =
-            SleepSessionEntity(
+            SleepSession(
                 id = "test_session",
                 startTime = System.currentTimeMillis() - (8 * 3600 * 1000),
                 endTime = System.currentTimeMillis() + (8 * 3600 * 1000),

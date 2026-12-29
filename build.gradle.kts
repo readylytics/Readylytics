@@ -101,7 +101,7 @@ val coverageExclusions = listOf(
     "**/health/util/**",
 )
 // JVM modules write classes and execution data to different places than Android modules.
-val jvmProjects = setOf(":core:model")
+val jvmProjects = setOf(":core:model", ":core:scoring")
 val coveredProjects = coverageProjects.map(::project)
 val coveredClasses = coveredProjects.map { module ->
     val classes =

@@ -37,8 +37,7 @@ class SharedTestDoublesTest {
 
     @Test
     fun `core model and core scoring do not use core testing`() {
-        // Phase 8 of the hexagonal plan turns these into plain JVM modules, which can't depend on
-        // an Android library.
+        // These are plain JVM modules, which can't depend on an Android library.
         val violations =
             listOf("core/model", "core/scoring").filter {
                 ":core:testing" in File(root, "$it/build.gradle.kts").readText()

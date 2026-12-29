@@ -10,7 +10,7 @@ class DomainModulePurityTest {
     private val root =
         generateSequence(File("").absoluteFile, File::getParentFile)
             .first { File(it, "settings.gradle.kts").exists() }
-    private val jvmModules = listOf("core/model")
+    private val jvmModules = listOf("core/model", "core/scoring")
 
     @Test
     fun `domain modules use the JVM conventions and no Android plugin`() {
