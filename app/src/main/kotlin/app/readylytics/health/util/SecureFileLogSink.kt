@@ -83,8 +83,8 @@ class SecureFileLogSink(
                 LogLevel.WARN -> Log.WARN
                 LogLevel.ERROR -> Log.ERROR
             }
-        val reason = resolveReason(tag, message, throwable)
-        val safeText = safeDiagnostic(reason, throwable, context.fields)
+        val reason = resolveReason(level, tag, message, throwable)
+        val safeText = safeDiagnostic(reason, throwable, context.fields, component = tag)
         Log.println(priority, LOGCAT_TAG, safeText)
 
         // Offload file writing to serialization coroutine scope
@@ -103,7 +103,9 @@ class SecureFileLogSink(
         }
     }
 
+    // INFO is never a failure, whatever its tag says; only WARN/ERROR may resolve to a *_FAILED reason.
     private fun resolveReason(
+        level: LogLevel,
         tag: String,
         message: String,
         throwable: Throwable?,
@@ -114,12 +116,14 @@ class SecureFileLogSink(
             }
         val lowerTag = tag.lowercase(Locale.US)
         return when {
+            level == LogLevel.INFO -> DiagnosticReason.INFO
             throwable is SecurityException -> DiagnosticReason.PERMISSION_DENIED
             matchingEntry != null -> matchingEntry
             lowerTag.contains("permission") -> DiagnosticReason.PERMISSION_DENIED
             lowerTag.contains("backup") -> DiagnosticReason.BACKUP_FAILED
             lowerTag.contains("restore") -> DiagnosticReason.RESTORE_FAILED
             lowerTag.contains("log") -> DiagnosticReason.LOG_WRITE_FAILED
+            level == LogLevel.WARN -> DiagnosticReason.WARNING
             else -> DiagnosticReason.OPERATION_FAILED
         }
     }

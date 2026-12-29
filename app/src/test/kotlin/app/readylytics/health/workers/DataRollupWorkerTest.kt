@@ -4,6 +4,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
 import app.readylytics.health.core.model.domain.maintenance.HotTierRollup
+import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
+import app.readylytics.health.core.model.domain.migration.DatabaseReadinessInspector
 import app.readylytics.health.core.model.domain.sync.ScoreInvalidation
 import dagger.Lazy
 import io.mockk.coEvery
@@ -11,6 +13,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import io.mockk.verify
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -26,6 +29,7 @@ import java.time.ZoneId
 class DataRollupWorkerTest {
     private val hotTierRollup = mockk<HotTierRollup>(relaxed = true)
     private val hotTierRollupLazy = mockk<Lazy<HotTierRollup>>()
+    private val databaseReadinessGate = mockk<DatabaseReadinessInspector>()
     private val workerParams = mockk<WorkerParameters>(relaxed = true)
     private val fixedClock = Clock.fixed(Instant.parse("2026-08-31T12:00:00Z"), ZoneId.of("UTC"))
 
@@ -33,6 +37,7 @@ class DataRollupWorkerTest {
     fun setUp() {
         every { workerParams.taskExecutor } returns mockk(relaxed = true)
         every { hotTierRollupLazy.get() } returns hotTierRollup
+        every { databaseReadinessGate.inspect() } returns DatabaseReadiness.Ready
     }
 
     @Test
@@ -58,6 +63,17 @@ class DataRollupWorkerTest {
         }
 
     @Test
+    fun `doWork retries without resolving Room dependency when database is not ready`() =
+        runBlocking {
+            every { databaseReadinessGate.inspect() } returns DatabaseReadiness.Failed("locked")
+
+            val result = createWorker().doWork()
+
+            assertEquals(ListenableWorker.Result.retry(), result)
+            verify(exactly = 0) { hotTierRollupLazy.get() }
+        }
+
+    @Test
     fun `rollup cuts off at the hot-tier boundary`() =
         runBlocking {
             val cutoffSlot = slot<Long>()
@@ -78,6 +94,7 @@ class DataRollupWorkerTest {
             context = ApplicationProvider.getApplicationContext(),
             params = workerParams,
             hotTierRollup = hotTierRollupLazy,
+            databaseReadinessGate = databaseReadinessGate,
             clock = fixedClock,
         )
 }
