@@ -4,18 +4,24 @@ import androidx.datastore.core.DataStore
 import app.readylytics.health.core.model.domain.model.HealthDataType
 import app.readylytics.health.core.model.domain.preferences.DeviceSettings
 import app.readylytics.health.core.model.domain.repository.HealthDeviceLookup
+import dagger.Lazy
 import javax.inject.Inject
 
+/**
+ * [healthDeviceLookup] is Room-backed and must stay lazy: [SettingsRepository] is resolved before the
+ * database readiness check (startup pre-warm, worker construction), and an eager lookup would open
+ * Room there and fail.
+ */
 internal class DevicePreferences
     @Inject
     constructor(
         private val dataStore: DataStore<UserPreferencesProto>,
-        private val healthDeviceLookup: HealthDeviceLookup,
+        private val healthDeviceLookup: Lazy<HealthDeviceLookup>,
     ) : DeviceSettings {
-        override suspend fun getAvailableDevices(): List<String> = healthDeviceLookup.getAvailableDevices()
+        override suspend fun getAvailableDevices(): List<String> = healthDeviceLookup.get().getAvailableDevices()
 
         override suspend fun clearDeviceCache() {
-            healthDeviceLookup.invalidateCache()
+            healthDeviceLookup.get().invalidateCache()
         }
 
         /**

@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.readylytics.health.core.model.domain.model.HealthDataType
 import app.readylytics.health.core.model.domain.repository.HealthDeviceLookup
+import dagger.Lazy
 import io.mockk.coEvery
 import io.mockk.mockk
 import io.mockk.verify
@@ -43,8 +44,28 @@ class DevicePreferencesTest {
                 scope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
                 produceFile = { context.dataStoreFile(fileName) },
             )
-        devicePreferences = DevicePreferences(dataStore, healthDeviceLookup)
+        devicePreferences = DevicePreferences(dataStore, Lazy { healthDeviceLookup })
     }
+
+    @Test
+    fun `selection updates never resolve the Room-backed device lookup`() =
+        runTest {
+            var resolutions = 0
+            val preferences =
+                DevicePreferences(
+                    dataStore,
+                    Lazy {
+                        resolutions += 1
+                        healthDeviceLookup
+                    },
+                )
+
+            preferences.updateDeviceForDataType(HealthDataType.STEPS.name, "Pixel Watch")
+            assertEquals(0, resolutions)
+
+            preferences.getAvailableDevices()
+            assertEquals(1, resolutions)
+        }
 
     @Test
     fun `updateDeviceForDataType stores selection and toDomainModel exposes it`() =

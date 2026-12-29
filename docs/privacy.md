@@ -74,16 +74,19 @@ does not upload Health Connect data to third-party sign-in, cloud backup, or
 Readylytics-hosted services.
 
 Diagnostic logging stays on-device. Production diagnostics and crash reports
-route through strict sanitization that emits only structured reason codes,
-exception class names, and bounded stack frames — raw exception messages,
-source/device IDs, GPS coordinates, and private health payloads are never
-logged or stored.
+route through strict sanitization that emits only structured reason codes, the
+names of Readylytics' own code components, exception class names, and bounded
+stack frames — raw exception messages, source/device IDs, GPS coordinates, and
+private health payloads are never logged or stored.
 
 ### What a diagnostic log entry contains
 
 Each entry in the on-device diagnostic log contains only:
 
-- a reason code — operation failed, permission denied, backup failed, restore failed, or log write failed;
+- a reason code — operation failed, permission denied, backup failed, restore failed, log write failed,
+  warning, or info (routine progress, not a problem);
+- the name of the part of Readylytics' own code that wrote the entry (for example
+  "ForegroundSyncController");
 - the names of the error types involved and up to 32 code locations per error (file positions in
   Readylytics' own code, never your data);
 - optionally, for sync and recalculation problems: which Health Connect data type was involved

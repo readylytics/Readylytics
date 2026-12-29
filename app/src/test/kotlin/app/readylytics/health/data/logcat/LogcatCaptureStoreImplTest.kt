@@ -73,7 +73,7 @@ class LogcatCaptureStoreImplTest {
             val captureStore = LogcatCaptureStoreImpl(mockContext, sink, Dispatchers.Unconfined)
             val output = captureStore.capture(10)
 
-            assertTrue(output != null && output.contains("OPERATION_FAILED"))
+            assertTrue(output != null && output.contains("INFO component=TestTag"))
         }
 
     @Test

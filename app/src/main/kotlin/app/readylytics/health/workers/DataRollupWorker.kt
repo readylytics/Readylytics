@@ -5,6 +5,8 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import app.readylytics.health.core.model.domain.maintenance.HotTierRollup
+import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
+import app.readylytics.health.core.model.domain.migration.DatabaseReadinessInspector
 import app.readylytics.health.core.model.domain.util.RetentionBounds
 import app.readylytics.health.core.model.domain.util.logE
 import app.readylytics.health.core.model.domain.util.logI
@@ -31,10 +33,14 @@ class DataRollupWorker
         @Assisted context: Context,
         @Assisted params: WorkerParameters,
         private val hotTierRollup: Lazy<HotTierRollup>,
+        private val databaseReadinessGate: DatabaseReadinessInspector,
         private val clock: Clock,
     ) : CoroutineWorker(context, params) {
-        override suspend fun doWork(): Result =
-            try {
+        override suspend fun doWork(): Result {
+            if (databaseReadinessGate.inspect() != DatabaseReadiness.Ready) {
+                return Result.retry()
+            }
+            return try {
                 val touched =
                     hotTierRollup.get().rollupExpiredHotTier(RetentionBounds.resolveHotTierCutoffMs(clock.instant()))
                 if (touched != null) {
@@ -47,6 +53,7 @@ class DataRollupWorker
                 logE(TAG, e) { "Data rollup failed" }
                 Result.retry()
             }
+        }
 
         private companion object {
             const val TAG = "DataRollupWorker"

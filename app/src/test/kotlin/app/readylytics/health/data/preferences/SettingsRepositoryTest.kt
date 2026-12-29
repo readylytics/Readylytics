@@ -17,6 +17,7 @@ import app.readylytics.health.core.model.domain.scoring.LoadSourceMode
 import app.readylytics.health.core.model.domain.scoring.SleepScoreWeightProfile
 import app.readylytics.health.core.model.domain.scoring.TrainingReadinessConfig
 import app.readylytics.health.core.model.domain.scoring.TrimpModel
+import dagger.Lazy
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
@@ -68,6 +69,27 @@ class SettingsRepositoryTest {
     fun tearDown() {
         runCatching { context.deleteFile("test_settings.pb") }
     }
+
+    @Test
+    fun `preferences are readable while the Room-backed device lookup cannot be resolved`() =
+        runTest {
+            val repositoryBeforeDatabaseReady =
+                SettingsRepository(
+                    dataStore = dataStore,
+                    physiology = PhysiologyPreferences(dataStore, clock = testClock),
+                    thresholds = ThresholdPreferences(dataStore),
+                    sleep = SleepPreferences(dataStore),
+                    ui = UIPreferences(dataStore),
+                    device = DevicePreferences(dataStore, Lazy { error("database is not ready") }),
+                    sync = SyncPreferences(dataStore, testClock),
+                    backup = BackupPreferences(dataStore),
+                    clock = testClock,
+                )
+
+            repositoryBeforeDatabaseReady.updateRetentionDays(90)
+
+            assertEquals(90, repositoryBeforeDatabaseReady.userPreferences.first().retentionDays)
+        }
 
     @Test
     fun `retention days clamps to min 90`() =
