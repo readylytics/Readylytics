@@ -29,6 +29,11 @@ class DiagnosticPrivacyDocumentationDriftTest {
             // turn the relative day offset back into a date; the policy must say so.
             "logcat export",
             "Android adds its own date and time",
+            "the date and time (UTC) the entry was written",
+            "how long it took in milliseconds",
+            "which retry attempt this was",
+            "the error Health Connect reported",
+            "marks each start of Readylytics with the app version",
         ).forEach { phrase ->
             assertTrue(privacyMd.contains(phrase), "privacy.md must contain '$phrase'")
         }

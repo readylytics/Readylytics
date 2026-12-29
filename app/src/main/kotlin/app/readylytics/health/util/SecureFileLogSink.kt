@@ -2,6 +2,9 @@ package app.readylytics.health.util
 
 import android.content.Context
 import android.util.Log
+import app.readylytics.health.BuildConfig
+import app.readylytics.health.core.healthconnect.data.healthconnect.healthConnectErrorCode
+import app.readylytics.health.core.model.domain.util.DiagnosticFields
 import app.readylytics.health.core.model.domain.util.DiagnosticReason
 import app.readylytics.health.core.model.domain.util.DomainLogSink
 import app.readylytics.health.core.model.domain.util.LogContext
@@ -18,6 +21,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.time.Clock
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration.Companion.milliseconds
@@ -32,6 +38,7 @@ class SecureFileLogSink(
     private val flushLineThreshold: Int = DEFAULT_FLUSH_LINE_THRESHOLD,
     private val flushIntervalMs: Long = DEFAULT_FLUSH_INTERVAL_MS,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + coroutineContext),
+    private val clock: Clock = Clock.systemUTC(),
 ) : DomainLogSink {
     private val writeDispatcher: CoroutineContext = coroutineContext
     private val logDirectory = File(context.cacheDir, LOG_DIRECTORY_NAME)
@@ -52,6 +59,9 @@ class SecureFileLogSink(
     private val pendingLogs = mutableListOf<String>()
     private var lastWriteTimestamp = System.currentTimeMillis()
     private var flushJob: Job? = null
+
+    // Confined to [writeDispatcher] like the buffer above.
+    private var sessionMarkerWritten = false
 
     init {
         if (!logDirectory.exists()) {
@@ -84,13 +94,17 @@ class SecureFileLogSink(
                 LogLevel.ERROR -> Log.ERROR
             }
         val reason = resolveReason(level, tag, message, throwable)
-        val safeText = safeDiagnostic(reason, throwable, context.fields, component = tag)
+        val fields = context.fields.withHealthConnectError(throwable)
+        val safeText = safeDiagnostic(reason, throwable, fields, component = tag)
         Log.println(priority, LOGCAT_TAG, safeText)
+        // Taken here, not when the write runs: the file must show when the event happened. Logcat
+        // adds its own time, so only the file entry carries this one.
+        val timestamp = TIMESTAMP_FORMAT.format(clock.instant())
 
         // Offload file writing to serialization coroutine scope
         scope.launch {
             try {
-                bufferSafeLog(safeText)
+                bufferSafeLog(timestamp, safeText)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -128,9 +142,20 @@ class SecureFileLogSink(
         }
     }
 
-    private fun bufferSafeLog(safeText: String) {
-        val line = if (safeText.endsWith("\n")) safeText else "$safeText\n"
-        pendingLogs.add(line)
+    private fun DiagnosticFields?.withHealthConnectError(throwable: Throwable?): DiagnosticFields? {
+        val errorCode = throwable?.healthConnectErrorCode() ?: return this
+        return (this ?: DiagnosticFields()).copy(healthConnectError = errorCode)
+    }
+
+    private fun bufferSafeLog(
+        timestamp: String,
+        safeText: String,
+    ) {
+        val entry = "$timestamp ${safeText.removeSuffix("\n")}\n"
+        // Written with the first entry of a process, so an export shows which build produced what
+        // and where the app was restarted.
+        pendingLogs.add(if (sessionMarkerWritten) entry else "$timestamp $SESSION_MARKER\n$entry")
+        sessionMarkerWritten = true
 
         val timeSinceLastWrite = System.currentTimeMillis() - lastWriteTimestamp
         if (pendingLogs.size >= flushLineThreshold || timeSinceLastWrite >= flushIntervalMs) {
@@ -162,11 +187,17 @@ class SecureFileLogSink(
         lastWriteTimestamp = System.currentTimeMillis()
     }
 
-    // Safe decryption exposure helper for internal diagnostics use
+    /**
+     * Safe decryption exposure helper for internal diagnostics use.
+     *
+     * Entries written before timestamps existed cannot be placed in time or tied to a build, so
+     * they are left out of the export as soon as there is a timestamped entry to show instead. They
+     * stay on disk until they rotate out.
+     */
     suspend fun readLogsDecrypted(): String =
         withContext(writeDispatcher) {
             flush(fromSchedule = false)
-            slotStore.readAll()
+            slotStore.readAll().dropUntimestampedPrefix()
         }
 
     companion object {
@@ -186,6 +217,18 @@ class SecureFileLogSink(
         // flushes first, so a user-initiated export never misses them.
         const val DEFAULT_FLUSH_LINE_THRESHOLD: Int = 64
         const val DEFAULT_FLUSH_INTERVAL_MS: Long = 5_000L
+
+        private const val SESSION_MARKER: String =
+            "SESSION app=${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+
+        private val TIMESTAMP_FORMAT: DateTimeFormatter =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).withZone(ZoneOffset.UTC)
+
+        private val TIMESTAMPED_LINE =
+            Regex("""^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z """, RegexOption.MULTILINE)
+
+        private fun String.dropUntimestampedPrefix(): String =
+            TIMESTAMPED_LINE.find(this)?.let { substring(it.range.first) } ?: this
 
         internal fun sanitizeLogMessage(message: String): String {
             var sanitized = message

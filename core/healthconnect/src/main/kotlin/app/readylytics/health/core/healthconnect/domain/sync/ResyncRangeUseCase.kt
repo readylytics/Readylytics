@@ -17,8 +17,14 @@ import app.readylytics.health.core.model.domain.sync.ResyncPhase
 import app.readylytics.health.core.model.domain.sync.SelectedSourcePruner
 import app.readylytics.health.core.model.domain.sync.ScoringRunContext
 import app.readylytics.health.core.model.domain.sync.link.SessionLinkReconciler
+import app.readylytics.health.core.model.domain.util.DiagnosticFields
+import app.readylytics.health.core.model.domain.util.SyncStatus
+import app.readylytics.health.core.model.domain.util.SyncStep
+import app.readylytics.health.core.model.domain.util.logSyncOutcome
 import app.readylytics.health.core.model.domain.util.logD
+import app.readylytics.health.core.model.domain.util.logE
 import app.readylytics.health.core.model.domain.util.logI
+import app.readylytics.health.core.model.domain.util.timedSyncStep
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
@@ -171,63 +177,89 @@ class ResyncRangeUseCase
             requestedRunId: String? = null,
         ): Result<Unit> =
             withContext(ioDispatcher) {
+                val startedAtMs = clock.millis()
                 try {
-                    var plan = preparePlan(startDate, endDate, chunkDays, skipIngestAndPrune, requestedRunId)
-                    var runCompletedTypes = plan.runCompletedTypes
-                    var earliestDeletionDate: LocalDate? = null
-                    var initialCounts = PruneCounts(0, 0, 0, 0)
-
-                    if (plan.runIngestion) {
-                        val outcome = executeIngestion(plan, chunkDays, skipIngestAndPrune, onProgress)
-                        earliestDeletionDate = outcome.earliestDeletionDate
-                        runCompletedTypes = outcome.completedTypes
-                        plan = plan.copy(intervalTokens = outcome.intervalTokens)
-                        initialCounts =
-                            PruneCounts(
-                                hr = outcome.hrBeforePrune,
-                                hrv = outcome.hrvBeforePrune,
-                                sleep = outcome.sleepBeforePrune,
-                                workout = outcome.workoutBeforePrune,
-                            )
-                    }
-
-                    if (plan.runPruning) {
-                        executePruning(plan, runCompletedTypes, initialCounts, onProgress)
-                    }
-
-                    if (plan.runReconciliation) {
-                        executeReconciliation(plan, runCompletedTypes, onProgress)
-                    }
-
-                    val recomputeResult =
-                        executeRecompute(
-                            plan,
-                            chunkDays,
-                            skipIngestAndPrune,
-                            runCompletedTypes,
-                            earliestDeletionDate,
-                            onProgress,
-                        )
-                    if (recomputeResult is Result.Failure) return@withContext recomputeResult
-
-                    finalizeRun(plan, skipIngestAndPrune, runCompletedTypes)
-                    Result.success(Unit)
+                    logI(TAG, DiagnosticFields(status = SyncStatus.STARTED)) { "Starting resync" }
+                    val result =
+                        executeRun(startDate, endDate, chunkDays, skipIngestAndPrune, requestedRunId, onProgress)
+                    val status = if (result is Result.Failure) SyncStatus.PARTIAL_FAILURE else SyncStatus.COMPLETED
+                    clock.logSyncOutcome(TAG, status, startedAtMs)
+                    result
                 } catch (e: CancellationException) {
-                    logI(TELEMETRY_TAG) { "Resync cancelled." }
+                    logI(TAG, DiagnosticFields(status = SyncStatus.CANCELLED)) { "Resync cancelled." }
                     throw e
                 } catch (e: HealthConnectPermissionRevokedException) {
-                    logI(TELEMETRY_TAG) { "Resync stopped by Health Connect permission failure: ${e.message}" }
+                    logI(TAG, DiagnosticFields(status = SyncStatus.PERMISSION_LOST)) {
+                        "Resync stopped by Health Connect permission failure: ${e.message}"
+                    }
                     throw e
                 } catch (e: HealthConnectWindowTimeoutException) {
-                    logI(TELEMETRY_TAG) {
+                    logE(TAG, e, DiagnosticFields(status = SyncStatus.FAILED)) {
                         "Resync failed: window read timed out even at the minimum chunk size (${e.message})"
                     }
                     Result.failure("Full resync failed: window read timeout", "RESYNC_WINDOW_TIMEOUT")
                 } catch (e: Exception) {
-                    logI(TELEMETRY_TAG) { "Resync failed with exception: ${e.message}" }
+                    logE(TAG, e, DiagnosticFields(status = SyncStatus.FAILED)) { "Resync failed" }
                     Result.failure("Full resync failed", "RESYNC_ERROR")
                 }
             }
+
+        private suspend fun executeRun(
+            startDate: LocalDate,
+            endDate: LocalDate,
+            chunkDays: Int,
+            skipIngestAndPrune: Boolean,
+            requestedRunId: String?,
+            onProgress: ((phase: ResyncPhase, current: Int, total: Int) -> Unit)?,
+        ): Result<Unit> {
+            var plan = preparePlan(startDate, endDate, chunkDays, skipIngestAndPrune, requestedRunId)
+            var runCompletedTypes = plan.runCompletedTypes
+            var earliestDeletionDate: LocalDate? = null
+            var initialCounts = PruneCounts(0, 0, 0, 0)
+
+            if (plan.runIngestion) {
+                val outcome =
+                    clock.timedSyncStep(TAG, SyncStep.INGEST_HISTORY) {
+                        executeIngestion(plan, chunkDays, skipIngestAndPrune, onProgress)
+                    }
+                earliestDeletionDate = outcome.earliestDeletionDate
+                runCompletedTypes = outcome.completedTypes
+                plan = plan.copy(intervalTokens = outcome.intervalTokens)
+                initialCounts =
+                    PruneCounts(
+                        hr = outcome.hrBeforePrune,
+                        hrv = outcome.hrvBeforePrune,
+                        sleep = outcome.sleepBeforePrune,
+                        workout = outcome.workoutBeforePrune,
+                    )
+            }
+
+            if (plan.runPruning) {
+                clock.timedSyncStep(TAG, SyncStep.PRUNE) {
+                    executePruning(plan, runCompletedTypes, initialCounts, onProgress)
+                }
+            }
+
+            if (plan.runReconciliation) {
+                clock.timedSyncStep(TAG, SyncStep.RECONCILE) {
+                    executeReconciliation(plan, runCompletedTypes, onProgress)
+                }
+            }
+
+            val recomputeResult =
+                clock.timedSyncStep(TAG, SyncStep.RECOMPUTE) {
+                    executeRecompute(
+                        plan,
+                        chunkDays,
+                        skipIngestAndPrune,
+                        runCompletedTypes,
+                        earliestDeletionDate,
+                        onProgress,
+                    )
+                }
+            if (recomputeResult is Result.Success) finalizeRun(plan, skipIngestAndPrune, runCompletedTypes)
+            return recomputeResult
+        }
 
         private suspend fun preparePlan(
             startDate: LocalDate,
@@ -412,7 +444,6 @@ class ResyncRangeUseCase
             onProgress: ((phase: ResyncPhase, current: Int, total: Int) -> Unit)?,
         ) {
             onProgress?.invoke(ResyncPhase.RECONCILE, 0, 0)
-            val reconcileStart = clock.millis()
             val zoneThresholds =
                 app.readylytics.health.core.model.domain.heartrate.ZoneThresholds.create(
                     plan.effectivePrefs.zone1MinBpm,
@@ -437,10 +468,6 @@ class ResyncRangeUseCase
                     runIdentity = plan.runIdentity,
                 ),
             )
-            val reconcileEnd = clock.millis()
-            logD(TELEMETRY_TAG) {
-                "[RECONCILIATION] Completed in ${reconcileEnd - reconcileStart}ms."
-            }
         }
 
         private suspend fun executeRecompute(
@@ -505,17 +532,9 @@ class ResyncRangeUseCase
                 settingsRepo.updateLastSyncTimestamp(clock.millis())
             }
             checkpointStore.clear()
-            logI(TAG) {
-                if (skipIngestAndPrune) {
-                    "Recompute-only complete (${plan.totalDays} days)"
-                } else {
-                    "Full resync complete (${plan.totalDays} days)"
-                }
-            }
         }
 
         companion object {
             private const val TAG = "ResyncRangeUseCase"
-            private const val TELEMETRY_TAG = "ResyncTelemetry"
         }
     }

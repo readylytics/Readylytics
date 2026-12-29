@@ -4,7 +4,6 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
-import app.readylytics.health.core.healthconnect.domain.sync.retryWithBackoff
 import app.readylytics.health.core.model.domain.repository.ReadRetryScope
 import kotlinx.coroutines.CancellationException
 import java.time.Instant
@@ -13,7 +12,7 @@ import javax.inject.Singleton
 import kotlin.reflect.KClass
 
 /**
- * Reads Health Connect records page by page. Each page read is retried via [retryWithBackoff]
+ * Reads Health Connect records page by page. Each page read is retried via [retryingRead]
  * (R2-HC-002) and security failures are translated by [rethrowReadFailureOrOriginal].
  */
 @Singleton
@@ -51,7 +50,7 @@ class HealthConnectPagedReader
                 do {
                     val currentToken = pageToken
                     val response =
-                        retryWithBackoff(budget = retryScope) {
+                        retryingRead(retryScope) {
                             client.readRecords(
                                 ReadRecordsRequest(
                                     recordType = recordType,

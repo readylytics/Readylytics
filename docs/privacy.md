@@ -6,7 +6,7 @@ permalink: /privacy/
 
 # Privacy Policy
 
-<p class="policy-meta">Last updated: 2026-06-20</p>
+<p class="policy-meta">Last updated: 2026-12-29</p>
 
 Readylytics is an offline-first fitness and training analytics app for Android. This policy explains
 what data Readylytics processes and how that data is handled.
@@ -83,6 +83,7 @@ private health payloads are never logged or stored.
 
 Each entry in the on-device diagnostic log contains only:
 
+- the date and time (UTC) the entry was written;
 - a reason code — operation failed, permission denied, backup failed, restore failed, log write failed,
   warning, or info (routine progress, not a problem);
 - the name of the part of Readylytics' own code that wrote the entry (for example
@@ -92,14 +93,22 @@ Each entry in the on-device diagnostic log contains only:
 - optionally, for sync and recalculation problems: which Health Connect data type was involved
   (for example heart rate), which step was running (ingest, prune, reconcile, or recompute), how many
   days before today the affected day is (for example "3 days ago" — never the calendar date), and a
-  coarse record-count range (none, 1–10, 11–100, or more than 100).
+  coarse record-count range (none, 1–10, 11–100, or more than 100);
+- optionally, for syncs: whether a sync or one of its steps started, finished, failed, was cancelled
+  or was postponed, how long it took in milliseconds, which retry attempt this was, and the name of
+  the error Health Connect reported (for example "rate limit exceeded"). The steps are the ones above
+  plus reading changes, reading step counts and preparing the score calculation.
 
-It never contains message text, dates or timestamps, record IDs, device or app names, health values,
-or exact counts.
+The log also marks each start of Readylytics with the app version, so problems can be matched to the
+right version.
 
-A logcat export you choose to share contains the same entries, but Android adds its own date and time
-to every logcat line. Combined with the "days before today" value, that timestamp can reveal the
-calendar date of the affected day.
+It never contains message text, record IDs, device names, names of other apps, health values, or how
+many records you have beyond the coarse range above.
+
+The entry times show when Readylytics was running and syncing. Combined with the "days before today"
+value, they can also reveal the calendar date of an affected day. A logcat export you choose to share
+contains the same entries, and Android adds its own date and time to every logcat line. The log stays
+on your device unless you share it.
 
 Diagnostic, crash, logcat export, and backup staging files are written to the app's internal
 cache and are excluded from Android auto-backup and device-to-device transfer.
