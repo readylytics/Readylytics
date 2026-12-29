@@ -1,9 +1,9 @@
 package app.readylytics.health.core.database.data.repository
 
-import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryEntity
-import app.readylytics.health.core.databaseschema.data.local.entity.Vo2MaxRecordEntity
 import app.readylytics.health.core.model.domain.model.TimestampedTrimp
+import app.readylytics.health.core.model.domain.model.Vo2MaxReading
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.repository.DailyRasValues
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
 import app.readylytics.health.core.model.domain.repository.Vo2MaxKey
 import app.readylytics.health.core.model.domain.repository.WalkForwardFatigueContext
@@ -136,10 +136,10 @@ class WalkForwardContextLoaderTest {
             val zone = ZoneId.of("Europe/Berlin")
             val startDate = LocalDate.of(2026, 3, 30)
             val captured = slot<List<Long>>()
-            coEvery { seriesLoader.loadPreviousDaysSummaries(capture(captured)) } returns
+            coEvery { seriesLoader.loadPreviousDaysRas(capture(captured), zone) } returns
                 listOf(
-                    DailySummaryEntity(
-                        dateMidnightMs = startOfDayMs(startDate.minusDays(1), zone),
+                    DailyRasValues(
+                        date = startDate.minusDays(1),
                         rasWorkoutOnly = 3f,
                         rasEverydayHr = 4f,
                     ),
@@ -168,13 +168,7 @@ class WalkForwardContextLoaderTest {
             val to = slot<Long>()
             coEvery { bodyMetricsDataLoader.loadVo2MaxRange(capture(from), capture(to)) } returns
                 listOf(
-                    Vo2MaxRecordEntity(
-                        id = "a",
-                        timestampMs = expectedFromMs + 1L,
-                        vo2Max = 44f,
-                        measurementMethod = null,
-                        deviceName = "dev",
-                    ),
+                    Vo2MaxReading(id = "a", timestampMs = expectedFromMs + 1L, vo2Max = 44f),
                 )
 
             val result = loader.vo2Max(startDate, endDate, zone)

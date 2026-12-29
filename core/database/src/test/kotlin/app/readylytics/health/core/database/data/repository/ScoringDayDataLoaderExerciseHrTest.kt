@@ -1,16 +1,7 @@
 package app.readylytics.health.core.database.data.repository
 
-import app.readylytics.health.core.databaseschema.data.local.dao.BloodPressureRecordDao
-import app.readylytics.health.core.databaseschema.data.local.dao.BodyFatRecordDao
-import app.readylytics.health.core.databaseschema.data.local.dao.BodyTemperatureRecordDao
-import app.readylytics.health.core.databaseschema.data.local.dao.DailySummaryDao
 import app.readylytics.health.core.databaseschema.data.local.dao.HeartRateDao
-import app.readylytics.health.core.databaseschema.data.local.dao.MinuteBucketDao
-import app.readylytics.health.core.databaseschema.data.local.dao.OxygenSaturationRecordDao
-import app.readylytics.health.core.databaseschema.data.local.dao.SleepSessionDao
-import app.readylytics.health.core.databaseschema.data.local.dao.WeightRecordDao
-import app.readylytics.health.core.databaseschema.data.local.dao.WorkoutDao
-import app.readylytics.health.core.databaseschema.data.local.entity.WorkoutRecordEntity
+import app.readylytics.health.core.model.domain.scoring.ScoringWorkout
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -36,34 +27,8 @@ class ScoringDayDataLoaderExerciseHrTest {
         runTest {
             val workouts =
                 listOf(
-                    WorkoutRecordEntity(
-                        id = "w1",
-                        startTime = 1_000L,
-                        endTime = 2_000L,
-                        exerciseType = "Run",
-                        durationMinutes = 17,
-                        zone1Minutes = 0f,
-                        zone2Minutes = 0f,
-                        zone3Minutes = 0f,
-                        zone4Minutes = 0f,
-                        zone5Minutes = 0f,
-                        trimp = 0f,
-                        avgHr = 0f,
-                    ),
-                    WorkoutRecordEntity(
-                        id = "w2",
-                        startTime = 5_000L,
-                        endTime = 9_000L,
-                        exerciseType = "Bike",
-                        durationMinutes = 67,
-                        zone1Minutes = 0f,
-                        zone2Minutes = 0f,
-                        zone3Minutes = 0f,
-                        zone4Minutes = 0f,
-                        zone5Minutes = 0f,
-                        trimp = 0f,
-                        avgHr = 0f,
-                    ),
+                    ScoringWorkout(id = "w1", startTime = 1_000L, endTime = 2_000L, exerciseType = "Run"),
+                    ScoringWorkout(id = "w2", startTime = 5_000L, endTime = 9_000L, exerciseType = "Bike"),
                 )
             coEvery { heartRateDao.getVisibleByTypeAndTimeRange("EXERCISE", 1_000L, 9_000L) } returns emptyList()
 

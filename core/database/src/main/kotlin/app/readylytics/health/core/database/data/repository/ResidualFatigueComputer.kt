@@ -1,10 +1,10 @@
 package app.readylytics.health.core.database.data.repository
 
-import app.readylytics.health.core.databaseschema.data.local.entity.WorkoutRecordEntity
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.repository.FatigueWorkoutInput
 import app.readylytics.health.core.model.domain.repository.WalkForwardFatigueContext
 import app.readylytics.health.core.model.domain.scoring.ResidualFatigueConfig
+import app.readylytics.health.core.model.domain.scoring.ScoringWorkout
 import app.readylytics.health.core.model.domain.sync.ScoringRunContext
 import app.readylytics.health.core.scoring.domain.scoring.ComputeResidualFatigueUseCase
 import java.time.Instant
@@ -87,7 +87,7 @@ class ResidualFatigueComputer @Inject constructor(
         context: ScoringDayContext,
         fatigueContext: WalkForwardFatigueContext?,
         stagedFatigueInputs: List<FatigueWorkoutInput> = emptyList(),
-        stagedWorkouts: List<WorkoutRecordEntity> = emptyList(),
+        stagedWorkouts: List<ScoringWorkout> = emptyList(),
     ): Float? {
         val config = clampedConfig(context.prefs)
         val evalMs = context.nextDayMidnightMs
@@ -146,7 +146,7 @@ class ResidualFatigueComputer @Inject constructor(
         config: ResidualFatigueConfig,
         retentionStartMs: Long,
         stagedFatigueInputs: List<FatigueWorkoutInput> = emptyList(),
-        stagedWorkouts: List<WorkoutRecordEntity> = emptyList(),
+        stagedWorkouts: List<ScoringWorkout> = emptyList(),
     ): Float? {
         val unbackfilledInDb =
             dataLoader.loadUnbackfilledCountThrough(

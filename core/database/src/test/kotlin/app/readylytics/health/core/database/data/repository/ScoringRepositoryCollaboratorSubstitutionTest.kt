@@ -67,7 +67,6 @@ class ScoringRepositoryCollaboratorSubstitutionTest {
     private fun computedDay(assembly: DayAssembly): ComputedDay =
         ComputedDay(
             assembly = assembly,
-            workouts = emptyList(),
             workoutUpdates = emptyList(),
             commitWalkForwardContexts = { commitCount.incrementAndGet() },
         )
@@ -89,7 +88,7 @@ class ScoringRepositoryCollaboratorSubstitutionTest {
     fun computeAndPersistDailySummary_persistRejected_throwsAndNeverCommits() =
         runTest {
             coEvery { dayAssembler.computeDay(date, any(), any(), any()) } returns computedDay(genuineAssembly())
-            coEvery { dataLoader.persistDayAssembly(any(), any(), any(), any(), any()) } returns false
+            coEvery { dataLoader.persistDayAssembly(any(), any(), any(), any()) } returns false
 
             assertFailsWith<DayAssemblyUnavailableException> { createRepo().computeAndPersistDailySummary(date) }
 
@@ -103,17 +102,16 @@ class ScoringRepositoryCollaboratorSubstitutionTest {
             coEvery { dayAssembler.computeDay(date, any(), any(), any()) } returns
                 ComputedDay(
                     assembly = genuineAssembly(),
-                    workouts = emptyList(),
                     workoutUpdates = emptyList(),
                     commitWalkForwardContexts = commit,
                 )
-            coEvery { dataLoader.persistDayAssembly(any(), any(), any(), any(), any()) } returns true
+            coEvery { dataLoader.persistDayAssembly(any(), any(), any(), any()) } returns true
 
             createRepo().computeAndPersistDailySummary(date)
 
             // Pins the "commit only after persist" ordering directly, not just the commit count.
             coVerifyOrder {
-                dataLoader.persistDayAssembly(any(), any(), any(), any(), any())
+                dataLoader.persistDayAssembly(any(), any(), any(), any())
                 commit.invoke()
             }
             verify(exactly = 1) { commit.invoke() }
@@ -124,7 +122,7 @@ class ScoringRepositoryCollaboratorSubstitutionTest {
         runTest {
             coEvery { dayAssembler.computeDay(date, any(), any(), any()) } throws
                 CancellationException("cancelled") andThen computedDay(genuineAssembly())
-            coEvery { dataLoader.persistDayAssembly(any(), any(), any(), any(), any()) } returns true
+            coEvery { dataLoader.persistDayAssembly(any(), any(), any(), any()) } returns true
             val repo = createRepo()
 
             assertFailsWith<CancellationException> { repo.computeAndPersistDailySummary(date) }

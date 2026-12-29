@@ -1,11 +1,11 @@
 package app.readylytics.health.core.database.data.repository
 
-import app.readylytics.health.core.databaseschema.data.local.entity.HeartRateRecordEntity
-import app.readylytics.health.core.databaseschema.data.local.entity.SleepSessionEntity
-import app.readylytics.health.core.databaseschema.data.local.entity.WorkoutRecordEntity
+import app.readylytics.health.core.model.domain.model.DomainHeartRateSample
+import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.preferences.SettingsDefaults
 import app.readylytics.health.core.model.domain.repository.FatigueWorkoutInput
 import app.readylytics.health.core.model.domain.repository.WalkForwardTrimpContext
+import app.readylytics.health.core.model.domain.scoring.ScoringWorkout
 import app.readylytics.health.core.model.domain.scoring.WorkoutHrQuality
 import app.readylytics.health.core.model.domain.scoring.WorkoutScoringIdentity
 import app.readylytics.health.core.model.domain.sync.HistoricalRunIdentity
@@ -15,7 +15,6 @@ import app.readylytics.health.core.scoring.domain.scoring.ComputeWorkoutTrimpUse
 import app.readylytics.health.core.scoring.domain.scoring.EverydayHrLoadResult
 import app.readylytics.health.core.scoring.domain.scoring.LongInterval
 import app.readylytics.health.core.scoring.domain.scoring.WorkoutInputRevision
-import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -28,7 +27,7 @@ class DailyTrimpComputer @Inject constructor(
     private val assembleEverydayLoadInputUseCase: AssembleEverydayLoadInputUseCase,
 ) {
     data class ProcessedWorkoutDay(
-        val workouts: List<WorkoutRecordEntity>,
+        val workouts: List<ScoringWorkout>,
         val dailyTrimpRaw: Float?,
         val fatigueInputs: List<FatigueWorkoutInput>,
         val workoutModelTrimpUpdates: List<ComputeDailyTrimpUseCase.WorkoutModelTrimpUpdate> = emptyList(),
@@ -78,17 +77,14 @@ class DailyTrimpComputer @Inject constructor(
     }
 
     private suspend fun buildWorkoutInputs(
-        workouts: List<WorkoutRecordEntity>,
-        allDayExerciseHrSamples: List<HeartRateRecordEntity>,
+        workouts: List<ScoringWorkout>,
+        allDayExerciseHrSamples: List<DomainHeartRateSample>,
     ): List<ComputeDailyTrimpUseCase.WorkoutInput> =
         workouts.map { workout ->
             val loadedSamples = heartRateDataLoader.loadWorkoutSamplesWithQuality(workout, allDayExerciseHrSamples)
             val samples =
                 loadedSamples.samples.map { sample ->
-                    ComputeWorkoutTrimpUseCase.HeartRateSample(
-                        Instant.ofEpochMilli(sample.timestampMs),
-                        sample.beatsPerMinute,
-                    )
+                    ComputeWorkoutTrimpUseCase.HeartRateSample(sample.time, sample.beatsPerMinute)
                 }
             ComputeDailyTrimpUseCase.WorkoutInput(
                 id = workout.id,
@@ -118,8 +114,8 @@ class DailyTrimpComputer @Inject constructor(
 
     suspend fun resolveEverydayTrimp(
         context: ScoringDayContext,
-        workouts: List<WorkoutRecordEntity>,
-        session: SleepSessionEntity?,
+        workouts: List<ScoringWorkout>,
+        session: SleepSession?,
         aggregatedSleep: SleepAggregationContext?,
         dailyTrimpRaw: Float,
     ): EverydayHrLoadResult {
@@ -149,7 +145,7 @@ class DailyTrimpComputer @Inject constructor(
     suspend fun resolveEverydayTrimp(
         context: ScoringDayContext,
         processed: ProcessedWorkoutDay,
-        session: SleepSessionEntity?,
+        session: SleepSession?,
         aggregatedSleep: SleepAggregationContext?,
     ): EverydayHrLoadResult =
         resolveEverydayTrimp(

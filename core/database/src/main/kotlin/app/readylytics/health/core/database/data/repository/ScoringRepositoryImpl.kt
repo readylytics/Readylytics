@@ -65,7 +65,7 @@ class ScoringRepositoryImpl
             val computed = dayAssembler.computeDay(targetDate, resolvedPrefs, contexts, resolvedRunContext)
             val assembly = computed.assembly.withStepCount(steps)
             val persisted =
-                dataLoader.persistDayAssembly(assembly, zoneId, computed.workouts, computed.workoutUpdates, publication)
+                dataLoader.persistDayAssembly(assembly, zoneId, computed.workoutUpdates, publication)
             if (!persisted) {
                 // C3 (WP-13): Unavailable is a deliberate no-op -- nothing was written, so the
                 // walk-forward context below must not be committed either (see

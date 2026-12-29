@@ -2,6 +2,7 @@ package app.readylytics.health.core.database.data.local
 
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import app.readylytics.health.core.database.data.mapper.ScoringWorkoutMapper
 import app.readylytics.health.core.database.data.repository.ScoringDayDataLoader
 import app.readylytics.health.core.database.data.repository.ScoringHeartRateDataLoader
 import app.readylytics.health.core.database.data.repository.ScoringHistoryRepositoryImpl
@@ -101,8 +102,8 @@ class TierBoundaryCharacterizationTest {
                 heartRateDao = database.heartRateDao(),
                 minuteBucketDao = database.minuteBucketDao(),
             )
-        val hotSamples = runBlocking { loader.loadExerciseHrSamples(listOf(workout)) }
-        val result = runBlocking { loader.loadWorkoutSamples(workout, hotSamples) }
+        val hotSamples = runBlocking { loader.loadExerciseHrSamples(listOf(ScoringWorkoutMapper.toDomain(workout))) }
+        val result = runBlocking { loader.loadWorkoutSamples(ScoringWorkoutMapper.toDomain(workout), hotSamples) }
         val warmCount = 120 - hot.size
         assertEquals(hot.size + warmCount, result.size)
     }

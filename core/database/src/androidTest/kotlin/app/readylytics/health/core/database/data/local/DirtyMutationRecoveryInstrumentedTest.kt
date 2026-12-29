@@ -1,12 +1,12 @@
 package app.readylytics.health.core.database.data.local
 
-import app.readylytics.health.core.database.testutil.FIXED_TEST_CLOCK
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.readylytics.health.core.database.data.mapper.DailySummaryMapper
 import app.readylytics.health.core.database.data.repository.DirtySummaryPublisher
+import app.readylytics.health.core.database.testutil.FIXED_TEST_CLOCK
 import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.DirtyRangeEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.HealthMutationStateEntity
@@ -314,7 +314,6 @@ class DirtyMutationRecoveryInstrumentedTest {
                 DayAssembly.Unavailable("FINAL_ASSEMBLY_FAILED"),
                 ZoneOffset.UTC,
                 emptyList(),
-                emptyList(),
                 publication,
             ))
 
@@ -346,7 +345,6 @@ class DirtyMutationRecoveryInstrumentedTest {
             assertTrue(loader.persistDayAssembly(
                 DayAssembly.Absent(absentSummary),
                 ZoneOffset.UTC,
-                emptyList(),
                 emptyList(),
                 publication,
             ))

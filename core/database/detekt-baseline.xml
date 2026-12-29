@@ -11,12 +11,9 @@
     <ID>LongMethod:RollingWindowTest.kt$RollingWindowTest$@Test fun `getTrimpInRange feeds local-date aggregation`()</ID>
     <ID>LongMethod:RollingWindowTest.kt$RollingWindowTest$@Test fun `getWorkoutsInRange filters correctly`()</ID>
     <ID>LongMethod:ScoringRepositoryBiphasicIntegrationTest.kt$ScoringRepositoryBiphasicIntegrationTest$@Test fun `biphasic scoring aggregates sleep totals but keeps recovery inputs on core cluster`()</ID>
-    <ID>LongMethod:ScoringRepositoryN1Test.kt$ScoringRepositoryN1Test$@Before fun setUp()</ID>
-    <ID>LongMethod:ScoringRepositoryN1Test.kt$ScoringRepositoryN1Test$@Test fun `profile differentiation produces different RAS gains`()</ID>
     <ID>LongMethod:ScoringSyncScopeOutputsDeterminismTest.kt$ScoringSyncScopeOutputsDeterminismTest$private suspend fun computeForScope( label: String, fixture: Fixture, scopeDays: Int?, existingTargetSummary: DailySummaryEntity? = null, ): ScopeResult</ID>
     <ID>LongMethod:SelectedSourcePrunerImplTest.kt$SelectedSourcePrunerImplTest$@Test fun pruneDeletesNonMatchingDevicesWithinRange()</ID>
     <ID>LongMethod:SyntheticDatasetGenerator.kt$SyntheticDatasetGenerator$suspend fun generate( db: HealthDatabase, endDate: LocalDate, config: Config = Config(), ): GenerationSummary</ID>
     <ID>LongMethod:WalkForwardTransactionEquivalenceTest.kt$WalkForwardTransactionEquivalenceTest$private suspend fun runWalkForward(wrapInTransaction: Boolean): RunOutput</ID>
-    <ID>ReturnCount:ReadinessSummaryCoordinator.kt$ReadinessSummaryCoordinator$suspend fun resolveSleepAggregation( targetDate: LocalDate, zoneId: ZoneId, prefs: UserPreferences, ): SleepAggregationContext?</ID>
   </CurrentIssues>
 </SmellBaseline>

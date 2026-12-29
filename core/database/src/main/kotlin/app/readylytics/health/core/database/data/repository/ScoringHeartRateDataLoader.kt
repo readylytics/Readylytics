@@ -4,15 +4,17 @@ import app.readylytics.health.core.database.data.local.AuthoritativeHeartRateRea
 import app.readylytics.health.core.databaseschema.data.local.dao.HeartRateDao
 import app.readylytics.health.core.databaseschema.data.local.dao.MinuteBucketDao
 import app.readylytics.health.core.databaseschema.data.local.entity.HeartRateRecordEntity
-import app.readylytics.health.core.databaseschema.data.local.entity.WorkoutRecordEntity
+import app.readylytics.health.core.model.domain.model.DomainHeartRateSample
 import app.readylytics.health.core.model.domain.model.HrMinuteBucketRow
 import app.readylytics.health.core.model.domain.model.RecordType
+import app.readylytics.health.core.model.domain.scoring.ScoringWorkout
 import app.readylytics.health.core.model.domain.scoring.WorkoutHrQuality
+import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 
 data class LoadedWorkoutSamples(
-    val samples: List<HeartRateRecordEntity>,
+    val samples: List<DomainHeartRateSample>,
     val quality: WorkoutHrQuality,
 )
 
@@ -45,36 +47,43 @@ class ScoringHeartRateDataLoader
             minuteBucketDao: MinuteBucketDao,
         ) : this(AuthoritativeHeartRateReader(heartRateDao, minuteBucketDao))
 
-        suspend fun loadExerciseHrSamples(workouts: List<WorkoutRecordEntity>): List<HeartRateRecordEntity> {
+        suspend fun loadExerciseHrSamples(workouts: List<ScoringWorkout>): List<DomainHeartRateSample> {
             if (workouts.isEmpty()) return emptyList()
-            return authoritativeReader.rawByTypeInRange(
-                RecordType.EXERCISE.name,
-                workouts.minOf { it.startTime },
-                workouts.maxOf { it.endTime },
-            )
+            return authoritativeReader
+                .rawByTypeInRange(
+                    RecordType.EXERCISE.name,
+                    workouts.minOf { it.startTime },
+                    workouts.maxOf { it.endTime },
+                ).map { it.toSample() }
         }
 
         suspend fun loadWorkoutSamplesWithQuality(
-            workout: WorkoutRecordEntity,
-            hotSamples: List<HeartRateRecordEntity>,
+            workout: ScoringWorkout,
+            hotSamples: List<DomainHeartRateSample>,
         ): LoadedWorkoutSamples {
-            val hot = hotSamples.filter { it.timestampMs in workout.startTime..workout.endTime }
-            val warm = authoritativeReader.warmSessionSamples(RecordType.EXERCISE.name, workout.id)
+            val hot = hotSamples.filter { it.time.toEpochMilli() in workout.startTime..workout.endTime }
+            val warm =
+                authoritativeReader
+                    .warmSessionSamples(RecordType.EXERCISE.name, workout.id)
+                    .map { it.toSample() }
             val quality =
                 when {
                     warm.isNotEmpty() -> WorkoutHrQuality.WARM_APPROXIMATE
                     hot.isNotEmpty() -> WorkoutHrQuality.RAW
                     else -> WorkoutHrQuality.UNAVAILABLE
                 }
-            val samples = if (warm.isEmpty()) hot else (hot + warm).sortedBy { it.timestampMs }
+            val samples = if (warm.isEmpty()) hot else (hot + warm).sortedBy { it.time }
             return LoadedWorkoutSamples(samples = samples, quality = quality)
         }
 
         suspend fun loadWorkoutSamples(
-            workout: WorkoutRecordEntity,
-            hotSamples: List<HeartRateRecordEntity>,
-        ): List<HeartRateRecordEntity> = loadWorkoutSamplesWithQuality(workout, hotSamples).samples
+            workout: ScoringWorkout,
+            hotSamples: List<DomainHeartRateSample>,
+        ): List<DomainHeartRateSample> = loadWorkoutSamplesWithQuality(workout, hotSamples).samples
 
         suspend fun loadMergedMinuteBuckets(dayStartMs: Long, dayEndMs: Long): List<HrMinuteBucketRow> =
             authoritativeReader.minuteBuckets(dayStartMs, dayEndMs)
     }
+
+private fun HeartRateRecordEntity.toSample() =
+    DomainHeartRateSample(time = Instant.ofEpochMilli(timestampMs), beatsPerMinute = beatsPerMinute)

@@ -1,18 +1,18 @@
 package app.readylytics.health.core.database.data.repository
 
-import app.readylytics.health.core.databaseschema.data.local.entity.SleepSessionEntity
-import app.readylytics.health.core.databaseschema.data.local.entity.WorkoutRecordEntity
-import app.readylytics.health.core.model.domain.preferences.appliedTrainingReadinessConfig
 import app.readylytics.health.core.model.domain.model.DailySummary
+import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.preferences.Vo2MaxEstimationMethod
+import app.readylytics.health.core.model.domain.preferences.appliedTrainingReadinessConfig
 import app.readylytics.health.core.model.domain.repository.FatigueWorkoutInput
+import app.readylytics.health.core.model.domain.repository.Vo2MaxKey
 import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
 import app.readylytics.health.core.model.domain.repository.WalkForwardFatigueContext
 import app.readylytics.health.core.model.domain.repository.WalkForwardTrimpContext
 import app.readylytics.health.core.model.domain.repository.WalkForwardVo2MaxContext
-import app.readylytics.health.core.model.domain.repository.Vo2MaxKey
 import app.readylytics.health.core.model.domain.scoring.DayAssembly
 import app.readylytics.health.core.model.domain.scoring.DayAssemblyUnavailableReason
+import app.readylytics.health.core.model.domain.scoring.ScoringWorkout
 import app.readylytics.health.core.model.domain.util.logE
 import app.readylytics.health.core.scoring.domain.cardio.MaterkoAdaptedVo2MaxCalculator
 import app.readylytics.health.core.scoring.domain.cardio.UthVo2MaxCalculator
@@ -51,7 +51,7 @@ class FinalSummaryAssembler @Inject constructor(
 ) {
     data class Inputs(
         val context: ScoringDayContext,
-        val session: SleepSessionEntity?,
+        val session: SleepSession?,
         val currentSessionIds: Set<String>,
         val dailyTrimpRaw: Float,
         val trimpEverydayHr: Float,
@@ -63,7 +63,7 @@ class FinalSummaryAssembler @Inject constructor(
         val fatigueContext: WalkForwardFatigueContext?,
         val vo2MaxContext: WalkForwardVo2MaxContext?,
         val stagedFatigueInputs: List<FatigueWorkoutInput> = emptyList(),
-        val stagedWorkouts: List<WorkoutRecordEntity> = emptyList(),
+        val stagedWorkouts: List<ScoringWorkout> = emptyList(),
     )
 
     /**

@@ -1,10 +1,9 @@
 package app.readylytics.health.core.database.data.repository
 
 import app.readylytics.health.core.database.data.repository.recommendation.MorningRecommendationAssembler
-import app.readylytics.health.core.databaseschema.data.local.entity.SleepSessionEntity
-import app.readylytics.health.core.databaseschema.data.local.entity.WorkoutRecordEntity
 import app.readylytics.health.core.model.di.DefaultDispatcher
 import app.readylytics.health.core.model.domain.model.DailySummary
+import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.repository.DailyRasValues
 import app.readylytics.health.core.model.domain.repository.WalkForwardContexts
@@ -63,7 +62,6 @@ class DayAssembler
                 if (dailyTrimpRaw == null) {
                     ComputedDay(
                         assembly = DayAssembly.Unavailable(DayAssemblyUnavailableReason.WORKOUT_LOAD_UNAVAILABLE),
-                        workouts = processed.workouts,
                         workoutUpdates = processed.workoutModelTrimpUpdates,
                         commitWalkForwardContexts = {},
                     )
@@ -119,7 +117,6 @@ class DayAssembler
                 )
             return ComputedDay(
                 assembly = assembly,
-                workouts = processed.workouts,
                 workoutUpdates = processed.workoutModelTrimpUpdates,
                 commitWalkForwardContexts =
                     createCommitAction(
@@ -170,7 +167,6 @@ class DayAssembler
 
 data class ComputedDay(
     val assembly: DayAssembly,
-    val workouts: List<WorkoutRecordEntity>,
     val workoutUpdates: List<ComputeDailyTrimpUseCase.WorkoutModelTrimpUpdate>,
     /**
      * Applies this day's mutations to the shared walk-forward contexts (`contexts.trimp`).
@@ -263,7 +259,7 @@ private suspend fun MorningRecommendationAssembler.applyRecommendation(
 
 private fun WalkForwardContexts.buildFinalSummaryInputs(
     context: ScoringDayContext,
-    session: SleepSessionEntity?,
+    session: SleepSession?,
     currentSessionIds: Set<String>,
     processed: DailyTrimpComputer.ProcessedWorkoutDay,
     everydayResult: EverydayHrLoadResult,
