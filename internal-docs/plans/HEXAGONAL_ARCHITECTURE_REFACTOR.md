@@ -1,6 +1,6 @@
 # Plan: Hexagonal Architecture (Ports & Adapters) Remediation
 
-> **Status:** Phases 0 (#383), 1 (#384) and 7 (#385) merged; Phase 2 in review (#386); Phase 3 (#387) and Phases 4a (#389), 4b (#390) and 4c stacked on it; Phases 5, 6 and 8 not started. Written 2026-11-13 against `main` @ `f35bc9f`; revised
+> **Status:** Phases 0 (#383), 1 (#384) and 7 (#385) merged; Phase 2 in review (#386); Phase 3 (#387) and Phases 4a (#389), 4b (#390), 4c (#391) and 5 stacked on it; Phases 6 and 8 not started. Written 2026-11-13 against `main` @ `f35bc9f`; revised
 > 2026-12-28 against `main` @ `0d5831f` (no Kotlin changed in between, only dependency bumps).
 > Nine phases (0–8). Each phase is independently shippable and behaviour-preserving.
 > Phase 8 (JVM domain core) depends on a compiler spike that is **untested on the current toolchain**.
@@ -163,11 +163,12 @@ Regenerating a golden file to get a green run counts as a failure.
   - one test that fills every backed-up table, backs up, restores into a fresh database and compares row by row
   - a checked-in archive in the current format, made from synthetic data and a test-only password, plus a test that restores it
 - Ports *(new)* in `core:model/domain/backup/`, with `java.io` streams and no Android or zip4j types in signatures:
-  - `HealthDataSnapshotSource`: writes the table sections to an output stream.
+  - `HealthDataSnapshotSource`: writes the whole document to an output stream, with the preferences section passed in as ready-made JSON. It also exposes the current schema version for the snapshot identity.
+  - `HealthDataSnapshotInspector`: validates a document and returns its preferences section as raw JSON.
   - `HealthDataSnapshotSink`: restores and verifies inside one transaction. It takes a **stream supplier**, because the restore reads the archive entry twice (parents, then children).
   - `BackupCoverageInspector`
-  - The current schema version is also exposed here, because `BackupModels` reads `HealthDatabase.DATABASE_VERSION` directly.
-- Move whole to `core/database/.../data/backup/` *(new package)*: `BackupStreamWriter`, `BackupTableWriter`, `RestoreBatchLoader`, `RestoreVitalsLoader`, `CoverageBackupWriter`, `CoverageRestoreLoader`, `BackupRecordDecoders`.
+  - `MaintenanceMarkerStore` (in `domain/sync/`): the persisted marker that both export and restore clear on failure.
+- Move whole to `core/database/.../data/backup/` *(new package)*: `BackupStreamWriter`, `BackupTableWriter`, `RestoreBatchLoader`, `RestoreVitalsLoader`, `CoverageBackupWriter`, `CoverageRestoreLoader`, `BackupRecordDecoders`, `JsonReaderExtensions`, `RestoreInventoryValidator`, plus the schema policy and legacy row formats from `BackupModels`. That keeps all knowledge of the document format in one module.
 - **Split** these, because they mix Room with app concerns. Only the Room part moves:
 
   | Class | Stays in `app` |
@@ -177,9 +178,9 @@ Regenerating a golden file to get a green run counts as a failure.
   | `RestoreMaintenanceCoordinator` | journal, preferences, encryption, token and checkpoint handling |
   | `RestoreRecommendationCoverageChecker` | preferences and `WorkerScheduler` use |
 
-  Preferences sit in the same JSON document as the tables, so the sink hands that section back through a callback, still inside the transaction as today.
+  Preferences sit in the same JSON document as the tables. The planned callback from the sink was dropped: `LocalRestoreManager` already reads that section before the transaction and ignored the second result, so the inspector returns it instead.
 - `app/build.gradle.kts`: replace `implementation(project(":core:database-schema"))` with the narrower configurations that still need it: `testImplementation`, `androidTestImplementation`, and the `benchmark` and `nonMinifiedRelease` build types, which compile `src/profileSeed` and `src/profileSupport`.
-- **Guards:** `app` main doesn't import `core.databaseschema`. `HealthDatabase` is imported only from `data/migration`, `di` and the application/activity bootstrap. Remove the `RestoreBatchLoader.kt` and `BackupRecordDecoders.kt` exemptions from `CleanArchTest`.
+- **Guards:** `app` main doesn't import `core.databaseschema`. `HealthDatabase` is imported nowhere in `app` main, and other `core.database` classes only from `data/migration`, `di` and the application/activity bootstrap. Remove the `RestoreBatchLoader.kt` and `BackupRecordDecoders.kt` exemptions from `CleanArchTest`.
 - **Docs:** update the backup references in `DATA_FLOW.md`. No data collection changes, so `docs/privacy.md` stays as is.
 
 ### Phase 6 — Inbound adapters: domain logic out of ViewModels (L6)

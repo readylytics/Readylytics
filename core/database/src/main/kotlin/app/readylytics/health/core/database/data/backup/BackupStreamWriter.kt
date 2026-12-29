@@ -1,4 +1,4 @@
-package app.readylytics.health.data.backup
+package app.readylytics.health.core.database.data.backup
 
 import app.readylytics.health.core.database.data.local.HealthDatabase
 import app.readylytics.health.core.databaseschema.data.local.entity.BloodPressureRecordEntity
@@ -16,6 +16,8 @@ import app.readylytics.health.core.databaseschema.data.local.entity.Vo2MaxRecord
 import app.readylytics.health.core.databaseschema.data.local.entity.WeightRecordEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.WorkoutRecordEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.WorkoutRoutePointEntity
+import app.readylytics.health.core.model.domain.backup.BackupSnapshotIdentity
+import app.readylytics.health.core.model.domain.backup.HealthDataSnapshotSource
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.encodeToString
@@ -32,22 +34,21 @@ class BackupStreamWriter
     constructor(
         private val healthDatabase: HealthDatabase,
         private val coverageBackupWriter: CoverageBackupWriter,
-    ) {
+    ) : HealthDataSnapshotSource {
         private val json = Json { encodeDefaults = true }
 
-        suspend fun writeJsonStreaming(
-            outputStream: OutputStream,
-            preferences: UserPreferencesBackup,
-            identity: BackupSnapshotIdentity,
-        ) = writeJsonStreaming(outputStream, preferences, identity, pageHook = null)
+        override val schemaVersion: Int = HealthDatabase.DATABASE_VERSION
 
-        suspend fun writeJsonStreaming(
-            outputStream: OutputStream,
-            preferences: UserPreferencesBackup,
+        override suspend fun sourceGeneration(): Long =
+            healthDatabase.healthMutationStateDao().current().sourceGeneration
+
+        override suspend fun writeSnapshot(
+            output: OutputStream,
             identity: BackupSnapshotIdentity,
-            pageHook: (suspend (tableName: String) -> Unit)?,
+            preferencesJson: String,
+            onPageWritten: (suspend (tableName: String) -> Unit)?,
         ) {
-            val writer = outputStream.bufferedWriter()
+            val writer = output.bufferedWriter()
             writer.write("{\n")
             writer.write("  \"schemaVersion\": ${identity.schemaVersion},\n")
             writer.write("  \"exportedAt\": \"${Instant.ofEpochMilli(identity.exportedAtEpochMs)}\",\n")
@@ -58,13 +59,13 @@ class BackupStreamWriter
             writer.write("  \"rowCounts\": ${json.encodeToString(rowCounts)},\n")
 
             writer.write("  \"preferences\": ")
-            writer.write(json.encodeToString(preferences))
+            writer.write(preferencesJson)
             writer.write(",\n")
 
-            writeCoreTables(writer, pageHook)
-            writeActivityTables(writer, pageHook)
-            writeBodyVitalsTables(writer, pageHook)
-            writeOtherVitalsTables(writer, pageHook)
+            writeCoreTables(writer, onPageWritten)
+            writeActivityTables(writer, onPageWritten)
+            writeBodyVitalsTables(writer, onPageWritten)
+            writeOtherVitalsTables(writer, onPageWritten)
 
             writer.write("\n}\n")
             writer.flush()

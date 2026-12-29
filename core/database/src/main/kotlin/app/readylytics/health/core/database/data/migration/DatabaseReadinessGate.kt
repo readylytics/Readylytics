@@ -101,7 +101,7 @@ class DatabaseReadinessGate
             const val DATABASE_NAME = "health_dashboard.db"
 
             // Tracks HealthDatabase.DATABASE_VERSION directly (both are compile-time constants, so
-            // this stays a constant expression) for the same reason BackupModels.MAX_SUPPORTED_VERSION
+            // this stays a constant expression) for the same reason BackupSchemaPolicy.MAX_SUPPORTED_VERSION
             // does: a hand-maintained copy silently drifts on the next schema bump and turns every
             // app start into the "Updating your health database" failure screen.
             const val CURRENT_DATABASE_VERSION = HealthDatabase.DATABASE_VERSION

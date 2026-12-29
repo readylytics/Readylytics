@@ -1,26 +1,36 @@
-package app.readylytics.health.data.backup
+package app.readylytics.health.core.database.data.backup
 
 import android.util.JsonReader
 import android.util.JsonToken
 import app.readylytics.health.core.model.domain.backup.BackupInventoryPolicy
+import app.readylytics.health.core.model.domain.backup.BackupManifest
+import app.readylytics.health.core.model.domain.backup.HealthDataSnapshotInspector
+import app.readylytics.health.core.model.domain.backup.ValidatedBackupInventory
+import kotlinx.serialization.json.Json
 import java.io.InputStream
 import java.io.InputStreamReader
 import javax.inject.Inject
 import javax.inject.Singleton
 
-data class ValidatedBackupInventory(
-    val manifest: BackupManifest,
-    val declaredCounts: Map<String, Long>,
-    val observedCounts: Map<String, Long>,
-)
-
 @Singleton
 class RestoreInventoryValidator
     @Inject
-    constructor() {
-        fun validate(inputStream: InputStream): ValidatedBackupInventory =
-            JsonReader(InputStreamReader(inputStream, Charsets.UTF_8)).use { reader ->
+    constructor() : HealthDataSnapshotInspector {
+        private val json = Json { ignoreUnknownKeys = true }
+
+        override fun validate(input: InputStream): ValidatedBackupInventory =
+            JsonReader(InputStreamReader(input, Charsets.UTF_8)).use { reader ->
                 validate(reader)
+            }
+
+        override fun readPreferencesJson(input: InputStream): String? =
+            JsonReader(InputStreamReader(input, Charsets.UTF_8)).use { reader ->
+                reader.beginObject()
+                while (reader.hasNext()) {
+                    if (reader.nextName() == "preferences") return readNextObjectAsString(json, reader)
+                    reader.skipValue()
+                }
+                null
             }
 
         fun validate(reader: JsonReader): ValidatedBackupInventory {

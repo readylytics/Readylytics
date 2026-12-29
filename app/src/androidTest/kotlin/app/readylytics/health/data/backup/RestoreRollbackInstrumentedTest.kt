@@ -5,6 +5,13 @@ import android.net.Uri
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.readylytics.health.core.database.data.backup.CoverageRestoreLoader
+import app.readylytics.health.core.database.data.backup.RestoreBatchLoader
+import app.readylytics.health.core.database.data.backup.RestoreDatabaseOperations
+import app.readylytics.health.core.database.data.backup.RestoreInventoryValidator
+import app.readylytics.health.core.database.data.backup.RestoreVitalsLoader
+import app.readylytics.health.core.database.data.backup.RoomBackupCoverageInspector
+import app.readylytics.health.core.database.data.backup.RoomMaintenanceMarkerStore
 import app.readylytics.health.core.database.data.local.HealthDatabase
 import app.readylytics.health.core.databaseschema.data.local.entity.SleepSessionEntity
 import app.readylytics.health.core.model.domain.audit.AuditEvent
@@ -105,11 +112,17 @@ class RestoreRollbackInstrumentedTest {
             app.readylytics.health.core.database.data.local
                 .HealthMutationCoordinatorImpl(db.healthMutationStateDao())
         val restoreJournal = RestoreOperationJournal(context, encryptionManager)
-        val coverageChecker = RestoreRecommendationCoverageChecker(db, settingsRepo, workerScheduler, FIXED_TEST_CLOCK)
+        val coverageChecker =
+            RestoreRecommendationCoverageChecker(
+                RoomBackupCoverageInspector(db.dailySummaryDao()),
+                settingsRepo,
+                workerScheduler,
+                FIXED_TEST_CLOCK,
+            )
         val coordinator =
             RestoreMaintenanceCoordinator(
                 healthMutationCoordinator = mutationCoordinator,
-                healthDatabase = db,
+                maintenanceMarkerStore = RoomMaintenanceMarkerStore(db.healthMutationStateDao()),
                 journal = restoreJournal,
                 restorePrefsApplier = prefsApplier,
                 encryptionManager = encryptionManager,
@@ -119,10 +132,10 @@ class RestoreRollbackInstrumentedTest {
             LocalRestoreManager(
                 context = context,
                 userPreferencesReader = settingsRepo,
-                restoreDatabaseOperations = restoreDbOps,
+                snapshotSink = restoreDbOps,
                 encryptionManager = encryptionManager,
                 auditTrailRepository = auditTrailRepo,
-                inventoryValidator = RestoreInventoryValidator(),
+                snapshotInspector = RestoreInventoryValidator(),
                 ioDispatcher = Dispatchers.Unconfined,
                 restoreMaintenanceCoordinator = coordinator,
                 clock = FIXED_TEST_CLOCK,

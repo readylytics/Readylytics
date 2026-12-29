@@ -3,6 +3,9 @@ package app.readylytics.health.data.backup
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import app.readylytics.health.core.database.data.backup.BackupStreamWriter
+import app.readylytics.health.core.database.data.backup.CoverageBackupWriter
+import app.readylytics.health.core.database.data.backup.RoomMaintenanceMarkerStore
 import app.readylytics.health.core.database.data.local.HealthDatabase
 import app.readylytics.health.core.database.data.local.HealthMutationCoordinatorImpl
 import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryEntity
@@ -114,11 +117,11 @@ class BackupSnapshotConsistencyTest {
         backupStreamWriter = BackupStreamWriter(db, CoverageBackupWriter(db))
         exporter =
             BackupSnapshotExporter(
-                db,
+                backupStreamWriter,
                 coordinator,
+                RoomMaintenanceMarkerStore(db.healthMutationStateDao()),
                 settingsRepository,
                 layoutRepositories,
-                backupStreamWriter,
                 fixedClock,
             )
     }

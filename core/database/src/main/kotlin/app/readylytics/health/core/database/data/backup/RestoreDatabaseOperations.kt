@@ -1,4 +1,4 @@
-package app.readylytics.health.data.backup
+package app.readylytics.health.core.database.data.backup
 
 import android.util.JsonReader
 import androidx.room.withTransaction
@@ -6,9 +6,9 @@ import androidx.sqlite.db.SimpleSQLiteQuery
 import app.readylytics.health.core.database.data.local.HealthDatabase
 import app.readylytics.health.core.databaseschema.data.local.entity.DirtyRangeEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.HealthMutationStateEntity
-import kotlinx.serialization.json.Json
-import net.lingala.zip4j.ZipFile
-import net.lingala.zip4j.model.FileHeader
+import app.readylytics.health.core.model.domain.backup.HealthDataSnapshotSink
+import app.readylytics.health.core.model.domain.backup.ValidatedBackupInventory
+import java.io.InputStream
 import java.io.InputStreamReader
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -19,16 +19,12 @@ class RestoreDatabaseOperations
     constructor(
         private val healthDatabase: HealthDatabase,
         private val batchLoader: RestoreBatchLoader,
-    ) {
-        private val json = Json { ignoreUnknownKeys = true }
-
-        suspend fun executeDatabaseRestore(
-            zipFile: ZipFile,
-            header: FileHeader,
+    ) : HealthDataSnapshotSink {
+        override suspend fun replaceHealthData(
+            openSnapshot: () -> InputStream,
             validated: ValidatedBackupInventory,
-            operationId: String? = null,
-        ): UserPreferencesBackup? {
-            var prefsBackup: UserPreferencesBackup? = null
+            operationId: String?,
+        ) {
             healthDatabase.withTransaction {
                 // Child-before-parent clearing: routes, sleep stages, HR/HRV, warm buckets,
                 // vitals/steps/VO2, summaries, sleep/workout parents, source records.
@@ -36,16 +32,14 @@ class RestoreDatabaseOperations
                 clearDatabaseTablesChildBeforeParent()
 
                 // Stable parent-before-child streaming independent of JSON field order:
-                // Pass 1: Parents (healthSourceRecords, workouts, sleepSessions) and preferences
-                zipFile.getInputStream(header).use { inputStream ->
+                // Pass 1: Parents (healthSourceRecords, workouts, sleepSessions)
+                openSnapshot().use { inputStream ->
                     val reader = JsonReader(InputStreamReader(inputStream, Charsets.UTF_8))
-                    performParentsPass(reader) { parsedPreferences ->
-                        prefsBackup = parsedPreferences
-                    }
+                    performParentsPass(reader)
                 }
 
                 // Pass 2: Children and remaining tables (heartRateRecords, hrvRecords, etc.)
-                zipFile.getInputStream(header).use { inputStream ->
+                openSnapshot().use { inputStream ->
                     val reader = JsonReader(InputStreamReader(inputStream, Charsets.UTF_8))
                     performChildrenPass(reader, validated.manifest.schemaVersion)
                 }
@@ -62,7 +56,7 @@ class RestoreDatabaseOperations
                         id = 1,
                         sourceGeneration = validated.manifest.sourceGeneration,
                         maintenanceOperationId = operationId,
-                        maintenancePhase = if (operationId != null) "DATABASE_COMMITTED" else null,
+                        maintenancePhase = if (operationId != null) DATABASE_COMMITTED_PHASE else null,
                         backfillAfterSourceRef = 0,
                     ),
                 )
@@ -70,28 +64,7 @@ class RestoreDatabaseOperations
                 // Journal conservative dirty work across all restored retained dates
                 regenerateRestoredDirtyWork(validated.manifest.sourceGeneration)
             }
-            return prefsBackup
         }
-
-        fun extractPreferences(
-            zipFile: ZipFile,
-            header: FileHeader,
-        ): UserPreferencesBackup? =
-            zipFile.getInputStream(header).use { inputStream ->
-                val reader = JsonReader(InputStreamReader(inputStream, Charsets.UTF_8))
-                reader.beginObject()
-                var prefs: UserPreferencesBackup? = null
-                while (reader.hasNext()) {
-                    val key = reader.nextName()
-                    if (key == "preferences") {
-                        prefs = json.decodeFromString<UserPreferencesBackup>(readNextObjectAsString(json, reader))
-                        break
-                    } else {
-                        reader.skipValue()
-                    }
-                }
-                prefs
-            }
 
         private suspend fun clearDatabaseTablesChildBeforeParent() {
             healthDatabase.dirtyRangeDao().deleteAll()
@@ -137,10 +110,7 @@ class RestoreDatabaseOperations
             }
         }
 
-        private suspend fun performParentsPass(
-            reader: JsonReader,
-            onPreferences: (UserPreferencesBackup) -> Unit,
-        ) {
+        private suspend fun performParentsPass(reader: JsonReader) {
             reader.beginObject()
             while (reader.hasNext()) {
                 val key = reader.nextName()
@@ -148,10 +118,6 @@ class RestoreDatabaseOperations
                     "healthSourceRecords" -> batchLoader.restoreHealthSourceRecords(reader)
                     "workouts" -> batchLoader.restoreWorkouts(reader)
                     "sleepSessions" -> batchLoader.restoreSleepSessions(reader)
-                    "preferences" -> {
-                        val parsed = json.decodeFromString<UserPreferencesBackup>(readNextObjectAsString(json, reader))
-                        onPreferences(parsed)
-                    }
                     else -> reader.skipValue()
                 }
             }

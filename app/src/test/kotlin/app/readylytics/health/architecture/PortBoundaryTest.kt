@@ -3,6 +3,7 @@ package app.readylytics.health.architecture
 import com.lemonappdev.konsist.api.Konsist
 import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Keeps the app shell and the adapters on `core:model` ports instead of each other's concrete classes. */
@@ -86,6 +87,32 @@ class PortBoundaryTest {
     }
 
     @Test
+    fun `app does not touch entities or the database class`() {
+        assertEquals(
+            "Reach storage through a core:model port",
+            emptyList<String>(),
+            appFiles().importsStartingWith(
+                "app.readylytics.health.core.databaseschema.",
+                "app.readylytics.health.core.database.data.local.HealthDatabase",
+            ),
+        )
+    }
+
+    @Test
+    fun `only startup, wiring and migration use the database module`() {
+        // The database key and schema are prepared here before any port can be served.
+        val startup = setOf("MainActivity.kt", "HealthDashboardApplication.kt")
+        val violations =
+            appFiles()
+                .filter { it.nameWithExtension !in startup }
+                .filterNot { it.hasPackage("app.readylytics.health.di..") }
+                .filterNot { it.hasPackage("app.readylytics.health.data.migration..") }
+                .importsStartingWith("app.readylytics.health.core.database.")
+
+        assertEquals("Reach storage through a core:model port", emptyList<String>(), violations)
+    }
+
+    @Test
     fun `only two database files use the scoring module`() {
         // The first checks sleep eligibility, the second validates stored recommendations.
         val exempt = setOf("ScoringHistoryRepositoryImpl.kt", "WorkoutRecommendationCodec.kt")
@@ -106,6 +133,10 @@ class PortBoundaryTest {
 
         assertEquals("Move use cases to core:scoring", emptyList<String>(), violations)
     }
+
+    private fun appFiles(): List<KoFileDeclaration> =
+        mainFiles { "/app/src/main/" in it.path.replace('\\', '/') }
+            .also { assertTrue("No app files found", it.isNotEmpty()) }
 
     private fun mainFiles(predicate: (KoFileDeclaration) -> Boolean): List<KoFileDeclaration> =
         Konsist

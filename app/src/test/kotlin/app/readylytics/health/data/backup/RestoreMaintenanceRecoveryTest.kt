@@ -1,7 +1,9 @@
 package app.readylytics.health.data.backup
 
 import android.net.Uri
+import app.readylytics.health.core.database.data.backup.RoomMaintenanceMarkerStore
 import app.readylytics.health.core.databaseschema.data.local.entity.HealthMutationStateEntity
+import app.readylytics.health.core.model.domain.backup.BackupManifest
 import app.readylytics.health.core.model.domain.backup.RestorePhase
 import app.readylytics.health.core.model.domain.backup.RestoreResult
 import app.readylytics.health.core.model.domain.backup.RestoreStage
@@ -286,7 +288,7 @@ class RestoreMaintenanceRecoveryTest : LocalRestoreManagerTestBase() {
             }
         return RestoreMaintenanceCoordinator(
             healthMutationCoordinator = interrupted,
-            healthDatabase = db,
+            maintenanceMarkerStore = RoomMaintenanceMarkerStore(db.healthMutationStateDao()),
             journal = restoreJournal,
             restorePrefsApplier = mockk(relaxed = true),
             encryptionManager = encryptionManager,
