@@ -1,17 +1,20 @@
 package app.readylytics.health.core.healthconnect.data.healthconnect
 
 import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ElevationGainedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.units.Length
 import app.readylytics.health.core.model.domain.model.DomainIntervalTotal
+import app.readylytics.health.core.model.domain.repository.HealthConnectReadBlockedException
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
+import kotlin.test.assertFailsWith
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -133,6 +136,16 @@ class IntervalTotalsReaderTest {
 
             val outcome = reader.readDistanceTotals(t0, t1)
             assertEquals(app.readylytics.health.core.model.domain.repository.ReadOutcome.Denied, outcome)
+        }
+
+    @Test
+    fun `readDistanceTotals throws when Health Connect refuses it while the permission is held`() =
+        runTest {
+            coEvery { client.permissionController.getGrantedPermissions() } returns
+                setOf(HealthPermission.getReadPermission(DistanceRecord::class))
+            coEvery { client.readRecords<DistanceRecord>(any()) } throws SecurityException("Permission denied")
+
+            assertFailsWith<HealthConnectReadBlockedException> { reader.readDistanceTotals(t0, t1) }
         }
 
     @Test

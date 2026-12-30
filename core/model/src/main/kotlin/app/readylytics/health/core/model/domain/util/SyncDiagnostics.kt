@@ -2,8 +2,12 @@ package app.readylytics.health.core.model.domain.util
 
 import app.readylytics.health.core.model.domain.model.Result
 import java.time.Clock
+import kotlin.time.TimeSource
 
-/** The timed stages of a sync run, in execution order. Log-only: never persisted or shown in the UI. */
+/**
+ * The timed stages of a sync run, in execution order, then the parts of one [RECOMPUTE_DAY].
+ * Log-only: never persisted or shown in the UI.
+ */
 enum class SyncStep {
     CHANGES,
     INGEST_TODAY,
@@ -14,6 +18,23 @@ enum class SyncStep {
     STEP_COUNTS,
     SCORING_CONTEXT,
     RECOMPUTE,
+
+    /** One day of [RECOMPUTE], including its commit. */
+    RECOMPUTE_DAY,
+
+    /** Day context: stored summary, resting-HR baseline and scoring config. */
+    DAY_BASELINES,
+    DAY_WORKOUTS,
+    DAY_EVERYDAY_LOAD,
+    DAY_SCORES,
+    DAY_RECOMMENDATION,
+    DAY_SAVE,
+
+    /** Loading heart rate and HRV of nights not yet cached for this run. */
+    NIGHT_HISTORY,
+
+    /** The full-history scan for how many nights count toward calibration. */
+    ELIGIBLE_NIGHTS,
 }
 
 /** How a sync run, or one [SyncStep] of it, stands. Lets a release log tell a stall from an outcome. */
@@ -61,6 +82,34 @@ inline fun <T> Clock.timedSyncStep(
     val status = if (result is Result.Failure) SyncStatus.FAILED else SyncStatus.COMPLETED
     logI(component, DiagnosticFields(step = step, status = status, durationMs = durationMs)) {
         "$step finished in ${durationMs}ms: $status"
+    }
+    return result
+}
+
+/**
+ * [timedSyncStep] for the scoring code, which has no [Clock] of its own: elapsed time needs none.
+ * Nothing is logged when [enabled] is false or [block] took less than [minDurationMs].
+ */
+inline fun <T> timedScoringStep(
+    component: String,
+    step: SyncStep,
+    dayOffsetFromToday: Int? = null,
+    enabled: Boolean = true,
+    minDurationMs: Int = 0,
+    block: () -> T,
+): T {
+    val startedAt = TimeSource.Monotonic.markNow()
+    val result = block()
+    val durationMs = startedAt.elapsedNow().inWholeMilliseconds.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    if (enabled && durationMs >= minDurationMs) {
+        val fields =
+            DiagnosticFields(
+                dayOffsetFromToday = dayOffsetFromToday,
+                step = step,
+                status = SyncStatus.COMPLETED,
+                durationMs = durationMs,
+            )
+        logI(component, fields) { "$step finished in ${durationMs}ms" }
     }
     return result
 }

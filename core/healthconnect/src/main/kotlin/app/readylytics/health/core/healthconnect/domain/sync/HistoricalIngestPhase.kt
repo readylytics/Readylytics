@@ -2,6 +2,7 @@ package app.readylytics.health.core.healthconnect.domain.sync
 
 import app.readylytics.health.core.model.domain.model.HealthDataType
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.repository.HealthConnectReadBlockedException
 import app.readylytics.health.core.model.domain.repository.HealthConnectWindowTimeoutException
 import app.readylytics.health.core.model.domain.sync.HealthIngestionStore
 import app.readylytics.health.core.model.domain.sync.HistoricalRunIdentity
@@ -331,6 +332,9 @@ class HistoricalIngestPhase
             } catch (e: CancellationException) {
                 throw e
             } catch (e: HealthConnectWindowTimeoutException) {
+                throw e
+            } catch (e: HealthConnectReadBlockedException) {
+                // The page token is still good; replaying now would be refused as well.
                 throw e
             } catch (e: Exception) {
                 logW(TELEMETRY_TAG, e, DiagnosticFields(phase = ResyncPhase.INGEST)) {

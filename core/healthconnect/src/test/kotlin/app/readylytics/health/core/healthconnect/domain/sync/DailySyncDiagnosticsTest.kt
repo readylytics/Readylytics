@@ -61,12 +61,19 @@ class DailySyncDiagnosticsTest : DailySyncUseCaseTestFixture() {
                     SyncStep.RECONCILE,
                     SyncStep.STEP_COUNTS,
                     SyncStep.SCORING_CONTEXT,
+                    SyncStep.RECOMPUTE_DAY,
+                    SyncStep.RECOMPUTE_DAY,
                     SyncStep.RECOMPUTE,
                 ),
                 fields.mapNotNull { it.step },
             )
             assertEquals(SyncStatus.STARTED, fields.first().status)
             assertEquals(SyncStatus.COMPLETED, fields.last().status)
+            // Started and finished, so a log exported mid-day shows which day was in progress.
+            assertEquals(
+                listOf(0 to SyncStatus.STARTED, 0 to SyncStatus.COMPLETED),
+                fields.filter { it.step == SyncStep.RECOMPUTE_DAY }.map { it.dayOffsetFromToday to it.status },
+            )
         }
 
     @Test

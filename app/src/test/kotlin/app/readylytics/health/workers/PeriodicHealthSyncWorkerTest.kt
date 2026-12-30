@@ -9,6 +9,7 @@ import app.readylytics.health.core.healthconnect.domain.sync.HealthSyncUseCase
 import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
 import app.readylytics.health.core.model.domain.migration.DatabaseReadinessInspector
 import app.readylytics.health.core.model.domain.repository.HealthConnectPermissionRevokedException
+import app.readylytics.health.core.model.domain.repository.HealthConnectReadBlockedException
 import app.readylytics.health.core.model.domain.sync.RecalcTrigger
 import app.readylytics.health.core.model.workers.WorkerScheduler
 import dagger.Lazy
@@ -72,6 +73,16 @@ class PeriodicHealthSyncWorkerTest {
             val result = worker.doWork()
 
             assertEquals(ListenableWorker.Result.retry(), result)
+        }
+
+    @Test
+    fun `doWork waits for the next period when Health Connect refuses background reads`() =
+        runBlocking {
+            coEvery { healthSyncUseCase.sync(windowDays = 2) } returns
+                app.readylytics.health.core.model.domain.model.Result
+                    .Failure("refused", HealthConnectReadBlockedException.RESULT_CODE)
+
+            assertEquals(ListenableWorker.Result.failure(), createWorker().doWork())
         }
 
     @Test

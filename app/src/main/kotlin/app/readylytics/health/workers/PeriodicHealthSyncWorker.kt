@@ -11,6 +11,7 @@ import app.readylytics.health.core.healthconnect.domain.sync.HealthSyncUseCase
 import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
 import app.readylytics.health.core.model.domain.migration.DatabaseReadinessInspector
 import app.readylytics.health.core.model.domain.repository.HealthConnectPermissionRevokedException
+import app.readylytics.health.core.model.domain.repository.HealthConnectReadBlockedException
 import app.readylytics.health.core.model.domain.sync.RecalcTrigger
 import app.readylytics.health.core.model.domain.util.logE
 import app.readylytics.health.core.model.workers.WorkerScheduler
@@ -74,6 +75,10 @@ class PeriodicHealthSyncWorker
                         )
                         Result.success()
                     }
+                    // Background access is off, so an early retry would be refused as well; the
+                    // next period tries again.
+                    result is DomainResult.Failure &&
+                        result.code == HealthConnectReadBlockedException.RESULT_CODE -> Result.failure()
                     else -> Result.retry()
                 }
             } catch (e: CancellationException) {

@@ -13,6 +13,7 @@ import app.readylytics.health.core.model.domain.scoring.DayAssemblyUnavailableRe
 import app.readylytics.health.core.model.domain.scoring.WorkoutModelTrimpUpdate
 import app.readylytics.health.core.model.domain.scoring.summaryOrNull
 import app.readylytics.health.core.model.domain.sync.ScoringRunContext
+import app.readylytics.health.core.model.domain.util.SyncStep
 import app.readylytics.health.core.model.domain.util.logD
 import app.readylytics.health.core.model.domain.util.logE
 import app.readylytics.health.core.scoring.domain.dailysummary.recommendation.MorningRecommendationAssembler
@@ -49,15 +50,18 @@ class DayAssembler
             runContext: ScoringRunContext,
         ): ComputedDay =
             withContext(defaultDispatcher) {
+                val timer = DayStepTimer(targetDate, runContext, contexts)
                 val context =
-                    scoringDayContextResolver.resolveScoringDayContext(
-                        targetDate,
-                        prefs,
-                        contexts.baseline,
-                        runContext,
-                    )
+                    timer.timed(SyncStep.DAY_BASELINES) {
+                        scoringDayContextResolver.resolveScoringDayContext(
+                            targetDate,
+                            prefs,
+                            contexts.baseline,
+                            runContext,
+                        )
+                    }
                 logD("ScoringRepository") { "RAS CALC START [$targetDate]" }
-                val processed = dailyTrimpComputer.processWorkouts(context)
+                val processed = timer.timed(SyncStep.DAY_WORKOUTS) { dailyTrimpComputer.processWorkouts(context) }
                 contexts.fatigue?.registerCanonicalImpulses(processed.fatigueInputs)
                 val dailyTrimpRaw = processed.dailyTrimpRaw
                 if (dailyTrimpRaw == null) {
@@ -67,7 +71,7 @@ class DayAssembler
                         commitWalkForwardContexts = {},
                     )
                 } else {
-                    assemble(context, contexts, processed, dailyTrimpRaw)
+                    assemble(context, contexts, processed, dailyTrimpRaw, timer)
                 }
             }
 
@@ -76,6 +80,7 @@ class DayAssembler
             contexts: WalkForwardContexts,
             processed: DailyTrimpComputer.ProcessedWorkoutDay,
             dailyTrimpRaw: Float,
+            timer: DayStepTimer,
         ): ComputedDay {
             val aggregatedSleep =
                 readinessSummaryCoordinator.resolveSleepAggregation(
@@ -88,7 +93,9 @@ class DayAssembler
                     ?: dataLoader.loadSessionEndingInRange(context.dayMidnightMs, context.nextDayMidnightMs)
             val currentSessionIds = aggregatedSleep?.coreSessionIds ?: session?.let { setOf(it.id) }.orEmpty()
             val everydayResult =
-                dailyTrimpComputer.resolveEverydayTrimp(context, processed, session, aggregatedSleep)
+                timer.timed(SyncStep.DAY_EVERYDAY_LOAD) {
+                    dailyTrimpComputer.resolveEverydayTrimp(context, processed, session, aggregatedSleep)
+                }
             val scalingFactor =
                 context.initialBaselines.frozenRasScalingFactor ?: context.scoringConfig.rasScalingFactor
             val rasTotals =
@@ -110,12 +117,11 @@ class DayAssembler
                     aggregatedSleep = aggregatedSleep,
                     rasTotals = rasTotals,
                 )
+            val scored = timer.timed(SyncStep.DAY_SCORES) { finalSummaryAssembler.assemble(inputs) }
             val assembly =
-                finalizeAssembly(
-                    assembly = finalSummaryAssembler.assemble(inputs),
-                    inputs = inputs,
-                    morningRecommendationAssembler = morningRecommendationAssembler,
-                )
+                timer.timed(SyncStep.DAY_RECOMMENDATION) {
+                    finalizeAssembly(scored, inputs, morningRecommendationAssembler)
+                }
             return ComputedDay(
                 assembly = assembly,
                 workoutUpdates = processed.workoutModelTrimpUpdates,

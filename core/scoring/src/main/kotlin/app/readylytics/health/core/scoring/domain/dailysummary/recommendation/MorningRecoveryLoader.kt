@@ -245,6 +245,8 @@ class MorningRecoveryLoader
                     dayEndMs = wakeTimeMs,
                     currentSessionIds = setOf(session.id),
                     prefetchedSessions = boundedSessions,
+                    baselineContext = context.baselineContext,
+                    runContext = context.runContext,
                     forceLiveBaselines = true,
                     // Scored from a single session, so its full duration is the architecture denominator.
                     architectureDurationMinutes = session.durationMinutes,
@@ -291,6 +293,9 @@ class MorningRecoveryLoader
                         sleepDayPolicy = context.sleepDayPolicy,
                         prefetchedSessions = boundedSessions,
                         ignoreFrozenSnapshot = true,
+                        baselineContext = context.baselineContext,
+                        sourceGen = context.runContext.sourceGeneration,
+                        snapshotId = context.runContext.scoringSnapshotId,
                     )?.takeIf { it > 0f }
                 ?: ScoringConstants.DEFAULT_RHR_BPM
 

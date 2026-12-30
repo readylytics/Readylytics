@@ -4,11 +4,18 @@ import android.health.connect.HealthConnectException
 import android.os.Build
 import android.os.RemoteException
 import androidx.annotation.RequiresApi
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.Record
 import app.readylytics.health.core.healthconnect.domain.sync.retryWithBackoff
 import app.readylytics.health.core.model.domain.repository.HealthConnectPermissionRevokedException
+import app.readylytics.health.core.model.domain.repository.HealthConnectReadBlockedException
+import app.readylytics.health.core.model.domain.repository.ReadOutcome
 import app.readylytics.health.core.model.domain.repository.ReadRetryScope
 import app.readylytics.health.core.model.domain.repository.TransientHealthConnectException
 import app.readylytics.health.core.model.domain.util.HealthConnectErrorCode
+import app.readylytics.health.core.model.domain.util.logW
+import kotlin.reflect.KClass
 import kotlinx.coroutines.CancellationException
 
 private const val MAX_CAUSE_DEPTH = 10
@@ -106,6 +113,41 @@ internal fun Throwable.asHealthConnectSecurityCause(): SecurityException? {
     }
     return null
 }
+
+/** Whether the user grants reading [recordType] right now; false when that cannot be determined. */
+internal suspend fun HealthConnectClient.isReadGranted(recordType: KClass<out Record>): Boolean =
+    try {
+        HealthPermission.getReadPermission(recordType) in permissionController.getGrantedPermissions()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logW("HealthConnectRepository", e) { "Failed to check ${recordType.simpleName} permission" }
+        false
+    }
+
+/**
+ * Runs [read] and turns a permission failure into [ReadOutcome.Denied], but only when
+ * [isStillGranted] confirms the permission is gone. Health Connect reports a read from the
+ * background with the same SecurityException; that one becomes [HealthConnectReadBlockedException],
+ * so a sync stops instead of recording the window as empty. Other failures propagate unchanged.
+ */
+internal suspend fun <T> translatingDenials(
+    isStillGranted: suspend () -> Boolean,
+    onDenied: (SecurityException) -> Unit,
+    read: suspend () -> T,
+): ReadOutcome<T> =
+    try {
+        ReadOutcome.Available(read())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: HealthConnectReadBlockedException) {
+        throw e // From a nested read, which already checked its own permission.
+    } catch (e: Exception) {
+        val securityCause = e.asHealthConnectSecurityCause() ?: throw e
+        if (isStillGranted()) throw HealthConnectReadBlockedException(securityCause)
+        onDenied(securityCause)
+        ReadOutcome.Denied
+    }
 
 internal fun rethrowReadFailureOrOriginal(
     recordTypeName: String?,

@@ -10,6 +10,9 @@ package app.readylytics.health.core.model.domain.repository
  * this run"; each computer already handles that individually.
  *
  * The default (all null) is the single-day, no-walk-forward case.
+ *
+ * @property logStepTimings log how long each part of a day takes. On for the short daily sync only:
+ * a historical resync scores thousands of days and would push everything else out of the log.
  */
 data class WalkForwardContexts(
     val trimp: WalkForwardTrimpContext? = null,
@@ -17,5 +20,6 @@ data class WalkForwardContexts(
     val fatigue: WalkForwardFatigueContext? = null,
     val vo2Max: WalkForwardVo2MaxContext? = null,
     val ras: WalkForwardRasWindow? = null,
+    val logStepTimings: Boolean = false,
 )
 

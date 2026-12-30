@@ -1,5 +1,6 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
+import app.readylytics.health.core.model.domain.repository.HealthConnectReadBlockedException
 import app.readylytics.health.core.model.domain.sync.*
 import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.data.preferences.SyncPreference
@@ -8,6 +9,7 @@ import io.mockk.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
@@ -40,7 +42,7 @@ class ForegroundSyncControllerTest {
             val prefs =
                 UserPreferences(
                     syncPreference = SyncPreference.ALWAYS,
-                    lastSyncTimestamp = 123456789L, // Non-zero to trigger sync() instead of catchUpSync()
+                    lastSyncTimestamp = 123456789L, // Non-zero, so not a first sync
                 )
 
             coEvery { settingsRepo.userPreferences } returns flowOf(prefs)
@@ -207,7 +209,7 @@ class ForegroundSyncControllerTest {
             controller.evaluateAndSync()
 
             coVerify(exactly = 0) { syncUseCase.sync(any(), any()) }
-            coVerify(exactly = 0) { syncUseCase.catchUpSync(any()) }
+            coVerify(exactly = 0) { workerScheduler.scheduleResyncWorker(any(), any(), any(), any(), any()) }
         }
 
     @Test
@@ -248,32 +250,60 @@ class ForegroundSyncControllerTest {
         }
 
     @Test
-    fun `triggerImmediateSync executes catchUpSync and propagates progress`() =
+    fun `triggerImmediateSync hands the first load to the worker and waits until it is stored`() =
         runTest {
-            coEvery { syncUseCase.catchUpSync(any()) } coAnswers {
-                val progress = firstArg<(ResyncPhase, Int, Int) -> Unit>()
-                progress(ResyncPhase.RECOMPUTE, 1, 5)
-                kotlinx.coroutines.yield()
-                app.readylytics.health.core.model.domain.model.Result
-                    .Success(Unit)
-            }
+            val prefs = MutableStateFlow(UserPreferences(lastSyncTimestamp = 0L))
+            every { settingsRepo.userPreferences } returns prefs
 
-            val observedProgresses = mutableListOf<RecalcProgress?>()
-            val job =
-                launch {
-                    controller.recalcProgress.collect { observedProgresses.add(it) }
-                }
+            val firstSync = launch { controller.triggerImmediateSync() }
             runCurrent()
+            verifyFirstSyncScheduled()
+            kotlin.test.assertTrue(firstSync.isActive)
+
+            // The startup recompute shares the worker; its success is not the first load.
+            controller.onBackgroundRecalcFinished(success = true)
+            runCurrent()
+            kotlin.test.assertTrue(firstSync.isActive)
+
+            prefs.value = UserPreferences(lastSyncTimestamp = 1L)
+            runCurrent()
+            kotlin.test.assertTrue(firstSync.isCompleted)
+            coVerify(exactly = 0) { syncUseCase.sync(any(), any()) }
+        }
+
+    @Test
+    fun `triggerImmediateSync throws when the worker attempt fails right after scheduling`() =
+        runTest {
+            every { settingsRepo.userPreferences } returns
+                MutableStateFlow(UserPreferences(lastSyncTimestamp = 0L))
+            coEvery {
+                workerScheduler.scheduleResyncWorker(any(), any(), any(), any(), any())
+            } answers { controller.onBackgroundRecalcFinished(success = false) }
+
+            assertFailsWith<IllegalStateException> { controller.triggerImmediateSync() }
+        }
+
+    @Test
+    fun `triggerImmediateSync does nothing when the history is already loaded`() =
+        runTest {
+            every { settingsRepo.userPreferences } returns flowOf(UserPreferences(lastSyncTimestamp = 1L))
 
             controller.triggerImmediateSync()
-            runCurrent()
 
-            val progressList = observedProgresses.filterNotNull()
-            kotlin.test.assertTrue(progressList.isNotEmpty())
-            kotlin.test.assertEquals(RecalcProgress(ResyncPhase.RECOMPUTE, 1, 5), progressList.first())
-
-            job.cancel()
+            coVerify(exactly = 0) { workerScheduler.scheduleResyncWorker(any(), any(), any(), any(), any()) }
         }
+
+    private fun verifyFirstSyncScheduled() {
+        coVerify(exactly = 1) {
+            workerScheduler.scheduleResyncWorker(
+                recomputeOnly = false,
+                startDate = null,
+                endDate = null,
+                trigger = RecalcTrigger.FIRST_SYNC,
+                triggerDetail = null,
+            )
+        }
+    }
 
     @Test
     fun `executeSync scheduling resync worker on REQUIRES_HISTORICAL_RESYNC result`() =
@@ -298,19 +328,19 @@ class ForegroundSyncControllerTest {
         }
 
     @Test
-    fun `triggerDailySync drops DEFERRED_DAILY_SYNC without worker escalation or completion event`() =
+    fun `triggerDailySync drops deferred results without worker escalation or completion event`() =
         runTest {
-            coEvery { syncUseCase.sync(windowDays = 1, onProgress = any()) } returns
-                app.readylytics.health.core.model.domain.model.Result.Failure(
-                    reason = "Too dense",
-                    code = "DEFERRED_DAILY_SYNC",
-                )
             var completedCount = 0
             val job = launch { controller.syncCompletedEvent.collect { completedCount++ } }
             runCurrent()
 
-            controller.triggerDailySync()
-            runCurrent()
+            for (code in listOf("DEFERRED_DAILY_SYNC", HealthConnectReadBlockedException.RESULT_CODE)) {
+                coEvery { syncUseCase.sync(windowDays = 1, onProgress = any()) } returns
+                    app.readylytics.health.core.model.domain.model.Result.Failure(reason = "Deferred", code = code)
+
+                controller.triggerDailySync()
+                runCurrent()
+            }
 
             coVerify(exactly = 0) { workerScheduler.scheduleResyncWorker(any(), any(), any(), any(), any()) }
             kotlin.test.assertEquals(0, completedCount)
@@ -352,7 +382,7 @@ class ForegroundSyncControllerTest {
         }
 
     @Test
-    fun `evaluateAndSync triggers catchUpSync on first sync ALWAYS when installDate non-zero`() =
+    fun `evaluateAndSync hands the first sync to the worker ALWAYS when installDate non-zero`() =
         runTest {
             val prefs =
                 UserPreferences(
@@ -361,18 +391,15 @@ class ForegroundSyncControllerTest {
                     installDate = 123456789L,
                 )
             coEvery { settingsRepo.userPreferences } returns flowOf(prefs)
-            coEvery { syncUseCase.catchUpSync(any()) } returns
-                app.readylytics.health.core.model.domain.model.Result
-                    .Success(Unit)
 
             controller.evaluateAndSync()
 
-            coVerify(exactly = 1) { syncUseCase.catchUpSync(any()) }
+            verifyFirstSyncScheduled()
             coVerify(exactly = 0) { syncUseCase.sync(any(), any()) }
         }
 
     @Test
-    fun `evaluateAndSync triggers catchUpSync on first sync BY_TIME when installDate non-zero`() =
+    fun `evaluateAndSync hands the first sync to the worker BY_TIME when installDate non-zero`() =
         runTest {
             val prefs =
                 UserPreferences(
@@ -381,13 +408,10 @@ class ForegroundSyncControllerTest {
                     installDate = 123456789L,
                 )
             coEvery { settingsRepo.userPreferences } returns flowOf(prefs)
-            coEvery { syncUseCase.catchUpSync(any()) } returns
-                app.readylytics.health.core.model.domain.model.Result
-                    .Success(Unit)
 
             controller.evaluateAndSync()
 
-            coVerify(exactly = 1) { syncUseCase.catchUpSync(any()) }
+            verifyFirstSyncScheduled()
             coVerify(exactly = 0) { syncUseCase.sync(any(), any()) }
         }
 

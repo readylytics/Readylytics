@@ -2,10 +2,12 @@ package app.readylytics.health.core.healthconnect.data.healthconnect
 
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.permission.HealthPermission
 import app.readylytics.health.core.model.domain.repository.HealthConnectPermissionRevokedException
+import app.readylytics.health.core.model.domain.repository.HealthConnectReadBlockedException
 import app.readylytics.health.core.model.domain.repository.ReadOutcome
 import app.readylytics.health.core.model.domain.repository.WorkoutRouteLookup
 import io.mockk.coEvery
@@ -14,6 +16,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
+import kotlin.reflect.KClass
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -53,6 +56,12 @@ class HealthConnectReadGuardTest {
         coEvery { client.readRecords<Record>(any()) } throws failure
     }
 
+    /** Granted at the check before the read, gone at the check after the failure. */
+    private fun revokeDuringRead(recordType: KClass<out Record>) {
+        coEvery { client.permissionController.getGrantedPermissions() } returnsMany
+            listOf(repo.allPermissions, repo.allPermissions - HealthPermission.getReadPermission(recordType))
+    }
+
     private suspend fun readWeight() = repo.readWeightRecords(from, to, null)
 
     private suspend fun readHeartRatePaged() = repo.readHeartRateSamplesPaged(from, to, null, null) { _, _ -> }
@@ -78,27 +87,42 @@ class HealthConnectReadGuardTest {
         }
 
     @Test
-    fun securityException_returnsDenied() =
+    fun revokedDuringRead_securityException_returnsDenied() =
         runTest {
+            revokeDuringRead(WeightRecord::class)
             failReadsWith(SecurityException("revoked"))
 
             assertEquals(ReadOutcome.Denied, readWeight())
         }
 
     @Test
-    fun healthConnectPermissionRevokedException_returnsDenied() =
+    fun revokedDuringRead_healthConnectPermissionRevokedException_returnsDenied() =
         runTest {
+            revokeDuringRead(WeightRecord::class)
             failReadsWith(HealthConnectPermissionRevokedException(SecurityException("revoked")))
 
             assertEquals(ReadOutcome.Denied, readWeight())
         }
 
     @Test
-    fun wrappedSecurityCause_returnsDenied() =
+    fun revokedDuringRead_wrappedSecurityCause_returnsDenied() =
         runTest {
+            revokeDuringRead(WeightRecord::class)
             failReadsWith(RuntimeException(SecurityException("revoked")))
 
             assertEquals(ReadOutcome.Denied, readWeight())
+        }
+
+    @Test
+    fun refusedWhilePermissionIsHeld_throwsReadBlocked_notDenied() =
+        runTest {
+            val refusal = SecurityException("Caller does not have permission to read data")
+            for (failure in listOf(refusal, RuntimeException(refusal))) {
+                failReadsWith(failure)
+
+                assertSame(refusal, assertFailsWith<HealthConnectReadBlockedException> { readWeight() }.cause)
+                assertSame(refusal, assertFailsWith<HealthConnectReadBlockedException> { readHeartRatePaged() }.cause)
+            }
         }
 
     @Test
@@ -120,8 +144,9 @@ class HealthConnectReadGuardTest {
         }
 
     @Test
-    fun readHeartRateSamplesPaged_securityException_returnsDenied() =
+    fun readHeartRateSamplesPaged_revokedDuringRead_returnsDenied() =
         runTest {
+            revokeDuringRead(HeartRateRecord::class)
             failReadsWith(SecurityException("revoked"))
 
             assertEquals(ReadOutcome.Denied, readHeartRatePaged())

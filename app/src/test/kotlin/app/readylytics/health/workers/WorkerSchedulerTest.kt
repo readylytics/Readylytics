@@ -5,6 +5,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
 import androidx.work.PeriodicWorkRequest
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import app.readylytics.health.core.model.data.preferences.BackupSchedule
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
@@ -28,6 +29,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.UUID
 
 class WorkerSchedulerTest {
     private val workManager = mockk<WorkManager>(relaxed = true)
@@ -249,6 +251,71 @@ class WorkerSchedulerTest {
             assertEquals("PERIODIC_SYNC_ESCALATION", input.getString(HealthResyncWorker.KEY_TRIGGER))
             assertEquals("Change token expired for HEART_RATE", input.getString(HealthResyncWorker.KEY_TRIGGER_DETAIL))
         }
+
+    @Test
+    fun `first sync is never dropped in favour of a recompute-only request`() =
+        runTest {
+            assertEquals(ExistingWorkPolicy.APPEND_OR_REPLACE, firstSyncPolicyWith())
+            assertEquals(
+                ExistingWorkPolicy.APPEND_OR_REPLACE,
+                firstSyncPolicyWith(workInfo(WorkInfo.State.RUNNING, fullResync = false)),
+            )
+            assertEquals(
+                ExistingWorkPolicy.APPEND_OR_REPLACE,
+                firstSyncPolicyWith(workInfo(WorkInfo.State.FAILED, fullResync = true)),
+            )
+        }
+
+    @Test
+    fun `first sync keeps a full resync that is running or queued`() =
+        runTest {
+            val running = workInfo(WorkInfo.State.RUNNING, fullResync = true, attempts = 1)
+            assertEquals(ExistingWorkPolicy.KEEP, firstSyncPolicyWith(running))
+            assertEquals(
+                ExistingWorkPolicy.KEEP,
+                firstSyncPolicyWith(
+                    workInfo(WorkInfo.State.RUNNING, fullResync = false),
+                    workInfo(WorkInfo.State.BLOCKED, fullResync = true),
+                ),
+            )
+            assertEquals(
+                ExistingWorkPolicy.KEEP,
+                firstSyncPolicyWith(workInfo(WorkInfo.State.ENQUEUED, fullResync = true)),
+            )
+        }
+
+    @Test
+    fun `first sync restarts a full resync that waits out its retry delay`() =
+        runTest {
+            val waiting = workInfo(WorkInfo.State.ENQUEUED, fullResync = true, attempts = 1)
+            assertEquals(ExistingWorkPolicy.REPLACE, firstSyncPolicyWith(waiting))
+        }
+
+    private fun workInfo(
+        state: WorkInfo.State,
+        fullResync: Boolean,
+        attempts: Int = 0,
+    ) = WorkInfo(
+        id = UUID.randomUUID(),
+        state = state,
+        tags = if (fullResync) setOf(WorkerSchedulerImpl.FULL_RESYNC_TAG) else emptySet(),
+        runAttemptCount = attempts,
+    )
+
+    private suspend fun firstSyncPolicyWith(vararg existing: WorkInfo): ExistingWorkPolicy {
+        val policy = slot<ExistingWorkPolicy>()
+        val request = slot<OneTimeWorkRequest>()
+        every { workManager.getWorkInfosForUniqueWorkFlow(WorkerScheduler.RESYNC_WORK_NAME) } returns
+            flowOf(existing.toList())
+        every {
+            workManager.enqueueUniqueWork(WorkerScheduler.RESYNC_WORK_NAME, capture(policy), capture(request))
+        } returns mockk(relaxed = true)
+
+        scheduler.scheduleResyncWorker(trigger = RecalcTrigger.FIRST_SYNC)
+
+        assertTrue(WorkerSchedulerImpl.FULL_RESYNC_TAG in request.captured.tags)
+        return policy.captured
+    }
 
     @Test
     fun `cancelResyncWorker cancels unique work`() {

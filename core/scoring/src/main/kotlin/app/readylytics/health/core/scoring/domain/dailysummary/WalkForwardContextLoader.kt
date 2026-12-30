@@ -83,6 +83,12 @@ class WalkForwardContextLoader
             WalkForwardBaselineContext(
                 sessions = baselineComputer.prefetchWalkForwardSessions(startDate, endDate, zoneId),
                 scoringHistoryRepository = scoringHistoryRepository,
+                // Each day's maturity count runs through the day before it.
+                maturityEndDays =
+                    generateSequence(startDate) { it.plusDays(1) }
+                        .takeWhile { !it.isAfter(endDate) }
+                        .map { it.minusDays(1) }
+                        .toList(),
             )
 
         suspend fun fatigue(
