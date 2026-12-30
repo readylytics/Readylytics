@@ -36,7 +36,7 @@ import app.readylytics.health.core.scoring.domain.scoring.sleep.CurrentNightHrvR
 import app.readylytics.health.core.scoring.domain.scoring.sleep.HrCoverageValidator
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepModifierResolver
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepNadirAnalyzer
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepPercentileRhrCalculator
+import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepingHrCalculator
 import app.readylytics.health.core.scoring.domain.scoring.strategies.LoadScoringStrategy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.RasScoringStrategy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.SleepScoringStrategy
@@ -180,7 +180,7 @@ class GoldenFixtureWalkForwardTest {
                             scoringConfigFactory = scoringConfigFactory,
                             encryptionManager = FakeEncryptionManager(),
                             hrvResolver = CurrentNightHrvResolver(scoringHistoryRepository),
-                            sleepPercentileRhrCalculator = SleepPercentileRhrCalculator(scoringHistoryRepository),
+                            sleepingHrCalculator = SleepingHrCalculator(scoringHistoryRepository),
                             nadirAnalyzer = SleepNadirAnalyzer(scoringCalculator),
                             coverageValidator = HrCoverageValidator(),
                             sleepModifierResolver = sleepModifierResolver,

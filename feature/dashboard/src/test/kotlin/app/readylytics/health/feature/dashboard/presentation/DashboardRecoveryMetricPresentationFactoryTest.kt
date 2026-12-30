@@ -143,6 +143,9 @@ class DashboardRecoveryMetricPresentationFactoryTest {
         every {
             resourceProvider.getString(CoreUiR.string.delta_up_format, "↓", "5 bpm")
         } returns "↓ 5 bpm"
+        every {
+            resourceProvider.getString(CoreUiR.string.delta_up_format, "↓", "2 bpm")
+        } returns "↓ 2 bpm"
 
         val cards =
             buildCards(
@@ -151,6 +154,8 @@ class DashboardRecoveryMetricPresentationFactoryTest {
                     hrvMuMssd = ln(50.0).toFloat(),
                     restingHeartRate = 60,
                     rhrBpm = 65f,
+                    sleepingHeartRate = 48,
+                    sleepingHrBaselineBpm = 50f,
                     baselineCalculatedAtDate = date,
                     isCalibrating = false,
                 ),
@@ -159,7 +164,7 @@ class DashboardRecoveryMetricPresentationFactoryTest {
             )
 
         assertEquals("↑ 5 ms", cards.getValue(CardId.HRV).secondaryText)
-        assertEquals("↓ 5 bpm", cards.getValue(CardId.SLEEP_RHR).secondaryText)
+        assertEquals("↓ 2 bpm", cards.getValue(CardId.SLEEP_RHR).secondaryText)
         assertEquals("↓ 5 bpm", cards.getValue(CardId.RESTING_HR).secondaryText)
     }
 

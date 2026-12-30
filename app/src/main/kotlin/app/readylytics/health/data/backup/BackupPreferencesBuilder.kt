@@ -74,6 +74,8 @@ private fun buildThresholdsAndDisplay(
         rhrOptimalThreshold = prefs.rhrOptimalThreshold,
         rhrWarningThreshold = prefs.rhrWarningThreshold,
         hrrToleranceSeconds = prefs.hrrToleranceSeconds,
+        restingHrWindowBeforeMinutes = prefs.restingHrWindow.beforeMinutes,
+        restingHrWindowAfterMinutes = prefs.restingHrWindow.afterMinutes,
         appTheme = prefs.appTheme.name,
         backupSchedule = prefs.backupSchedule.name,
         lastBackupTimestamp = prefs.lastBackupTimestamp,

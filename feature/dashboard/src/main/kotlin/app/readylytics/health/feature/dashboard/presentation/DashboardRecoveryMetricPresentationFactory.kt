@@ -36,15 +36,16 @@ class DashboardRecoveryMetricPresentationFactory
             lastSleepSession: SleepSessionSummary?,
             hrvAssessment: PersonalBaselineAssessment,
             rhrAssessment: PersonalBaselineAssessment,
+            sleepingHrAssessment: PersonalBaselineAssessment,
             todayRasIncrease: Float? = null,
         ): Map<CardId, UniversalMetricPresentation> =
             mapOf(
                 CardId.SLEEP_DURATION to sleepDurationPresentation(summary, metrics, preferences, lastSleepSession),
                 CardId.HRV to baselinePresentations.hrv(metrics, preferences, hrvAssessment),
                 CardId.SLEEP_RHR to
-                    baselinePresentations.restingHeartRate(metrics, preferences, rhrAssessment, isSleep = true),
+                    baselinePresentations.heartRate(preferences, sleepingHrAssessment, isSleep = true),
                 CardId.RESTING_HR to
-                    baselinePresentations.restingHeartRate(metrics, preferences, rhrAssessment, isSleep = false),
+                    baselinePresentations.heartRate(preferences, rhrAssessment, isSleep = false),
                 CardId.RAS_DAILY to rasPresentation(summary, metrics, preferences, todayRasIncrease),
             )
 

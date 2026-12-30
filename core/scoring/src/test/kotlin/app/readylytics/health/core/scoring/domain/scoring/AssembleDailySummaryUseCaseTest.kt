@@ -16,6 +16,18 @@ import java.time.LocalDate
 class AssembleDailySummaryUseCaseTest {
     private lateinit var useCase: AssembleDailySummaryUseCase
 
+    private val initialBaselines =
+        ResolveDailyBaselinesUseCase.InitialBaselines(
+            hrMax = 190f,
+            frozenHrMax = null,
+            frozenRasScalingFactor = null,
+            rhrBaselineValue = 58f,
+            frozenSnapshot = null,
+            personalRhrBaseline = 58f,
+            rhrSigma = null,
+            sleepingHrBaselineValue = 51f,
+        )
+
     @Before
     fun setup() {
         useCase = AssembleDailySummaryUseCase()
@@ -31,13 +43,14 @@ class AssembleDailySummaryUseCaseTest {
                 avgSpo2 = 97f,
                 avgBodyTemp = 36.5f,
                 calibHrvBaseline = 50,
-                rhrBaselineValue = 58f,
+                initialBaselines = initialBaselines,
             )
 
         assertTrue(result.isCalibrating)
         assertEquals("CALIBRATION", result.snapshotCalibrationPhase)
         assertEquals(50, result.hrvBaseline)
         assertEquals(58f, result.rhrBpm)
+        assertEquals(51f, result.sleepingHrBaselineBpm)
         assertEquals(97f, result.avgSleepingSpo2)
         assertEquals(36.5f, result.avgSleepingBodyTemp)
     }
@@ -52,9 +65,10 @@ class AssembleDailySummaryUseCaseTest {
                 avgSpo2 = 97f,
                 avgBodyTemp = 36.5f,
                 calibHrvBaseline = 50,
-                rhrBaselineValue = 58f,
+                initialBaselines = initialBaselines,
                 nocturnalHrv = 45,
                 restingHeartRate = 55,
+                sleepingHeartRate = 49,
                 sleepDurationMinutes = 480,
                 deepSleepPercent = 20f,
                 remSleepPercent = 25f,
@@ -64,10 +78,12 @@ class AssembleDailySummaryUseCaseTest {
         assertEquals("CALIBRATION", result.snapshotCalibrationPhase)
         assertEquals(50, result.hrvBaseline)
         assertEquals(58f, result.rhrBpm)
+        assertEquals(51f, result.sleepingHrBaselineBpm)
         assertEquals(97f, result.avgSleepingSpo2)
         assertEquals(36.5f, result.avgSleepingBodyTemp)
         assertEquals(45, result.nocturnalHrv)
         assertEquals(55, result.restingHeartRate)
+        assertEquals(49, result.sleepingHeartRate)
         assertEquals(480, result.sleepDurationMinutes)
         assertEquals(20f, result.deepSleepPercent)
         assertEquals(25f, result.remSleepPercent)
@@ -83,6 +99,8 @@ class AssembleDailySummaryUseCaseTest {
                 hrvSigmaMssd = 0.3f,
                 rhrBpm = 50f,
                 rhrSigma = 1.2f,
+                sleepingHrBaselineBpm = 46f,
+                sleepingHrSigma = 1.6f,
             )
 
         val result =
@@ -93,9 +111,12 @@ class AssembleDailySummaryUseCaseTest {
                 finalBaselines = finalBaselines,
                 avgSpo2 = 98f,
                 avgBodyTemp = 36.6f,
-                resolvedHrMax = 192f,
-                scoringConfigRasScalingFactor = 0.25f,
-                prefs = prefs,
+                scoringInputs =
+                    AssembleDailySummaryUseCase.ScoringInputs(
+                        hrMax = 192f,
+                        rasScalingFactor = 0.25f,
+                        physiologyProfile = prefs.physiologyProfile,
+                    ),
             )
 
         assertEquals(date, result.baselineCalculatedAtDate)
@@ -104,6 +125,8 @@ class AssembleDailySummaryUseCaseTest {
         assertEquals(0.3f, result.hrvSigmaMssd)
         assertEquals(50f, result.rhrBpm)
         assertEquals(1.2f, result.rhrSigma)
+        assertEquals(46f, result.sleepingHrBaselineBpm)
+        assertEquals(1.6f, result.sleepingHrSigma)
         assertEquals(192f, result.hrMax)
         assertEquals(0.25f, result.rasScalingFactor)
         assertEquals(PhysiologyProfile.ATHLETE.name, result.snapshotProfile)
@@ -120,6 +143,8 @@ class AssembleDailySummaryUseCaseTest {
                 hrvSigmaMssd = 0.3f,
                 rhrBpm = 50f,
                 rhrSigma = 1.2f,
+                sleepingHrBaselineBpm = 46f,
+                sleepingHrSigma = 1.6f,
             )
 
         val existingSummary =
@@ -140,9 +165,12 @@ class AssembleDailySummaryUseCaseTest {
                 finalBaselines = finalBaselines,
                 avgSpo2 = 98f,
                 avgBodyTemp = 36.6f,
-                resolvedHrMax = 192f,
-                scoringConfigRasScalingFactor = 0.25f,
-                prefs = prefs,
+                scoringInputs =
+                    AssembleDailySummaryUseCase.ScoringInputs(
+                        hrMax = 192f,
+                        rasScalingFactor = 0.25f,
+                        physiologyProfile = prefs.physiologyProfile,
+                    ),
             )
 
         assertEquals(200f, result.hrMax)
@@ -166,6 +194,8 @@ class AssembleDailySummaryUseCaseTest {
                 hrvSigmaMssd = 0.3f,
                 rhrBpm = 50f,
                 rhrSigma = 1.2f,
+                sleepingHrBaselineBpm = 46f,
+                sleepingHrSigma = 1.6f,
             )
         val staleSummary = DailySummary(date = date, isCalibrating = true)
 
@@ -177,9 +207,12 @@ class AssembleDailySummaryUseCaseTest {
                 finalBaselines = finalBaselines,
                 avgSpo2 = 98f,
                 avgBodyTemp = 36.6f,
-                resolvedHrMax = 192f,
-                scoringConfigRasScalingFactor = 0.25f,
-                prefs = prefs,
+                scoringInputs =
+                    AssembleDailySummaryUseCase.ScoringInputs(
+                        hrMax = 192f,
+                        rasScalingFactor = 0.25f,
+                        physiologyProfile = prefs.physiologyProfile,
+                    ),
             )
 
         assertFalse(result.isCalibrating)

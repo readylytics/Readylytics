@@ -4,6 +4,7 @@ import app.readylytics.health.core.model.data.preferences.SettingsDefaults
 import app.readylytics.health.core.model.data.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.model.Result
 import app.readylytics.health.core.model.domain.preferences.CircadianThresholdPreferences
+import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
 import app.readylytics.health.core.model.domain.preferences.SleepSettings
 import app.readylytics.health.core.model.domain.preferences.ThresholdSettings
 import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
@@ -97,6 +98,29 @@ class SleepAndThresholdSettingsViewModelTest {
 
             coVerify { sleepSettings.updateRestingHrPercentile(8) }
             coVerify { recomputeToday.execute(any()) }
+        }
+
+    @Test
+    fun sleepSettingsViewModel_restingHrWindowApplied_recomputesHistoryExactlyOnce() =
+        runTest {
+            val window = RestingHrWindow(beforeMinutes = 45, afterMinutes = 5)
+
+            sleepViewModel.onEvent(SettingsEvent.RestingHrWindowChanged(window))
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { sleepSettings.updateRestingHrWindow(window) }
+            coVerify(exactly = 1) { resyncController.requestScoreRecompute() }
+            coVerify(exactly = 0) { recomputeToday.execute(any()) }
+        }
+
+    @Test
+    fun sleepSettingsViewModel_invalidRestingHrWindow_isRejected() =
+        runTest {
+            sleepViewModel.onEvent(SettingsEvent.RestingHrWindowChanged(RestingHrWindow(0, 5)))
+            advanceUntilIdle()
+
+            coVerify(exactly = 0) { sleepSettings.updateRestingHrWindow(any()) }
+            coVerify(exactly = 0) { resyncController.requestScoreRecompute() }
         }
 
     @Test

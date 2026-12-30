@@ -203,7 +203,7 @@ abstract class VitalsViewModelTestBase {
         DailyMetrics(
             date = date,
             nocturnalHrvRounded = hrv,
-            nocturnalRhrRounded = rhr,
+            restingHeartRateRounded = rhr,
             hrvBaselineRounded = hrvBaselineRounded,
             rhrBaselineRounded = rhrBaselineRounded,
             rhrSnapshotRaw = rhrSnapshotRaw,

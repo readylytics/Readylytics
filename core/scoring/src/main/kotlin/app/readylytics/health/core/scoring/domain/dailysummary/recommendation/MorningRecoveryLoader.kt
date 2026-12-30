@@ -241,7 +241,7 @@ class MorningRecoveryLoader
                     loadScore = baseSummary.loadScoreWorkoutOnly ?: 0f,
                     loadScoreEverydayHr = baseSummary.loadScoreEverydayHr,
                     zoneId = context.zoneId,
-                    rhrBaselineValue = morningRhrBaseline(context, wakeTimeMs, boundedSessions),
+                    sleepingHrBaselineValue = morningSleepingHrBaseline(context, wakeTimeMs, boundedSessions),
                     dayEndMs = wakeTimeMs,
                     currentSessionIds = setOf(session.id),
                     prefetchedSessions = boundedSessions,
@@ -269,34 +269,33 @@ class MorningRecoveryLoader
         }
 
         /**
-         * The day's RHR baseline re-derived with the wake time as its upper bound.
+         * The day's sleeping-HR baseline re-derived with the wake time as its upper bound.
          *
-         * `ScoringDayContext.initialBaselines.rhrBaselineValue` cannot be reused: for an unfrozen
-         * day it comes from `computeAdaptiveBaselineRhrBpmBetween(dayMidnight, nextDayMidnight)`,
+         * `ScoringDayContext.initialBaselines.sleepingHrBaselineValue` cannot be reused: for an unfrozen
+         * day it comes from `computeSleepingHrBaselineBetween(dayMidnight, nextDayMidnight)`,
          * a window that explicitly includes the day's own later sessions — so an afternoon nap
          * would move `baselineRhrValue`, `zRhr`, and with it `ILLNESS_ONSET`. Precedence mirrors
-         * `ResolveDailyBaselinesUseCase`: an explicit user override wins, then the computed
-         * baseline, then the shipped default.
+         * `ResolveDailyBaselinesUseCase`: the computed baseline, then the shipped default. The
+         * user's RHR override describes the wake-up resting HR and does not apply here.
          */
-        private suspend fun morningRhrBaseline(
+        private suspend fun morningSleepingHrBaseline(
             context: ScoringDayContext,
             wakeTimeMs: Long,
             boundedSessions: List<SleepSession>,
         ): Float =
-            context.prefs.rhrBaselineOverride
-                ?: baselineComputer
-                    .computeAdaptiveBaselineRhrBpmBetween(
-                        fromMs = context.dayMidnightMs,
-                        toMs = wakeTimeMs,
-                        percentile = context.prefs.restingHrPercentile,
-                        zoneId = context.zoneId,
-                        sleepDayPolicy = context.sleepDayPolicy,
-                        prefetchedSessions = boundedSessions,
-                        ignoreFrozenSnapshot = true,
-                        baselineContext = context.baselineContext,
-                        sourceGen = context.runContext.sourceGeneration,
-                        snapshotId = context.runContext.scoringSnapshotId,
-                    )?.takeIf { it > 0f }
+            baselineComputer
+                .computeSleepingHrBaselineBetween(
+                    fromMs = context.dayMidnightMs,
+                    toMs = wakeTimeMs,
+                    percentile = context.prefs.restingHrPercentile,
+                    zoneId = context.zoneId,
+                    sleepDayPolicy = context.sleepDayPolicy,
+                    prefetchedSessions = boundedSessions,
+                    ignoreFrozenSnapshot = true,
+                    baselineContext = context.baselineContext,
+                    sourceGen = context.runContext.sourceGeneration,
+                    snapshotId = context.runContext.scoringSnapshotId,
+                )?.takeIf { it > 0f }
                 ?: ScoringConstants.DEFAULT_RHR_BPM
 
         /**

@@ -160,11 +160,12 @@ class ScoringRepositoryImplAssemblyStatusTest {
         coEvery { sleepSessionDao.getOverlapping(any(), any()) } returns emptyList()
         coEvery { sleepSessionDao.countSince(any()) } returns 10
         coEvery { scoringHistoryRepository.countEligibleSleepDaysThrough(any(), any()) } returns 6
+        baselineComputer.stubWakeRhrBaseline(60f)
         coEvery {
-            baselineComputer.computeAdaptiveBaselineRhrBpmBetween(any(), any(), any(), any(), any(), null)
+            baselineComputer.computeSleepingHrBaselineBetween(any(), any(), any(), any(), any(), null)
         } returns 60f
         coEvery {
-            baselineComputer.computeAdaptiveBaselineRhrBpmBetween(any(), any(), any(), any(), any(), any())
+            baselineComputer.computeSleepingHrBaselineBetween(any(), any(), any(), any(), any(), any())
         } returns 60f
         coEvery { baselineComputer.computeHrvWindowsBetween(any(), any(), any(), any(), any(), null) } returns
             BaselineComputer.HrvWindows(

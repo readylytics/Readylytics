@@ -52,17 +52,17 @@ object DailyMetricsMapper {
 
         return DailyMetrics(
             date = summary.date,
-            nocturnalRhrRaw = summary.restingHeartRate,
             nocturnalHrvRaw = summary.nocturnalHrv,
             rhrBaselineRaw = rhrBaselineRaw,
             hrvBaselineMeanRaw = summary.hrvMuMssd,
             hrvBaselineSdRaw = summary.hrvSigmaMssd,
             rhrSnapshotRaw = rhrSnapshotRaw,
             strainRatioRaw = LoadSourceSelector.selectStrainRatio(summary, prefs.strainLoadSourceMode),
-            nocturnalRhrRounded = summary.restingHeartRate,
             nocturnalHrvRounded = summary.nocturnalHrv,
             restingHeartRateRounded = summary.restingHeartRate,
             rhrBaselineRounded = rhrBaselineRounded,
+            sleepingHeartRateRounded = summary.sleepingHeartRate,
+            sleepingHrBaselineRounded = acceptedSleepingHrBaseline(summary)?.roundToInt(),
             hrvBaselineRounded = hrvBaselineRoundedValue,
             sleepScoreRounded = summary.sleepScore?.roundToInt(),
             readinessRounded = loadScoreMetrics.readiness,
@@ -180,6 +180,10 @@ object DailyMetricsMapper {
 
     private fun acceptedRhrSnapshotRaw(summary: DailySummary): Float? =
         summary.rhrBpm.takeIf { summary.baselineCalculatedAtDate != null }
+
+    /** The RHR baseline override describes the wake-up resting HR, so it is no fallback here. */
+    private fun acceptedSleepingHrBaseline(summary: DailySummary): Float? =
+        summary.sleepingHrBaselineBpm.takeIf { summary.baselineCalculatedAtDate != null }
 
     /**
      * The HRV baseline rounded to whole ms, exactly as shown on the dashboard. Callers

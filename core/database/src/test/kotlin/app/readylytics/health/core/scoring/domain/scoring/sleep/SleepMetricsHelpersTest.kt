@@ -1,28 +1,23 @@
 package app.readylytics.health.core.scoring.domain.scoring.sleep
 
-import app.readylytics.health.core.database.data.mapper.SleepSessionMapper
 import app.readylytics.health.core.database.testutil.createScoringHistoryRepositoryForTest
 import app.readylytics.health.core.databaseschema.data.local.dao.DailySummaryDao
 import app.readylytics.health.core.databaseschema.data.local.dao.HeartRateDao
 import app.readylytics.health.core.databaseschema.data.local.dao.HrvDao
 import app.readylytics.health.core.databaseschema.data.local.dao.MinuteBucketDao
-import app.readylytics.health.core.databaseschema.data.local.dao.SleepHrSample
 import app.readylytics.health.core.databaseschema.data.local.dao.SleepSessionDao
 import app.readylytics.health.core.scoring.domain.scoring.ScoringCalculator
 import app.readylytics.health.core.scoring.domain.scoring.sleep.CoreRecoveryInput
 import app.readylytics.health.core.scoring.domain.scoring.sleep.CurrentNightHrvResolver
 import app.readylytics.health.core.scoring.domain.scoring.sleep.HrCoverageValidator
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepNadirAnalyzer
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepPercentileRhrCalculator
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
 import app.readylytics.health.core.model.domain.model.HeartRateRecord as HeartRateRecordEntity
 import app.readylytics.health.core.model.domain.model.SleepSession as SleepSessionEntity
 
@@ -96,152 +91,6 @@ class CurrentNightHrvResolverTest {
 
             assertEquals(emptyList<Float>(), result.samples)
             assertEquals(0f, result.mean, DELTA)
-        }
-}
-
-class SleepPercentileRhrCalculatorTest {
-    private val heartRateDao = mockk<HeartRateDao>()
-    private val hrvDao = mockk<HrvDao>(relaxed = true)
-    private val sleepSessionDao = mockk<SleepSessionDao>()
-    private val dailySummaryDao = mockk<DailySummaryDao>(relaxed = true)
-    private val minuteBucketDao = mockk<MinuteBucketDao>(relaxed = true)
-    private val scoringHistoryRepository =
-        createScoringHistoryRepositoryForTest(heartRateDao, hrvDao, sleepSessionDao, dailySummaryDao, minuteBucketDao)
-    private val collector = SleepPercentileRhrCalculator(scoringHistoryRepository)
-
-    @Test
-    fun `collect_historicRecordsPresent_computesBaselineAndRatio`() =
-        runTest {
-            val session = mockSession(id = "1", endTime = 10000L)
-            val dayMidnight = Instant.parse("2026-05-16T00:00:00Z")
-
-            coEvery { sleepSessionDao.getBetween(any(), any()) } returns
-                listOf(
-                    mockSession(id = "1", endTime = 10000L),
-                    mockSession(id = "2", endTime = 9000L),
-                ).map(SleepSessionMapper::toEntity)
-            coEvery { heartRateDao.getVisibleSleepHrProjectionForSessions(any()) } returns
-                listOf(
-                    SleepHrSample(sessionId = "1", beatsPerMinute = 55),
-                    SleepHrSample(sessionId = "1", beatsPerMinute = 60),
-                    SleepHrSample(sessionId = "2", beatsPerMinute = 50),
-                )
-
-            val result = collector.collect(session, dayMidnight)
-
-            assertEquals(55, result.currentRestingHr)
-            assertEquals(50, result.restingHrBaseline)
-            assertEquals(1.1f, result.restingHrRatio!!, DELTA)
-        }
-
-    @Test
-    fun `collect_noHistoricRecords_baselineNull`() =
-        runTest {
-            val session = mockSession(id = "1")
-            val dayMidnight = Instant.parse("2026-05-16T00:00:00Z")
-
-            coEvery { sleepSessionDao.getBetween(any(), any()) } returns
-                listOf(session).map(SleepSessionMapper::toEntity)
-            coEvery { heartRateDao.getVisibleSleepHrProjectionForSessions(any()) } returns emptyList()
-
-            val result = collector.collect(session, dayMidnight)
-
-            assertNull(result.currentRestingHr)
-            assertNull(result.restingHrBaseline)
-            assertNull(result.restingHrRatio)
-        }
-
-    @Test
-    fun `collect_currentWindowEmpty_currentRestingHrNull`() =
-        runTest {
-            val session = mockSession(id = "1", endTime = 10000L)
-            val dayMidnight = Instant.parse("2026-05-16T00:00:00Z")
-
-            coEvery { sleepSessionDao.getBetween(any(), any()) } returns
-                listOf(
-                    mockSession(id = "1", endTime = 10000L),
-                    mockSession(id = "2", endTime = 9000L),
-                ).map(SleepSessionMapper::toEntity)
-            coEvery { heartRateDao.getVisibleSleepHrProjectionForSessions(any()) } returns
-                listOf(
-                    SleepHrSample(sessionId = "2", beatsPerMinute = 50),
-                )
-
-            val result = collector.collect(session, dayMidnight)
-
-            assertNull(result.currentRestingHr)
-            assertEquals(50, result.restingHrBaseline)
-        }
-
-    @Test
-    fun `collect_variousPercentileSettings_selectsCorrectBpmValue`() =
-        runTest {
-            val session = mockSession(id = "1", endTime = 10000L)
-            val dayMidnight = Instant.parse("2026-05-16T00:00:00Z")
-
-            coEvery { sleepSessionDao.getBetween(any(), any()) } returns
-                listOf(session).map(SleepSessionMapper::toEntity)
-
-            // Provide 10 heart rate records for the current window: bpm values from 50 to 59
-            val records =
-                (0..9).map { i ->
-                    SleepHrSample(sessionId = "1", beatsPerMinute = 50 + i)
-                }
-            coEvery { heartRateDao.getVisibleSleepHrProjectionForSessions(any()) } returns records
-
-            // Test default percentile = 5.
-            // S = 10. index = ((5 / 100.0) * (10 - 1)).toInt() = (0.05 * 9).toInt() = 0.
-            // Expected: 50.
-            val resultDefault = collector.collect(session, dayMidnight, percentile = 5)
-            assertEquals(50, resultDefault.currentRestingHr)
-
-            // Test percentile = 12.
-            // index = ((12 / 100.0) * 9).toInt() = (1.08).toInt() = 1.
-            // Expected: 51.
-            val resultTwelve = collector.collect(session, dayMidnight, percentile = 12)
-            assertEquals(51, resultTwelve.currentRestingHr)
-
-            // Test percentile = 15.
-            // index = ((15 / 100.0) * 9).toInt() = (1.35).toInt() = 1.
-            // Expected: 51.
-            val resultFifteen = collector.collect(session, dayMidnight, percentile = 15)
-            assertEquals(51, resultFifteen.currentRestingHr)
-        }
-
-    @Test
-    fun `collect_currentRestingHr_identicalRegardlessOfExtraSessionsInDb`() =
-        runTest {
-            // Regression: currentRestingHr must be deterministic for session X
-            // regardless of how many other sessions exist in the DB (1y vs 10y retention).
-            val session = mockSession(id = "target", endTime = 10000L)
-            val dayMidnight = Instant.parse("2026-05-21T00:00:00Z")
-            val targetHrSamples = (50..59).map { SleepHrSample(sessionId = "target", beatsPerMinute = it) }
-
-            // Minimal DB: only target session
-            coEvery { sleepSessionDao.getBetween(any(), any()) } returns
-                listOf(session).map(SleepSessionMapper::toEntity)
-            coEvery { heartRateDao.getVisibleSleepHrProjectionForSessions(listOf("target")) } returns targetHrSamples
-
-            val resultMinimal = collector.collect(session, dayMidnight)
-
-            // Full DB: target session + 50 extra sessions with different HR profiles
-            val extraSessions = (1..50).map { mockSession(id = "extra-$it", endTime = (it * 100).toLong()) }
-            val extraHrSamples =
-                extraSessions.flatMap { s ->
-                    (70..79).map { SleepHrSample(sessionId = s.id, beatsPerMinute = it) }
-                }
-            coEvery { sleepSessionDao.getBetween(any(), any()) } returns
-                (extraSessions + session).map(SleepSessionMapper::toEntity)
-            coEvery { heartRateDao.getVisibleSleepHrProjectionForSessions(any()) } returns
-                (targetHrSamples + extraHrSamples)
-
-            val resultFull = collector.collect(session, dayMidnight)
-
-            assertEquals(
-                "currentRestingHr must not depend on other sessions in the DB",
-                resultMinimal.currentRestingHr,
-                resultFull.currentRestingHr,
-            )
         }
 }
 

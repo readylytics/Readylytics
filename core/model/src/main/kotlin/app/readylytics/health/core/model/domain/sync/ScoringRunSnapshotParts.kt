@@ -1,5 +1,6 @@
 package app.readylytics.health.core.model.domain.sync
 
+import app.readylytics.health.core.model.data.preferences.SettingsDefaults
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -44,6 +45,9 @@ data class ScoringSnapshotPart4(
     val consistencyThresholdMinutes: Int,
     val consistencyEvaluationDays: Int,
     val consistencyBaselineDays: Int,
+    // Defaulted so a run snapshot persisted before these fields existed still decodes.
+    val restingHrWindowBeforeMinutes: Int = SettingsDefaults.RESTING_HR_WINDOW_BEFORE_MINUTES,
+    val restingHrWindowAfterMinutes: Int = SettingsDefaults.RESTING_HR_WINDOW_AFTER_MINUTES,
 )
 
 @Serializable

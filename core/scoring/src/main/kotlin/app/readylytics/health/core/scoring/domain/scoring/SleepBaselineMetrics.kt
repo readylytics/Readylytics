@@ -5,7 +5,6 @@ import app.readylytics.health.core.model.domain.model.ReadinessResult
 import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.scoring.domain.util.HeartRateFormulas
-import app.readylytics.health.core.scoring.domain.util.stdevOrNull
 import java.time.LocalDate
 import kotlin.math.exp
 import kotlin.math.ln
@@ -82,11 +81,7 @@ internal fun computeBaselineMetrics(
         }
 
     val calculatedRhrSigma =
-        if (!input.frozenBaseline && input.rhrValues.size > 1) {
-            input.rhrValues.stdevOrNull()?.flooredRhrSigma()
-        } else {
-            null
-        }
+        if (input.frozenBaseline) null else input.rhrValues.flooredRhrSigma()
     val effectiveRhrSigma = input.frozenRhrSigma ?: calculatedRhrSigma
 
     val hrvSigma =
@@ -115,9 +110,7 @@ internal data class SummaryAssemblyContext(
     val session: SleepSession,
     val sessionHrvSamples: List<Float>,
     val currentHrvMean: Float,
-    val currentRestingHr: Int?,
-    val restingHrRatio: Float?,
-    val restingHrBaseline: Int?,
+    val sleepingHr: Int?,
     val liveBaselineRhr: Float? = null,
     val frozenBaseline: Boolean,
     val muHrvHistory: List<Float>,
@@ -212,8 +205,8 @@ internal fun assembleDailySummary(ctx: SummaryAssemblyContext): DailySummary {
     val deepPercent = computeSleepStagePercent(durationMinutes, ctx.session.deepSleepMinutes)
     val remPercent = computeSleepStagePercent(durationMinutes, ctx.session.remSleepMinutes)
     val hrvMu = resolveRollingHrvMu(ctx.frozenBaseline, ctx.summary.hrvMuMssd, ctx.muHrvHistory)
-    val rhrBpm = if (ctx.frozenBaseline) ctx.summary.rhrBpm else ctx.liveBaselineRhr
-    val rhrSigma = if (ctx.frozenBaseline) ctx.summary.rhrSigma else ctx.effectiveRhrSigma
+    val sleepingHrBaseline = if (ctx.frozenBaseline) ctx.summary.sleepingHrBaselineBpm else ctx.liveBaselineRhr
+    val sleepingHrSigma = if (ctx.frozenBaseline) ctx.summary.sleepingHrSigma else ctx.effectiveRhrSigma
     val hrvSigmaMssd = if (ctx.frozenBaseline) ctx.summary.hrvSigmaMssd else ctx.hrvSigma
     val snapshots = resolveCalibrationSnapshots(ctx)
 
@@ -225,12 +218,11 @@ internal fun assembleDailySummary(ctx: SummaryAssemblyContext): DailySummary {
         sleepDurationMinutes = durationMinutes,
         deepSleepPercent = deepPercent,
         remSleepPercent = remPercent,
-        restingHeartRate = ctx.currentRestingHr,
-        restingHrRatio = ctx.restingHrRatio,
+        sleepingHeartRate = ctx.sleepingHr,
         hrvMuMssd = hrvMu,
         hrvSigmaMssd = hrvSigmaMssd,
-        rhrBpm = rhrBpm,
-        rhrSigma = rhrSigma,
+        sleepingHrBaselineBpm = sleepingHrBaseline,
+        sleepingHrSigma = sleepingHrSigma,
         baselineCalculatedAtDate = snapshots.calculatedAtDate,
         hrMax = snapshots.hrMax,
         rasScalingFactor = snapshots.rasScalingFactor,

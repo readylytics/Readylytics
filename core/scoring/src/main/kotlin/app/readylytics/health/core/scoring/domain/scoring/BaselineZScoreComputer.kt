@@ -4,7 +4,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Computes HRV and RHR Z-scores against historical or frozen baselines with user overrides.
+ * Computes HRV and RHR Z-scores against historical or frozen baselines. "RHR" here is the sleeping
+ * HR; the user's RHR baseline override describes the wake-up resting HR and does not apply.
  */
 @Singleton
 class BaselineZScoreComputer
@@ -32,7 +33,6 @@ class BaselineZScoreComputer
         data class RhrZScoreParams(
             val currentNocturnalRhr: Int?,
             val rhrValues: List<Int>,
-            val rhrBaselineOverride: Float? = null,
             val frozenRhr: Float? = null,
             val effectiveRhrSigma: Float? = null,
             /** Rounded baseline, used only for the display delta (rhr - baseline). */
@@ -64,7 +64,6 @@ class BaselineZScoreComputer
             val rhr = params.currentNocturnalRhr ?: return null
             val effectiveBaseline =
                 params.frozenRhr
-                    ?: params.rhrBaselineOverride
                     ?: params.liveBaselineRhr?.takeIf { params.rhrValues.isNotEmpty() }
             return scoringCalculator.computeRhrZScore(
                 rhr.toFloat(),

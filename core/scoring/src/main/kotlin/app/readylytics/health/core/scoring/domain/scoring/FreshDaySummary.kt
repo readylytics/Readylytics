@@ -36,4 +36,6 @@ fun freshDaySummary(date: LocalDate, previous: DailySummary?): DailySummary =
         hrvSigmaMssd = previous?.hrvSigmaMssd,
         rhrBpm = previous?.rhrBpm,
         rhrSigma = previous?.rhrSigma,
+        sleepingHrBaselineBpm = previous?.sleepingHrBaselineBpm,
+        sleepingHrSigma = previous?.sleepingHrSigma,
     )

@@ -163,11 +163,12 @@ abstract class ResidualFatigueWalkForwardTestBase {
         coEvery {
             baselineComputer.computeHrvBaselineBetween(any(), any(), any(), any(), null, null)
         } returns null
+        baselineComputer.stubWakeRhrBaseline(60f)
         coEvery {
-            baselineComputer.computeAdaptiveBaselineRhrBpmBetween(any(), any(), any(), any(), any(), null)
+            baselineComputer.computeSleepingHrBaselineBetween(any(), any(), any(), any(), any(), null)
         } returns 60f
         coEvery {
-            baselineComputer.computeAdaptiveBaselineRhrBpmBetween(any(), any(), any(), any(), any(), any())
+            baselineComputer.computeSleepingHrBaselineBetween(any(), any(), any(), any(), any(), any())
         } returns 60f
         coEvery { baselineComputer.computeHrvWindowsBetween(any(), any(), any(), any(), any(), null) } returns
             BaselineComputer.HrvWindows(

@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import app.readylytics.health.core.model.data.preferences.LegacyBanisterMultipliers
 import app.readylytics.health.core.model.data.preferences.PhysiologyProfile
 import app.readylytics.health.core.model.data.preferences.SettingsDefaults
+import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
 import app.readylytics.health.core.model.domain.preferences.Vo2MaxEstimationMethod
 import app.readylytics.health.core.model.domain.preferences.Vo2MaxSourceMode
 import app.readylytics.health.core.model.domain.scoring.TrainingReadinessConfig
@@ -160,6 +161,18 @@ internal class PhysiologyPreferences
         suspend fun updateRestingHrPercentile(percentile: Int) {
             dataStore.updateData {
                 it.toBuilder().setRestingHrPercentile(percentile.toValidRestingHrPercentile()).build()
+            }
+        }
+
+        /** Writes both sides in one update, so a reader never sees a half-applied window. */
+        suspend fun updateRestingHrWindow(window: RestingHrWindow) {
+            val valid = RestingHrWindow.of(window.beforeMinutes, window.afterMinutes)
+            dataStore.updateData {
+                it
+                    .toBuilder()
+                    .setRestingHrWindowBeforeMinutes(valid.beforeMinutes)
+                    .setRestingHrWindowAfterMinutes(valid.afterMinutes)
+                    .build()
             }
         }
 

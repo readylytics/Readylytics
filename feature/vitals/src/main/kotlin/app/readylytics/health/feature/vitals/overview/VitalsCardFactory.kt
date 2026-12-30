@@ -1,7 +1,6 @@
 package app.readylytics.health.feature.vitals.overview
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import app.readylytics.health.core.model.domain.dashboard.CardConfiguration
 import app.readylytics.health.core.model.domain.dashboard.CardId
@@ -11,12 +10,13 @@ import app.readylytics.health.core.model.domain.model.MetricStatus
 import app.readylytics.health.core.model.domain.model.PersonalBaselineAssessment
 import app.readylytics.health.core.model.domain.preferences.UnitSystem
 import app.readylytics.health.core.model.domain.util.UnitConverter
+import app.readylytics.health.core.ui.components.metriccard.baselineDeltaText
 import app.readylytics.health.core.ui.components.metriccard.toDashboardMode
 import app.readylytics.health.core.ui.components.metriccard.toUniversalMode
+import app.readylytics.health.feature.vitals.R
 import app.readylytics.health.feature.vitals.UniversalVitalsMetricCard
 import app.readylytics.health.feature.vitals.cardio.Vo2MaxAssessment
 import java.util.Locale
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import app.readylytics.health.core.ui.R as CoreUiR
 
@@ -62,24 +62,6 @@ fun buildVitalsCardDataMap(
     )
 
 /** Formats a [PersonalBaselineAssessment.delta] as a signed "↑/↓/— N unit" secondary label. */
-@Composable
-private fun rememberDeltaText(
-    delta: Int?,
-    unit: String,
-): String? {
-    val deltaUpText = stringResource(CoreUiR.string.delta_up)
-    val deltaDownText = stringResource(CoreUiR.string.delta_down)
-    val deltaNoChangeText = stringResource(CoreUiR.string.delta_no_change)
-    return remember(delta, deltaUpText, deltaDownText, deltaNoChangeText, unit) {
-        when {
-            delta == null -> null
-            delta > 0 -> "$deltaUpText $delta $unit"
-            delta < 0 -> "$deltaDownText ${abs(delta)} $unit"
-            else -> deltaNoChangeText
-        }
-    }
-}
-
 private fun restingHrCardContent(
     rhrAssessment: PersonalBaselineAssessment,
     isEditing: Boolean,
@@ -101,7 +83,7 @@ private fun restingHrCardContent(
                     null
                 }
             val bpmUnit = stringResource(CoreUiR.string.unit_bpm)
-            val rhrDelta = rememberDeltaText(rhrAssessment.delta, bpmUnit)
+            val rhrDelta = baselineDeltaText(rhrAssessment.delta, bpmUnit)
             UniversalVitalsMetricCard(
                 title = stringResource(CardId.RESTING_HR.displayNameResId),
                 rawValue = rhrFill,
@@ -110,7 +92,7 @@ private fun restingHrCardContent(
                 unitText = bpmUnit,
                 status = rhrAssessment.status,
                 secondaryText = rhrDelta,
-                tooltip = stringResource(CoreUiR.string.tooltip_sleep_rhr),
+                tooltip = stringResource(R.string.tooltip_resting_hr),
                 supportedModes = spec.supportedModes.map { it.toUniversalMode() },
                 requestedMode = DashboardCardCatalog.requestedMode(configuration).toUniversalMode(),
                 isEditing = isEditing,
@@ -135,7 +117,7 @@ private fun hrvCardContent(
             val currentHrv = hrvAssessment.value
             val hrvMax = if (baselineHrv != null && baselineHrv > 0) baselineHrv * 2.0f else HRV_MAX_FLOOR
             val msUnit = stringResource(CoreUiR.string.unit_ms)
-            val hrvDelta = rememberDeltaText(hrvAssessment.delta, msUnit)
+            val hrvDelta = baselineDeltaText(hrvAssessment.delta, msUnit)
             UniversalVitalsMetricCard(
                 title = stringResource(CardId.HRV.displayNameResId),
                 rawValue = currentHrv?.toFloat(),

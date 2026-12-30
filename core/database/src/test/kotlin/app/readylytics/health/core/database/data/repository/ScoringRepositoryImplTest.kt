@@ -11,6 +11,7 @@ import app.readylytics.health.core.databaseschema.data.local.entity.HeartRateRec
 import app.readylytics.health.core.databaseschema.data.local.entity.SleepSessionEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.WorkoutRecordEntity
 import app.readylytics.health.core.model.data.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.model.HeartRateRecord
 import app.readylytics.health.core.model.domain.model.RecordType
 import app.readylytics.health.core.model.domain.model.Result
 import app.readylytics.health.core.model.domain.preferences.SettingsDefaults
@@ -34,7 +35,7 @@ import app.readylytics.health.core.scoring.domain.scoring.ScoringCalculator
 import app.readylytics.health.core.scoring.domain.scoring.ScoringConfigFactory
 import app.readylytics.health.core.scoring.domain.scoring.SleepMetricsRequest
 import app.readylytics.health.core.scoring.domain.scoring.WorkoutInputRevision
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepPercentileRhrCalculator
+import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepingHrCalculator
 import io.mockk.*
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -68,7 +69,7 @@ class ScoringRepositoryImplTest {
     private val oxygenSaturationRecordDao = mockk<OxygenSaturationRecordDao>(relaxed = true)
     private val bodyTemperatureRecordDao = mockk<BodyTemperatureRecordDao>(relaxed = true)
     private val vo2MaxRecordDao = mockk<Vo2MaxRecordDao>(relaxed = true)
-    private val sleepPercentileRhrCalculator = mockk<SleepPercentileRhrCalculator>(relaxed = true)
+    private val sleepingHrCalculator = mockk<SleepingHrCalculator>(relaxed = true)
     private val scoringHistoryRepository = mockk<ScoringHistoryRepository>(relaxed = true)
     private val dataLoader = ScoringDayDataLoader(workoutDao, sleepSessionDao, dailySummaryDao)
     private val bodyMetricsDataLoader =
@@ -131,11 +132,12 @@ class ScoringRepositoryImplTest {
         // the same validHistoricalDayCount=6 stubbed below (+1 for a day's own session) so these
         // tests still exercise the calibrated path they were written for.
         coEvery { scoringHistoryRepository.countEligibleSleepDaysThrough(any(), any()) } returns 6
+        baselineComputer.stubWakeRhrBaseline(60f)
         coEvery {
-            baselineComputer.computeAdaptiveBaselineRhrBpmBetween(any(), any(), any(), any(), any(), null)
+            baselineComputer.computeSleepingHrBaselineBetween(any(), any(), any(), any(), any(), null)
         } returns 60f
         coEvery {
-            baselineComputer.computeAdaptiveBaselineRhrBpmBetween(any(), any(), any(), any(), any(), any())
+            baselineComputer.computeSleepingHrBaselineBetween(any(), any(), any(), any(), any(), any())
         } returns 60f
         coEvery { baselineComputer.computeHrvWindowsBetween(any(), any(), any(), any(), any(), null) } returns
             BaselineComputer.HrvWindows(
@@ -163,23 +165,13 @@ class ScoringRepositoryImplTest {
             val zoneId = ZoneId.systemDefault()
 
             val todayMs = today.atStartOfDay(zoneId).toInstant().toEpochMilli()
-            val tomorrowMs =
-                today
-                    .plusDays(1)
-                    .atStartOfDay(zoneId)
-                    .toInstant()
-                    .toEpochMilli()
             val yesterdayMs = yesterday.atStartOfDay(zoneId).toInstant().toEpochMilli()
 
             // Mock RHR baseline for today
-            coEvery {
-                baselineComputer.computeAdaptiveBaselineRhrBpmBetween(todayMs, tomorrowMs, any(), any(), any(), null)
-            } returns 55f
+            baselineComputer.stubWakeRhrBaseline(55f, dayStartMs = todayMs)
 
             // Mock RHR baseline for yesterday
-            coEvery {
-                baselineComputer.computeAdaptiveBaselineRhrBpmBetween(yesterdayMs, todayMs, any(), any(), any(), null)
-            } returns 60f
+            baselineComputer.stubWakeRhrBaseline(60f, dayStartMs = yesterdayMs)
 
             // Mock sleep sessions so the sleep metrics flow is exercised
             val mockSession =
@@ -253,7 +245,7 @@ class ScoringRepositoryImplTest {
         }
 
     @Test
-    fun `scoring path with session passes restingHrRatio from computeSleepMetrics result`() =
+    fun `scoring path with session measures the resting HR around waking, not from sleep metrics`() =
         runTest {
             val today = LocalDate.now()
             val zoneId = ZoneId.systemDefault()
@@ -280,15 +272,25 @@ class ScoringRepositoryImplTest {
             } returns
                 Result.success(
                     DailySummaryMapper.toDomain(
-                        DailySummaryEntity(0L, restingHeartRate = 48, restingHrRatio = 0.96f),
+                        DailySummaryEntity(0L, sleepingHeartRate = 48),
                         ZoneId.systemDefault(),
                     ),
                 )
+            coEvery { scoringHistoryRepository.getHeartRateRecordsByTimeRange(any(), any()) } returns
+                (-5 until 5).map { minute ->
+                    HeartRateRecord(
+                        id = "wake-$minute",
+                        timestampMs = mockSession.endTime + minute * 60_000L,
+                        beatsPerMinute = 57,
+                        recordType = RecordType.SLEEP.name,
+                    )
+                }
 
             val result = repo.computeDailySummary(today)
 
-            kotlin.test.assertEquals(48, result.restingHeartRate)
-            kotlin.test.assertEquals(0.96f, result.restingHrRatio)
+            kotlin.test.assertEquals(57, result.restingHeartRate)
+            kotlin.test.assertEquals(0.95f, result.restingHrRatio)
+            kotlin.test.assertEquals(48, result.sleepingHeartRate)
         }
 
     @Test
@@ -332,13 +334,7 @@ class ScoringRepositoryImplTest {
             coEvery { sleepSessionDao.getSessionEndingInRange(any(), any()) } returns mockSession
             coEvery { sleepSessionDao.countSince(any()) } returns 7
 
-            val nullWakeHrResult =
-                SleepPercentileRhrCalculator.SleepPercentileRhrResult(
-                    currentRestingHr = null,
-                    restingHrBaseline = null,
-                    restingHrRatio = null,
-                )
-            coEvery { sleepPercentileRhrCalculator.collect(any(), any(), any(), any()) } returns nullWakeHrResult
+            coEvery { sleepingHrCalculator.calculate(any(), any()) } returns null
 
             coEvery { baselineComputer.computeHrvBaselineBetween(any(), any(), any(), any()) } returns 45
             coEvery {

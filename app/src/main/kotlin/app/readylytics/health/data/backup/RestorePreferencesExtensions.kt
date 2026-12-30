@@ -1,6 +1,7 @@
 package app.readylytics.health.data.backup
 
 import app.readylytics.health.core.model.data.preferences.SettingsDefaults
+import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
 import app.readylytics.health.core.model.domain.util.logW
 import app.readylytics.health.data.preferences.AppThemeProto
 import app.readylytics.health.data.preferences.BackupScheduleProto
@@ -116,6 +117,11 @@ internal fun UserPreferencesProto.Builder.applyDemographicAndThresholdSettings(b
     }
     backup.restingHrBeforeMinutes?.let { restingHrBeforeMinutes = it }
     backup.restingHrAfterMinutes?.let { restingHrAfterMinutes = it }
+    if (backup.restingHrWindowBeforeMinutes != null && backup.restingHrWindowAfterMinutes != null) {
+        val window = RestingHrWindow.of(backup.restingHrWindowBeforeMinutes, backup.restingHrWindowAfterMinutes)
+        restingHrWindowBeforeMinutes = window.beforeMinutes
+        restingHrWindowAfterMinutes = window.afterMinutes
+    }
 }
 
 internal fun UserPreferencesProto.Builder.applyThemeAndBackupSettings(backup: UserPreferencesBackup) {

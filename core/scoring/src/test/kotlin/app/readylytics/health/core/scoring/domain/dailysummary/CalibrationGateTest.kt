@@ -55,6 +55,9 @@ class CalibrationGateTest {
                     frozenRasScalingFactor = null,
                     rhrBaselineValue = 55f,
                     frozenSnapshot = null,
+                    personalRhrBaseline = 55f,
+                    rhrSigma = null,
+                    sleepingHrBaselineValue = 52f,
                 ),
             scoringConfig =
                 ScoringConfigFactory().build(

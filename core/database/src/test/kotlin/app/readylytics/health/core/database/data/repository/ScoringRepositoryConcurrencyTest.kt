@@ -124,6 +124,7 @@ class ScoringRepositoryConcurrencyTest {
     @Before
     fun setup() {
         every { settingsRepo.userPreferences } returns flowOf(UserPreferences())
+        baselineComputer.stubWakeRhrBaseline(60f)
         coEvery { dailySummaryDao.getByDate(any()) } returns null
         coEvery { scoringHistoryRepository.getDailySummaryByDate(any(), any()) } returns null
         coEvery { sleepSessionDao.getOverlapping(any(), any()) } returns emptyList()

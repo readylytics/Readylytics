@@ -43,16 +43,7 @@ class BackfillHistoricalBaselinesUseCase
             for (summary in backfilledSummaries) {
                 scoringHistoryRepository.updateBaselines(
                     dateMidnightMs = summary.date.atStartOfDay(zoneId).toInstant().toEpochMilli(),
-                    hrvMuMssd = summary.hrvMuMssd,
-                    hrvSigmaMssd = summary.hrvSigmaMssd,
-                    rhrBpm = summary.rhrBpm,
-                    rhrSigma = summary.rhrSigma,
-                    baselineCalculatedAtDate = summary.baselineCalculatedAtDate,
-                    hrMax = summary.hrMax,
-                    snapshotProfile = summary.snapshotProfile,
-                    hrvSigmaPrior = summary.hrvSigmaPrior,
-                    rasScalingFactor = summary.rasScalingFactor,
-                    baselineObservationCount = summary.baselineObservationCount,
+                    summary = summary,
                 )
             }
         }

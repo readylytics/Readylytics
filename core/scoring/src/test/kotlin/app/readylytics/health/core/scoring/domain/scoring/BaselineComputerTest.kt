@@ -20,7 +20,10 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
 class BaselineComputerTest {
-    private val repository = mockk<ScoringHistoryRepository>()
+    private val repository =
+        mockk<ScoringHistoryRepository> {
+            coEvery { getHeartRateRecordsByTimeRange(any(), any()) } returns emptyList()
+        }
     private val scoringCalculator =
         mockk<ScoringCalculator>().apply {
             io.mockk.every {
@@ -37,7 +40,7 @@ class BaselineComputerTest {
     private val baselineComputer = BaselineComputer(repository, scoringCalculator)
 
     @Test
-    fun `rhrHistoryBetween computes percentile bit-identical to expanded samples`() =
+    fun `sleepingHrHistoryBetween computes percentile bit-identical to expanded samples`() =
         runTest {
             val sessionDate = Instant.parse("2026-06-01T00:00:00Z").toEpochMilli()
             val queryDate = Instant.parse("2026-06-02T00:00:00Z").toEpochMilli()
@@ -63,7 +66,7 @@ class BaselineComputerTest {
             coEvery { repository.getSleepRmssdForSessionsMap(any()) } returns mapOf("s2" to listOf(45f))
             coEvery { repository.getSleepHrProjectionForSessions(listOf("s2")) } returns hrSamples
 
-            val result = baselineComputer.rhrHistoryBetween(queryDate, nextDay, percentile = 10, zoneId = zone)
+            val result = baselineComputer.sleepingHrHistoryBetween(queryDate, nextDay, percentile = 10, zoneId = zone)
 
             val expected =
                 rawSamples.let { list ->
@@ -74,7 +77,7 @@ class BaselineComputerTest {
         }
 
     @Test
-    fun `rhrHistoryBetween excludes nights failing validation`() =
+    fun `sleepingHrHistoryBetween excludes nights failing validation`() =
         runTest {
             val customCalculator =
                 mockk<ScoringCalculator>().apply {
@@ -106,7 +109,7 @@ class BaselineComputerTest {
             } returns listOf(SleepHrSample("s_invalid_rhr_history", 60))
 
             val result =
-                computerWithCustomValidation.rhrHistoryBetween(
+                computerWithCustomValidation.sleepingHrHistoryBetween(
                     fromMs = fromMs,
                     toMs = toMs,
                     percentile = 10,
@@ -116,7 +119,7 @@ class BaselineComputerTest {
         }
 
     @Test
-    fun `computeBackfillBaselines computes RHR percentile accurately`() =
+    fun `computeBackfillBaselines computes sleeping HR percentile accurately`() =
         runTest {
             val zone = ZoneId.of("UTC")
             val date = LocalDate.of(2026, 6, 1)
@@ -144,7 +147,7 @@ class BaselineComputerTest {
             val baselines = baselineComputer.computeBackfillBaselines(listOf(summary), percentile = 10, zoneId = zone)
             val baseline = baselines[targetDate]
 
-            assertEquals(52f, baseline?.rhrBpm)
+            assertEquals(52f, baseline?.sleepingHrBpm)
         }
 
     private data class CrossZoneSnapshot(
@@ -160,7 +163,7 @@ class BaselineComputerTest {
         scoringZone: ZoneId,
     ): CrossZoneSnapshot {
         val rhrBetween =
-            baselineComputer.computeAdaptiveBaselineRhrBpmBetween(
+            baselineComputer.computeSleepingHrBaselineBetween(
                 fromMs = fromMs,
                 toMs = toMs,
                 percentile = 10,
@@ -178,7 +181,7 @@ class BaselineComputerTest {
                 toMs = toMs,
                 zoneId = scoringZone,
             )
-        return CrossZoneSnapshot(rhrBetween, backfill[targetDate]?.rhrBpm, hrvWindows?.muHistory)
+        return CrossZoneSnapshot(rhrBetween, backfill[targetDate]?.sleepingHrBpm, hrvWindows?.muHistory)
     }
 
     @Test
@@ -224,23 +227,7 @@ class BaselineComputerTest {
         }
 
     @Test
-    fun `computeAdaptiveBaselineRhrBpmBetween honors rhrBaselineOverride`() =
-        runTest {
-            val fromMs = Instant.parse("2026-06-01T00:00:00Z").toEpochMilli()
-            val toMs = Instant.parse("2026-06-02T00:00:00Z").toEpochMilli()
-            val result =
-                baselineComputer.computeAdaptiveBaselineRhrBpmBetween(
-                    fromMs = fromMs,
-                    toMs = toMs,
-                    percentile = 10,
-                    zoneId = ZoneId.of("UTC"),
-                    rhrBaselineOverride = 55.5f,
-                )
-            assertEquals(55.5f, result)
-        }
-
-    @Test
-    fun `computeAdaptiveBaselineRhrBpmBetween falls back to DEFAULT_RHR_BPM when no eligible nights`() =
+    fun `computeSleepingHrBaselineBetween falls back to DEFAULT_RHR_BPM when no eligible nights`() =
         runTest {
             val fromMs = Instant.parse("2026-06-01T00:00:00Z").toEpochMilli()
             val toMs = Instant.parse("2026-06-02T00:00:00Z").toEpochMilli()
@@ -250,7 +237,7 @@ class BaselineComputerTest {
             coEvery { repository.getSleepSessionsBetween(any(), any()) } returns emptyList()
 
             val result =
-                baselineComputer.computeAdaptiveBaselineRhrBpmBetween(
+                baselineComputer.computeSleepingHrBaselineBetween(
                     fromMs = fromMs,
                     toMs = toMs,
                     percentile = 10,
@@ -260,7 +247,7 @@ class BaselineComputerTest {
         }
 
     @Test
-    fun `computeAdaptiveBaselineRhrBpmBetween excludes nights failing validation and falls back`() =
+    fun `computeSleepingHrBaselineBetween excludes nights failing validation and falls back`() =
         runTest {
             val customCalculator =
                 mockk<ScoringCalculator>().apply {
@@ -292,7 +279,7 @@ class BaselineComputerTest {
             } returns listOf(SleepHrSample("s_invalid_rhr", 60))
 
             val result =
-                computerWithCustomValidation.computeAdaptiveBaselineRhrBpmBetween(
+                computerWithCustomValidation.computeSleepingHrBaselineBetween(
                     fromMs = fromMs,
                     toMs = toMs,
                     percentile = 10,

@@ -16,7 +16,6 @@ import java.time.LocalDate
 data class DailyMetrics(
     val date: LocalDate,
     // --- Raw passthrough (continuous values, e.g. for chart axis geometry) ---
-    val nocturnalRhrRaw: Int? = null,
     val nocturnalHrvRaw: Int? = null,
     val rhrBaselineRaw: Float? = null,
     val hrvBaselineMeanRaw: Float? = null,
@@ -24,10 +23,13 @@ data class DailyMetrics(
     val rhrSnapshotRaw: Float? = null,
     val strainRatioRaw: Float? = null,
     // --- Rounded display integers ---
-    val nocturnalRhrRounded: Int? = null,
     val nocturnalHrvRounded: Int? = null,
+    /** Resting HR around waking, with its own baseline. */
     val restingHeartRateRounded: Int? = null,
     val rhrBaselineRounded: Int? = null,
+    /** Low percentile of the HR during sleep, with its own baseline. */
+    val sleepingHeartRateRounded: Int? = null,
+    val sleepingHrBaselineRounded: Int? = null,
     val hrvBaselineRounded: Int? = null,
     val sleepScoreRounded: Int? = null,
     val readinessRounded: Int? = null,

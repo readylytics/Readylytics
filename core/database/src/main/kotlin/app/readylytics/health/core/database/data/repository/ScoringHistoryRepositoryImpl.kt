@@ -5,6 +5,7 @@ import app.readylytics.health.core.database.data.mapper.DailySummaryMapper
 import app.readylytics.health.core.database.data.mapper.HeartRateRecordMapper
 import app.readylytics.health.core.database.data.mapper.SleepSessionMapper
 import app.readylytics.health.core.databaseschema.data.local.dao.DailySummaryDao
+import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryBaselines
 import app.readylytics.health.core.databaseschema.data.local.dao.HeartRateDao
 import app.readylytics.health.core.databaseschema.data.local.dao.HrvDao
 import app.readylytics.health.core.databaseschema.data.local.dao.SleepSessionDao
@@ -132,29 +133,24 @@ class ScoringHistoryRepositoryImpl
 
         override suspend fun updateBaselines(
             dateMidnightMs: Long,
-            hrvMuMssd: Float?,
-            hrvSigmaMssd: Float?,
-            rhrBpm: Float?,
-            rhrSigma: Float?,
-            baselineCalculatedAtDate: LocalDate?,
-            hrMax: Float?,
-            snapshotProfile: String?,
-            hrvSigmaPrior: Float?,
-            rasScalingFactor: Float?,
-            baselineObservationCount: Int?,
+            summary: DailySummary,
         ) {
             dailySummaryDao.updateBaselines(
-                dateMidnightMs = dateMidnightMs,
-                hrvMuMssd = hrvMuMssd,
-                hrvSigmaMssd = hrvSigmaMssd,
-                rhrBpm = rhrBpm,
-                rhrSigma = rhrSigma,
-                baselineCalculatedAtDate = baselineCalculatedAtDate,
-                hrMax = hrMax,
-                snapshotProfile = snapshotProfile,
-                hrvSigmaPrior = hrvSigmaPrior,
-                rasScalingFactor = rasScalingFactor,
-                baselineObservationCount = baselineObservationCount,
+                DailySummaryBaselines(
+                    dateMidnightMs = dateMidnightMs,
+                    hrvMuMssd = summary.hrvMuMssd,
+                    hrvSigmaMssd = summary.hrvSigmaMssd,
+                    rhrBpm = summary.rhrBpm,
+                    rhrSigma = summary.rhrSigma,
+                    sleepingHrBaselineBpm = summary.sleepingHrBaselineBpm,
+                    sleepingHrSigma = summary.sleepingHrSigma,
+                    baselineCalculatedAtDate = summary.baselineCalculatedAtDate,
+                    hrMax = summary.hrMax,
+                    snapshotProfile = summary.snapshotProfile,
+                    hrvSigmaPrior = summary.hrvSigmaPrior,
+                    rasScalingFactor = summary.rasScalingFactor,
+                    baselineObservationCount = summary.baselineObservationCount,
+                ),
             )
         }
 

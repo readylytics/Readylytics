@@ -295,8 +295,7 @@ class FinalSummaryAssembler @Inject constructor(
             readinessSummaryCoordinator.computeUncalibratedSummary(
                 base = base,
                 calibHrvBaseline = calibHrvBaseline,
-                rhrBaselineValue = inputs.context.initialBaselines.rhrBaselineValue,
-                prefs = inputs.context.prefs,
+                context = inputs.context,
             )
         } else {
             readinessSummaryCoordinator.computeCalibratedSummary(

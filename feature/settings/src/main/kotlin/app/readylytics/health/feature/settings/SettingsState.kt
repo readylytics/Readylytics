@@ -11,6 +11,7 @@ import app.readylytics.health.core.model.data.preferences.UnitSystem
 import app.readylytics.health.core.model.domain.backup.BackupFileInfo
 import app.readylytics.health.core.model.domain.backup.BackupOperationState
 import app.readylytics.health.core.model.domain.dashboard.DashboardCardDisplayMode
+import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
 import app.readylytics.health.core.model.domain.preferences.Vo2MaxEstimationMethod
 import app.readylytics.health.core.model.domain.preferences.Vo2MaxSourceMode
 import app.readylytics.health.core.model.domain.scoring.LoadSourceMode
@@ -40,6 +41,7 @@ data class SleepSettingsState(
     val hrvBaselineOverride: Float? = SettingsDefaults.HRV_BASELINE_OVERRIDE,
     val rhrBaselineOverride: Float? = SettingsDefaults.RHR_BASELINE_OVERRIDE,
     val restingHrPercentile: Int = SettingsDefaults.RESTING_HR_PERCENTILE,
+    val restingHrWindow: RestingHrWindow = RestingHrWindow.DEFAULT,
     val strainLoadSourceMode: LoadSourceMode = SettingsDefaults.STRAIN_LOAD_SOURCE_MODE,
     val rasSourceMode: LoadSourceMode = SettingsDefaults.RAS_SOURCE_MODE,
     val coreMergeGapMinutes: Int = SettingsDefaults.CORE_MERGE_GAP_MINUTES,

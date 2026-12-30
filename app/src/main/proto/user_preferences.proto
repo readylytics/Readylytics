@@ -324,6 +324,12 @@ message UserPreferencesProto {
     // (prune + recompute) writes true; a killed/failed pass leaves it false so the next
     // startup retries.
     bool selected_workout_repair_completed = 100;
+
+    // Minutes before and after the end of the core sleep in which the wake-up resting HR is
+    // measured. Deliberately new fields: 29/30 belong to a removed feature, may hold stale values
+    // and cannot tell 0 from unset.
+    optional int32 resting_hr_window_before_minutes = 101;
+    optional int32 resting_hr_window_after_minutes = 102;
 }
 
 enum TrimpMethodProto {

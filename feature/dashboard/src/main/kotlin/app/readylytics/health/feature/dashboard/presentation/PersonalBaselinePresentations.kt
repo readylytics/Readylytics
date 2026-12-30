@@ -59,18 +59,18 @@ internal class PersonalBaselinePresentations(
         )
     }
 
-    fun restingHeartRate(
-        metrics: DailyMetrics?,
+    /** Card for a heart rate against its own baseline: the sleeping HR, or the resting HR around waking. */
+    fun heartRate(
         prefs: UserPreferences,
         assessment: PersonalBaselineAssessment,
         isSleep: Boolean,
     ): UniversalMetricPresentation {
-        val visual = rhrVisual(assessment, prefs)
+        val visual = UniversalMetricScalePreparer.heartRateBaseline(assessment, prefs.rhrWarningThreshold)
         val title =
             resourceProvider.getString(
                 if (isSleep) DashboardR.string.card_title_sleep_rhr else DashboardR.string.card_title_resting_hr,
             )
-        val valueText = metrics?.restingHeartRateRounded?.toString() ?: "—"
+        val valueText = assessment.value?.toString() ?: "—"
         val unitText = resourceProvider.getString(CoreUiR.string.unit_bpm)
         val status = assessment.status
 
@@ -93,21 +93,6 @@ internal class PersonalBaselinePresentations(
                         status = status,
                     ),
             visual = visual,
-        )
-    }
-
-    private fun rhrVisual(
-        assessment: PersonalBaselineAssessment,
-        prefs: UserPreferences,
-    ) = run {
-        val baseline = assessment.baseline?.toFloat()
-        val poorRatio = prefs.rhrWarningThreshold + (prefs.rhrWarningThreshold - 1f)
-        UniversalMetricScalePreparer.personalBaseline(
-            value = assessment.value?.toFloat(),
-            baseline = baseline,
-            axisMinimumRatio = 1f - (poorRatio - 1f),
-            axisMaximumRatio = poorRatio,
-            baselineReady = baseline != null && baseline > 0f,
         )
     }
 

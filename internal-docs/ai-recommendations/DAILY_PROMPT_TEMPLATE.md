@@ -46,11 +46,13 @@ Contract defined in the system prompt.
 - Recommended action: `{{recommendedAction}}` (REST / ACTIVE_RECOVERY / TRAIN / null)
 - Restoration sub-score (`sRest`): `{{sRest}}`
 - HRV baseline: `{{hrvBaseline}}` (rounded) — mu `{{hrvMuMssd}}`, sigma `{{hrvSigmaMssd}}`
-- Resting heart rate today: `{{restingHeartRate}}` bpm — vs. baseline ratio
+- Resting heart rate around waking: `{{restingHeartRate}}` bpm — vs. baseline ratio
   `{{restingHrRatio}}`, baseline sigma `{{rhrSigma}}`
+- Sleeping heart rate last night (low percentile, not a resting heart rate):
+  `{{sleepingHeartRate}}` bpm — baseline `{{sleepingHrBaselineBpm}}` bpm
 - Last night's nocturnal HRV: `{{nocturnalHrv}}`
 - z-scores vs. this person's own baseline (standard deviations from personal norm):
-  HRV `{{zLnHrv}}`, RHR `{{zRhr}}`
+  HRV `{{zLnHrv}}`, sleeping heart rate `{{zRhr}}`
 - Baseline last (re)calculated: `{{baselineCalculatedAtDate}}`
 
 ## C. Yesterday's Sleep Score Breakdown

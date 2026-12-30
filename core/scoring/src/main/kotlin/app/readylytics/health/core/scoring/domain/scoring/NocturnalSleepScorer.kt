@@ -119,7 +119,6 @@ internal class NocturnalSleepScorer(
                 BaselineZScoreComputer.RhrZScoreParams(
                     currentNocturnalRhr = input.currentNocturnalRhr,
                     rhrValues = input.rhrValues,
-                    rhrBaselineOverride = input.prefs.rhrBaselineOverride,
                     frozenRhr = input.frozenRhr,
                     effectiveRhrSigma = input.effectiveRhrSigma,
                     baselineRhrValue = input.baselineRhrValue,

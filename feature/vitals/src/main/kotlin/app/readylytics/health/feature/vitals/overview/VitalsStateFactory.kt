@@ -321,7 +321,7 @@ internal fun buildVitalsPresentationState(
         )
     val rhrAssessment =
         assessRhr(
-            value = selectedMetrics?.nocturnalRhrRounded ?: summary?.restingHeartRate,
+            value = selectedMetrics?.restingHeartRateRounded ?: summary?.restingHeartRate,
             baseline = selectedMetrics?.rhrBaselineRounded,
             optimalRatio = prefs.rhrOptimalThreshold,
             warningRatio = prefs.rhrWarningThreshold,

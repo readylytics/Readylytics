@@ -164,6 +164,8 @@ private fun SleepDay.toUiState(
         trendDurationSpanSummary = trend.durationSpanSummary,
         trendActualDurationSummary = trend.actualDurationSummary,
         goalSleepHours = prefs.goalSleepHours,
+        rhrOptimalThreshold = prefs.rhrOptimalThreshold,
+        rhrWarningThreshold = prefs.rhrWarningThreshold,
         sleepTimeGaugeData =
             buildSleepTimeGaugeData(
                 session = night.session,

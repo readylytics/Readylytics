@@ -1,5 +1,6 @@
 package app.readylytics.health.core.database.data.repository.recommendation
 
+import app.readylytics.health.core.database.data.repository.stubWakeRhrBaseline
 import app.readylytics.health.core.database.data.mapper.WorkoutRecommendationCodec
 import app.readylytics.health.core.database.data.repository.BodyMetricsDataLoader
 import app.readylytics.health.core.database.data.repository.ScoringDayDataLoader
@@ -175,8 +176,9 @@ class ScoringRepositoryRecommendationWiringTest {
         coEvery { scoringHistoryRepository.getDailySummaryByDate(any(), any()) } returns null
         coEvery { sleepSessionDao.getOverlapping(any(), any()) } returns emptyList()
         coEvery { sleepSessionDao.countSince(any()) } returns 10
+        baselineComputer.stubWakeRhrBaseline(60f)
         coEvery {
-            baselineComputer.computeAdaptiveBaselineRhrBpmBetween(any(), any(), any(), any(), any(), any())
+            baselineComputer.computeSleepingHrBaselineBetween(any(), any(), any(), any(), any(), any())
         } returns 60f
         coEvery { baselineComputer.computeHrvWindowsBetween(any(), any(), any(), any(), any(), any()) } returns
             BaselineComputer.HrvWindows(

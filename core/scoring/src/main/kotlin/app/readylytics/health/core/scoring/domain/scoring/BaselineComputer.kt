@@ -1,14 +1,15 @@
 package app.readylytics.health.core.scoring.domain.scoring
 
+import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
+import app.readylytics.health.core.model.domain.repository.WakeRestingHrCache
 import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
 import app.readylytics.health.core.model.domain.scoring.ScoringConstants
 import app.readylytics.health.core.model.domain.util.logD
-import app.readylytics.health.core.scoring.domain.scoring.components.Phase
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDayPolicy
-import app.readylytics.health.core.scoring.domain.util.mean
+import app.readylytics.health.core.scoring.domain.scoring.sleep.WakeRestingHrCalculator
 import app.readylytics.health.core.scoring.domain.util.median
 import app.readylytics.health.core.scoring.domain.util.medianOrNull
 import java.time.Instant
@@ -23,10 +24,10 @@ import kotlin.math.roundToInt
  * Computes physiological rolling-window baselines used by the scoring pipeline.
  *
  * Extracted from [ScoringRepository] to isolate baseline-window construction
- * (RHR median, HRV mu/sigma windows) from orchestration concerns.
+ * (sleeping-HR and wake-up RHR medians, HRV mu/sigma windows) from orchestration concerns.
  * REF: plan_scoring.md §15 — Extract BaselineComputer.
  *
- * Freeze enforcement (US-B6): [computeHrvWindows] and [computeAdaptiveBaselineRhrBpmBetween]
+ * Freeze enforcement (US-B6): [computeHrvWindows] and [computeSleepingHrBaselineBetween]
  * return null when the DailySummary for [dayMidnight] already has a frozen baseline
  * (i.e. baselineCalculatedAtDate is set). Callers must interpret null as "use stored
  * baseline, do not recompute."
@@ -40,35 +41,15 @@ class BaselineComputer
     ) {
         companion object {
             private const val TAG = "BaselineComputer"
-
-            /**
-             * Resolves the baseline RHR scalar used for TRIMP/RAS calculations.
-             * Honors [rhrBaselineOverride] then falls back to median of [rhrValues],
-             * else [ScoringConstants.DEFAULT_RHR_BPM].
-             */
-            fun resolveBaselineRhrBpm(
-                rhrValues: List<Int>,
-                rhrBaselineOverride: Float?,
-            ): Float =
-                rhrBaselineOverride
-                    ?: rhrValues.medianOrNull()
-                    ?: ScoringConstants.DEFAULT_RHR_BPM
-
-            /**
-             * Resolves the baseline RHR (rounded) for sleep-metric calculations,
-             * preferring [rhrBaselineOverride] over the personal median.
-             */
-            fun resolveBaselineRhrRounded(
-                rhrValues: List<Int>,
-                rhrBaselineOverride: Float?,
-            ): Int = (rhrBaselineOverride ?: rhrValues.medianOrNull() ?: ScoringConstants.DEFAULT_RHR_BPM).roundToInt()
         }
 
         // UI-002/WP-22: the sleep-session -> HistoricalSleepDay aggregation machinery shared by
         // every windowed and live baseline method below lives in this extracted assembler.
         private val sleepDayAssembler = HistoricalSleepDayAssembler(scoringHistoryRepository, scoringCalculator)
+        private val restingHrBaselineComputer =
+            RestingHrBaselineComputer(WakeRestingHrCalculator(scoringHistoryRepository))
 
-        suspend fun rhrHistoryBetween(
+        suspend fun sleepingHrHistoryBetween(
             fromMs: Long,
             toMs: Long,
             percentile: Int,
@@ -98,13 +79,60 @@ class BaselineComputer
                     sourceGen = sourceGen,
                     snapshotId = snapshotId,
                 )
-            // WP-11: same RHR membership selector as the backfill and adaptive-baseline paths, so
-            // this "display percentile" population (gated by canContributeToBaseline, same as
-            // BackfillBaseline.rhrHistory) shares membership policy with them too.
+            // WP-11: same membership selector as the backfill and baseline paths.
             val targetScoreDay = Instant.ofEpochMilli(fromMs).atZone(zoneId).toLocalDate()
-            return historicalRhrWindow(historicalSleepDays, targetScoreDay)
-                .filter { it.canContributeToBaseline }
-                .mapNotNull { it.rhrPercentileBpm }
+            return restingHrBaselineComputer.sleepingHrHistory(historicalSleepDays, targetScoreDay)
+        }
+
+        /**
+         * Baseline of the wake-up resting HR for the day starting at [fromMs]: median and spread over
+         * the same prior nights as [computeSleepingHrBaselineBetween], measured in
+         * [restingHrWindow] instead of across the whole sleep.
+         *
+         * [percentile] only decides night validity, exactly as for the sleeping-HR baseline.
+         */
+        suspend fun computeWakeRhrBaselineBetween(
+            fromMs: Long,
+            toMs: Long,
+            percentile: Int,
+            restingHrWindow: RestingHrWindow,
+            zoneId: ZoneId,
+            sleepDayPolicy: SleepDayPolicy? = null,
+            prefetchedSessions: List<SleepSession>? = null,
+            baselineContext: WalkForwardBaselineContext? = null,
+            sourceGen: Long = 0L,
+            snapshotId: String = "",
+        ): WakeRhrBaseline {
+            val baselineFromMs =
+                Instant
+                    .ofEpochMilli(fromMs)
+                    .minus(ScoringConstants.BASELINE_DAYS, ChronoUnit.DAYS)
+                    .toEpochMilli()
+            val days =
+                sleepDayAssembler.buildHistoricalSleepDays(
+                    sessions =
+                        sessionsBetween(
+                            prefetchedSessions,
+                            baselineFromMs.coerceAtLeast(0),
+                            (toMs - 1).coerceAtLeast(0),
+                        ),
+                    percentile = percentile,
+                    zoneId = zoneId,
+                    sleepDayPolicy = sleepDayPolicy,
+                    assumeCoverageValid = true,
+                    baselineContext = baselineContext,
+                    sourceGen = sourceGen,
+                    snapshotId = snapshotId,
+                )
+            val history =
+                restingHrBaselineComputer.wakeRhrHistory(
+                    days = days,
+                    scoreDay = Instant.ofEpochMilli(fromMs).atZone(zoneId).toLocalDate(),
+                    window = restingHrWindow,
+                    zoneId = zoneId,
+                    cache = baselineContext?.wakeRestingHrCache,
+                )
+            return WakeRhrBaseline(bpm = history.medianOrNull(), sigma = history.flooredRhrSigma())
         }
 
         /**
@@ -129,31 +157,15 @@ class BaselineComputer
         }
 
         /**
-         * Resolves the baseline RHR scalar used for TRIMP/RAS calculations.
-         * Delegates to [Companion.resolveBaselineRhrBpm].
-         */
-        fun resolveBaselineRhrBpm(
-            rhrValues: List<Int>,
-            rhrBaselineOverride: Float?,
-        ): Float = Companion.resolveBaselineRhrBpm(rhrValues, rhrBaselineOverride)
-
-        /**
-         * Resolves the baseline RHR (rounded) for sleep-metric calculations.
-         * Delegates to [Companion.resolveBaselineRhrRounded].
-         */
-        fun resolveBaselineRhrRounded(
-            rhrValues: List<Int>,
-            rhrBaselineOverride: Float?,
-        ): Int = Companion.resolveBaselineRhrRounded(rhrValues, rhrBaselineOverride)
-
-        /**
-         * Computes RHR baseline bounded to [fromMs, toMs] (for backfill: no look-ahead).
+         * Computes the sleeping-HR baseline bounded to [fromMs, toMs] (for backfill: no look-ahead):
+         * the median of the prior nights' sleeping HR, or [ScoringConstants.DEFAULT_RHR_BPM] without
+         * a qualifying night. Null when the day's baseline is already frozen.
          *
          * PERF-002/WP-22: pass [prefetchedSessions] (ascending by `startTime`, covering at least
          * `[fromMs - BASELINE_DAYS, toMs)`) to slice in memory instead of re-querying the DB --
          * see [WalkForwardBaselineContext]. Omit it (the default) for the single-day/live path.
          */
-        suspend fun computeAdaptiveBaselineRhrBpmBetween(
+        suspend fun computeSleepingHrBaselineBetween(
             fromMs: Long,
             toMs: Long,
             percentile: Int,
@@ -164,43 +176,20 @@ class BaselineComputer
             baselineContext: WalkForwardBaselineContext? = null,
             sourceGen: Long = 0L,
             snapshotId: String = "",
-            rhrBaselineOverride: Float? = null,
-        ): Float? =
-            rhrBaselineOverride ?: run {
-                val inclusiveToMs = (toMs - 1).coerceAtLeast(0)
-                if (!ignoreFrozenSnapshot && isBaselineFrozen(fromMs, zoneId)) {
-                    null
-                } else {
-                    val baselineFromMs =
-                        Instant
-                            .ofEpochMilli(
-                                fromMs,
-                            ).minus(ScoringConstants.BASELINE_DAYS, ChronoUnit.DAYS)
-                            .toEpochMilli()
-                    val sessions =
-                        sessionsBetween(prefetchedSessions, baselineFromMs.coerceAtLeast(0), inclusiveToMs)
-                    val historicalSleepDays =
-                        sleepDayAssembler.buildHistoricalSleepDays(
-                            sessions = sessions,
-                            percentile = percentile,
-                            zoneId = zoneId,
-                            sleepDayPolicy = sleepDayPolicy,
-                            assumeCoverageValid = true,
-                            baselineContext = baselineContext,
-                            sourceGen = sourceGen,
-                            snapshotId = snapshotId,
-                        )
-                    // WP-11: resolve the requested score day and apply the same membership selector the
-                    // backfill path uses (historicalRhrWindow), so live and backfill never disagree on
-                    // which nights count -- even though the session query above is already bounded.
-                    val targetScoreDay = Instant.ofEpochMilli(fromMs).atZone(zoneId).toLocalDate()
-                    val nadirs =
-                        historicalRhrWindow(historicalSleepDays, targetScoreDay)
-                            .filter { it.canContributeToBaseline }
-                            .mapNotNull { it.nadirBpm }
-                    nadirs.takeIf { it.isNotEmpty() }?.median() ?: ScoringConstants.DEFAULT_RHR_BPM
-                }
-            }
+        ): Float? {
+            if (!ignoreFrozenSnapshot && isBaselineFrozen(fromMs, zoneId)) return null
+            return sleepingHrHistoryBetween(
+                fromMs = fromMs,
+                toMs = toMs,
+                percentile = percentile,
+                zoneId = zoneId,
+                sleepDayPolicy = sleepDayPolicy,
+                prefetchedSessions = prefetchedSessions,
+                baselineContext = baselineContext,
+                sourceGen = sourceGen,
+                snapshotId = snapshotId,
+            ).medianOrNull() ?: ScoringConstants.DEFAULT_RHR_BPM
+        }
 
         /**
          * Computes the 30-day HRV baseline (median of nightly RMSSD averages) point-in-time correctly.
@@ -348,7 +337,7 @@ class BaselineComputer
          * Batched, point-in-time-correct baseline inputs for the historical backfill.
          *
          * Equivalent to invoking [computeHrvWindowsBetween] (excluding the day's own session) plus
-         * [computeAdaptiveBaselineRhrBpmBetween] for every day in [summaries] — but performs a
+         * [computeSleepingHrBaselineBetween] for every day in [summaries] — but performs a
          * fixed, small number of DB reads for the whole range instead of ~11 queries per day
          * (a classic N+1). It pre-fetches the widest window (the 56-day HRV sigma window) once and
          * derives each day's rolling windows in memory.
@@ -357,9 +346,8 @@ class BaselineComputer
          * over `[min(day) − 56d .. max(day) end]`, and each day re-applies the identical
          * `startTime >= from AND endTime <= to` predicate in the same start-ASC order, so per-day
          * membership, validity gating ([ScoringCalculator.validateNight]), session ordering and the
-         * percentile-nadir math are byte-identical to the per-day methods. The RHR window does NOT
-         * exclude the day's own session (mirroring [computeAdaptiveBaselineRhrBpmBetween]); the HRV
-         * window does (mirroring the live sync path).
+         * percentile math are byte-identical to the per-day methods. The sleeping-HR and wake-up RHR
+         * windows exclude the scored day itself, as the per-day methods do.
          *
          * No freeze-skip is applied here: the historical backfill wipes derived baselines before
          * calling, so the per-day methods' freeze guard never fires in practice.
@@ -369,6 +357,7 @@ class BaselineComputer
             percentile: Int,
             zoneId: ZoneId,
             sleepDayPolicy: SleepDayPolicy? = null,
+            restingHrWindow: RestingHrWindow = RestingHrWindow.DEFAULT,
         ): Map<LocalDate, BackfillBaseline> {
             if (summaries.isEmpty()) return emptyMap()
 
@@ -385,31 +374,27 @@ class BaselineComputer
 
             val sessionsAsc = scoringHistoryRepository.getSleepSessionsBetween(prefetchFromMs, maxDayEndMs)
             val historicalSleepDays =
-                if (sessionsAsc.isNotEmpty()) {
-                    sleepDayAssembler.buildHistoricalSleepDays(
-                        sessions = sessionsAsc,
-                        percentile = percentile,
-                        zoneId = zoneId,
-                        sleepDayPolicy = sleepDayPolicy,
-                        assumeCoverageValid = true,
-                    )
-                } else {
-                    null
-                }
-
-            val defaultBaseline =
-                BackfillBaseline(
-                    emptyList(),
-                    emptyList(),
-                    null,
-                    emptyList(),
+                sleepDayAssembler.buildHistoricalSleepDays(
+                    sessions = sessionsAsc,
+                    percentile = percentile,
+                    zoneId = zoneId,
+                    sleepDayPolicy = sleepDayPolicy,
+                    assumeCoverageValid = true,
                 )
 
+            val wakeRhrCache = WakeRestingHrCache()
             return summaries.associate { summary ->
-                summary.date to (
-                    historicalSleepDays?.let { computeDayBackfillBaseline(summary.date, it) }
-                        ?: defaultBaseline
-                )
+                summary.date to
+                    computeDayBackfillBaseline(summary.date, historicalSleepDays).copy(
+                        wakeRhrHistory =
+                            restingHrBaselineComputer.wakeRhrHistory(
+                                days = historicalSleepDays,
+                                scoreDay = summary.date,
+                                window = restingHrWindow,
+                                zoneId = zoneId,
+                                cache = wakeRhrCache,
+                            ),
+                    )
             }
         }
 
@@ -429,18 +414,11 @@ class BaselineComputer
                     .toList()
             val muHistory = sigmaHistory.takeLast(ScoringConstants.HRV_MU_WINDOW_DAYS)
 
-            // Shared RHR membership window (WP-11): same selector as the live paths below, so
-            // backfill and live never disagree on which nights count. Both the nadir population
-            // (feeding rhrBpm) and the display-percentile population (rhrHistory) are gated by
-            // canContributeToBaseline.
-            val rhrDays = historicalRhrWindow(historicalSleepDays, scoreDay).filter { it.canContributeToBaseline }
-            val nadirs = rhrDays.mapNotNull { it.nadirBpm }
-            // No prior eligible nights -> no RHR baseline (null), NOT DEFAULT_RHR_BPM: freezing a
-            // population-default as the day's mu would replay a non-neutral z-score forever.
-            val rhrBpm = nadirs.medianOrNull()
-            val rhrHistory = rhrDays.mapNotNull { it.rhrPercentileBpm }
-
-            return BackfillBaseline(muHistory, sigmaHistory, rhrBpm, rhrHistory)
+            return BackfillBaseline(
+                muHistory = muHistory,
+                sigmaHistory = sigmaHistory,
+                sleepingHrHistory = restingHrBaselineComputer.sleepingHrHistory(historicalSleepDays, scoreDay),
+            )
         }
 
         /**
@@ -449,7 +427,7 @@ class BaselineComputer
          * [ScoringConstants.CIRCADIAN_CONSISTENCY_WINDOW_DAYS], 60 days) every day in
          * `[startDate, endDate]` will need. The lower bound is a fixed-duration superset matching
          * the per-day consumers, including across DST transitions. Callers slice the result per day
-         * via the `prefetchedSessions` parameter on [computeAdaptiveBaselineRhrBpmBetween]/
+         * via the `prefetchedSessions` parameter on [computeSleepingHrBaselineBetween]/
          * [computeHrvBaselineBetween]/[computeHrvWindowsBetween] instead of each of those
          * independently re-querying its own 30-, 56-, or 60-day window.
          */
@@ -506,12 +484,19 @@ class BaselineComputer
 
         /**
          * Per-day baseline inputs produced by [computeBackfillBaselines]: the HRV mu/sigma history
-         * windows and the RHR baseline (null when no prior eligible nadirs exist).
+         * windows and the prior nights' sleeping HR and wake-up RHR.
+         *
+         * The two baselines are null without a qualifying night, NOT
+         * [ScoringConstants.DEFAULT_RHR_BPM]: freezing a population default as the day's mu would
+         * replay a non-neutral z-score forever.
          */
         data class BackfillBaseline(
             val muHistory: List<Float>,
             val sigmaHistory: List<Float>,
-            val rhrBpm: Float?,
-            val rhrHistory: List<Int> = emptyList(),
-        )
+            val sleepingHrHistory: List<Int> = emptyList(),
+            val wakeRhrHistory: List<Int> = emptyList(),
+        ) {
+            val sleepingHrBpm: Float? get() = sleepingHrHistory.medianOrNull()
+            val rhrBpm: Float? get() = wakeRhrHistory.medianOrNull()
+        }
     }

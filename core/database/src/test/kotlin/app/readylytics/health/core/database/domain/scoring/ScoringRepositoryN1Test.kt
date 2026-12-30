@@ -49,7 +49,7 @@ import app.readylytics.health.core.scoring.domain.scoring.sleep.CurrentNightHrvR
 import app.readylytics.health.core.scoring.domain.scoring.sleep.HrCoverageValidator
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepModifierResolver
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepNadirAnalyzer
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepPercentileRhrCalculator
+import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepingHrCalculator
 import app.readylytics.health.core.scoring.domain.scoring.strategies.LoadScoringStrategy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.RasScoringStrategy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.SleepScoringStrategy
@@ -257,7 +257,7 @@ class ScoringRepositoryN1Test {
     ): ComputeSleepMetricsUseCase {
         val encryptionManager = mockk<EncryptionManager>(relaxed = true)
         val hrvResolver = CurrentNightHrvResolver(scoringHistoryRepository)
-        val sleepPercentileRhrCalculator = SleepPercentileRhrCalculator(scoringHistoryRepository)
+        val sleepingHrCalculator = SleepingHrCalculator(scoringHistoryRepository)
         val nadirAnalyzer = SleepNadirAnalyzer(scoringCalculator)
         val coverageValidator = HrCoverageValidator()
         val sleepModifierResolver = mockk<SleepModifierResolver>()
@@ -271,7 +271,7 @@ class ScoringRepositoryN1Test {
                 scoringConfigFactory,
                 encryptionManager,
                 hrvResolver,
-                sleepPercentileRhrCalculator,
+                sleepingHrCalculator,
                 nadirAnalyzer,
                 coverageValidator,
                 sleepModifierResolver,
@@ -514,6 +514,16 @@ class ScoringRepositoryN1Test {
             // For daily average RHR calculation (avgRhr)
             coEvery { heartRateDao.getVisibleSleepHrSamplesForSession("today") } returns (1..10).map { 53 }
 
+            coEvery { heartRateDao.getVisibleByTimeRange(any(), any()) } returns
+                (-10 until 0).map { minute ->
+                    HeartRateRecordEntity(
+                        sourceRecordRef = 1L,
+                        timestampMs = todaySession.endTime + minute * 60_000L,
+                        beatsPerMinute = 58,
+                        recordType = RecordType.SLEEP.name,
+                    )
+                }
+
             // Mock 1 HRV sample of 32 ms
             coEvery { hrvDao.getSleepRmssdForSessionsMap(listOf("today")) } returns mapOf("today" to listOf(32f))
             coEvery { hrvDao.getSleepRmssdForSession("today") } returns listOf(32f)
@@ -524,7 +534,12 @@ class ScoringRepositoryN1Test {
             repo.computeAndPersistDailySummary(today)
 
             val result = summarySlot.captured
-            kotlin.test.assertEquals(53f, result.rhrBpm, "RHR baseline should match daily values on Day 1")
+            kotlin.test.assertEquals(58f, result.rhrBpm, "RHR baseline should match daily values on Day 1")
+            kotlin.test.assertEquals(
+                53f,
+                result.sleepingHrBaselineBpm,
+                "Sleeping HR baseline should match daily values on Day 1",
+            )
             kotlin.test.assertEquals(32, result.hrvBaseline, "HRV baseline should match daily values on Day 1")
         }
 

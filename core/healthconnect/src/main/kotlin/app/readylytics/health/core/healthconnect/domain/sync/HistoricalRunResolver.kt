@@ -211,6 +211,7 @@ internal fun UserPreferences.scoringCheckpointIdentity(): String =
         "hrvOptimalThreshold=$hrvOptimalThreshold",
         "rhrOptimalThreshold=$rhrOptimalThreshold",
         "restingHrPercentile=$restingHrPercentile",
+        "restingHrWindow=${restingHrWindow.beforeMinutes}/${restingHrWindow.afterMinutes}",
         "consistencyThresholdMinutes=$consistencyThresholdMinutes",
         "consistencyEvaluationDays=$consistencyEvaluationDays",
         "consistencyBaselineDays=$consistencyBaselineDays",

@@ -12,6 +12,7 @@ import app.readylytics.health.core.model.data.preferences.SettingsDefaults
 import app.readylytics.health.core.model.data.preferences.SyncPreference
 import app.readylytics.health.core.model.data.preferences.UnitSystem
 import app.readylytics.health.core.model.data.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
 import app.readylytics.health.core.model.domain.preferences.appliedTrainingReadinessConfig
 import app.readylytics.health.core.model.domain.scoring.LoadSourceMode
 import app.readylytics.health.core.model.domain.scoring.SleepScoreWeightProfile
@@ -238,6 +239,40 @@ class SettingsRepositoryTest {
             val prefs = repository.userPreferences.first()
             assertEquals(60, prefs.hrrToleranceSeconds)
         }
+
+    @Test
+    fun `resting HR window defaults to 30 minutes before and 10 minutes after waking`() =
+        runTest {
+            assertEquals(RestingHrWindow(30, 10), repository.userPreferences.first().restingHrWindow)
+        }
+
+    @Test
+    fun `resting HR window persists a side that is set to zero`() =
+        runTest {
+            repository.updateRestingHrWindow(RestingHrWindow(beforeMinutes = 0, afterMinutes = 25))
+
+            assertEquals(RestingHrWindow(0, 25), repository.userPreferences.first().restingHrWindow)
+        }
+
+    @Test
+    fun `resting HR window persists through serializer round trip`() =
+        runTest {
+            dataStore.updateData { UserPreferences(restingHrWindow = RestingHrWindow(60, 0)).toProto() }
+
+            assertEquals(RestingHrWindow(60, 0), repository.userPreferences.first().restingHrWindow)
+        }
+
+    @Test
+    fun `values left behind by the old resting HR window setting are ignored`() {
+        val stale =
+            UserPreferencesProto
+                .newBuilder()
+                .setRestingHrBeforeMinutes(5)
+                .setRestingHrAfterMinutes(5)
+                .build()
+
+        assertEquals(RestingHrWindow.DEFAULT, stale.toDomainModel(Clock.systemUTC()).restingHrWindow)
+    }
 
     @Test
     fun `biphasic sleep policy updates normalize into supported stepped ranges`() =

@@ -121,6 +121,14 @@ class DashboardMetricPresentationFactory
                     warningRatio = preferences.rhrWarningThreshold,
                 )
 
+            val sleepingHrAssessment =
+                assessRhr(
+                    value = summary?.sleepingHeartRate,
+                    baseline = metrics?.sleepingHrBaselineRounded,
+                    optimalRatio = preferences.rhrOptimalThreshold,
+                    warningRatio = preferences.rhrWarningThreshold,
+                )
+
             return recoveryFactory.build(
                 summary = summary,
                 metrics = metrics,
@@ -128,6 +136,7 @@ class DashboardMetricPresentationFactory
                 lastSleepSession = lastSleepSession,
                 hrvAssessment = hrvAssessment,
                 rhrAssessment = rhrAssessment,
+                sleepingHrAssessment = sleepingHrAssessment,
                 todayRasIncrease = todayRasIncrease,
             )
         }

@@ -3,14 +3,14 @@
     <string name="insight_late_nadir_title">Late Heart Rate Nadir</string>
     <string name="insight_late_nadir_body">Your heart rate nadir occurred later than usual last night, suggesting delayed recovery.</string>
     <string name="insight_sick_indicator_title">Potential Illness Detected</string>
-    <string name="insight_sick_indicator_body">Elevated resting heart rate and suppressed HRV indicate your body may be fighting something off.</string>
+    <string name="insight_sick_indicator_body">Elevated sleeping heart rate and suppressed HRV indicate your body may be fighting something off.</string>
     <string name="insight_strong_recovery_signal_title">Strong Recovery Signal</string>
-    <string name="insight_strong_recovery_signal_body">Your HRV and resting heart rate were unusually favorable compared with your baseline.</string>
+    <string name="insight_strong_recovery_signal_body">Your HRV and sleeping heart rate were unusually favorable compared with your baseline.</string>
     <string name="insight_load_spike_recovery_strain_title">Training Load May Be Affecting Recovery</string>
     <string name="insight_load_spike_recovery_strain_body">Your recent training load is high, and your recovery markers show signs of strain.</string>
     <string name="insight_load_spike_recovery_strain_body_everyday">Your recent daily physiological load is high, and your recovery markers show signs of strain.</string>
     <string name="insight_workout_impact_title">Workout Impact</string>
-    <string name="insight_workout_impact_body">Yesterday\'s high strain workout appears to be carrying into today because both HRV and RHR are outside their optimal ranges.</string>
+    <string name="insight_workout_impact_body">Yesterday\'s high strain workout appears to be carrying into today because both HRV and sleeping heart rate are outside their optimal ranges.</string>
     <string name="insight_rest_day_success_title">Rest Day Success</string>
     <string name="insight_rest_day_success_body">Your dedicated rest day resulted in an optimal HRV rebound.</string>
     <string name="insight_rest_day_no_impact_title">Rest Day</string>
@@ -36,8 +36,8 @@
     <string name="insight_recovery_suspicious_stage_ratio_body">Last night\'s deep/REM sleep proportions looked implausible, so your sleep score reflects duration and restoration only, not architecture.</string>
     <string name="insight_hrv_drop_low_spo2_title">Possible Illness or Breathing Disruption</string>
     <string name="insight_hrv_drop_low_spo2_body">Your HRV dropped sharply to a z-score of %1$.1f and your average sleeping blood oxygen fell to %2$.0f%%, which can indicate the onset of illness or a breathing disruption such as sleep apnea.</string>
-    <string name="insight_late_nadir_elevated_rhr_title">Delayed Recovery with Elevated Resting Heart Rate</string>
-    <string name="insight_late_nadir_elevated_rhr_body">Your heart rate nadir was delayed and your resting heart rate was %1$.1f bpm above baseline, suggesting your body is still working to recover.</string>
+    <string name="insight_late_nadir_elevated_rhr_title">Delayed Recovery with Elevated Sleeping Heart Rate</string>
+    <string name="insight_late_nadir_elevated_rhr_body">Your heart rate nadir was delayed and your sleeping heart rate was %1$.1f bpm above baseline, suggesting your body is still working to recover.</string>
     <string name="insight_bp_elevated_high_strain_title">Elevated Blood Pressure Under High Strain</string>
     <string name="insight_bp_elevated_high_strain_body">Your systolic blood pressure is %1$d mmHg above your recent baseline while your strain ratio of %2$.1f indicates high training load.</string>
     <string name="insight_ras_depletion_high_strain_title">RAS Depleted Despite Training Load</string>
@@ -136,13 +136,13 @@
         <item>Accumulated training load|Repeated training stress can increase recovery demand.|HIGH_STRAIN_RATIO</item>
         <item>Poor sleep|Sleep loss can lower HRV relative to baseline.|POOR_SLEEP</item>
         <item>Stress|Mental or physical stress can lower HRV.|GENERIC</item>
-        <item>Illness onset|Early illness can appear as lower HRV and higher resting heart rate.|GENERIC</item>
+        <item>Illness onset|Early illness can appear as lower HRV and higher sleeping heart rate.|GENERIC</item>
         <item>Alcohol|Alcohol often disrupts sleep and autonomic recovery.|GENERIC</item>
         <item>Dehydration|Fluid loss can affect HRV and heart rate.|GENERIC</item>
         <item>Travel|Travel can disrupt timing, sleep, hydration, and recovery.|GENERIC</item>
     </string-array>
     <string-array name="insight_detail_hrv_decline_streak_recommendations">
-        <item>Look at how you feel and whether resting heart rate, sleep, or readiness also look worse.</item>
+        <item>Look at how you feel and whether sleeping heart rate, sleep, or readiness also look worse.</item>
         <item>If several markers are poor, consider reducing intensity.</item>
     </string-array>
     <string-array name="insight_detail_hrv_decline_streak_caveats">
@@ -184,11 +184,11 @@
     <string-array name="insight_detail_late_nadir_caveats">
         <item>A late heart rate nadir does not prove poor recovery or identify a single cause.</item>
     </string-array>
-    <string name="insight_detail_late_nadir_elevated_rhr_observed">Your lowest heart rate occurred late, and your resting heart rate was more than 5 bpm above baseline.</string>
+    <string name="insight_detail_late_nadir_elevated_rhr_observed">Your lowest heart rate occurred late, and your sleeping heart rate was more than 5 bpm above baseline.</string>
     <string name="insight_detail_late_nadir_elevated_rhr_meaning">Your body may have remained under physiological strain during the night.</string>
     <string-array name="insight_detail_late_nadir_elevated_rhr_causes">
         <item>Late or intense workout|Hard training or late timing can keep heart rate elevated overnight.|GENERIC</item>
-        <item>Illness onset|Early illness can raise resting heart rate.|GENERIC</item>
+        <item>Illness onset|Early illness can raise sleeping heart rate.|GENERIC</item>
         <item>Poor sleep|Short or disrupted sleep can reduce overnight recovery.|POOR_SLEEP</item>
         <item>Alcohol|Alcohol can raise overnight heart rate.|GENERIC</item>
         <item>Dehydration|Fluid loss can raise heart rate.|GENERIC</item>
@@ -226,11 +226,11 @@
         <item>High TRIMP yesterday|Yesterday\'s training load was high.|HIGH_TRIMP_YESTERDAY</item>
         <item>Short sleep|You slept well below your configured sleep goal.|POOR_SLEEP</item>
         <item>Low HRV|Your HRV is below your recent baseline.|LOW_HRV</item>
-        <item>Elevated resting heart rate|Your resting heart rate is above your recent baseline.|ELEVATED_RHR</item>
+        <item>Elevated sleeping heart rate|Your sleeping heart rate is above your recent baseline.|ELEVATED_RHR</item>
         <item>Dehydration|Fluid loss can make recovery markers less favorable.|GENERIC</item>
         <item>Under-fueling|Not eating enough can make high-load periods harder to recover from.|GENERIC</item>
         <item>Heat stress|Heat can raise cardiovascular strain and recovery demand.|GENERIC</item>
-        <item>General life stress|Life stress can affect HRV, resting heart rate, and sleep.|GENERIC</item>
+        <item>General life stress|Life stress can affect HRV, sleeping heart rate, and sleep.|GENERIC</item>
     </string-array>
     <string-array name="insight_detail_load_spike_recovery_strain_recommendations">
         <item>Avoid stacking another hard session on top of this signal.</item>
@@ -329,13 +329,13 @@
     <string-array name="insight_detail_rest_day_success_caveats">
         <item>This does not prove you are fully recovered or guaranteed to perform well.</item>
     </string-array>
-    <string name="insight_detail_sick_indicator_observed">Your resting heart rate is higher than usual and your HRV is lower than usual for more than one day.</string>
+    <string name="insight_detail_sick_indicator_observed">Your sleeping heart rate is higher than usual and your HRV is lower than usual for more than one day.</string>
     <string name="insight_detail_sick_indicator_meaning">This pattern can occur with illness, inflammation, poor sleep, high stress, or heavy recovery demand.</string>
     <string name="insight_detail_sick_indicator_safety">If you have fever, chest pain, shortness of breath, fainting, severe symptoms, or persistent abnormal readings, seek medical advice.</string>
     <string-array name="insight_detail_sick_indicator_causes">
-        <item>Early illness|Early illness can lower HRV and raise resting heart rate.|GENERIC</item>
+        <item>Early illness|Early illness can lower HRV and raise sleeping heart rate.|GENERIC</item>
         <item>Poor sleep|Short or disrupted sleep can make recovery markers less favorable.|POOR_SLEEP</item>
-        <item>High stress|Stress can lower HRV and raise resting heart rate.|GENERIC</item>
+        <item>High stress|Stress can lower HRV and raise sleeping heart rate.|GENERIC</item>
         <item>Heavy training|Heavy training can increase recovery demand.|GENERIC</item>
         <item>Dehydration|Fluid loss can raise heart rate.|GENERIC</item>
         <item>Alcohol|Alcohol can disrupt sleep and recovery markers.|GENERIC</item>
@@ -364,11 +364,11 @@
     <string-array name="insight_detail_step_shortfall_caveats">
         <item>A low step count is not automatically bad, especially on rest or recovery days.</item>
     </string-array>
-    <string name="insight_detail_strong_recovery_signal_observed">Your HRV was much higher than usual and your resting heart rate was much lower than usual.</string>
+    <string name="insight_detail_strong_recovery_signal_observed">Your HRV was much higher than usual and your sleeping heart rate was much lower than usual.</string>
     <string name="insight_detail_strong_recovery_signal_meaning">This pattern is consistent with a favorable overnight recovery signal.</string>
     <string-array name="insight_detail_strong_recovery_signal_causes">
         <item>Good sleep|Good sleep can support favorable recovery markers.|GENERIC</item>
-        <item>Lower stress|Lower stress can support HRV and resting heart rate.|GENERIC</item>
+        <item>Lower stress|Lower stress can support HRV and sleeping heart rate.|GENERIC</item>
         <item>Low recent training load|Lower load can improve recovery markers.|HIGH_STRAIN_RATIO</item>
         <item>Good hydration|Hydration can support cardiovascular recovery.|GENERIC</item>
         <item>Normal HRV variability|A strong single signal can reflect normal HRV variation.|GENERIC</item>
@@ -399,7 +399,7 @@
     <string-array name="insight_detail_weight_drift_training_load_caveats">
         <item>A one-week weight change does not prove fat gain or fat loss.</item>
     </string-array>
-    <string name="insight_detail_workout_impact_observed">Yesterday\'s training load was high, HRV is no longer optimal, RHR is no longer optimal, and HRV dropped meaningfully from yesterday.</string>
+    <string name="insight_detail_workout_impact_observed">Yesterday\'s training load was high, HRV is no longer optimal, sleeping heart rate is no longer optimal, and HRV dropped meaningfully from yesterday.</string>
     <string name="insight_detail_workout_impact_meaning">Your body may still be repairing, refueling, and returning to baseline after a demanding session.</string>
     <string-array name="insight_detail_workout_impact_causes">
         <item>Long workout|Long duration can raise training load.|GENERIC</item>

@@ -99,10 +99,7 @@ class LoadScoringStrategy
             val mu = baselineOverride ?: rhrHistory.median()
             val sigma =
                 frozenSigma?.takeIf { it > 0f }
-                    ?: rhrHistory
-                        .takeIf { it.size > 1 }
-                        ?.stdevOrNull()
-                        ?.flooredRhrSigma()
+                    ?: rhrHistory.flooredRhrSigma()
                     ?: max(0.05f * mu, Restoration.RHR_MIN_SIGMA_BPM)
             return (currentRhrBpm - mu) / sigma
         }

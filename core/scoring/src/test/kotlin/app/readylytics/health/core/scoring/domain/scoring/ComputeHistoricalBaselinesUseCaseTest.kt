@@ -41,13 +41,13 @@ class ComputeHistoricalBaselinesUseCaseTest {
     private fun fakeBaseline(
         mu: List<Float> = listOf(50f, 52f),
         sigma: List<Float> = listOf(5f),
-        rhr: Float = 60f,
-        rhrHistory: List<Int> = emptyList(),
+        sleepingHrHistory: List<Int> = emptyList(),
+        wakeRhrHistory: List<Int> = emptyList(),
     ) = BaselineComputer.BackfillBaseline(
         muHistory = mu,
         sigmaHistory = sigma,
-        rhrBpm = rhr,
-        rhrHistory = rhrHistory,
+        sleepingHrHistory = sleepingHrHistory,
+        wakeRhrHistory = wakeRhrHistory,
     )
 
     @Test
@@ -56,7 +56,7 @@ class ComputeHistoricalBaselinesUseCaseTest {
             val day1 = LocalDate.of(2026, 1, 1)
             val summaries = (0..4).map { fakeSummary(day1.plusDays(it.toLong())) }
 
-            coEvery { baselineComputer.computeBackfillBaselines(any(), any(), any(), any()) } returns
+            coEvery { baselineComputer.computeBackfillBaselines(any(), any(), any(), any(), any()) } returns
                 summaries.associate { it.date to fakeBaseline() }
             every { loadScoringStrategy.hrvSigma(any(), any()) } returns 0.18f
             stubEligibleDayCounts()
@@ -71,7 +71,9 @@ class ComputeHistoricalBaselinesUseCaseTest {
         runTest {
             val summary = fakeSummary(LocalDate.of(2026, 1, 1))
             val percentileSlot = slot<Int>()
-            coEvery { baselineComputer.computeBackfillBaselines(any(), capture(percentileSlot), any(), any()) } returns
+            coEvery {
+                baselineComputer.computeBackfillBaselines(any(), capture(percentileSlot), any(), any(), any())
+            } returns
                 mapOf(summary.date to fakeBaseline())
             every { loadScoringStrategy.hrvSigma(any(), any()) } returns 0.18f
             stubEligibleDayCounts()
@@ -86,7 +88,7 @@ class ComputeHistoricalBaselinesUseCaseTest {
         runTest {
             val summary = fakeSummary(LocalDate.of(2026, 1, 1))
 
-            coEvery { baselineComputer.computeBackfillBaselines(any(), any(), any(), any()) } returns
+            coEvery { baselineComputer.computeBackfillBaselines(any(), any(), any(), any(), any()) } returns
                 mapOf(summary.date to fakeBaseline())
 
             val capturedSigmaPrior = slot<Float>()
@@ -103,17 +105,24 @@ class ComputeHistoricalBaselinesUseCaseTest {
         }
 
     @Test
-    fun `rhr baseline passes through from the batched result`() =
+    fun `wake-up RHR and sleeping HR baselines are the medians of their own histories`() =
         runTest {
             val summary = fakeSummary(LocalDate.of(2026, 1, 1))
-            coEvery { baselineComputer.computeBackfillBaselines(any(), any(), any(), any()) } returns
-                mapOf(summary.date to fakeBaseline(mu = listOf(48f, 49f, 51f), rhr = 57f))
+            coEvery { baselineComputer.computeBackfillBaselines(any(), any(), any(), any(), any()) } returns
+                mapOf(
+                    summary.date to
+                        fakeBaseline(
+                            sleepingHrHistory = listOf(48, 49, 52),
+                            wakeRhrHistory = listOf(56, 57, 60),
+                        ),
+                )
             every { loadScoringStrategy.hrvSigma(any(), any()) } returns 0.18f
             stubEligibleDayCounts()
 
             val result = useCase.computeHistoricalBaselines(listOf(summary), UserPreferences())
 
             assertEquals(57f, result.first().rhrBpm)
+            assertEquals(49f, result.first().sleepingHrBaselineBpm)
         }
 
     /**
@@ -126,7 +135,7 @@ class ComputeHistoricalBaselinesUseCaseTest {
     fun `observation count comes from the cumulative counter, not the mu history window size`() =
         runTest {
             val summary = fakeSummary(LocalDate.of(2026, 1, 1))
-            coEvery { baselineComputer.computeBackfillBaselines(any(), any(), any(), any()) } returns
+            coEvery { baselineComputer.computeBackfillBaselines(any(), any(), any(), any(), any()) } returns
                 mapOf(summary.date to fakeBaseline(mu = listOf(48f, 49f, 51f)))
             every { loadScoringStrategy.hrvSigma(any(), any()) } returns 0.18f
             stubEligibleDayCounts(mapOf(summary.date to 42))
@@ -140,7 +149,7 @@ class ComputeHistoricalBaselinesUseCaseTest {
     fun `observation count is null when the cumulative counter reports unknown`() =
         runTest {
             val summary = fakeSummary(LocalDate.of(2026, 1, 1))
-            coEvery { baselineComputer.computeBackfillBaselines(any(), any(), any(), any()) } returns
+            coEvery { baselineComputer.computeBackfillBaselines(any(), any(), any(), any(), any()) } returns
                 mapOf(summary.date to fakeBaseline())
             every { loadScoringStrategy.hrvSigma(any(), any()) } returns 0.18f
             stubEligibleDayCounts(mapOf(summary.date to null))
@@ -151,18 +160,20 @@ class ComputeHistoricalBaselinesUseCaseTest {
         }
 
     @Test
-    fun `rhr sigma is snapshotted from the same RHR history used by live scoring`() =
+    fun `each sigma is snapshotted from its own heart-rate history`() =
         runTest {
             val summary = fakeSummary(LocalDate.of(2026, 1, 1))
             val rhrHistory = listOf(52, 54, 56, 58)
-            coEvery { baselineComputer.computeBackfillBaselines(any(), any(), any(), any()) } returns
-                mapOf(summary.date to fakeBaseline(rhrHistory = rhrHistory))
+            val sleepingHrHistory = listOf(44, 47, 50, 53)
+            coEvery { baselineComputer.computeBackfillBaselines(any(), any(), any(), any(), any()) } returns
+                mapOf(summary.date to fakeBaseline(sleepingHrHistory = sleepingHrHistory, wakeRhrHistory = rhrHistory))
             every { loadScoringStrategy.hrvSigma(any(), any()) } returns 0.18f
             stubEligibleDayCounts()
 
             val result = useCase.computeHistoricalBaselines(listOf(summary), UserPreferences())
 
             assertEquals(rhrHistory.stdevOrNull(), result.first().rhrSigma)
+            assertEquals(sleepingHrHistory.stdevOrNull(), result.first().sleepingHrSigma)
         }
 
     @Test
@@ -170,8 +181,8 @@ class ComputeHistoricalBaselinesUseCaseTest {
         runTest {
             val summary = fakeSummary(LocalDate.of(2026, 1, 1))
             val lowVarianceRhr = listOf(60, 61, 60, 61, 60)
-            coEvery { baselineComputer.computeBackfillBaselines(any(), any(), any(), any()) } returns
-                mapOf(summary.date to fakeBaseline(rhrHistory = lowVarianceRhr))
+            coEvery { baselineComputer.computeBackfillBaselines(any(), any(), any(), any(), any()) } returns
+                mapOf(summary.date to fakeBaseline(wakeRhrHistory = lowVarianceRhr))
             every { loadScoringStrategy.hrvSigma(any(), any()) } returns 0.18f
             stubEligibleDayCounts()
 
@@ -185,7 +196,7 @@ class ComputeHistoricalBaselinesUseCaseTest {
         runTest {
             val withData = fakeSummary(LocalDate.of(2026, 1, 1))
             val noData = fakeSummary(LocalDate.of(2026, 1, 2))
-            coEvery { baselineComputer.computeBackfillBaselines(any(), any(), any(), any()) } returns
+            coEvery { baselineComputer.computeBackfillBaselines(any(), any(), any(), any(), any()) } returns
                 mapOf(
                     withData.date to fakeBaseline(),
                     noData.date to fakeBaseline(mu = emptyList(), sigma = emptyList()),
@@ -205,7 +216,7 @@ class ComputeHistoricalBaselinesUseCaseTest {
             val date = LocalDate.of(2026, 1, 1)
             val frozen = DailySummary(date = date, baselineCalculatedAtDate = date)
 
-            coEvery { baselineComputer.computeBackfillBaselines(any(), any(), any(), any()) } returns
+            coEvery { baselineComputer.computeBackfillBaselines(any(), any(), any(), any(), any()) } returns
                 mapOf(frozen.date to fakeBaseline())
             every { loadScoringStrategy.hrvSigma(any(), any()) } returns 0.18f
             stubEligibleDayCounts()

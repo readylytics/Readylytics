@@ -65,5 +65,6 @@ object SleepCardCatalog {
             SleepMetricCardId.SLEEP_EFFICIENCY to ModeSpec(DashboardCardDisplayMode.VALUE, ALL_MODES),
             SleepMetricCardId.DEEP_SLEEP to ModeSpec(DashboardCardDisplayMode.VALUE, ALL_MODES),
             SleepMetricCardId.REM_SLEEP to ModeSpec(DashboardCardDisplayMode.VALUE, ALL_MODES),
+            SleepMetricCardId.SLEEP_HR to ModeSpec(DashboardCardDisplayMode.VALUE, ALL_MODES),
         )
 }

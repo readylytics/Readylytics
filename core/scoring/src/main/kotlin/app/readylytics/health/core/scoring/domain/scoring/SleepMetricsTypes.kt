@@ -16,7 +16,7 @@ import app.readylytics.health.core.scoring.domain.scoring.sleep.HrCoverageValida
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepModifierResolver
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepModifiers
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepNadirAnalyzer
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepPercentileRhrCalculator
+import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepingHrCalculator
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -31,7 +31,7 @@ data class SleepMetricsCollaborators
         val scoringConfigFactory: ScoringConfigFactory,
         val encryptionManager: EncryptionManager,
         val hrvResolver: CurrentNightHrvResolver,
-        val sleepPercentileRhrCalculator: SleepPercentileRhrCalculator,
+        val sleepingHrCalculator: SleepingHrCalculator,
         val nadirAnalyzer: SleepNadirAnalyzer,
         val coverageValidator: HrCoverageValidator,
         val sleepModifierResolver: SleepModifierResolver,
@@ -49,7 +49,7 @@ data class SleepMetricsCollaborators
  * A *morning-anchored* caller — the workout recommendation — narrows the same three fields instead
  * of taking a second code path: [dayEndMs] becomes the selected session's wake time, so the RHR and
  * HRV baseline windows in `SleepBaselineWindowResolver.resolve` stop there; [currentSessionIds] is the single
- * selected record, so nightly HRV and nocturnal RHR come from that record alone; and
+ * selected record, so nightly HRV and sleeping HR come from that record alone; and
  * [prefetchedSessions] is pre-truncated at the same wake time, so the regularity modifier's
  * circadian score cannot see a nap recorded later the same day. A sleep record appended after the
  * anchor therefore cannot move the resulting `zLnHrv`, sleep score, or illness flag.
@@ -77,7 +77,8 @@ data class SleepMetricsRequest(
     val loadScore: Float,
     val loadScoreEverydayHr: Float?,
     val zoneId: ZoneId,
-    val rhrBaselineValue: Float,
+    /** Baseline of the *sleeping* HR. The wake-up RHR never enters sleep or recovery scoring. */
+    val sleepingHrBaselineValue: Float,
     val dayEndMs: Long,
     val currentSessionIds: Set<String>,
     val prefetchedSessions: List<SleepSession>?,
@@ -148,8 +149,8 @@ internal data class NocturnalScoringResult(
 /** Per-night evidence collected from the current session before baseline/scoring stages. */
 internal data class NightEvidence(
     val hrv: CurrentNightHrvResolver.HrvResult,
-    val wakeHr: SleepPercentileRhrCalculator.SleepPercentileRhrResult,
-    val baselineRhrValue: Int,
+    val sleepingHr: Int?,
+    val baselineSleepingHr: Int,
     val minHrTimestamp: Long?,
     val validation: ScoringCalculator.NightValidationResult,
 )

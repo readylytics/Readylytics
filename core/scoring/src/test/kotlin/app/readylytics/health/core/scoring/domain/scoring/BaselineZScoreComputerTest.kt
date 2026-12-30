@@ -214,18 +214,4 @@ class BaselineZScoreComputerTest {
 
         assertNull(computer.computeRhrZScore(frozenNoBaseline))
     }
-
-    @Test
-    fun `explicit rhr baseline override applies even with no prior nights`() {
-        val override =
-            BaselineZScoreComputer.RhrZScoreParams(
-                currentNocturnalRhr = 65,
-                rhrValues = emptyList(),
-                rhrBaselineOverride = 60f,
-                effectiveRhrSigma = 2.0f,
-                baselineRhrValue = 60,
-            )
-
-        assertEquals(2.5f, computer.computeRhrZScore(override)!!, 0.001f)
-    }
 }

@@ -52,6 +52,9 @@ class WalkForwardBaselineContext(
     val scoringSnapshotId: String = "",
     private val maturityEndDays: List<LocalDate> = emptyList(),
 ) {
+    /** Wake-up resting HR per night; a recompute never writes the samples it is derived from. */
+    val wakeRestingHrCache = WakeRestingHrCache()
+
     private val nightlyValues = mutableMapOf<NightCacheKey, NightValues>()
     private val eligibleSleepDays = mutableMapOf<LocalDate, Int?>()
     private var maturityEndDaysLoaded = false
