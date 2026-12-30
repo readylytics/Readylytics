@@ -14,6 +14,7 @@ enum class RecalcTrigger(
     val isUnexpected: Boolean,
 ) {
     USER_RESYNC(isUnexpected = false),
+    FIRST_SYNC(isUnexpected = false),
     SETTINGS_CHANGE(isUnexpected = false),
     STARTUP_SCORING_VERSION(isUnexpected = false),
     CATCH_UP_CAP(isUnexpected = false),

@@ -1,5 +1,7 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
+import app.readylytics.health.core.model.domain.repository.HealthConnectReadBlockedException
+import app.readylytics.health.core.model.domain.util.logW
 import app.readylytics.health.core.scoring.domain.recompute.DailyRecomputeSupport
 import app.readylytics.health.core.model.di.IoDispatcher
 import app.readylytics.health.core.model.domain.heartrate.ZoneThresholds
@@ -83,6 +85,16 @@ class DailySyncUseCase
                         "Sync stopped by Health Connect permission failure: ${e.message}"
                     }
                     throw e
+                } catch (e: HealthConnectReadBlockedException) {
+                    // Nothing was committed: tokens and lastSyncTimestamp stay, so the next sync
+                    // covers the same range again.
+                    logW(TAG, e, DiagnosticFields(status = SyncStatus.DEFERRED)) {
+                        "Sync deferred: Health Connect refuses reads while the app is in the background"
+                    }
+                    Result.failure(
+                        "Health Connect refused a background read",
+                        HealthConnectReadBlockedException.RESULT_CODE,
+                    )
                 } catch (e: Exception) {
                     logE(TAG, e, DiagnosticFields(status = SyncStatus.FAILED)) { "Sync failed" }
                     Result.failure("Sync failed", "SYNC_ERROR")

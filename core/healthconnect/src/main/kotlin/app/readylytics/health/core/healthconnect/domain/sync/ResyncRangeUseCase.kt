@@ -1,5 +1,7 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
+import app.readylytics.health.core.model.domain.repository.HealthConnectReadBlockedException
+import app.readylytics.health.core.model.domain.util.logW
 import app.readylytics.health.core.scoring.domain.recompute.DailyRecomputeSupport
 import app.readylytics.health.core.model.domain.model.HealthDataType
 import app.readylytics.health.core.model.domain.model.Result
@@ -193,6 +195,15 @@ class ResyncRangeUseCase
                         "Resync stopped by Health Connect permission failure: ${e.message}"
                     }
                     throw e
+                } catch (e: HealthConnectReadBlockedException) {
+                    // The checkpoint stays, so the retry continues with the chunk that was refused.
+                    logW(TAG, e, DiagnosticFields(status = SyncStatus.DEFERRED)) {
+                        "Resync paused: Health Connect refuses reads while the app is in the background"
+                    }
+                    Result.failure(
+                        "Health Connect refused a background read",
+                        HealthConnectReadBlockedException.RESULT_CODE,
+                    )
                 } catch (e: HealthConnectWindowTimeoutException) {
                     logE(TAG, e, DiagnosticFields(status = SyncStatus.FAILED)) {
                         "Resync failed: window read timed out even at the minimum chunk size (${e.message})"
