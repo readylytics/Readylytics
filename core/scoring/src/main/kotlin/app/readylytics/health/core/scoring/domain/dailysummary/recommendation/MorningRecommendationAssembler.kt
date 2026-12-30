@@ -6,6 +6,8 @@ import app.readylytics.health.core.model.domain.recommendation.WorkoutRecommenda
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
 import app.readylytics.health.core.model.domain.repository.SleepSessionRepository
 import app.readylytics.health.core.model.domain.repository.WalkForwardFatigueContext
+import app.readylytics.health.core.model.domain.util.SyncStep
+import app.readylytics.health.core.model.domain.util.timedScoringStep
 import app.readylytics.health.core.scoring.domain.dailysummary.ScoringDayContext
 import app.readylytics.health.core.scoring.domain.recommendation.ComputeWorkoutRecommendationUseCase
 import app.readylytics.health.core.scoring.domain.recommendation.SelectMorningSleepSession
@@ -27,6 +29,11 @@ const val RULE_VERSION = 1
 
 /** How far back examples are drawn from, relative to the wake time. */
 private const val EXAMPLE_WINDOW_DAYS = 30L
+
+private const val TAG = "MorningRecommendationAssembler"
+
+/** A resync loads examples once per day; only slow loads are worth a log line. */
+private const val SLOW_EXAMPLE_LOAD_MS = 100
 
 /** States in which the evaluator actually formed a guidance opinion. */
 private val AVAILABLE_STATES =
@@ -123,9 +130,17 @@ class MorningRecommendationAssembler
                             .minusDays(EXAMPLE_WINDOW_DAYS)
                             .toInstant()
                             .toEpochMilli()
+                    val candidates =
+                        timedScoringStep(
+                            TAG,
+                            SyncStep.EXAMPLE_WORKOUTS,
+                            minDurationMs = SLOW_EXAMPLE_LOAD_MS,
+                        ) {
+                            exampleLoader.load(fromMs, wakeTimeMs, context.prefs)
+                        }
                     exampleSelector.select(
                         decision.state,
-                        exampleLoader.load(fromMs, wakeTimeMs, context.prefs),
+                        candidates,
                         fromMs,
                         wakeTimeMs,
                     )

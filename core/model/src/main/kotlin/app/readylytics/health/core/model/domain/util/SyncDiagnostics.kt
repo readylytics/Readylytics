@@ -28,6 +28,9 @@ enum class SyncStep {
     DAY_EVERYDAY_LOAD,
     DAY_SCORES,
     DAY_RECOMMENDATION,
+
+    /** Part of [DAY_RECOMMENDATION]: classifying the past workouts it can show as examples. */
+    EXAMPLE_WORKOUTS,
     DAY_SAVE,
 
     /** Loading heart rate and HRV of nights not yet cached for this run. */

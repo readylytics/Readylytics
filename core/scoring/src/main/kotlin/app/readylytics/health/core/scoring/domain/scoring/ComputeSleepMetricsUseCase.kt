@@ -137,6 +137,9 @@ class ComputeSleepMetricsUseCase
                 collaborators.sleepingHrCalculator.calculate(
                     sessionIds = currentSessionIds.ifEmpty { setOf(session.id) },
                     percentile = request.prefs.restingHrPercentile,
+                    baselineContext = request.baselineContext,
+                    sourceGen = request.runContext?.sourceGeneration ?: 0L,
+                    snapshotId = request.runContext?.scoringSnapshotId.orEmpty(),
                 )
             val baselineSleepingHr = resolveBaselineSleepingHr(request, frozenBaseline, frozenRhr)
 

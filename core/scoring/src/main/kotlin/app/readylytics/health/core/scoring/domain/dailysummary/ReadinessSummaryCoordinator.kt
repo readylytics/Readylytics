@@ -90,6 +90,9 @@ class ReadinessSummaryCoordinator
                 sleepingHrCalculator.calculate(
                     sessionIds = base.currentSessionIds.ifEmpty { setOf(base.session.id) },
                     percentile = context.prefs.restingHrPercentile,
+                    baselineContext = context.baselineContext,
+                    sourceGen = context.runContext.sourceGeneration,
+                    snapshotId = context.runContext.scoringSnapshotId,
                 )
             val deepSleepPercent =
                 if (base.session.durationMinutes > 0) {
