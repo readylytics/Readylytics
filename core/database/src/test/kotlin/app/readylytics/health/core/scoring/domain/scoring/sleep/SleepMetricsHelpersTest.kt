@@ -8,6 +8,7 @@ import app.readylytics.health.core.databaseschema.data.local.dao.HrvDao
 import app.readylytics.health.core.databaseschema.data.local.dao.MinuteBucketDao
 import app.readylytics.health.core.databaseschema.data.local.dao.SleepHrSample
 import app.readylytics.health.core.databaseschema.data.local.dao.SleepSessionDao
+import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
 import app.readylytics.health.core.scoring.domain.scoring.ScoringCalculator
 import app.readylytics.health.core.scoring.domain.scoring.sleep.CoreRecoveryInput
 import app.readylytics.health.core.scoring.domain.scoring.sleep.CurrentNightHrvResolver
@@ -15,6 +16,7 @@ import app.readylytics.health.core.scoring.domain.scoring.sleep.HrCoverageValida
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepNadirAnalyzer
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepPercentileRhrCalculator
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -242,6 +244,53 @@ class SleepPercentileRhrCalculatorTest {
                 resultMinimal.currentRestingHr,
                 resultFull.currentRestingHr,
             )
+        }
+
+    @Test
+    fun `collect_withNightCache_matchesUncachedAndReadsEachNightOnce`() =
+        runTest {
+            val dayMidnight = Instant.parse("2026-05-16T00:00:00Z")
+            val bpmByNight =
+                mapOf(
+                    "core-1" to listOf(48, 52, 61),
+                    "core-2" to listOf(47, 55),
+                    "history-1" to listOf(50, 51, 58),
+                    "history-2" to listOf(44),
+                    "outside-window" to listOf(43, 49),
+                )
+            val windowNights =
+                listOf("core-1", "core-2", "history-1", "history-2", "history-empty").map { mockSession(id = it) }
+            val currentIds = setOf("core-1", "core-2", "outside-window")
+            coEvery { sleepSessionDao.getBetween(any(), any()) } returns windowNights.map(SleepSessionMapper::toEntity)
+            coEvery { heartRateDao.getVisibleSleepHrProjectionForSessions(any()) } answers {
+                firstArg<List<String>>().flatMap { id ->
+                    bpmByNight[id].orEmpty().map { SleepHrSample(sessionId = id, beatsPerMinute = it) }
+                }
+            }
+            coEvery { heartRateDao.getVisibleSleepHrSummaryForSessions(any()) } returns emptyList()
+            coEvery { hrvDao.getSleepRmssdForSessionsMap(any()) } returns emptyMap()
+            val cache = WalkForwardBaselineContext(windowNights, scoringHistoryRepository)
+
+            suspend fun collect(context: WalkForwardBaselineContext?) =
+                collector.collect(
+                    session = windowNights.first(),
+                    dayMidnight = dayMidnight,
+                    percentile = 15,
+                    currentSessionIds = currentIds,
+                    baselineContext = context,
+                    sourceGen = 7L,
+                    snapshotId = "snapshot",
+                )
+
+            val uncached = collect(context = null)
+            assertEquals(47, uncached.currentRestingHr)
+            assertEquals(47, uncached.restingHrBaseline)
+            assertEquals(uncached, collect(cache))
+            assertEquals(uncached, collect(cache))
+
+            coVerify(exactly = 1) {
+                heartRateDao.getVisibleSleepHrProjectionForSessions(windowNights.map { it.id })
+            }
         }
 }
 
