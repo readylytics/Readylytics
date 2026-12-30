@@ -4,7 +4,7 @@ import app.readylytics.health.core.model.domain.model.SleepHrSample
 import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
 import app.readylytics.health.core.model.domain.repository.NightCacheScope
-import app.readylytics.health.core.model.domain.util.weightedPercentile
+import app.readylytics.health.core.model.domain.util.nearestRankPercentile
 import app.readylytics.health.core.scoring.domain.scoring.sleep.CoreSleepSpan
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDayAggregator
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDayPolicy
@@ -220,7 +220,7 @@ internal class HistoricalSleepDayAssembler(
         percentile: Int,
         assumeCoverageValid: Boolean,
     ): HistoricalSleepDay {
-        val percentileBpm = resolvePercentileBpm(night.hrSamples, percentile)
+        val percentileBpm = night.hrSamples.nearestRankPercentile(percentile)
         val validation =
             if (assumeCoverageValid) {
                 scoringCalculator.validateNight(
@@ -248,16 +248,6 @@ internal class HistoricalSleepDayAssembler(
             sleepingHrBpm = percentileBpm?.takeIf { night.hrSamples.size >= MIN_SLEEPING_HR_SAMPLES },
             canContributeToBaseline = validation.canContributeToBaseline,
         )
-    }
-
-    private fun resolvePercentileBpm(
-        hrSamples: List<Int>,
-        percentile: Int,
-    ): Int? {
-        if (hrSamples.isEmpty()) return null
-        val values = hrSamples.toIntArray()
-        val weights = IntArray(values.size) { 1 }
-        return weightedPercentile(values, weights, percentile / 100.0)
     }
 
     private fun toSleepDaySegment(session: SleepSession): SleepDaySegment {

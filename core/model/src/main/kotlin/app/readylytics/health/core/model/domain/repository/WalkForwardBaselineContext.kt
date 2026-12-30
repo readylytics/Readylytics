@@ -24,14 +24,7 @@ data class NightValues(
     val orderedBpm: List<Int>,
     val averageBpm: Int?,
     val rmssdSamples: List<Float> = emptyList(),
-) {
-    fun getPercentileValue(percentile: Int): Int? {
-        if (orderedBpm.isEmpty()) return null
-        val index =
-            Math.round((percentile / 100.0) * (orderedBpm.size - 1)).toInt().coerceIn(0, orderedBpm.size - 1)
-        return orderedBpm[index]
-    }
-}
+)
 
 /**
  * PERF-002/WP-22: sleep sessions covering the widest RHR/HRV baseline lookback (56 days), fetched

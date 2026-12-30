@@ -47,6 +47,16 @@ fun weightedPercentile(
 }
 
 /**
+ * Nearest-rank percentile of an already-sorted-ascending list, or null when it is empty.
+ * [percent] is in `0..100`.
+ *
+ * The one rule for a night's sleeping HR: the scored night and the nights behind its baseline must
+ * both use it, or the same samples would give two values that are then compared with each other.
+ */
+fun List<Int>.nearestRankPercentile(percent: Int): Int? =
+    if (isEmpty()) null else weightedPercentile(toIntArray(), IntArray(size) { 1 }, percent / 100.0)
+
+/**
  * Weighted form of [List.percentile]: the exact R-type-7 linear-interpolation percentile of the
  * distribution `sortedValues` repeated `weights` times, computed without materializing the
  * expanded list. For any distribution, `weightedPercentileR7(values, counts, p)` equals

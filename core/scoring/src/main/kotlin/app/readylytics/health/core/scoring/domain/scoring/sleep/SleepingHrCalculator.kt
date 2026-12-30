@@ -2,6 +2,7 @@ package app.readylytics.health.core.scoring.domain.scoring.sleep
 
 import app.readylytics.health.core.model.domain.repository.NightCacheScope
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
+import app.readylytics.health.core.model.domain.util.nearestRankPercentile
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -34,9 +35,9 @@ class SleepingHrCalculator
                     ?.mapValues { it.value.orderedBpm }
                     .orEmpty()
             // A session outside the run's sessions has no cached night.
-            val samples = (cached.values.flatten() + loadBpm(sessionIds - cached.keys)).sorted()
-            val index = Math.round(percentile / PERCENT * (samples.size - 1)).toInt()
-            return samples.getOrNull(index.coerceIn(0, samples.lastIndex.coerceAtLeast(0)))
+            return (cached.values.flatten() + loadBpm(sessionIds - cached.keys))
+                .sorted()
+                .nearestRankPercentile(percentile)
         }
 
         private suspend fun loadBpm(sessionIds: Set<String>): List<Int> =
@@ -48,8 +49,4 @@ class SleepingHrCalculator
                     .filter { it.sessionId in sessionIds }
                     .map { it.beatsPerMinute }
             }
-
-        private companion object {
-            const val PERCENT = 100.0
-        }
     }

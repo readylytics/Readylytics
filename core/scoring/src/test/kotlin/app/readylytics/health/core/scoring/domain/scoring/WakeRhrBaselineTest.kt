@@ -7,6 +7,7 @@ import app.readylytics.health.core.model.domain.model.RecordType
 import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
 import app.readylytics.health.core.model.domain.model.SleepHrSample
+import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepingHrCalculator
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -75,14 +76,16 @@ class WakeRhrBaselineTest {
         }
     }
 
-    private suspend fun live(window: RestingHrWindow = RestingHrWindow.DEFAULT) =
+    private suspend fun live(window: RestingHrWindow = RestingHrWindow.DEFAULT) = liveBaselines(window).wakeRhr
+
+    private suspend fun liveBaselines(window: RestingHrWindow = RestingHrWindow.DEFAULT) =
         computer.computeHeartRateBaselinesBetween(
             fromMs = midnight(today),
             toMs = midnight(today.plusDays(1)),
             percentile = 5,
             restingHrWindow = window,
             zoneId = ZoneOffset.UTC,
-        ).wakeRhr
+        )
 
     @Test
     fun `is the median of the prior nights and excludes the scored night`() =
@@ -145,6 +148,22 @@ class WakeRhrBaselineTest {
 
             assertNull(backfill.rhrBpm)
             assertEquals(SLEEPING_BPM.toFloat(), backfill.sleepingHrBpm)
+        }
+
+    @Test
+    fun `the same readings give the scored night and its baseline the same sleeping HR`() =
+        runTest {
+            // 5% of 51 readings lies exactly between two ranks, where two rounding rules would differ.
+            store(mapOf(today.minusDays(1) to 57, today to 57))
+            coEvery { repository.getSleepHrProjectionForSessions(any()) } answers {
+                firstArg<List<String>>().flatMap { id -> (40..90).map { SleepHrSample(id, it) } }
+            }
+
+            val scoredNight = SleepingHrCalculator(repository).calculate(setOf(today.toString()), percentile = 5)
+            val baseline = liveBaselines().sleepingHrBpm
+
+            assertEquals(42, scoredNight)
+            assertEquals(42f, baseline)
         }
 
     private companion object {

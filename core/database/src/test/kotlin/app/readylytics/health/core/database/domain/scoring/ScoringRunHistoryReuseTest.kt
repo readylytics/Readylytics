@@ -10,6 +10,7 @@ import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineCo
 import app.readylytics.health.core.model.domain.repository.WalkForwardFatigueContext
 import app.readylytics.health.core.model.domain.repository.WalkForwardRasWindow
 import app.readylytics.health.core.model.domain.scoring.ResidualFatigueConfig
+import app.readylytics.health.core.model.domain.util.nearestRankPercentile
 import app.readylytics.health.core.scoring.domain.scoring.ComputeResidualFatigueUseCase
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -63,7 +64,7 @@ class ScoringRunHistoryReuseTest {
                     val nv = nightValuesMap[session.id]
                     assertNotNull(nv)
                     assertEquals(60, nv.averageBpm)
-                    assertEquals(51, nv.getPercentileValue(5))
+                    assertEquals(51, nv.orderedBpm.nearestRankPercentile(5))
                 }
             }
 
