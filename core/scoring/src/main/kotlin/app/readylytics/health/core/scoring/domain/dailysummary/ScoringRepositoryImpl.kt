@@ -17,6 +17,7 @@ import app.readylytics.health.core.model.domain.scoring.DayAssembly
 import app.readylytics.health.core.model.domain.scoring.DayAssemblyUnavailableReason
 import app.readylytics.health.core.model.domain.scoring.summaryOrNull
 import app.readylytics.health.core.model.domain.sync.ScoringRunContext
+import app.readylytics.health.core.model.domain.util.SyncStep
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -66,7 +67,9 @@ class ScoringRepositoryImpl
             val computed = dayAssembler.computeDay(targetDate, resolvedPrefs, contexts, resolvedRunContext)
             val assembly = computed.assembly.withStepCount(steps)
             val persisted =
-                dataLoader.persistDayAssembly(assembly, zoneId, computed.workoutUpdates, publication)
+                DayStepTimer(targetDate, resolvedRunContext, contexts).timed(SyncStep.DAY_SAVE) {
+                    dataLoader.persistDayAssembly(assembly, zoneId, computed.workoutUpdates, publication)
+                }
             if (!persisted) {
                 // C3 (WP-13): Unavailable is a deliberate no-op -- nothing was written, so the
                 // walk-forward context below must not be committed either (see

@@ -4,16 +4,17 @@ import app.readylytics.health.core.database.data.local.HealthDatabase
 import app.readylytics.health.core.database.data.repository.BodyMetricsDataLoader
 import app.readylytics.health.core.database.data.repository.ScoringDayDataLoader
 import app.readylytics.health.core.database.data.repository.ScoringHeartRateDataLoader
-import app.readylytics.health.core.database.data.repository.ScoringHistoryRepositoryImpl
 import app.readylytics.health.core.database.data.repository.ScoringSeriesLoader
 import app.readylytics.health.core.database.data.repository.SleepSessionRepositoryImpl
 import app.readylytics.health.core.database.testutil.FIXED_TEST_CLOCK
+import app.readylytics.health.core.database.testutil.RecommendationTestDeps
 import app.readylytics.health.core.database.testutil.ScoringTestLoaders
 import app.readylytics.health.core.database.testutil.ScoringTestUseCases
 import app.readylytics.health.core.database.testutil.createScoringHistoryRepositoryForTest
 import app.readylytics.health.core.database.testutil.createScoringRepositoryForTest
 import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
 import app.readylytics.health.core.scoring.domain.dailysummary.ReadinessSummaryCoordinator
 import app.readylytics.health.core.scoring.domain.dailysummary.ScoringRepositoryImpl
 import app.readylytics.health.core.scoring.domain.dailysummary.ScoringRuntime
@@ -45,15 +46,21 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class GoldenScoringRepositoryFactory(
     private val db: HealthDatabase,
+    /** Lets a test observe the scoring reads. */
+    private val decorateHistory: (ScoringHistoryRepository) -> ScoringHistoryRepository = { it },
+    /** Score the morning recommendation from real recovery inputs instead of relaxed mocks. */
+    private val realRecommendation: Boolean = false,
 ) {
     fun create(settingsRepository: SettingsRepository): ScoringRepositoryImpl {
         val history =
-            createScoringHistoryRepositoryForTest(
-                db.heartRateDao(),
-                db.hrvDao(),
-                db.sleepSessionDao(),
-                db.dailySummaryDao(),
-                db.minuteBucketDao(),
+            decorateHistory(
+                createScoringHistoryRepositoryForTest(
+                    db.heartRateDao(),
+                    db.hrvDao(),
+                    db.sleepSessionDao(),
+                    db.dailySummaryDao(),
+                    db.minuteBucketDao(),
+                ),
             )
         val loadStrategy = LoadScoringStrategy()
         val calculator =
@@ -91,7 +98,21 @@ internal class GoldenScoringRepositoryFactory(
             scoringHistoryRepository = history,
             readinessSummaryCoordinator = readiness,
             runtime = ScoringRuntime(UnconfinedTestDispatcher(), FIXED_TEST_CLOCK),
+            recommendation = createRecommendationDeps(sleepMetrics, history),
         )
+    }
+
+    private fun createRecommendationDeps(
+        sleepMetrics: ComputeSleepMetricsUseCase,
+        history: ScoringHistoryRepository,
+    ) = if (realRecommendation) {
+        RecommendationTestDeps(
+            sleepSessionRepository = SleepSessionRepositoryImpl(db.sleepSessionDao(), db.sleepStageDao()),
+            computeSleepMetricsUseCase = sleepMetrics,
+            hrvResolver = CurrentNightHrvResolver(history),
+        )
+    } else {
+        RecommendationTestDeps()
     }
 
     private fun createLoaders() =
@@ -110,7 +131,7 @@ internal class GoldenScoringRepositoryFactory(
         )
 
     private fun createSleepMetrics(
-        history: ScoringHistoryRepositoryImpl,
+        history: ScoringHistoryRepository,
         calculator: CompositeScoringCalculator,
         baseline: BaselineComputer,
         configFactory: ScoringConfigFactory,

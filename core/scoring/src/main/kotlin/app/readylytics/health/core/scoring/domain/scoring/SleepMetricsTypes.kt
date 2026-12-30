@@ -7,7 +7,9 @@ import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
+import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
 import app.readylytics.health.core.model.domain.security.EncryptionManager
+import app.readylytics.health.core.model.domain.sync.ScoringRunContext
 import app.readylytics.health.core.scoring.domain.scoring.sleep.CoreRecoveryInput
 import app.readylytics.health.core.scoring.domain.scoring.sleep.CurrentNightHrvResolver
 import app.readylytics.health.core.scoring.domain.scoring.sleep.HrCoverageValidator
@@ -81,6 +83,9 @@ data class SleepMetricsRequest(
     val prefetchedSessions: List<SleepSession>?,
     val forceLiveBaselines: Boolean = false,
     val architectureDurationMinutes: Int,
+    /** The run's shared night cache and its identity; both null outside a walk-forward. */
+    val baselineContext: WalkForwardBaselineContext? = null,
+    val runContext: ScoringRunContext? = null,
 )
 
 internal data class NocturnalScoringInput(

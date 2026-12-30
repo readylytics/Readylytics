@@ -12,6 +12,7 @@ import app.readylytics.health.core.model.domain.util.DiagnosticFields
 import app.readylytics.health.core.model.domain.util.SyncStatus
 import app.readylytics.health.core.model.domain.util.SyncStep
 import app.readylytics.health.core.model.domain.util.logI
+import app.readylytics.health.core.model.domain.util.timedScoringStep
 import app.readylytics.health.core.model.domain.util.timedSyncStep
 import app.readylytics.health.core.scoring.domain.recompute.DailyRecomputeSupport
 import java.time.Clock
@@ -83,8 +84,10 @@ internal class DailyRecomputePhase(
                         recomputeOnly = false,
                     )
                 val result =
-                    recomputeSupport.inRecomputeTransaction {
-                        recomputeSupport.recomputeDay(day, steps, prefs, contexts, runContext)
+                    timedDay(day, today) {
+                        recomputeSupport.inRecomputeTransaction {
+                            recomputeSupport.recomputeDay(day, steps, prefs, contexts, runContext)
+                        }
                     }
                 if (result is Result.Failure) {
                     failureCount++
@@ -95,6 +98,23 @@ internal class DailyRecomputePhase(
             }
             failureCount
         }
+    }
+
+    // STARTED as well as COMPLETED: a log exported mid-day must show which day was in progress.
+    private inline fun <T> timedDay(
+        day: LocalDate,
+        today: LocalDate,
+        block: () -> T,
+    ): T {
+        val dayOffset = ChronoUnit.DAYS.between(today, day).toInt()
+        val started =
+            DiagnosticFields(
+                dayOffsetFromToday = dayOffset,
+                step = SyncStep.RECOMPUTE_DAY,
+                status = SyncStatus.STARTED,
+            )
+        logI(TAG, started) { "Day $day: started" }
+        return timedScoringStep(TAG, SyncStep.RECOMPUTE_DAY, dayOffset, block = block)
     }
 
     private fun logFailedDay(
@@ -137,6 +157,7 @@ internal class DailyRecomputePhase(
             // same batched-once shape as the contexts above.
             vo2Max = recomputeSupport.buildWalkForwardVo2MaxContext(startDay, today, zoneId),
             ras = recomputeSupport.buildWalkForwardRasContext(startDay, zoneId),
+            logStepTimings = true,
         )
     }
 

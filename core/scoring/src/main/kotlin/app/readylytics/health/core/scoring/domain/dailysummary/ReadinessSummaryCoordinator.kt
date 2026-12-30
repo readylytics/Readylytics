@@ -11,6 +11,7 @@ import app.readylytics.health.core.model.domain.repository.ScoringSeriesSource
 import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
 import app.readylytics.health.core.model.domain.repository.WalkForwardTrimpContext
 import app.readylytics.health.core.model.domain.scoring.ScoringConstants
+import app.readylytics.health.core.model.domain.sync.ScoringRunContext
 import app.readylytics.health.core.scoring.domain.scoring.AssembleDailySummaryUseCase
 import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
 import app.readylytics.health.core.scoring.domain.scoring.BuildLoadSeriesUseCase
@@ -197,6 +198,9 @@ class ReadinessSummaryCoordinator
                 zoneId = context.zoneId,
                 sleepDayPolicy = context.sleepDayPolicy,
                 prefetchedSessions = context.baselineContext?.sessions,
+                baselineContext = context.baselineContext,
+                sourceGen = context.runContext.sourceGeneration,
+                snapshotId = context.runContext.scoringSnapshotId,
             )
             val withHrvAndSleep =
                 assembleHrvAndSleepMetrics(base, context, withLoadSummary, loadSeries, computedHrvBaseline)
@@ -251,6 +255,8 @@ class ReadinessSummaryCoordinator
                         dayEndMs = context.nextDayMidnightMs,
                         currentSessionIds = base.currentSessionIds,
                         prefetchedSessions = context.baselineContext?.sessions,
+                        baselineContext = context.baselineContext,
+                        runContext = context.runContext,
                         architectureDurationMinutes = base.architectureDurationMinutes ?: base.session.durationMinutes,
                     ),
                 ).getOrNull() ?: withHrvBaseline
@@ -320,4 +326,5 @@ data class CalibratedScoringContext(
     val sleepDayPolicy: SleepDayPolicy,
     val trimpContext: WalkForwardTrimpContext?,
     val baselineContext: WalkForwardBaselineContext?,
+    val runContext: ScoringRunContext,
 )

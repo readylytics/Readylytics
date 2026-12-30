@@ -4,6 +4,7 @@ import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
 import app.readylytics.health.core.model.domain.scoring.ScoringConstants
 import app.readylytics.health.core.scoring.domain.scoring.components.Phase
+import app.readylytics.health.core.scoring.domain.scoring.countEligibleSleepDaysThrough
 import app.readylytics.health.core.scoring.domain.scoring.resolveCalibrationState
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -53,6 +54,7 @@ class CalibrationGate
                 .countEligibleSleepDaysThrough(
                     endDay = context.targetDate.minusDays(1),
                     zoneId = context.zoneId,
+                    baselineContext = context.baselineContext,
                 )?.plus(if (hasSession) 1 else 0)
                 ?.let { it >= ScoringConstants.MIN_SESSIONS_FOR_CALIBRATION }
                 ?: false

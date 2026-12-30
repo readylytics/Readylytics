@@ -288,6 +288,9 @@ class FinalSummaryAssembler @Inject constructor(
                     zoneId = inputs.context.zoneId,
                     sleepDayPolicy = inputs.context.sleepDayPolicy,
                     prefetchedSessions = inputs.baselineContext?.sessions,
+                    baselineContext = inputs.baselineContext,
+                    sourceGen = inputs.context.runContext.sourceGeneration,
+                    snapshotId = inputs.context.runContext.scoringSnapshotId,
                 )
             readinessSummaryCoordinator.computeUncalibratedSummary(
                 base = base,
@@ -311,6 +314,7 @@ class FinalSummaryAssembler @Inject constructor(
                         sleepDayPolicy = inputs.context.sleepDayPolicy,
                         trimpContext = inputs.trimpContext,
                         baselineContext = inputs.baselineContext,
+                        runContext = inputs.context.runContext,
                     ),
             )
         }

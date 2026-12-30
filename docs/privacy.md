@@ -97,10 +97,13 @@ Each entry in the on-device diagnostic log contains only:
 - optionally, for syncs: whether a sync or one of its steps started, finished, failed, was cancelled
   or was postponed, how long it took in milliseconds, which retry attempt this was, and the name of
   the error Health Connect reported (for example "rate limit exceeded"). The steps are the ones above
-  plus reading changes, reading step counts and preparing the score calculation.
+  plus reading changes, reading step counts, preparing the score calculation, and the parts of
+  calculating one day's scores: baselines, workouts, everyday load, scores, recommendation, saving,
+  loading earlier nights and counting usable nights. The time those take grows with how much history
+  you keep.
 
 The log also marks each start of Readylytics with the app version, so problems can be matched to the
-right version.
+right version, and each time you export it.
 
 It never contains message text, record IDs, device names, names of other apps, health values, or how
 many records you have beyond the coarse range above.

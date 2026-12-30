@@ -30,6 +30,8 @@ internal class SleepBaselineWindowResolver(
                 frozenRhrSigma = summary.rhrSigma,
             )
         } else {
+            val sourceGen = request.runContext?.sourceGeneration ?: 0L
+            val snapshotId = request.runContext?.scoringSnapshotId.orEmpty()
             val rhrValues =
                 baselineComputer.rhrHistoryBetween(
                     fromMs = request.dayMidnight.toEpochMilli(),
@@ -37,6 +39,9 @@ internal class SleepBaselineWindowResolver(
                     percentile = request.prefs.restingHrPercentile,
                     zoneId = sleepDayPolicy.scoringZoneId,
                     sleepDayPolicy = sleepDayPolicy,
+                    baselineContext = request.baselineContext,
+                    sourceGen = sourceGen,
+                    snapshotId = snapshotId,
                 )
             val hrvWindows =
                 baselineComputer.computeHrvWindowsBetween(
@@ -46,6 +51,9 @@ internal class SleepBaselineWindowResolver(
                     excludeSessionIds = request.currentSessionIds,
                     sleepDayPolicy = sleepDayPolicy,
                     ignoreFrozenSnapshot = request.forceLiveBaselines,
+                    baselineContext = request.baselineContext,
+                    sourceGen = sourceGen,
+                    snapshotId = snapshotId,
                 ) ?: BaselineComputer.HrvWindows(
                     muHistory = emptyList(),
                     sigmaHistory = emptyList(),

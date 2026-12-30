@@ -245,7 +245,11 @@ class ComputeSleepMetricsUseCase
             val liveEligibleCount =
                 if (frozenObservationCount == null && frozenPhase == null) {
                     collaborators.scoringHistoryRepository
-                        .countEligibleSleepDaysThrough(request.targetDate.minusDays(1), request.zoneId)
+                        .countEligibleSleepDaysThrough(
+                            endDay = request.targetDate.minusDays(1),
+                            zoneId = request.zoneId,
+                            baselineContext = request.baselineContext,
+                        )
                         ?.plus(if (validation.isEligibleIgnoringHrCoverage) 1 else 0)
                 } else {
                     null

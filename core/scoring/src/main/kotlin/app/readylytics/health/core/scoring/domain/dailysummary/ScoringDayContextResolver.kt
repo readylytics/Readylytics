@@ -26,6 +26,8 @@ data class ScoringDayContext(
     val scoringConfig: ScoringConfig,
     val prefs: UserPreferences,
     val runContext: ScoringRunContext,
+    /** The run's shared night cache; null outside a walk-forward. */
+    val baselineContext: WalkForwardBaselineContext? = null,
 )
 
 /** Translates one immutable run context into the date-scoped inputs consumed by scoring loaders. */
@@ -88,6 +90,7 @@ class ScoringDayContextResolver @Inject constructor(
             scoringConfig = scoringConfig,
             prefs = prefs,
             runContext = runContext,
+            baselineContext = baselineContext,
         )
     }
 }
