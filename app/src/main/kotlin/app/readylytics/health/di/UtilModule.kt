@@ -70,11 +70,13 @@ abstract class UtilModule {
         @ReleaseLogSink
         fun provideReleaseLogSink(
             @ApplicationContext context: Context,
+            clock: Clock,
         ): SecureFileLogSink =
             SecureFileLogSink(
                 context = context,
                 maxFileSize = SecureFileLogSink.DEFAULT_MAX_FILE_SIZE_BYTES,
                 maxBackups = SecureFileLogSink.DEFAULT_MAX_BACKUPS,
+                clock = clock,
             )
     }
 }

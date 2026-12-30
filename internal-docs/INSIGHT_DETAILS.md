@@ -98,12 +98,12 @@ This document defines the user-facing details, signal meanings, possible causes,
   - Accumulated training load: Repeated training stress can increase recovery demand.
   - Poor sleep: Sleep loss can lower HRV relative to baseline.
   - Stress: Mental or physical stress can lower HRV.
-  - Illness onset: Early illness can appear as lower HRV and higher resting heart rate.
+  - Illness onset: Early illness can appear as lower HRV and higher sleeping heart rate.
   - Alcohol: Alcohol often disrupts sleep and autonomic recovery.
   - Dehydration: Fluid loss can affect HRV and heart rate.
   - Travel: Travel can disrupt timing, sleep, hydration, and recovery.
 - **Recommendations**:
-  - Look at how you feel and whether resting heart rate, sleep, or readiness also look worse.
+  - Look at how you feel and whether sleeping heart rate, sleep, or readiness also look worse.
   - If several markers are poor, consider reducing intensity.
 - **Caveats**:
   - HRV below baseline does not identify the exact cause.
@@ -168,15 +168,15 @@ This document defines the user-facing details, signal meanings, possible causes,
 ## LATE_NADIR_ELEVATED_RHR
 
 - **Type**: `PHYSIOLOGY`
-- **Trigger**: Nadir was delayed and resting heart rate was more than 5 bpm above baseline.
-- **Card title**: Delayed Recovery with Elevated Resting Heart Rate
-- **Card description**: Your heart rate nadir was delayed and your resting heart rate was above baseline, which may suggest increased overnight recovery demand.
-- **Observed signal**: Your lowest heart rate occurred late, and your resting heart rate was more than 5 bpm above baseline.
+- **Trigger**: Nadir was delayed and sleeping heart rate was more than 5 bpm above baseline.
+- **Card title**: Delayed Recovery with Elevated Sleeping Heart Rate
+- **Card description**: Your heart rate nadir was delayed and your sleeping heart rate was above baseline, which may suggest increased overnight recovery demand.
+- **Observed signal**: Your lowest heart rate occurred late, and your sleeping heart rate was more than 5 bpm above baseline.
 - **Meaning**: Your body may have remained under physiological strain during the night.
 - **Confidence**: `MEDIUM_HIGH`
 - **Possible causes**:
   - Late or intense workout: Hard training or late timing can keep heart rate elevated overnight.
-  - Illness onset: Early illness can raise resting heart rate.
+  - Illness onset: Early illness can raise sleeping heart rate.
   - Poor sleep: Short or disrupted sleep can reduce overnight recovery.
   - Alcohol: Alcohol can raise overnight heart rate.
   - Dehydration: Fluid loss can raise heart rate.
@@ -231,11 +231,11 @@ This document defines the user-facing details, signal meanings, possible causes,
   - High TRIMP yesterday: Yesterday's training load was high.
   - Short sleep: You slept well below your configured sleep goal.
   - Low HRV: Your HRV is below your recent baseline.
-  - Elevated resting heart rate: Your resting heart rate is above your recent baseline.
+  - Elevated sleeping heart rate: Your sleeping heart rate is above your recent baseline.
   - Dehydration: Fluid loss can make recovery markers less favorable.
   - Under-fueling: Not eating enough can make high-load periods harder to recover from.
   - Heat stress: Heat can raise cardiovascular strain and recovery demand.
-  - General life stress: Life stress can affect HRV, resting heart rate, and sleep.
+  - General life stress: Life stress can affect HRV, sleeping heart rate, and sleep.
 - **Recommendations**:
   - Avoid stacking another hard session on top of this signal.
   - Prefer easy aerobic work, mobility, or rest if you also feel tired.
@@ -301,7 +301,7 @@ This document defines the user-facing details, signal meanings, possible causes,
 - **Type**: `DATA_QUALITY`
 - **Trigger**: No sleep HRV reading was recorded last night.
 - **Card title**: HRV Data Missing
-- **Card description**: Today's readiness score is based on resting heart rate and sleep only because no HRV reading was recorded last night.
+- **Card description**: Today's readiness score is based on sleeping heart rate and sleep only because no HRV reading was recorded last night.
 - **Observed signal**: No sleep HRV reading was recorded last night.
 - **Meaning**: Readiness may be less personalized today because HRV could not be included.
 - **Confidence**: None.
@@ -397,16 +397,16 @@ This document defines the user-facing details, signal meanings, possible causes,
 ## SICK_INDICATOR
 
 - **Type**: `PHYSIOLOGY`
-- **Trigger**: Resting heart rate is elevated and HRV is lower than usual for two consecutive days.
+- **Trigger**: Sleeping heart rate is elevated and HRV is lower than usual for two consecutive days.
 - **Card title**: Possible Illness Signal
-- **Card description**: Your resting heart rate is elevated and HRV is suppressed, which may suggest your body is under strain.
-- **Observed signal**: Your resting heart rate is higher than usual and your HRV is lower than usual for more than one day.
+- **Card description**: Your sleeping heart rate is elevated and HRV is suppressed, which may suggest your body is under strain.
+- **Observed signal**: Your sleeping heart rate is higher than usual and your HRV is lower than usual for more than one day.
 - **Meaning**: This pattern can occur with illness, inflammation, poor sleep, high stress, or heavy recovery demand.
 - **Confidence**: `MEDIUM_HIGH`
 - **Possible causes**:
-  - Early illness: Early illness can lower HRV and raise resting heart rate.
+  - Early illness: Early illness can lower HRV and raise sleeping heart rate.
   - Poor sleep: Short or disrupted sleep can make recovery markers less favorable.
-  - High stress: Stress can lower HRV and raise resting heart rate.
+  - High stress: Stress can lower HRV and raise sleeping heart rate.
   - Heavy training: Heavy training can increase recovery demand.
   - Dehydration: Fluid loss can raise heart rate.
   - Alcohol: Alcohol can disrupt sleep and recovery markers.
@@ -449,15 +449,15 @@ This document defines the user-facing details, signal meanings, possible causes,
 ## STRONG_RECOVERY_SIGNAL
 
 - **Type**: `PHYSIOLOGY`
-- **Trigger**: HRV is much higher than baseline and resting heart rate is much lower than baseline for two consecutive days.
+- **Trigger**: HRV is much higher than baseline and sleeping heart rate is much lower than baseline for two consecutive days.
 - **Card title**: Strong Recovery Signal
-- **Card description**: Your HRV and resting heart rate were unusually favorable compared with your baseline.
-- **Observed signal**: Your HRV was much higher than usual and your resting heart rate was much lower than usual.
+- **Card description**: Your HRV and sleeping heart rate were unusually favorable compared with your baseline.
+- **Observed signal**: Your HRV was much higher than usual and your sleeping heart rate was much lower than usual.
 - **Meaning**: This pattern is consistent with a favorable overnight recovery signal.
 - **Confidence**: `MEDIUM`
 - **Possible causes**:
   - Good sleep: Good sleep can support favorable recovery markers.
-  - Lower stress: Lower stress can support HRV and resting heart rate.
+  - Lower stress: Lower stress can support HRV and sleeping heart rate.
   - Low recent training load: Lower load can improve recovery markers.
   - Good hydration: Hydration can support cardiovascular recovery.
   - Normal HRV variability: A strong single signal can reflect normal HRV variation.
@@ -502,10 +502,10 @@ This document defines the user-facing details, signal meanings, possible causes,
 ## WORKOUT_IMPACT
 
 - **Type**: `PHYSIOLOGY`
-- **Trigger**: Training load yesterday was high (TRIMP >= 120), current HRV and RHR are both outside their optimal ranges, and HRV dropped from yesterday by more than the configured HRV optimal-threshold percentage.
+- **Trigger**: Training load yesterday was high (TRIMP >= 120), current HRV and sleeping heart rate are both outside their optimal ranges, and HRV dropped from yesterday by more than the configured HRV optimal-threshold percentage.
 - **Card title**: Training Load Carryover
-- **Card description**: Yesterday's training load was high and today's HRV/RHR signals suggest recovery is still carrying over.
-- **Observed signal**: Yesterday's training load was high, HRV is no longer optimal, RHR is no longer optimal, and HRV dropped meaningfully from yesterday.
+- **Card description**: Yesterday's training load was high and today's HRV and sleeping heart rate signals suggest recovery is still carrying over.
+- **Observed signal**: Yesterday's training load was high, HRV is no longer optimal, sleeping heart rate is no longer optimal, and HRV dropped meaningfully from yesterday.
 - **Meaning**: Your body may still be repairing, refueling, and returning to baseline after a demanding session.
 - **Confidence**: `MEDIUM`
 - **Possible causes**:

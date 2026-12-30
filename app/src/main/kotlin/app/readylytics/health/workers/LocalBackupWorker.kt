@@ -5,11 +5,11 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import app.readylytics.health.core.model.domain.backup.BackupService
 import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
 import app.readylytics.health.core.model.domain.migration.DatabaseReadinessInspector
 import app.readylytics.health.core.model.domain.util.logD
 import app.readylytics.health.core.model.domain.util.logE
-import app.readylytics.health.data.backup.LocalBackupManager
 import dagger.Lazy
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -22,14 +22,14 @@ class LocalBackupWorker
     constructor(
         @Assisted context: Context,
         @Assisted params: WorkerParameters,
-        private val localBackupManager: Lazy<LocalBackupManager>,
+        private val backupService: Lazy<BackupService>,
         private val databaseReadinessGate: DatabaseReadinessInspector,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
             if (databaseReadinessGate.inspect() != DatabaseReadiness.Ready) {
                 return Result.retry()
             }
-            val result = localBackupManager.get().createBackup()
+            val result = backupService.get().createBackup()
             return when {
                 result.isSuccess -> {
                     logD(TAG) { "Local backup created successfully" }

@@ -47,6 +47,7 @@ fun LicenseSection() {
         BulletItem(stringResource(R.string.about_glossary_hrv))
         BulletItem(stringResource(R.string.about_glossary_rmssd))
         BulletItem(stringResource(R.string.about_glossary_rhr))
+        BulletItem(stringResource(R.string.about_glossary_sleep_hr))
         BulletItem(stringResource(R.string.about_glossary_deep))
         BulletItem(stringResource(R.string.about_glossary_rem))
         BulletItem(stringResource(R.string.about_glossary_trimp))

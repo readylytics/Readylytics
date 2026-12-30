@@ -13,6 +13,9 @@ interface BackupService {
 
     suspend fun rotatePassword(newPassword: String): Result<Unit>
 
+    /** Whether [candidate] is the current backup password. Without a password, only an empty one matches. */
+    suspend fun verifyPassword(candidate: String): Boolean
+
     suspend fun reencryptBackups(
         oldPassword: String?,
         newPassword: String,

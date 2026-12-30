@@ -5,13 +5,13 @@ import app.readylytics.health.core.model.data.preferences.BackupSchedule
 import app.readylytics.health.core.model.data.preferences.SettingsDefaults
 import app.readylytics.health.core.model.data.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
+import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
 import app.readylytics.health.core.model.domain.repository.WorkoutTrimpBackfillStatus
 import app.readylytics.health.core.model.domain.sync.HealthMutationCoordinator
 import app.readylytics.health.core.model.workers.WorkerScheduler
 import app.readylytics.health.core.scoring.domain.scoring.BackfillHistoricalBaselinesUseCase
 import app.readylytics.health.data.backup.RestoreMaintenanceCoordinator
 import app.readylytics.health.data.preferences.PhysiologyPreferences
-import app.readylytics.health.data.preferences.SettingsRepository
 import app.readylytics.health.domain.migration.DatabaseMigrationUiState
 import dagger.Lazy
 import io.mockk.coEvery
@@ -24,6 +24,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -46,8 +47,8 @@ class DatabaseReadyStartupInitializerTest {
     private val backfill = mockk<BackfillHistoricalBaselinesUseCase>()
     private val mutationCoordinatorLazy = mockk<Lazy<HealthMutationCoordinator>>()
     private val backfillLazy = mockk<Lazy<BackfillHistoricalBaselinesUseCase>>()
-    private val settingsRepository = mockk<SettingsRepository>()
-    private val settingsRepositoryLazy = mockk<Lazy<SettingsRepository>>()
+    private val userPreferencesReader = mockk<UserPreferencesReader>()
+    private val userPreferencesReaderLazy = mockk<Lazy<UserPreferencesReader>>()
     private val physiologyPreferences = mockk<PhysiologyPreferences>(relaxed = true)
     private val physiologyPreferencesLazy = mockk<Lazy<PhysiologyPreferences>>()
     private val workerScheduler = mockk<WorkerScheduler>(relaxed = true)
@@ -61,7 +62,7 @@ class DatabaseReadyStartupInitializerTest {
 
             verify(exactly = 0) { mutationCoordinatorLazy.get() }
             verify(exactly = 0) { backfillLazy.get() }
-            verify(exactly = 0) { settingsRepositoryLazy.get() }
+            verify(exactly = 0) { userPreferencesReaderLazy.get() }
             verify(exactly = 0) { physiologyPreferencesLazy.get() }
             verify(exactly = 0) { workerScheduler.scheduleBackupWorker(any()) }
             verify(exactly = 0) { workerScheduler.scheduleBirthdayWorker() }
@@ -74,21 +75,18 @@ class DatabaseReadyStartupInitializerTest {
         runTest {
             every { mutationCoordinatorLazy.get() } returns mutationCoordinator
             every { backfillLazy.get() } returns backfill
-            every { settingsRepository.backupSchedule } returns flowOf(BackupSchedule.DAILY)
-            every { settingsRepository.backgroundSyncEnabled } returns flowOf(true)
-            every { settingsRepository.backgroundSyncIntervalMinutes } returns flowOf(30)
             coEvery { mutationCoordinator.withMutation<Int>(any()) } coAnswers {
                 firstArg<suspend () -> Int>().invoke()
             }
             coEvery { backfill.execute() } returns 3
-            val initializer = createInitializer()
+            val initializer = createInitializer(preferences = flowOf(startupPreferences(backgroundSyncEnabled = true)))
 
             initializer.initializeIfReady(DatabaseReadiness.Ready)
             initializer.initializeIfReady(DatabaseReadiness.Ready)
 
             verify(exactly = 1) { mutationCoordinatorLazy.get() }
             verify(exactly = 1) { backfillLazy.get() }
-            verify(exactly = 1) { settingsRepositoryLazy.get() }
+            verify(exactly = 1) { userPreferencesReaderLazy.get() }
             coVerify(exactly = 1) { backfill.execute() }
             verify(exactly = 1) { workerScheduler.scheduleBackupWorker(BackupSchedule.DAILY) }
             verify(exactly = 1) { workerScheduler.scheduleBirthdayWorker() }
@@ -102,13 +100,12 @@ class DatabaseReadyStartupInitializerTest {
         runTest {
             every { mutationCoordinatorLazy.get() } returns mutationCoordinator
             every { backfillLazy.get() } returns backfill
-            every { settingsRepository.backupSchedule } returns flowOf(BackupSchedule.WEEKLY)
-            every { settingsRepository.backgroundSyncEnabled } returns flowOf(false)
             coEvery { mutationCoordinator.withMutation<Int>(any()) } coAnswers {
                 firstArg<suspend () -> Int>().invoke()
             }
             coEvery { backfill.execute() } returns 0
-            val initializer = createInitializer()
+            val initializer =
+                createInitializer(preferences = flowOf(startupPreferences(backupSchedule = BackupSchedule.WEEKLY)))
 
             initializer.initializeIfReady(DatabaseReadiness.Ready)
 
@@ -122,24 +119,24 @@ class DatabaseReadyStartupInitializerTest {
     @Test
     fun `cancellation while reading settings resets guard so a later Ready retries`() =
         runTest {
-            var enabledReads = 0
+            var preferenceReads = 0
             every { mutationCoordinatorLazy.get() } returns mutationCoordinator
             every { backfillLazy.get() } returns backfill
-            every { settingsRepository.backupSchedule } returns flowOf(BackupSchedule.DAILY)
-            every {
-                settingsRepository.backgroundSyncEnabled
-            } returns
-                flow {
-                    enabledReads += 1
-                    if (enabledReads == 1) throw CancellationException("settings read cancelled")
-                    emit(true)
-                }
-            every { settingsRepository.backgroundSyncIntervalMinutes } returns flowOf(30)
             coEvery { mutationCoordinator.withMutation<Int>(any()) } coAnswers {
                 firstArg<suspend () -> Int>().invoke()
             }
             coEvery { backfill.execute() } returns 0
-            val initializer = createInitializer()
+            val initializer =
+                createInitializer(
+                    preferences =
+                        flow {
+                            preferenceReads += 1
+                            if (preferenceReads == WORKER_SCHEDULING_READ) {
+                                throw CancellationException("settings read cancelled")
+                            }
+                            emit(startupPreferences(backgroundSyncEnabled = true))
+                        },
+                )
 
             var cancellationRethrown = false
             try {
@@ -164,8 +161,6 @@ class DatabaseReadyStartupInitializerTest {
         runTest {
             every { mutationCoordinatorLazy.get() } returns mutationCoordinator
             every { backfillLazy.get() } returns backfill
-            every { settingsRepository.backupSchedule } returns flowOf(BackupSchedule.DAILY)
-            every { settingsRepository.backgroundSyncEnabled } returns flowOf(false)
             coEvery { mutationCoordinator.withMutation<Int>(any()) } coAnswers {
                 firstArg<suspend () -> Int>().invoke()
             }
@@ -192,19 +187,15 @@ class DatabaseReadyStartupInitializerTest {
     @Test
     fun `stable Ready state retries an ordinary settings failure and completes startup`() =
         runTest {
-            var backupScheduleReads = 0
+            var preferenceReads = 0
             every { mutationCoordinatorLazy.get() } returns mutationCoordinator
             every { backfillLazy.get() } returns backfill
-            every {
-                settingsRepository.backupSchedule
-            } returns
+            val preferences =
                 flow {
-                    backupScheduleReads += 1
-                    if (backupScheduleReads == 1) error("temporary settings failure")
-                    emit(BackupSchedule.DAILY)
+                    preferenceReads += 1
+                    if (preferenceReads == WORKER_SCHEDULING_READ) error("temporary settings failure")
+                    emit(startupPreferences(backgroundSyncEnabled = true))
                 }
-            every { settingsRepository.backgroundSyncEnabled } returns flowOf(true)
-            every { settingsRepository.backgroundSyncIntervalMinutes } returns flowOf(30)
             coEvery { mutationCoordinator.withMutation<Int>(any()) } coAnswers {
                 firstArg<suspend () -> Int>().invoke()
             }
@@ -212,7 +203,7 @@ class DatabaseReadyStartupInitializerTest {
             val readiness = MutableStateFlow(DatabaseMigrationUiState(DatabaseReadiness.Ready))
             val coordinator =
                 DatabaseReadyStartupCoordinator(
-                    initializer = createInitializer(),
+                    initializer = createInitializer(preferences = preferences),
                     retryDelaysMillis = listOf(1L),
                     waitBeforeRetry = {},
                 )
@@ -234,9 +225,6 @@ class DatabaseReadyStartupInitializerTest {
         runTest {
             every { mutationCoordinatorLazy.get() } returns mutationCoordinator
             every { backfillLazy.get() } returns backfill
-            every {
-                settingsRepository.backupSchedule
-            } returns flow { error("persistent settings failure") }
             coEvery { mutationCoordinator.withMutation<Int>(any()) } coAnswers {
                 firstArg<suspend () -> Int>().invoke()
             }
@@ -244,7 +232,7 @@ class DatabaseReadyStartupInitializerTest {
             val readiness = MutableStateFlow(DatabaseMigrationUiState(DatabaseReadiness.Ready))
             val coordinator =
                 DatabaseReadyStartupCoordinator(
-                    initializer = createInitializer(),
+                    initializer = createInitializer(preferences = flow { error("persistent settings failure") }),
                     retryDelaysMillis = listOf(1L, 2L),
                     waitBeforeRetry = {
                         readiness.value =
@@ -269,9 +257,6 @@ class DatabaseReadyStartupInitializerTest {
         runTest {
             every { mutationCoordinatorLazy.get() } returns mutationCoordinator
             every { backfillLazy.get() } returns backfill
-            every {
-                settingsRepository.backupSchedule
-            } returns flow { error("persistent settings failure") }
             coEvery { mutationCoordinator.withMutation<Int>(any()) } coAnswers {
                 firstArg<suspend () -> Int>().invoke()
             }
@@ -280,7 +265,7 @@ class DatabaseReadyStartupInitializerTest {
             val readiness = MutableStateFlow(DatabaseMigrationUiState(DatabaseReadiness.Ready))
             val coordinator =
                 DatabaseReadyStartupCoordinator(
-                    initializer = createInitializer(),
+                    initializer = createInitializer(preferences = flow { error("persistent settings failure") }),
                     retryDelaysMillis = listOf(1L),
                     waitBeforeRetry = {
                         retryWaitStarted.complete(Unit)
@@ -316,8 +301,6 @@ class DatabaseReadyStartupInitializerTest {
 
                 every { mutationCoordinatorLazy.get() } returns mutationCoordinator
                 every { backfillLazy.get() } returns backfill
-                every { settingsRepository.backupSchedule } returns flowOf(BackupSchedule.DAILY)
-                every { settingsRepository.backgroundSyncEnabled } returns flowOf(false)
                 coEvery { mutationCoordinator.withMutation<Int>(any()) } coAnswers {
                     firstArg<suspend () -> Int>().invoke()
                 }
@@ -342,8 +325,6 @@ class DatabaseReadyStartupInitializerTest {
 
             every { mutationCoordinatorLazy.get() } returns mutationCoordinator
             every { backfillLazy.get() } returns backfill
-            every { settingsRepository.backupSchedule } returns flowOf(BackupSchedule.DAILY)
-            every { settingsRepository.backgroundSyncEnabled } returns flowOf(false)
             coEvery { mutationCoordinator.withMutation<Int>(any()) } coAnswers {
                 firstArg<suspend () -> Int>().invoke()
             }
@@ -369,8 +350,6 @@ class DatabaseReadyStartupInitializerTest {
             coEvery { restoreCoordinator.isMaintenancePending() } returns true
             every { mutationCoordinatorLazy.get() } returns mutationCoordinator
             every { backfillLazy.get() } returns backfill
-            every { settingsRepository.backupSchedule } returns flowOf(BackupSchedule.DAILY)
-            every { settingsRepository.backgroundSyncEnabled } returns flowOf(false)
             coEvery { mutationCoordinator.withMutation<Int>(any()) } coAnswers {
                 firstArg<suspend () -> Int>().invoke()
             }
@@ -395,8 +374,6 @@ class DatabaseReadyStartupInitializerTest {
         runTest {
             every { mutationCoordinatorLazy.get() } returns mutationCoordinator
             every { backfillLazy.get() } returns backfill
-            every { settingsRepository.backupSchedule } returns flowOf(BackupSchedule.DAILY)
-            every { settingsRepository.backgroundSyncEnabled } returns flowOf(false)
             coEvery { mutationCoordinator.withMutation<Int>(any()) } coAnswers {
                 firstArg<suspend () -> Int>().invoke()
             }
@@ -416,19 +393,13 @@ class DatabaseReadyStartupInitializerTest {
         runTest {
             every { mutationCoordinatorLazy.get() } returns mutationCoordinator
             every { backfillLazy.get() } returns backfill
-            every { settingsRepository.backupSchedule } returns flowOf(BackupSchedule.DAILY)
-            every { settingsRepository.backgroundSyncEnabled } returns flowOf(false)
             coEvery { mutationCoordinator.withMutation<Int>(any()) } coAnswers {
                 firstArg<suspend () -> Int>().invoke()
             }
             coEvery { backfill.execute() } returns 0
-            val initializer = createInitializer()
-            every { settingsRepository.userPreferences } returns
-                flowOf(
-                    UserPreferences(
-                        scoringVersion = SettingsDefaults.CURRENT_SCORING_VERSION,
-                        selectedWorkoutRepairCompleted = true,
-                    ),
+            val initializer =
+                createInitializer(
+                    preferences = flowOf(startupPreferences().copy(selectedWorkoutRepairCompleted = true)),
                 )
 
             initializer.initializeIfReady(DatabaseReadiness.Ready)
@@ -436,22 +407,28 @@ class DatabaseReadyStartupInitializerTest {
             verify(exactly = 0) { workerScheduler.scheduleSelectedWorkoutRepair() }
         }
 
+    private fun startupPreferences(
+        backupSchedule: BackupSchedule = BackupSchedule.DAILY,
+        backgroundSyncEnabled: Boolean = false,
+    ) = UserPreferences(
+        scoringVersion = SettingsDefaults.CURRENT_SCORING_VERSION,
+        backupSchedule = backupSchedule,
+        backgroundSyncEnabled = backgroundSyncEnabled,
+        backgroundSyncIntervalMinutes = 30,
+    )
+
     private fun createInitializer(
+        preferences: Flow<UserPreferences> = flowOf(startupPreferences()),
         context: Context? = null,
         restoreMaintenanceCoordinator: Lazy<RestoreMaintenanceCoordinator>? = null,
     ): DatabaseReadyStartupInitializer {
-        every { settingsRepositoryLazy.get() } returns settingsRepository
+        every { userPreferencesReaderLazy.get() } returns userPreferencesReader
         every { physiologyPreferencesLazy.get() } returns physiologyPreferences
-        every { settingsRepository.userPreferences } returns
-            flowOf(
-                UserPreferences(
-                    scoringVersion = SettingsDefaults.CURRENT_SCORING_VERSION,
-                ),
-            )
+        every { userPreferencesReader.userPreferences } returns preferences
         return DatabaseReadyStartupInitializer(
             healthMutationCoordinator = mutationCoordinatorLazy,
             backfillHistoricalBaselines = backfillLazy,
-            settingsRepository = settingsRepositoryLazy,
+            userPreferencesReader = userPreferencesReaderLazy,
             physiologyPreferences = physiologyPreferencesLazy,
             workerScheduler = workerScheduler,
             workoutTrimpBackfillStatus =
@@ -464,5 +441,10 @@ class DatabaseReadyStartupInitializerTest {
             restoreMaintenanceCoordinator = restoreMaintenanceCoordinator,
             clock = Clock.fixed(Instant.parse("2026-08-31T12:00:00Z"), ZoneOffset.UTC),
         )
+    }
+
+    private companion object {
+        /** The recompute and repair checks read preferences first, and swallow ordinary failures. */
+        const val WORKER_SCHEDULING_READ = 3
     }
 }

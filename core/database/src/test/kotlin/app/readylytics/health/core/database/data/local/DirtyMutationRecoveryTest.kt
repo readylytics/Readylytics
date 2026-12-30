@@ -1,12 +1,12 @@
 package app.readylytics.health.core.database.data.local
 
-import app.readylytics.health.core.database.testutil.FIXED_TEST_CLOCK
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.readylytics.health.core.database.data.mapper.DailySummaryMapper
 import app.readylytics.health.core.database.data.repository.DirtySummaryPublisher
+import app.readylytics.health.core.database.testutil.FIXED_TEST_CLOCK
 import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.DirtyRangeEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.HealthMutationStateEntity
@@ -16,7 +16,7 @@ import app.readylytics.health.core.databaseschema.data.local.entity.WorkoutRecor
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.model.HealthDataType
 import app.readylytics.health.core.model.domain.model.ReadinessResult
-import app.readylytics.health.core.scoring.domain.scoring.ComputeDailyTrimpUseCase
+import app.readylytics.health.core.model.domain.scoring.WorkoutModelTrimpUpdate
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -298,7 +298,6 @@ class DirtyMutationRecoveryTest {
                         .Computed(summary),
                     ZoneOffset.UTC,
                     emptyList(),
-                    emptyList(),
                     loader.captureDayPublication(day),
                 ),
             )
@@ -333,7 +332,6 @@ class DirtyMutationRecoveryTest {
                         .Computed(summary),
                     ZoneOffset.UTC,
                     emptyList(),
-                    emptyList(),
                     publication,
                 ),
             )
@@ -360,7 +358,6 @@ class DirtyMutationRecoveryTest {
                     app.readylytics.health.core.model.domain.scoring.DayAssembly
                         .Unavailable("TEST_FAILURE"),
                     ZoneOffset.UTC,
-                    emptyList(),
                     emptyList(),
                     loader.captureDayPublication(day),
                 ),
@@ -406,8 +403,7 @@ class DirtyMutationRecoveryTest {
                         app.readylytics.health.core.model.domain.scoring.DayAssembly
                             .Computed(summary),
                         ZoneOffset.UTC,
-                        listOf(workout),
-                        listOf(ComputeDailyTrimpUseCase.WorkoutModelTrimpUpdate(workout.id, 42f)),
+                        listOf(WorkoutModelTrimpUpdate(workout.id, 42f)),
                         publication,
                     )
                 }

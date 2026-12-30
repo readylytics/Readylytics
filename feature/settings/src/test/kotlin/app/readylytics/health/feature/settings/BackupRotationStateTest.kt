@@ -7,7 +7,6 @@ import app.readylytics.health.core.model.domain.backup.BackupService
 import app.readylytics.health.core.model.domain.backup.RestoreService
 import app.readylytics.health.core.model.domain.preferences.BackupSettings
 import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
-import app.readylytics.health.core.model.domain.security.EncryptionManager
 import app.readylytics.health.core.ui.common.UiText
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -38,7 +37,6 @@ class BackupRotationStateTest {
     private lateinit var backupSettings: BackupSettings
     private lateinit var backupService: BackupService
     private lateinit var restoreService: RestoreService
-    private lateinit var encryptionManager: EncryptionManager
     private val preferencesFlow = MutableStateFlow(UserPreferences(backupPasswordHash = "old_enc_hash"))
     private val operationStateFlow = MutableStateFlow(BackupOperationState())
 
@@ -58,11 +56,6 @@ class BackupRotationStateTest {
                 coEvery { createBackup() } returns Result.success(Unit)
             }
         restoreService = mockk(relaxed = true)
-        encryptionManager =
-            mockk {
-                every { decrypt("old_enc_hash") } returns "old_password"
-                every { encrypt("new_password") } returns "new_enc_hash"
-            }
     }
 
     @After
@@ -76,7 +69,6 @@ class BackupRotationStateTest {
             backupSettings = backupSettings,
             backupService = backupService,
             restoreService = restoreService,
-            encryptionManager = encryptionManager,
             ioDispatcher = testDispatcher,
             clock = Clock.systemDefaultZone(),
         )

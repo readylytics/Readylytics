@@ -5,12 +5,14 @@ import androidx.health.connect.client.aggregate.AggregationResult
 import androidx.health.connect.client.aggregate.AggregationResultGroupedByPeriod
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.StepsRecord
+import app.readylytics.health.core.model.domain.repository.HealthConnectReadBlockedException
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
+import kotlin.test.assertFailsWith
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -55,6 +57,11 @@ class StepRecordReaderTest {
         unmockkObject(HealthConnectClient)
     }
 
+    private fun revokeDuringRead() {
+        coEvery { client.permissionController.getGrantedPermissions() } returnsMany
+            listOf(setOf(HealthPermission.getReadPermission(StepsRecord::class)), emptySet())
+    }
+
     private fun mockStepsRecord(id: String, count: Long, start: Instant, end: Instant): StepsRecord =
         mockk(relaxed = true) {
             every { metadata.id } returns id
@@ -78,8 +85,9 @@ class StepRecordReaderTest {
         }
 
     @Test
-    fun `readSteps returns Denied on security exception`() =
+    fun `readSteps returns Denied when the permission is revoked during the read`() =
         runTest {
+            revokeDuringRead()
             coEvery { client.aggregate(any()) } throws SecurityException("Permission denied")
 
             val result = reader.readSteps(t0, t1)
@@ -147,8 +155,9 @@ class StepRecordReaderTest {
         }
 
     @Test
-    fun `readDailyStepTotals returns Denied on security exception`() =
+    fun `readDailyStepTotals returns Denied when the permission is revoked during the read`() =
         runTest {
+            revokeDuringRead()
             coEvery { client.aggregateGroupByPeriod(any()) } throws SecurityException("No perm")
 
             val result = reader.readDailyStepTotals(t0, t1, zoneUtc)
@@ -175,13 +184,27 @@ class StepRecordReaderTest {
         }
 
     @Test
-    fun `readStepsRecords returns Denied on security exception`() =
+    fun `readStepsRecords returns Denied when the permission is revoked during the read`() =
         runTest {
+            revokeDuringRead()
             coEvery {
                 client.readRecords<StepsRecord>(any())
             } throws SecurityException("Permission denied")
 
             val outcome = reader.readStepsRecords(t0, t1)
             assertEquals(app.readylytics.health.core.model.domain.repository.ReadOutcome.Denied, outcome)
+        }
+
+    @Test
+    fun `every read throws when Health Connect refuses it while the permission is held`() =
+        runTest {
+            val refusal = SecurityException("must be in foreground to call aggregate method")
+            coEvery { client.aggregate(any()) } throws refusal
+            coEvery { client.aggregateGroupByPeriod(any()) } throws refusal
+            coEvery { client.readRecords<StepsRecord>(any()) } throws refusal
+
+            assertFailsWith<HealthConnectReadBlockedException> { reader.readSteps(t0, t1) }
+            assertFailsWith<HealthConnectReadBlockedException> { reader.readDailyStepTotals(t0, t1, zoneUtc) }
+            assertFailsWith<HealthConnectReadBlockedException> { reader.readStepsRecords(t0, t1) }
         }
 }

@@ -192,7 +192,7 @@ class VitalsViewModelTest : VitalsViewModelTestBase() {
                 assertTrue(before.chartSeries.historicalHrvZoneBands.isNotEmpty())
                 assertTrue(before.chartSeries.historicalHrvBucketZoneBands.isNotEmpty())
                 assertTrue(before.chartSeries.historicalRhrBucketZoneBands.isNotEmpty())
-                settingsRepo.emitHrvThresholds(optimal = 0.95f, warning = 0.85f)
+                settingsRepo.update { it.copy(hrvOptimalThreshold = 0.95f, hrvWarningThreshold = 0.85f) }
                 advanceUntilIdle()
                 val after = viewModel.uiState.value
 
@@ -234,7 +234,7 @@ class VitalsViewModelTest : VitalsViewModelTestBase() {
                 val before = viewModel.uiState.value
                 val beforeObserveSinceCalls = observeSinceCalls
                 assertFalse(before.isLoading)
-                settingsRepo.emitAppTheme(AppTheme.LIGHT)
+                settingsRepo.update { it.copy(appTheme = AppTheme.LIGHT) }
                 advanceUntilIdle()
                 val after = viewModel.uiState.value
 
@@ -425,7 +425,7 @@ class VitalsViewModelTest : VitalsViewModelTestBase() {
     fun `body temperature baseline refreshes presentation without changing selected date or chart series`() =
         runTest {
             bodyTemperatureBaseline.value = null
-            settingsRepo.emitUnitSystem(UnitSystem.IMPERIAL)
+            settingsRepo.update { it.copy(unitSystem = UnitSystem.IMPERIAL) }
             viewModel = createViewModel()
             val collector = backgroundScope.launch { viewModel.uiState.collect() }
             try {

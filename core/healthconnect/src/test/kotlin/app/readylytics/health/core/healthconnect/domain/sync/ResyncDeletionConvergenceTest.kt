@@ -1,6 +1,6 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
-import app.readylytics.health.core.database.domain.sync.DailyRecomputeSupport
+import app.readylytics.health.core.scoring.domain.recompute.DailyRecomputeSupport
 import app.readylytics.health.core.model.domain.model.DomainExerciseSessionRecord
 import app.readylytics.health.core.model.domain.model.DomainHeartRateRecord
 import app.readylytics.health.core.model.domain.model.DomainHeartRateSample

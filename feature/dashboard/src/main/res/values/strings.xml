@@ -20,7 +20,7 @@
     <string name="card_title_sleep_architecture">Sleep architecture</string>
     <string name="card_title_sleep_duration">Sleep Time</string>
 
-    <string name="card_title_sleep_rhr">Sleep RHR</string>
+    <string name="card_title_sleep_rhr">Sleep HR</string>
     <string name="card_title_sleep_score">Sleep Score</string>
     <string name="card_title_steps">Steps</string>
 
@@ -47,10 +47,10 @@
 
     <string name="tooltip_heart_rate_card">Today\'s heart rate range across all activities. Tap to view details.</string>
 
-    <string name="tooltip_resting_hr_baseline">Resting heart rate calculated as the low-percentile baseline.
+    <string name="tooltip_resting_hr_baseline">Your heart rate at rest around the time you wake up.
 
 Baseline: %1$d bpm %2$s (%3$d bpm)</string>
-    <string name="tooltip_resting_hr_no_baseline">Resting heart rate calculated as the low-percentile baseline.</string>
+    <string name="tooltip_resting_hr_no_baseline">Your heart rate at rest around the time you wake up.</string>
 
     <string name="unit_imperial_lbs">lbs</string>
     <string name="unit_metric_kg">kg</string>

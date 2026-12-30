@@ -30,6 +30,7 @@ val SleepMetricCardId.displayNameResId: Int
             SleepMetricCardId.REM_SLEEP -> R.string.card_title_rem_sleep
             SleepMetricCardId.NAP_DURATION -> R.string.card_title_nap_duration
             SleepMetricCardId.NAP_COUNT -> R.string.card_title_nap_count
+            SleepMetricCardId.SLEEP_HR -> R.string.card_title_sleep_hr
         }
 
 @StringRes

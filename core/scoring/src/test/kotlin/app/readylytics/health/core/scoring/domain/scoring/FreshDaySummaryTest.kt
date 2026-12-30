@@ -55,6 +55,8 @@ class FreshDaySummaryTest {
             hrvSigmaMssd = 0.3f,
             rhrBpm = 58f,
             rhrSigma = 2.5f,
+            sleepingHrBaselineBpm = 52f,
+            sleepingHrSigma = 1.9f,
             // derived/owned -- must never survive
             sleepScore = 91f,
             nocturnalHrv = 60,
@@ -95,6 +97,8 @@ class FreshDaySummaryTest {
         assertEquals(0.3f, fresh.hrvSigmaMssd)
         assertEquals(58f, fresh.rhrBpm)
         assertEquals(2.5f, fresh.rhrSigma)
+        assertEquals(52f, fresh.sleepingHrBaselineBpm)
+        assertEquals(1.9f, fresh.sleepingHrSigma)
     }
 
     @Test

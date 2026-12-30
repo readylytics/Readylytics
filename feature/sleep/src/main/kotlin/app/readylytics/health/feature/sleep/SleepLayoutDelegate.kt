@@ -106,20 +106,17 @@ class SleepLayoutDelegate(
                 initialValue = SleepLayoutState(),
             )
 
-    fun toggleSleepLayoutManagement(
-        isManaging: Boolean,
-        currentTopCards: List<SleepTopCardConfiguration>,
-        currentCharts: List<SleepChartConfiguration>,
-        currentMetricCards: List<SleepMetricCardConfiguration>,
-    ) {
-        if (isManaging) {
+    /** Enters edit mode with the current layout, or saves the pending changes when already in it. */
+    fun toggleSleepLayoutManagement() {
+        val current = layoutStateFlow.value
+        if (current.isManagingSleepLayout) {
             sleepTopCardManagementDelegate.saveChanges()
             sleepChartManagementDelegate.saveChanges()
             sleepMetricCardManagementDelegate.saveChanges()
         } else {
-            sleepTopCardManagementDelegate.enterEditMode(currentTopCards)
-            sleepChartManagementDelegate.enterEditMode(currentCharts)
-            sleepMetricCardManagementDelegate.enterEditMode(currentMetricCards)
+            sleepTopCardManagementDelegate.enterEditMode(current.sleepTopCardConfigurations)
+            sleepChartManagementDelegate.enterEditMode(current.sleepChartConfigurations)
+            sleepMetricCardManagementDelegate.enterEditMode(current.sleepMetricCardConfigurations)
         }
     }
 
@@ -136,67 +133,55 @@ class SleepLayoutDelegate(
     }
 
     fun onToggleSleepTopCardVisibility(
-        currentConfigs: List<SleepTopCardConfiguration>,
         cardId: SleepTopCardId,
         visible: Boolean,
     ) {
         sleepTopCardManagementDelegate.onToggleVisibility(
-            currentConfigs,
+            layoutStateFlow.value.sleepTopCardConfigurations,
             cardId,
             visible,
         )
     }
 
-    fun onReorderSleepTopCards(
-        currentConfigs: List<SleepTopCardConfiguration>,
-        newOrder: List<SleepTopCardConfiguration>,
-    ) {
+    fun onReorderSleepTopCards(newOrder: List<SleepTopCardConfiguration>) {
         sleepTopCardManagementDelegate.onReorder(
-            currentConfigs,
+            layoutStateFlow.value.sleepTopCardConfigurations,
             newOrder,
         )
     }
 
     fun onToggleSleepChartVisibility(
-        currentConfigs: List<SleepChartConfiguration>,
         chartId: SleepChartId,
         visible: Boolean,
     ) {
         sleepChartManagementDelegate.onToggleVisibility(
-            currentConfigs,
+            layoutStateFlow.value.sleepChartConfigurations,
             chartId,
             visible,
         )
     }
 
-    fun onReorderSleepCharts(
-        currentConfigs: List<SleepChartConfiguration>,
-        newOrder: List<SleepChartConfiguration>,
-    ) {
+    fun onReorderSleepCharts(newOrder: List<SleepChartConfiguration>) {
         sleepChartManagementDelegate.onReorder(
-            currentConfigs,
+            layoutStateFlow.value.sleepChartConfigurations,
             newOrder,
         )
     }
 
     fun onToggleSleepMetricCardVisibility(
-        currentConfigs: List<SleepMetricCardConfiguration>,
         cardId: SleepMetricCardId,
         visible: Boolean,
     ) {
         sleepMetricCardManagementDelegate.onToggleVisibility(
-            currentConfigs,
+            layoutStateFlow.value.sleepMetricCardConfigurations,
             cardId,
             visible,
         )
     }
 
-    fun onReorderSleepMetricCards(
-        currentConfigs: List<SleepMetricCardConfiguration>,
-        newOrder: List<SleepMetricCardConfiguration>,
-    ) {
+    fun onReorderSleepMetricCards(newOrder: List<SleepMetricCardConfiguration>) {
         sleepMetricCardManagementDelegate.onReorder(
-            currentConfigs,
+            layoutStateFlow.value.sleepMetricCardConfigurations,
             newOrder,
         )
     }

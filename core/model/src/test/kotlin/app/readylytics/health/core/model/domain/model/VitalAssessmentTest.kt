@@ -265,4 +265,14 @@ class VitalAssessmentTest {
                 if (band.includesMaximum) value <= band.upperBound else value < band.upperBound
             aboveMinimum && belowMaximum
         }.zone
+
+    @Test
+    fun `arrow points in the direction of the difference to the baseline`() {
+        fun arrow(value: Int?) = assessRhr(value, baseline = 50, optimalRatio = 1f, warningRatio = 1.1f).arrow
+
+        assertEquals(BaselineArrow.UP, arrow(51))
+        assertEquals(BaselineArrow.DOWN, arrow(49))
+        assertEquals(BaselineArrow.EQUAL, arrow(50))
+        assertEquals(null, arrow(null))
+    }
 }

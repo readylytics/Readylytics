@@ -1,12 +1,20 @@
 package app.readylytics.health.core.scoring.domain.scoring
 
 import app.readylytics.health.core.model.domain.scoring.ScoringConstants
+import app.readylytics.health.core.scoring.domain.scoring.sleep.CoreSleepSpan
 import org.junit.Test
 import java.time.LocalDate
 import kotlin.test.assertEquals
 
 class HistoricalRhrWindowTest {
-    private fun night(day: LocalDate) = HistoricalSleepDay(day, listOf(day.toString()), 45f, 50f, 52, true)
+    private fun night(day: LocalDate) =
+        HistoricalSleepDay(
+            coreSpan = CoreSleepSpan(startMs = 0L, endMs = 1L, scoreDay = day),
+            coreSessionIds = listOf(day.toString()),
+            hrvMean = 45f,
+            sleepingHrBpm = 52,
+            canContributeToBaseline = true,
+        )
 
     @Test
     fun `RHR window strictly excludes current day D, future nights and expired history`() {

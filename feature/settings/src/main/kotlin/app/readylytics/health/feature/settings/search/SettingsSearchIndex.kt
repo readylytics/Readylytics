@@ -127,10 +127,16 @@ private val vitalsSearchItems =
             listOf("hrv baseline", "rhr baseline", "override"),
         ),
         SettingsSearchItem(
+            SettingsItemIds.VITALS_RESTING_HR_WINDOW,
+            SettingsCategoryId.VITALS,
+            R.string.resting_hr_window_title,
+            listOf("resting heart rate", "rhr", "wake", "wake-up", "window"),
+        ),
+        SettingsSearchItem(
             SettingsItemIds.VITALS_RESTING_HR_PERCENTILE,
             SettingsCategoryId.VITALS,
             R.string.advanced_resting_hr_percentile_label,
-            listOf("resting heart rate", "percentile"),
+            listOf("sleeping heart rate", "sleep hr", "percentile"),
         ),
         SettingsSearchItem(
             SettingsItemIds.VITALS_HRV_OPTIMAL_THRESHOLD,

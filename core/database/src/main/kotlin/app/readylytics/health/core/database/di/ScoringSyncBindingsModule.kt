@@ -5,15 +5,11 @@ import app.readylytics.health.core.database.data.local.RoomHealthIngestionStore
 import app.readylytics.health.core.database.data.local.SelectedSourcePrunerImpl
 import app.readylytics.health.core.database.data.local.SessionLinkReconcilerImpl
 import app.readylytics.health.core.database.data.repository.ScoringHistoryRepositoryImpl
-import app.readylytics.health.core.database.data.repository.ScoringRepositoryImpl
 import app.readylytics.health.core.database.data.repository.SelectedDateRepository
 import app.readylytics.health.core.database.data.repository.WorkoutTrimpBackfillStatusImpl
-import app.readylytics.health.core.database.domain.scoring.RecomputeTodayUseCase
 import app.readylytics.health.core.model.domain.date.SelectedDateStore
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
-import app.readylytics.health.core.model.domain.repository.ScoringRepository
 import app.readylytics.health.core.model.domain.repository.WorkoutTrimpBackfillStatus
-import app.readylytics.health.core.model.domain.scoring.RecomputeToday
 import app.readylytics.health.core.model.domain.sync.HealthChangeIngestionStore
 import app.readylytics.health.core.model.domain.sync.HealthIngestionStore
 import app.readylytics.health.core.model.domain.sync.SelectedSourcePruner
@@ -30,10 +26,6 @@ abstract class ScoringSyncBindingsModule {
     @Binds
     @Singleton
     abstract fun bindScoringHistoryRepository(impl: ScoringHistoryRepositoryImpl): ScoringHistoryRepository
-
-    @Binds
-    @Singleton
-    abstract fun bindScoringRepository(impl: ScoringRepositoryImpl): ScoringRepository
 
     @Binds
     @Singleton
@@ -60,8 +52,4 @@ abstract class ScoringSyncBindingsModule {
     @Binds
     @Singleton
     abstract fun bindWorkoutTrimpBackfillStatus(impl: WorkoutTrimpBackfillStatusImpl): WorkoutTrimpBackfillStatus
-
-    @Binds
-    @Singleton
-    abstract fun bindRecomputeToday(impl: RecomputeTodayUseCase): RecomputeToday
 }

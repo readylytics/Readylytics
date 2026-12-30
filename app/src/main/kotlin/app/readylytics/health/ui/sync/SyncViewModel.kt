@@ -1,19 +1,19 @@
 package app.readylytics.health.ui.sync
 
 import androidx.lifecycle.viewModelScope
-import app.readylytics.health.core.database.data.repository.SelectedDateRepository
-import app.readylytics.health.core.healthconnect.domain.sync.ForegroundSyncController
+import app.readylytics.health.core.model.domain.date.SelectedDateStore
 import app.readylytics.health.core.model.domain.model.Result
+import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.domain.repository.HealthConnectPermissionRevokedException
 import app.readylytics.health.core.model.domain.repository.HealthConnectRepository
 import app.readylytics.health.core.model.domain.repository.PermissionStatus
+import app.readylytics.health.core.model.domain.sync.ForegroundSyncGateway
 import app.readylytics.health.core.model.domain.sync.HistoricalResyncController
 import app.readylytics.health.core.model.domain.sync.HistoricalResyncState
 import app.readylytics.health.core.model.domain.util.logD
 import app.readylytics.health.core.model.domain.util.logE
 import app.readylytics.health.core.ui.common.BaseViewModel
 import app.readylytics.health.core.ui.common.UiText
-import app.readylytics.health.data.preferences.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -58,10 +58,10 @@ class SyncViewModel
     @Inject
     constructor(
         private val hcRepo: HealthConnectRepository,
-        private val foregroundSyncController: ForegroundSyncController,
+        private val foregroundSyncGateway: ForegroundSyncGateway,
         private val historicalResyncController: HistoricalResyncController,
         private val settingsRepo: SettingsRepository,
-        private val selectedDateRepository: SelectedDateRepository,
+        private val selectedDateStore: SelectedDateStore,
         private val clock: Clock,
     ) : BaseViewModel() {
         fun validateSyncNecessary(): Result<Unit> = Result.success(Unit)
@@ -73,8 +73,8 @@ class SyncViewModel
         val requiredPermissions = hcRepo.requiredPermissions
         val optionalPermissions = hcRepo.optionalPermissions
         val allPermissions = hcRepo.allPermissions
-        val isSyncing = foregroundSyncController.isSyncing
-        val recalcProgress = foregroundSyncController.recalcProgress
+        val isSyncing = foregroundSyncGateway.isSyncing
+        val recalcProgress = foregroundSyncGateway.recalcProgress
 
         // Null until WorkManager-backed state first arrives, so consumers never treat loading as idle.
         val historicalResyncState: StateFlow<HistoricalResyncState?> =
@@ -91,7 +91,7 @@ class SyncViewModel
 
         init {
             viewModelScope.launch {
-                foregroundSyncController.syncCompletedEvent.collect {
+                foregroundSyncGateway.syncCompletedEvent.collect {
                     _syncEvents.trySend(SyncEvent.SyncCompleted)
                 }
             }
@@ -111,7 +111,7 @@ class SyncViewModel
                 try {
                     // Pull-to-refresh recalculates the current day only; full historical recalculation
                     // is exposed via the Settings "Resync Health Connect data" button (WorkManager).
-                    foregroundSyncController.triggerDailySync()
+                    foregroundSyncGateway.triggerDailySync()
                 } catch (e: HealthConnectPermissionRevokedException) {
                     handleHealthConnectPermissionFailure(e, "Manual sync")
                 } catch (e: CancellationException) {
@@ -140,7 +140,7 @@ class SyncViewModel
             // today and the calendar day rolled over while backgrounded; an
             // explicit historical date pick is left untouched. Awaited before
             // any permission check / sync below so they never read a stale date.
-            selectedDateRepository.advanceTodayIfNeeded()
+            selectedDateStore.advanceTodayIfNeeded()
 
             // onPermissionsGranted() sets SyncingCatchUp synchronously before launching
             // its coroutine. If that already happened, skip the permission re-check.
@@ -149,7 +149,7 @@ class SyncViewModel
             if (_uiState.value is SyncUiState.SyncingCatchUp) return
             if (_uiState.value is SyncUiState.PermissionsGranted) {
                 try {
-                    foregroundSyncController.evaluateAndSync()
+                    foregroundSyncGateway.evaluateAndSync()
                 } catch (e: HealthConnectPermissionRevokedException) {
                     handleHealthConnectPermissionFailure(e, "Foreground sync eval")
                 } catch (e: CancellationException) {
@@ -178,7 +178,7 @@ class SyncViewModel
                         }
                         _uiState.update { SyncUiState.PermissionsGranted }
                         try {
-                            foregroundSyncController.evaluateAndSync()
+                            foregroundSyncGateway.evaluateAndSync()
                         } catch (e: HealthConnectPermissionRevokedException) {
                             handleHealthConnectPermissionFailure(e, "Foreground sync")
                         } catch (e: CancellationException) {
@@ -227,7 +227,7 @@ class SyncViewModel
                     logD("SyncViewModel") {
                         "Permissions granted. Starting sync with all devices..."
                     }
-                    foregroundSyncController.triggerImmediateSync()
+                    foregroundSyncGateway.triggerImmediateSync()
                     logD("SyncViewModel") {
                         "Initial sync completed. User can select device in settings later."
                     }
@@ -254,7 +254,7 @@ class SyncViewModel
             _uiState.update { SyncUiState.SyncingCatchUp }
             viewModelScope.launch {
                 try {
-                    foregroundSyncController.triggerImmediateSync()
+                    foregroundSyncGateway.triggerImmediateSync()
                 } catch (e: HealthConnectPermissionRevokedException) {
                     handleHealthConnectPermissionFailure(e, "Post-device-selection sync")
                     return@launch

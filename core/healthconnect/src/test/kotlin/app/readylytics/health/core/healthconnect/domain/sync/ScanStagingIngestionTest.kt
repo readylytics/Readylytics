@@ -1,34 +1,21 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
-import app.readylytics.health.core.model.domain.repository.ReadRetryScope
-import app.readylytics.health.core.model.domain.model.DomainBloodPressureRecord
-import app.readylytics.health.core.model.domain.model.DomainBodyFatRecord
-import app.readylytics.health.core.model.domain.model.DomainBodyTemperatureRecord
-import app.readylytics.health.core.model.domain.model.DomainExerciseSessionRecord
 import app.readylytics.health.core.model.domain.model.DomainHeartRateRecord
 import app.readylytics.health.core.model.domain.model.DomainHeartRateSample
-import app.readylytics.health.core.model.domain.model.DomainHrvRecord
-import app.readylytics.health.core.model.domain.model.DomainOxygenSaturationRecord
-import app.readylytics.health.core.model.domain.model.DomainSleepSessionRecord
-import app.readylytics.health.core.model.domain.model.DomainStepsRecord
-import app.readylytics.health.core.model.domain.model.DomainVo2MaxRecord
-import app.readylytics.health.core.model.domain.model.DomainWeightRecord
 import app.readylytics.health.core.model.domain.model.HealthDataType
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.repository.HealthConnectRepository
-import app.readylytics.health.core.model.domain.repository.PermissionStatus
 import app.readylytics.health.core.model.domain.repository.ReadOutcome
+import app.readylytics.health.core.model.domain.repository.ReadRetryScope
 import app.readylytics.health.core.model.domain.sync.HealthIngestionStore
 import app.readylytics.health.core.model.domain.sync.ScanIdentity
 import app.readylytics.health.core.model.domain.sync.TypeScanState
 import io.mockk.mockk
+import java.time.Instant
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 
 class ScanStagingIngestionTest {
     private val staging = FakeScanStagingStore()
@@ -138,44 +125,10 @@ class ScanStagingIngestionTest {
         val hrPages: List<DomainHeartRateRecord> = emptyList(),
         val hrOutcome: ReadOutcomeKind = ReadOutcomeKind.AVAILABLE,
         val failOnPage: Int? = null,
-    ) : HealthConnectRepository {
+    ) : EmptyHealthConnectRepository() {
         var observedHrStartToken: String? = null
 
-        override val criticalPermissions: Set<String> = emptySet()
-        override val requiredPermissions: Set<String> = emptySet()
-        override val optionalPermissions: Set<String> = emptySet()
-        override val allPermissions: Set<String> = emptySet()
-        override val backgroundReadPermission: String = ""
-
-        override fun isAvailable(): Boolean = true
-        override suspend fun checkPermissions(): PermissionStatus = PermissionStatus.Granted
-        override suspend fun hasBodyTemperaturePermission(): Boolean = true
-        override suspend fun hasStepsPermission(): Boolean = true
-        override suspend fun hasWeightPermission(): Boolean = true
-        override suspend fun hasDistancePermission(): Boolean = true
-        override suspend fun hasBodyFatPermission(): Boolean = true
-        override suspend fun hasBloodPressurePermission(): Boolean = true
-        override suspend fun hasOxygenSaturationPermission(): Boolean = true
-        override suspend fun hasExerciseRoutesPermission(): Boolean = true
         override suspend fun hasVo2MaxPermission(): Boolean = false
-
-        override suspend fun readSleepSessions(
-            from: Instant,
-            to: Instant,
-        retryScope: ReadRetryScope?,
-        ): ReadOutcome<List<DomainSleepSessionRecord>> = ReadOutcome.Available(emptyList())
-
-        override suspend fun readHeartRateSamples(
-            from: Instant,
-            to: Instant,
-        retryScope: ReadRetryScope?,
-        ): ReadOutcome<List<DomainHeartRateRecord>> = ReadOutcome.Available(emptyList())
-
-        override suspend fun readHrvSamples(
-            from: Instant,
-            to: Instant,
-        retryScope: ReadRetryScope?,
-        ): ReadOutcome<List<DomainHrvRecord>> = ReadOutcome.Available(emptyList())
 
         override suspend fun readHeartRateSamplesPaged(
             from: Instant,
@@ -203,86 +156,5 @@ class ScanStagingIngestionTest {
                 }
             }
         }
-
-        override suspend fun readHrvSamplesPaged(
-            from: Instant,
-            to: Instant,
-            startPageToken: String?,
-        retryScope: ReadRetryScope?,
-            onPage: suspend (records: List<DomainHrvRecord>, nextPageToken: String?) -> Unit,
-        ): ReadOutcome<Unit> = ReadOutcome.Available(Unit)
-
-        override suspend fun readExerciseSessions(
-            from: Instant,
-            to: Instant,
-            includeDetails: Boolean,
-        retryScope: ReadRetryScope?,
-        ): ReadOutcome<List<DomainExerciseSessionRecord>> = ReadOutcome.Available(emptyList())
-
-        override suspend fun readStepsRecords(
-            from: Instant,
-            to: Instant,
-        retryScope: ReadRetryScope?,
-        ): ReadOutcome<List<DomainStepsRecord>> = ReadOutcome.Available(emptyList())
-
-        override suspend fun readStepsRecordsPaged(
-            from: Instant,
-            to: Instant,
-            retryScope: ReadRetryScope?,
-            onPage: suspend (records: List<DomainStepsRecord>) -> Unit,
-        ): ReadOutcome<Unit> = ReadOutcome.Available(Unit)
-
-        override suspend fun readSteps(
-            from: Instant,
-            to: Instant,
-        retryScope: ReadRetryScope?,
-        ): ReadOutcome<Long> = ReadOutcome.Available(0L)
-
-        override suspend fun readDailyStepTotals(
-            from: Instant,
-            to: Instant,
-            zoneId: ZoneId,
-        retryScope: ReadRetryScope?,
-        ): ReadOutcome<Map<LocalDate, Long>> = ReadOutcome.Available(emptyMap())
-
-        override suspend fun discoverDevices(windowDays: Int): List<String> = emptyList()
-
-        override suspend fun readWeightRecords(
-            from: Instant,
-            to: Instant,
-        retryScope: ReadRetryScope?,
-        ): ReadOutcome<List<DomainWeightRecord>> = ReadOutcome.Available(emptyList())
-
-        override suspend fun readBodyFatRecords(
-            from: Instant,
-            to: Instant,
-        retryScope: ReadRetryScope?,
-        ): ReadOutcome<List<DomainBodyFatRecord>> = ReadOutcome.Available(emptyList())
-
-        override suspend fun readBloodPressureRecords(
-            from: Instant,
-            to: Instant,
-        retryScope: ReadRetryScope?,
-        ): ReadOutcome<List<DomainBloodPressureRecord>> = ReadOutcome.Available(emptyList())
-
-        override suspend fun readOxygenSaturationRecords(
-            from: Instant,
-            to: Instant,
-        retryScope: ReadRetryScope?,
-        ): ReadOutcome<List<DomainOxygenSaturationRecord>> = ReadOutcome.Available(emptyList())
-
-        override suspend fun readBodyTemperatureRecords(
-            from: Instant,
-            to: Instant,
-        retryScope: ReadRetryScope?,
-        ): ReadOutcome<List<DomainBodyTemperatureRecord>> = ReadOutcome.Available(emptyList())
-
-        override suspend fun readVo2MaxRecords(
-            startTime: Instant,
-            endTime: Instant,
-        retryScope: ReadRetryScope?,
-        ): ReadOutcome<List<DomainVo2MaxRecord>> = ReadOutcome.Available(emptyList())
-
-        override suspend fun readExerciseSession(id: String): DomainExerciseSessionRecord? = null
     }
 }

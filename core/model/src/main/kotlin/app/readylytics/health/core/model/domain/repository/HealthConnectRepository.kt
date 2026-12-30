@@ -28,6 +28,21 @@ class HealthConnectPermissionRevokedException(
     )
 
 /**
+ * Health Connect refused a read although the app still holds that record type's permission. This is
+ * how it answers an app that left the foreground without background access, for example because the
+ * screen turned off mid-sync. The data exists and was not read, so the run must stop and be
+ * repeated later; treating it as "permission not granted" would record the range as empty.
+ */
+class HealthConnectReadBlockedException(
+    cause: SecurityException,
+) : Exception("Health Connect refused a read although its permission is granted", cause) {
+    companion object {
+        /** `Result.Failure.code` of a sync that stopped for this reason. */
+        const val RESULT_CODE = "READ_BLOCKED"
+    }
+}
+
+/**
  * Thrown when a Health Connect ingest window can't be read within its time budget (HC-002).
  * Deliberately *not* a [kotlinx.coroutines.CancellationException] subtype -- unlike the
  * [kotlinx.coroutines.TimeoutCancellationException] it's translated from at the `withTimeout` call

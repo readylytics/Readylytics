@@ -4,6 +4,7 @@ import app.readylytics.health.core.model.domain.model.Result
 import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.domain.scoring.RecomputeToday
 import app.readylytics.health.core.model.domain.user.UserProfileActions
+import app.readylytics.health.core.model.domain.util.ageInYears
 import app.readylytics.health.core.model.domain.util.logE
 import app.readylytics.health.core.model.workers.WorkerScheduler
 import app.readylytics.health.core.scoring.domain.util.HeartRateFormulas
@@ -11,7 +12,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import java.time.Clock
 import java.time.LocalDate
-import java.time.Period
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -67,7 +67,7 @@ class UserUseCase
         fun calculateAge(
             date: LocalDate,
             today: LocalDate = LocalDate.now(clock),
-        ): Int = Period.between(date, today).years
+        ): Int = ageInYears(date, today)
 
         fun calculateMaxHeartRate(age: Int): Int = HeartRateFormulas.estimateMaxHr(age)
     }

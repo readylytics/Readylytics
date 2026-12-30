@@ -4,14 +4,15 @@ import androidx.datastore.core.DataStore
 import app.readylytics.health.core.model.data.preferences.LegacyBanisterMultipliers
 import app.readylytics.health.core.model.data.preferences.PhysiologyProfile
 import app.readylytics.health.core.model.data.preferences.SettingsDefaults
+import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
 import app.readylytics.health.core.model.domain.preferences.Vo2MaxEstimationMethod
 import app.readylytics.health.core.model.domain.preferences.Vo2MaxSourceMode
 import app.readylytics.health.core.model.domain.scoring.TrainingReadinessConfig
 import app.readylytics.health.core.model.domain.scoring.TrimpModel
+import app.readylytics.health.core.model.domain.util.ageInYears
 import app.readylytics.health.core.scoring.domain.scoring.RasCalculator
 import java.time.Clock
 import java.time.LocalDate
-import java.time.Period
 import javax.inject.Inject
 
 internal class PhysiologyPreferences
@@ -103,7 +104,7 @@ internal class PhysiologyPreferences
         suspend fun updateBirthday(date: LocalDate) {
             val today = LocalDate.now(clock)
             val validBirthDate = if (date > today) today else date
-            val age = Period.between(validBirthDate, today).years
+            val age = ageInYears(validBirthDate, today)
 
             dataStore.updateData {
                 it
@@ -160,6 +161,18 @@ internal class PhysiologyPreferences
         suspend fun updateRestingHrPercentile(percentile: Int) {
             dataStore.updateData {
                 it.toBuilder().setRestingHrPercentile(percentile.toValidRestingHrPercentile()).build()
+            }
+        }
+
+        /** Writes both sides in one update, so a reader never sees a half-applied window. */
+        suspend fun updateRestingHrWindow(window: RestingHrWindow) {
+            val valid = RestingHrWindow.of(window.beforeMinutes, window.afterMinutes)
+            dataStore.updateData {
+                it
+                    .toBuilder()
+                    .setRestingHrWindowBeforeMinutes(valid.beforeMinutes)
+                    .setRestingHrWindowAfterMinutes(valid.afterMinutes)
+                    .build()
             }
         }
 

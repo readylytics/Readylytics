@@ -13,6 +13,7 @@ interface SettingsRepository {
     suspend fun updateLastSyncTimestamp(timestamp: Long)
     suspend fun updateBirthday(date: LocalDate)
     suspend fun updateScoringVersion(version: Int)
+    suspend fun updateInstallDate(dateTimeMs: Long)
 
     /** WP-17 (HC-102): see `user_preferences.proto` field 100's doc comment. */
     suspend fun updateSelectedWorkoutRepairCompleted(completed: Boolean)

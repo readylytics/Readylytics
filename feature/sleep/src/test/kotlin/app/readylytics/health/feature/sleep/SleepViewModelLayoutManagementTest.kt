@@ -17,6 +17,7 @@ import app.readylytics.health.core.model.domain.sleep.SleepTopCardId
 import app.readylytics.health.core.model.domain.sync.ForegroundSyncGateway
 import app.readylytics.health.core.scoring.domain.scoring.CircadianConsistencyRepository
 import app.readylytics.health.core.scoring.domain.scoring.CircadianConsistencyResult
+import app.readylytics.health.feature.sleep.usecase.ObserveSleepDayUseCase
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -99,20 +100,21 @@ class SleepViewModelLayoutManagementTest {
 
     private fun createViewModel() =
         SleepViewModel(
-            repositories =
-                SleepRepositories(
-                    dailySummary = dailySummaryRepository,
-                    dailyMetrics = dailyMetricsRepository,
-                    sleepSession = sleepSessionRepository,
-                    heartRate = heartRateRepository,
-                    circadian = circadianRepo,
-                    sleepLayout = sleepLayoutRepository,
+            observeSleepDay =
+                ObserveSleepDayUseCase(
+                    dailySummaryRepository = dailySummaryRepository,
+                    dailyMetricsRepository = dailyMetricsRepository,
+                    sleepSessionRepository = sleepSessionRepository,
+                    heartRateRepository = heartRateRepository,
+                    clock = clock,
+                    ioDispatcher = testDispatcher,
                 ),
+            circadianRepository = circadianRepo,
+            sleepLayoutRepository = sleepLayoutRepository,
             settingsRepo = settingsRepo,
             selectedDateRepository = selectedDateRepository,
             foregroundSyncController = foregroundSyncController,
-            dispatchers = SleepDispatchers(testDispatcher, testDispatcher),
-            clock = clock,
+            defaultDispatcher = testDispatcher,
         )
 
     @Test
@@ -125,11 +127,11 @@ class SleepViewModelLayoutManagementTest {
                 assertFalse(viewModel.uiState.value.isManagingSleepLayout)
                 assertEquals(6, viewModel.uiState.value.sleepTopCardConfigurations.size)
 
-                viewModel.toggleSleepLayoutManagement()
+                viewModel.layout.toggleSleepLayoutManagement()
                 advanceUntilIdle()
                 assertTrue(viewModel.uiState.value.isManagingSleepLayout)
 
-                viewModel.onToggleSleepTopCardVisibility(SleepTopCardId.SLEEP_SCORE, visible = false)
+                viewModel.layout.onToggleSleepTopCardVisibility(SleepTopCardId.SLEEP_SCORE, visible = false)
                 advanceUntilIdle()
                 assertEquals(
                     false,
@@ -138,7 +140,7 @@ class SleepViewModelLayoutManagementTest {
                         .isVisible,
                 )
 
-                viewModel.toggleSleepLayoutManagement()
+                viewModel.layout.toggleSleepLayoutManagement()
                 advanceUntilIdle()
                 assertFalse(viewModel.uiState.value.isManagingSleepLayout)
                 coVerify {
@@ -163,11 +165,11 @@ class SleepViewModelLayoutManagementTest {
                 assertFalse(viewModel.uiState.value.isManagingSleepCharts)
                 assertEquals(1, viewModel.uiState.value.sleepChartConfigurations.size)
 
-                viewModel.toggleSleepLayoutManagement()
+                viewModel.layout.toggleSleepLayoutManagement()
                 advanceUntilIdle()
                 assertTrue(viewModel.uiState.value.isManagingSleepCharts)
 
-                viewModel.onToggleSleepChartVisibility(SleepChartId.SLEEP_DURATION_TREND, visible = false)
+                viewModel.layout.onToggleSleepChartVisibility(SleepChartId.SLEEP_DURATION_TREND, visible = false)
                 advanceUntilIdle()
                 assertEquals(
                     false,
@@ -176,7 +178,7 @@ class SleepViewModelLayoutManagementTest {
                         .isVisible,
                 )
 
-                viewModel.toggleSleepLayoutManagement()
+                viewModel.layout.toggleSleepLayoutManagement()
                 advanceUntilIdle()
                 assertFalse(viewModel.uiState.value.isManagingSleepCharts)
                 coVerify {
@@ -198,15 +200,18 @@ class SleepViewModelLayoutManagementTest {
             val collector = backgroundScope.launch { viewModel.uiState.collect() }
             try {
                 advanceUntilIdle()
-                viewModel.toggleSleepLayoutManagement()
+                viewModel.layout.toggleSleepLayoutManagement()
                 advanceUntilIdle()
                 assertTrue(viewModel.uiState.value.isManagingSleepLayout)
 
-                viewModel.onToggleSleepTopCardVisibility(SleepTopCardId.SLEEP_SCORE, visible = false)
-                viewModel.onToggleSleepMetricCardVisibility(SleepMetricCardId.CIRCADIAN_CONSISTENCY, visible = false)
+                viewModel.layout.onToggleSleepTopCardVisibility(SleepTopCardId.SLEEP_SCORE, visible = false)
+                viewModel.layout.onToggleSleepMetricCardVisibility(
+                    SleepMetricCardId.CIRCADIAN_CONSISTENCY,
+                    visible = false,
+                )
                 advanceUntilIdle()
 
-                viewModel.onCancelSleepLayoutManagement()
+                viewModel.layout.onCancelSleepLayoutManagement()
                 advanceUntilIdle()
 
                 assertFalse(viewModel.uiState.value.isManagingSleepLayout)
@@ -238,10 +243,10 @@ class SleepViewModelLayoutManagementTest {
             val collector = backgroundScope.launch { viewModel.uiState.collect() }
             try {
                 advanceUntilIdle()
-                viewModel.toggleSleepLayoutManagement()
+                viewModel.layout.toggleSleepLayoutManagement()
                 advanceUntilIdle()
 
-                viewModel.onResetSleepLayoutToDefaults()
+                viewModel.layout.onResetSleepLayoutToDefaults()
                 advanceUntilIdle()
 
                 assertEquals(
@@ -257,7 +262,7 @@ class SleepViewModelLayoutManagementTest {
                     viewModel.uiState.value.sleepMetricCardConfigurations,
                 )
 
-                viewModel.toggleSleepLayoutManagement()
+                viewModel.layout.toggleSleepLayoutManagement()
                 advanceUntilIdle()
 
                 coVerify {
@@ -287,7 +292,7 @@ class SleepViewModelLayoutManagementTest {
             val collector = backgroundScope.launch { viewModel.uiState.collect() }
             try {
                 advanceUntilIdle()
-                viewModel.toggleSleepLayoutManagement()
+                viewModel.layout.toggleSleepLayoutManagement()
                 advanceUntilIdle()
 
                 val current = viewModel.uiState.value.sleepMetricCardConfigurations
@@ -296,14 +301,14 @@ class SleepViewModelLayoutManagementTest {
                         current[1],
                         current[0],
                     ) + current.drop(2)
-                viewModel.onReorderSleepMetricCards(newOrder)
+                viewModel.layout.onReorderSleepMetricCards(newOrder)
                 advanceUntilIdle()
 
                 val reordered = viewModel.uiState.value.sleepMetricCardConfigurations
                 assertEquals(SleepMetricCardId.SLEEP_EFFICIENCY, reordered[0].cardId)
                 assertEquals(SleepMetricCardId.CIRCADIAN_CONSISTENCY, reordered[1].cardId)
 
-                viewModel.toggleSleepLayoutManagement()
+                viewModel.layout.toggleSleepLayoutManagement()
                 advanceUntilIdle()
 
                 coVerify {
@@ -323,12 +328,12 @@ class SleepViewModelLayoutManagementTest {
             val collector = backgroundScope.launch { viewModel.uiState.collect() }
             try {
                 advanceUntilIdle()
-                viewModel.toggleSleepLayoutManagement()
+                viewModel.layout.toggleSleepLayoutManagement()
                 advanceUntilIdle()
 
-                viewModel.onSleepMetricCardDisplayModeChanged(
-                    SleepMetricCardId.SLEEP_EFFICIENCY,
-                    DashboardCardDisplayMode.BAR,
+                viewModel.layout.onDisplayModeChanged(
+                    metricCardId = SleepMetricCardId.SLEEP_EFFICIENCY,
+                    mode = DashboardCardDisplayMode.BAR,
                 )
                 advanceUntilIdle()
                 assertEquals(
@@ -338,7 +343,7 @@ class SleepViewModelLayoutManagementTest {
                         .requestedDisplayMode,
                 )
 
-                viewModel.toggleSleepLayoutManagement()
+                viewModel.layout.toggleSleepLayoutManagement()
                 advanceUntilIdle()
 
                 coVerify {

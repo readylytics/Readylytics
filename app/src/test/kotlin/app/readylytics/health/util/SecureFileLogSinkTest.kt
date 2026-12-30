@@ -2,6 +2,7 @@ package app.readylytics.health.util
 
 import android.content.Context
 import android.util.Log
+import app.readylytics.health.BuildConfig
 import app.readylytics.health.core.model.domain.sync.ResyncPhase
 import app.readylytics.health.core.model.domain.util.DiagnosticFields
 import app.readylytics.health.core.model.domain.util.DomainLogSink
@@ -30,6 +31,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneOffset
 
 class SecureFileLogSinkTest {
     @get:Rule
@@ -131,7 +136,7 @@ class SecureFileLogSinkTest {
             val content = sink.readLogsDecrypted()
             assertTrue("Log should contain reason", content.contains("OPERATION_FAILED"))
             assertTrue("Log should contain Stack Trace", content.contains("java.lang.RuntimeException"))
-            assertFalse("Log must not contain Tag", content.contains("[ErrorTag]"))
+            assertTrue("Log should name the component", content.contains("OPERATION_FAILED component=ErrorTag"))
             assertFalse("Log must not contain SessionId", content.contains("session-123"))
             assertFalse("Log must not contain Message", content.contains("Something went wrong"))
             assertFalse("Log must not contain Exception Message", content.contains("Test Exception"))
@@ -167,7 +172,7 @@ class SecureFileLogSinkTest {
             assertTrue(!logFile.exists() || logFile.readText().isEmpty())
 
             val content = sink.readLogsDecrypted()
-            assertTrue(content.contains("OPERATION_FAILED"))
+            assertTrue(content.contains("INFO component=TestTag"))
         }
 
     @Test
@@ -199,7 +204,7 @@ class SecureFileLogSinkTest {
             // buffer). A fresh instance hydrating the slot just written proves the read path also
             // delegates to the helper.
             val content = newSink().readLogsDecrypted()
-            assertTrue(content.contains("OPERATION_FAILED"))
+            assertTrue(content.contains("INFO component=TestTag"))
             for (i in 1..5) {
                 assertFalse(content.contains("Encrypted log $i"))
             }
@@ -225,7 +230,7 @@ class SecureFileLogSinkTest {
             val logFile = File(cacheDir, "${SecureFileLogSink.LOG_DIRECTORY_NAME}/prod_logs.txt")
             assertTrue(logFile.exists())
             val content = logFile.readText()
-            assertTrue(content.contains("OPERATION_FAILED"))
+            assertTrue(content.contains("INFO component=TestTag"))
             for (i in 1..5) {
                 assertFalse(content.contains("Log $i"))
             }
@@ -257,14 +262,14 @@ class SecureFileLogSinkTest {
 
             val content = sink.readLogsDecrypted()
 
-            assertTrue(content.contains("OPERATION_FAILED"))
+            assertTrue(content.contains("INFO component=TestTag"))
             for (i in 1..5) {
                 assertFalse(content.contains("Fresh log $i"))
             }
             assertTrue(!content.contains("legacy-garbage"))
             assertTrue(
                 "Unreadable content should be replaced with new readable data",
-                secureFileStore.readableContentFor(legacyFile).contains("OPERATION_FAILED"),
+                secureFileStore.readableContentFor(legacyFile).contains("INFO component=TestTag"),
             )
         }
 
@@ -368,7 +373,7 @@ class SecureFileLogSinkTest {
             delay(500)
             assertTrue(logFile.exists())
             val content = logFile.readText()
-            assertTrue(content.contains("OPERATION_FAILED"))
+            assertTrue(content.contains("INFO component=TestTag"))
             assertFalse(content.contains("Timed Log"))
         }
 
@@ -420,7 +425,7 @@ class SecureFileLogSinkTest {
             val slots = secureFileStore.storedContents(File(cacheDir, SecureFileLogSink.LOG_DIRECTORY_NAME))
             val totalBytes = slots.values.sumOf { it.toByteArray(Charsets.UTF_8).size.toLong() }
 
-            assertTrue(content.contains("OPERATION_FAILED"))
+            assertTrue(content.contains("INFO component=TestTag"))
             assertFalse(content.contains("Log 20"))
             assertTrue("Slot count is structurally bounded", slots.size <= 2)
             assertTrue("Total retention must stay bounded", totalBytes <= 2 * (80L + longestLineBytes(slots)))
@@ -582,7 +587,7 @@ class SecureFileLogSinkTest {
 
             val content = sink.readLogsDecrypted()
             assertFalse("DEBUG must not reach the diagnostic file", content.contains("chatty sync detail"))
-            assertTrue("OPERATION_FAILED must reach the diagnostic file", content.contains("OPERATION_FAILED"))
+            assertTrue("INFO must reach the diagnostic file", content.contains("INFO component=TestTag"))
             assertFalse("Raw message must not reach the diagnostic file", content.contains("sync milestone"))
         }
 
@@ -647,6 +652,45 @@ class SecureFileLogSinkTest {
     }
 
     @Test
+    fun `reason line reflects the level and names the component`() =
+        runBlocking {
+            val sink =
+                SecureFileLogSink(
+                    context = mockContext,
+                    maxFileSize = 10000L,
+                    maxBackups = 2,
+                    encryptStreams = false,
+                    coroutineContext = Dispatchers.Unconfined,
+                )
+
+            sink.log(LogLevel.INFO, "ForegroundSyncController", "Sync success", null, LogContext())
+            sink.log(LogLevel.INFO, "RestoreMaintenanceCoordinator", "Recovering", null, LogContext())
+            sink.log(LogLevel.WARN, "HealthConnectRepository", "Route omitted", null, LogContext())
+            sink.log(LogLevel.WARN, "RestorePreferencesApplier", "Ignoring value", null, LogContext())
+            sink.log(LogLevel.ERROR, "DailySyncUseCase", "Sync failed", null, LogContext())
+            sink.log(LogLevel.ERROR, "LocalBackupWorker", "Backup failed", null, LogContext())
+            sink.log(LogLevel.ERROR, "Pixel Watch", "Sync failed", null, LogContext())
+
+            assertEquals(
+                listOf(
+                    SESSION_LINE,
+                    "INFO component=ForegroundSyncController",
+                    "INFO component=RestoreMaintenanceCoordinator",
+                    "WARNING component=HealthConnectRepository",
+                    "RESTORE_FAILED component=RestorePreferencesApplier",
+                    "OPERATION_FAILED component=DailySyncUseCase",
+                    "BACKUP_FAILED component=LocalBackupWorker",
+                    "OPERATION_FAILED",
+                ),
+                sink
+                    .readLogsDecrypted()
+                    .trim()
+                    .lines()
+                    .map { it.substringAfter(' ') },
+            )
+        }
+
+    @Test
     fun testDiagnosticFieldsReachTheFileOnTheReasonLine() =
         runBlocking {
             val sink =
@@ -667,9 +711,63 @@ class SecureFileLogSinkTest {
             )
 
             val content = sink.readLogsDecrypted()
-            assertTrue(content.lines().contains("OPERATION_FAILED phase=RECOMPUTE dayOffset=-3"))
+            assertTrue(
+                content.lines().any {
+                    it.endsWith("Z OPERATION_FAILED component=DailyRecomputeSupport phase=RECOMPUTE dayOffset=-3")
+                },
+            )
             assertFalse(content.contains("2026-10-05"))
             assertFalse(content.contains("bpm=187"))
+        }
+
+    private fun plainTextSink(clock: Clock) =
+        SecureFileLogSink(
+            context = mockContext,
+            maxFileSize = 10_000L,
+            encryptStreams = false,
+            coroutineContext = Dispatchers.Unconfined,
+            clock = clock,
+        )
+
+    private val noon = Clock.fixed(Instant.parse("2026-10-05T12:00:00.250Z"), ZoneOffset.UTC)
+
+    @Test
+    fun `entries carry their time and each start is marked with the app version`() =
+        runBlocking {
+            plainTextSink(noon).run {
+                log(LogLevel.INFO, "DailySyncUseCase", "Starting", null, LogContext())
+                log(LogLevel.INFO, "DailySyncUseCase", "Done", null, LogContext())
+                readLogsDecrypted()
+            }
+            val afterRestart = plainTextSink(Clock.offset(noon, Duration.ofMinutes(1)))
+            afterRestart.log(LogLevel.INFO, "DailySyncUseCase", "Starting", null, LogContext())
+
+            assertEquals(
+                listOf(
+                    "2026-10-05T12:00:00.250Z $SESSION_LINE",
+                    "2026-10-05T12:00:00.250Z INFO component=DailySyncUseCase",
+                    "2026-10-05T12:00:00.250Z INFO component=DailySyncUseCase",
+                    "2026-10-05T12:01:00.250Z $SESSION_LINE",
+                    "2026-10-05T12:01:00.250Z INFO component=DailySyncUseCase",
+                ),
+                afterRestart.readLogsDecrypted().trim().lines(),
+            )
+        }
+
+    @Test
+    fun `export leaves out entries from builds without timestamps but keeps them on disk`() =
+        runBlocking {
+            val logFile = File(File(cacheDir, SecureFileLogSink.LOG_DIRECTORY_NAME), "prod_logs.txt")
+            logFile.parentFile?.mkdirs()
+            logFile.writeText("OPERATION_FAILED\nType: java.lang.IllegalStateException\n")
+
+            val sink = plainTextSink(noon)
+            sink.log(LogLevel.INFO, "DailySyncUseCase", "Starting", null, LogContext())
+            val export = sink.readLogsDecrypted()
+
+            assertTrue(export.startsWith("2026-10-05T12:00:00.250Z $SESSION_LINE\n"))
+            assertFalse(export.contains("IllegalStateException"))
+            assertTrue(logFile.readText().contains("IllegalStateException"))
         }
 
     @Test
@@ -694,4 +792,8 @@ class SecureFileLogSinkTest {
                 Log.println(Log.ERROR, any(), match { it.contains("LOG_WRITE_FAILED") })
             }
         }
+
+    private companion object {
+        const val SESSION_LINE = "SESSION app=${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+    }
 }

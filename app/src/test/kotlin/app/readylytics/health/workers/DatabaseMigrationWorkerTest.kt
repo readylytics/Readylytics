@@ -19,7 +19,6 @@ import app.readylytics.health.core.model.domain.migration.V7MigrationPhase
 import app.readylytics.health.core.model.domain.migration.V7MigrationResult
 import app.readylytics.health.core.model.workers.WorkerScheduler
 import app.readylytics.health.data.migration.DatabasePreparationRunner
-import app.readylytics.health.domain.migration.DatabaseMigrationControllerImpl
 import com.google.common.util.concurrent.Futures
 import dagger.Lazy
 import io.mockk.coEvery
@@ -162,7 +161,8 @@ class DatabaseMigrationWorkerTest {
     @Test
     fun `plaintext runner failures flow through worker to terminal controller UI and stale Ready`() =
         runTest {
-            for (version in listOf(24, 23)) {
+            val unsupportedVersion = DatabaseReadinessGate.CURRENT_DATABASE_VERSION + 1
+            for (version in listOf(unsupportedVersion, 23)) {
                 val file = File.createTempFile("worker-preparation", ".db")
                 try {
                     file.writeBytes("SQLite format 3\u0000".encodeToByteArray())
@@ -192,7 +192,7 @@ class DatabaseMigrationWorkerTest {
                     runCurrent()
                     val expected =
                         when (version) {
-                            24 -> DatabaseReadiness.Failed("Database migration failed")
+                            unsupportedVersion -> DatabaseReadiness.Failed("Database migration failed")
                             else -> DatabaseReadiness.KeyCorrupted
                         }
                     assertEquals(expected, controller.state.value.readiness)

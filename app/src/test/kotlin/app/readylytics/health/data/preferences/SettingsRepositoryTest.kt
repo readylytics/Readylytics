@@ -12,11 +12,13 @@ import app.readylytics.health.core.model.data.preferences.SettingsDefaults
 import app.readylytics.health.core.model.data.preferences.SyncPreference
 import app.readylytics.health.core.model.data.preferences.UnitSystem
 import app.readylytics.health.core.model.data.preferences.UserPreferences
-import app.readylytics.health.core.model.data.preferences.appliedTrainingReadinessConfig
+import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
+import app.readylytics.health.core.model.domain.preferences.appliedTrainingReadinessConfig
 import app.readylytics.health.core.model.domain.scoring.LoadSourceMode
 import app.readylytics.health.core.model.domain.scoring.SleepScoreWeightProfile
 import app.readylytics.health.core.model.domain.scoring.TrainingReadinessConfig
 import app.readylytics.health.core.model.domain.scoring.TrimpModel
+import dagger.Lazy
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
@@ -57,6 +59,7 @@ class SettingsRepositoryTest {
                 thresholds = mockk<ThresholdPreferences>(relaxed = true),
                 sleep = SleepPreferences(dataStore),
                 ui = mockk<UIPreferences>(relaxed = true),
+                device = mockk<DevicePreferences>(relaxed = true),
                 sync = mockk<SyncPreferences>(relaxed = true),
                 backup = mockk<BackupPreferences>(relaxed = true),
                 clock = testClock,
@@ -67,6 +70,27 @@ class SettingsRepositoryTest {
     fun tearDown() {
         runCatching { context.deleteFile("test_settings.pb") }
     }
+
+    @Test
+    fun `preferences are readable while the Room-backed device lookup cannot be resolved`() =
+        runTest {
+            val repositoryBeforeDatabaseReady =
+                SettingsRepository(
+                    dataStore = dataStore,
+                    physiology = PhysiologyPreferences(dataStore, clock = testClock),
+                    thresholds = ThresholdPreferences(dataStore),
+                    sleep = SleepPreferences(dataStore),
+                    ui = UIPreferences(dataStore),
+                    device = DevicePreferences(dataStore, Lazy { error("database is not ready") }),
+                    sync = SyncPreferences(dataStore, testClock),
+                    backup = BackupPreferences(dataStore),
+                    clock = testClock,
+                )
+
+            repositoryBeforeDatabaseReady.updateRetentionDays(90)
+
+            assertEquals(90, repositoryBeforeDatabaseReady.userPreferences.first().retentionDays)
+        }
 
     @Test
     fun `retention days clamps to min 90`() =
@@ -217,6 +241,40 @@ class SettingsRepositoryTest {
         }
 
     @Test
+    fun `resting HR window defaults to 30 minutes before and 10 minutes after waking`() =
+        runTest {
+            assertEquals(RestingHrWindow(30, 10), repository.userPreferences.first().restingHrWindow)
+        }
+
+    @Test
+    fun `resting HR window persists a side that is set to zero`() =
+        runTest {
+            repository.updateRestingHrWindow(RestingHrWindow(beforeMinutes = 0, afterMinutes = 25))
+
+            assertEquals(RestingHrWindow(0, 25), repository.userPreferences.first().restingHrWindow)
+        }
+
+    @Test
+    fun `resting HR window persists through serializer round trip`() =
+        runTest {
+            dataStore.updateData { UserPreferences(restingHrWindow = RestingHrWindow(60, 0)).toProto() }
+
+            assertEquals(RestingHrWindow(60, 0), repository.userPreferences.first().restingHrWindow)
+        }
+
+    @Test
+    fun `values left behind by the old resting HR window setting are ignored`() {
+        val stale =
+            UserPreferencesProto
+                .newBuilder()
+                .setRestingHrBeforeMinutes(5)
+                .setRestingHrAfterMinutes(5)
+                .build()
+
+        assertEquals(RestingHrWindow.DEFAULT, stale.toDomainModel(Clock.systemUTC()).restingHrWindow)
+    }
+
+    @Test
     fun `biphasic sleep policy updates normalize into supported stepped ranges`() =
         runTest {
             repository.updateCoreMergeGapMinutes(241)
@@ -276,6 +334,7 @@ class SettingsRepositoryTest {
                     thresholds = mockk<ThresholdPreferences>(relaxed = true),
                     sleep = SleepPreferences(dataStore),
                     ui = mockk<UIPreferences>(relaxed = true),
+                    device = mockk<DevicePreferences>(relaxed = true),
                     sync = SyncPreferences(dataStore, clock = testClock),
                     backup = mockk<BackupPreferences>(relaxed = true),
                     clock = testClock,
@@ -541,6 +600,7 @@ class SettingsRepositoryTest {
                     thresholds = mockThresholds,
                     sleep = mockSleep,
                     ui = mockk<UIPreferences>(relaxed = true),
+                    device = mockk<DevicePreferences>(relaxed = true),
                     sync = mockSync,
                     backup = mockk<BackupPreferences>(relaxed = true),
                     clock = testClock,
@@ -549,6 +609,8 @@ class SettingsRepositoryTest {
             // PhysiologySettings
             repo.updateGender("MALE")
             coVerify(exactly = 1) { mockPhysiology.updateGender("MALE") }
+            repo.updateAge(31)
+            coVerify(exactly = 1) { mockPhysiology.updateAge(31) }
 
             // HeartRateZoneSettings
             repo.updateAutoCalculateMaxHr(false)
@@ -571,6 +633,10 @@ class SettingsRepositoryTest {
             // SyncSettings
             repo.updateSyncPreference(SyncPreference.BY_TIME)
             coVerify(exactly = 1) { mockSync.updateSyncPreference(SyncPreference.BY_TIME) }
+
+            // Core repository port
+            repo.updateInstallDate(1_000L)
+            coVerify(exactly = 1) { mockSync.updateInstallDate(1_000L) }
         }
 
     @Test
@@ -579,6 +645,7 @@ class SettingsRepositoryTest {
             val mockPhysiology = mockk<PhysiologyPreferences>(relaxed = true)
             val mockSleep = mockk<SleepPreferences>(relaxed = true)
             val mockUi = mockk<UIPreferences>(relaxed = true)
+            val mockDevice = mockk<DevicePreferences>(relaxed = true)
             val mockBackup = mockk<BackupPreferences>(relaxed = true)
 
             val repo =
@@ -588,6 +655,7 @@ class SettingsRepositoryTest {
                     thresholds = mockk<ThresholdPreferences>(relaxed = true),
                     sleep = mockSleep,
                     ui = mockUi,
+                    device = mockDevice,
                     sync = mockk<SyncPreferences>(relaxed = true),
                     backup = mockBackup,
                     clock = testClock,
@@ -599,7 +667,7 @@ class SettingsRepositoryTest {
 
             // ThemeSettings (via DisplaySettings)
             repo.updateAppTheme(AppTheme.DARK)
-            coVerify(exactly = 1) { mockUi.updateAppTheme(AppTheme.DARK) }
+            assertEquals(AppTheme.DARK, repo.userPreferences.first().appTheme)
 
             // DisplayGoalSettings (via DisplaySettings)
             repo.updateUnitSystem(UnitSystem.METRIC)
@@ -619,7 +687,7 @@ class SettingsRepositoryTest {
 
             // DeviceSettings
             repo.updatePrimaryDevice("Watch 1")
-            coVerify(exactly = 1) { mockUi.updatePrimaryDevice("Watch 1") }
+            coVerify(exactly = 1) { mockDevice.updatePrimaryDevice("Watch 1") }
 
             // BackupSettings
             repo.updateBackupSchedule(BackupSchedule.WEEKLY)
@@ -634,6 +702,6 @@ class SettingsRepositoryTest {
             coVerify(exactly = 1) { mockPhysiology.updateMaxHeartRate(190) }
 
             repo.migrateDeviceSelectionIfNeeded()
-            coVerify(exactly = 1) { mockUi.migrateDeviceSelectionIfNeeded() }
+            coVerify(exactly = 1) { mockDevice.migrateDeviceSelectionIfNeeded() }
         }
 }

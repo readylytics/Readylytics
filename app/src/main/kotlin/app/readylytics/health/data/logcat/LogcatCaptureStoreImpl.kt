@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import app.readylytics.health.core.model.di.IoDispatcher
 import app.readylytics.health.core.model.domain.logcat.LogcatCaptureStore
+import app.readylytics.health.core.model.domain.util.logI
 import app.readylytics.health.core.model.domain.util.logW
 import app.readylytics.health.di.ReleaseLogSink
 import app.readylytics.health.util.SecureFileLogSink
@@ -32,6 +33,9 @@ class LogcatCaptureStoreImpl
                         if (isDebugBuild()) {
                             debugLogReader(durationMinutes)
                         } else {
+                            // Written before the read, so an export ends with the time it was made:
+                            // that is how long an unfinished step had been running.
+                            logI("LogcatCaptureStore") { "Exporting the log" }
                             logSink.readLogsDecrypted()
                         } ?: return@withContext null
                     if (logs.isBlank()) return@withContext null

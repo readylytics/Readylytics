@@ -8,9 +8,10 @@ import app.readylytics.health.core.model.domain.audit.AuditEvent
 import app.readylytics.health.core.model.domain.audit.AuditTrailRepository
 import app.readylytics.health.core.model.domain.backup.BackupFileInfo
 import app.readylytics.health.core.model.domain.backup.BackupLocation
+import app.readylytics.health.core.model.domain.backup.HealthDataSnapshotInspector
+import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
 import app.readylytics.health.core.model.domain.util.logE
 import app.readylytics.health.crashreport.CachePrune
-import app.readylytics.health.data.preferences.SettingsRepository
 import app.readylytics.health.data.security.EncryptionManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -32,14 +33,14 @@ class LocalBackupManager
     @Inject
     constructor(
         @param:ApplicationContext private val context: Context,
-        private val settingsRepository: SettingsRepository,
+        private val userPreferencesReader: UserPreferencesReader,
         private val backupSnapshotExporter: BackupSnapshotExporter,
         private val encryptionManager: EncryptionManager,
         private val auditTrailRepository: AuditTrailRepository,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
         private val clock: Clock,
         private val backupStoreFactory: BackupStoreFactory = DefaultBackupStoreFactory(context),
-        private val inventoryValidator: RestoreInventoryValidator = RestoreInventoryValidator(),
+        private val snapshotInspector: HealthDataSnapshotInspector,
         private val backupRotationService: BackupRotationService? = null,
     ) {
         private val defaultBackupDir = File(context.filesDir, "backups")
@@ -49,7 +50,7 @@ class LocalBackupManager
                 var tempZipFile: File? = null
                 var tempVerifyZipFile: File? = null
                 try {
-                    val prefs = settingsRepository.userPreferences.first()
+                    val prefs = userPreferencesReader.userPreferences.first()
                     val customUri = prefs.backupDirectoryUri?.toUri()
                     val store = backupStoreFactory.create(customUri)
 
@@ -129,7 +130,7 @@ class LocalBackupManager
 
         suspend fun listBackups(): List<BackupFileInfo> =
             withContext(ioDispatcher) {
-                val prefs = settingsRepository.userPreferences.first()
+                val prefs = userPreferencesReader.userPreferences.first()
                 val customUri = prefs.backupDirectoryUri?.toUri()
                 val store = backupStoreFactory.create(customUri)
                 store.list()
@@ -182,7 +183,7 @@ class LocalBackupManager
                     zip.fileHeaders.firstOrNull { it.fileName.endsWith(".json") }
                         ?: error("No JSON file found in backup ZIP")
                 zip.getInputStream(header).use { jsonStream ->
-                    inventoryValidator.validate(jsonStream)
+                    snapshotInspector.validate(jsonStream)
                 }
             }
         }

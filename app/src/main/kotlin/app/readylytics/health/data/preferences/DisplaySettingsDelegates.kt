@@ -1,7 +1,5 @@
 package app.readylytics.health.data.preferences
 
-import app.readylytics.health.core.model.data.preferences.AppTheme
-import app.readylytics.health.core.model.data.preferences.FallbackThemeColor
 import app.readylytics.health.core.model.data.preferences.UnitSystem
 import app.readylytics.health.core.model.domain.dashboard.DashboardCardDisplayMode
 import app.readylytics.health.core.model.domain.preferences.DisplayGoalSettings
@@ -12,24 +10,6 @@ import app.readylytics.health.core.model.domain.preferences.TrimpSettings
 import app.readylytics.health.core.model.domain.scoring.TrainingReadinessConfig
 import app.readylytics.health.core.model.domain.scoring.TrimpModel
 import java.time.DayOfWeek
-
-internal class ThemeSettingsDelegate(
-    private val ui: UIPreferences,
-) : ThemeSettings {
-    override suspend fun updateAppTheme(theme: AppTheme) = ui.updateAppTheme(theme)
-
-    override suspend fun updateDynamicColorEnabled(enabled: Boolean) = ui.updateDynamicColorEnabled(enabled)
-
-    override suspend fun updateFallbackThemeColor(color: FallbackThemeColor) = ui.updateFallbackThemeColor(color)
-
-    override suspend fun updateCustomPaletteEnabled(enabled: Boolean) = ui.updateCustomPaletteEnabled(enabled)
-
-    override suspend fun updateCustomPrimaryColor(color: Long) = ui.updateCustomPrimaryColor(color)
-
-    override suspend fun updateCustomSecondaryColor(color: Long) = ui.updateCustomSecondaryColor(color)
-
-    override suspend fun updateCustomTertiaryColor(color: Long) = ui.updateCustomTertiaryColor(color)
-}
 
 internal class DisplayGoalSettingsDelegate(
     private val ui: UIPreferences,
@@ -101,11 +81,12 @@ internal class DisplaySettingsDelegate(
     TrimpSettings by trimp,
     FatigueSettings by fatigue {
     constructor(
+        theme: ThemeSettings,
         ui: UIPreferences,
         sleep: SleepPreferences,
         physiology: PhysiologyPreferences,
     ) : this(
-        theme = ThemeSettingsDelegate(ui),
+        theme = theme,
         displayGoal = DisplayGoalSettingsDelegate(ui, sleep),
         trimp = TrimpSettingsDelegate(physiology),
         fatigue = FatigueSettingsDelegate(physiology, ui),

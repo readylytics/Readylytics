@@ -74,13 +74,13 @@ class PlaintextDatabasePreparationInstrumentedTest {
     }
 
     @Test
-    fun plaintextVersionsPreserveRowsAndReachRoom23OffMain() =
+    fun plaintextVersionsPreserveRowsAndReachCurrentRoomVersionOffMain() =
         runBlocking {
             every { keyManager.migrateIfNeeded(any(), any()) } answers {
                 assertTrue(Looper.myLooper() != Looper.getMainLooper())
                 callOriginal()
             }
-            for (version in listOf(5, 6, 7, 23)) {
+            for (version in listOf(5, 6, 7, 23, HealthDatabase.DATABASE_VERSION)) {
                 val source = createPlaintext(version, pendingWalRow = false)
                 val preparation = runner(source)
                 assertEquals(DatabaseReadiness.Checking, preparation.second.readiness.value)
@@ -89,7 +89,7 @@ class PlaintextDatabasePreparationInstrumentedTest {
                 assertFalse(hasPlaintextHeader(source))
                 assertEquals(DatabaseReadiness.Ready, preparation.second.readiness.value)
                 assertFixtureRows(source, encrypted = true)
-                assertEquals(23, readUserVersionAfterRoomOpen(source))
+                assertEquals(HealthDatabase.DATABASE_VERSION, readUserVersionAfterRoomOpen(source))
                 assertFixtureRows(source, encrypted = true)
             }
         }
@@ -116,7 +116,7 @@ class PlaintextDatabasePreparationInstrumentedTest {
             assertEquals(V7MigrationResult.Complete, runner(source).first.run {})
             assertFalse(hasPlaintextHeader(source))
             assertFixtureRows(source, encrypted = true)
-            assertEquals(23, readUserVersionAfterRoomOpen(source))
+            assertEquals(HealthDatabase.DATABASE_VERSION, readUserVersionAfterRoomOpen(source))
         }
 
     @Test
@@ -180,20 +180,20 @@ class PlaintextDatabasePreparationInstrumentedTest {
                 assertEquals(checkpoint, checkpoint(source))
                 assertEquals(V7MigrationResult.Complete, runner(source).first.run {})
                 assertFixtureRows(source, encrypted = true)
-                assertEquals(23, readUserVersionAfterRoomOpen(source))
+                assertEquals(HealthDatabase.DATABASE_VERSION, readUserVersionAfterRoomOpen(source))
             }
         }
 
     @Test
     fun encryptedRoomManagedVersionsBypassExport() =
         runBlocking {
-            for (version in listOf(7, 23)) {
+            for (version in listOf(7, 23, HealthDatabase.DATABASE_VERSION)) {
                 val source = createPlaintext(version, pendingWalRow = false)
                 withContext(Dispatchers.IO) { keyManager.migrateIfNeeded(source) }
                 every { keyManager.migrateIfNeeded(source, any()) } answers { error("must bypass export") }
                 assertEquals(V7MigrationResult.Complete, runner(source).first.run {})
                 assertFixtureRows(source, encrypted = true)
-                assertEquals(23, readUserVersionAfterRoomOpen(source))
+                assertEquals(HealthDatabase.DATABASE_VERSION, readUserVersionAfterRoomOpen(source))
             }
         }
 
@@ -208,10 +208,10 @@ class PlaintextDatabasePreparationInstrumentedTest {
             assertTrue(writer.isOpen)
             assertFalse(hasPlaintextHeader(source))
             assertFixtureRows(source, encrypted = true)
-            assertEquals(23, readUserVersionAfterRoomOpen(source))
+            assertEquals(HealthDatabase.DATABASE_VERSION, readUserVersionAfterRoomOpen(source))
             writers.remove(source)!!.close()
             assertFixtureRows(source, encrypted = true)
-            assertEquals(23, readUserVersionAfterRoomOpen(source))
+            assertEquals(HealthDatabase.DATABASE_VERSION, readUserVersionAfterRoomOpen(source))
         }
 
     @Test
@@ -310,7 +310,9 @@ class PlaintextDatabasePreparationInstrumentedTest {
     fun futurePlaintextVersionIsRejectedWithoutChangingOriginal() =
         runBlocking {
             val source = createPlaintext(23, pendingWalRow = false)
-            SQLiteDatabase.openDatabase(source.path, null, SQLiteDatabase.OPEN_READWRITE).use { it.version = 24 }
+            SQLiteDatabase.openDatabase(source.path, null, SQLiteDatabase.OPEN_READWRITE).use {
+                it.version = HealthDatabase.DATABASE_VERSION + 1
+            }
             val original = source.readBytes()
             val result = runner(source).first.run {} as V7MigrationResult.Failed
             assertEquals(DatabaseMigrationFailureKind.UNSUPPORTED_VERSION, result.kind)
@@ -349,7 +351,7 @@ class PlaintextDatabasePreparationInstrumentedTest {
             assertTrue(cursor.moveToFirst())
             assertEquals(0, cursor.getInt(0))
         }
-        if (version == 23) {
+        if (version >= 23) {
             database.execSQL(
                 "INSERT INTO health_source_records (id, sourceRecordId, recordType, createdAtMs) " +
                     "VALUES (1, 'hr-source', 'HEART_RATE', 0), (2, 'wal-source', 'HEART_RATE', 0), " +
@@ -362,9 +364,9 @@ class PlaintextDatabasePreparationInstrumentedTest {
                 version < 23 -> "sourceRecordId"
                 else -> "sourceRecordRef"
             }
-        val first: Any = if (version == 23) 1 else "hr-source"
-        val wal: Any = if (version == 23) 2 else "wal-source"
-        val hrv: Any = if (version == 23) 3 else "hrv-source"
+        val first: Any = if (version >= 23) 1 else "hr-source"
+        val wal: Any = if (version >= 23) 2 else "wal-source"
+        val hrv: Any = if (version >= 23) 3 else "hrv-source"
         database.execSQL(
             "INSERT INTO heart_rate_records ($id, timestampMs, beatsPerMinute, recordType) VALUES (?, 1000, 62, 'SLEEP')",
             arrayOf(first),
@@ -376,8 +378,8 @@ class PlaintextDatabasePreparationInstrumentedTest {
         database.execSQL(
             "INSERT INTO workout_records (id, startTime, endTime, exerciseType, durationMinutes, " +
                 "zone1Minutes, zone2Minutes, zone3Minutes, zone4Minutes, zone5Minutes, trimp, avgHr" +
-                (if (version == 23) ", routeState" else "") + ") VALUES ('workout', 1000, 2000, 'RUNNING', " +
-                "30, 0, 5, 10, 0, 0, 45, 140" + (if (version == 23) ", 'NOT_AVAILABLE'" else "") + ")",
+                (if (version >= 23) ", routeState" else "") + ") VALUES ('workout', 1000, 2000, 'RUNNING', " +
+                "30, 0, 5, 10, 0, 0, 45, 140" + (if (version >= 23) ", 'NOT_AVAILABLE'" else "") + ")",
         )
         database.execSQL(
             "INSERT INTO daily_summaries (dateMidnightMs, sleepScore, diag_isCalibrating, diag_stagesSuspicious, " +

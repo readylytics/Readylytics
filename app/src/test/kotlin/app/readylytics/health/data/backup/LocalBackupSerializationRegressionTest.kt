@@ -3,6 +3,10 @@ package app.readylytics.health.data.backup
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import app.readylytics.health.core.database.data.backup.BackupStreamWriter
+import app.readylytics.health.core.database.data.backup.CoverageBackupWriter
+import app.readylytics.health.core.database.data.backup.RestoreInventoryValidator
+import app.readylytics.health.core.database.data.backup.RoomMaintenanceMarkerStore
 import app.readylytics.health.core.database.data.local.HealthDatabase
 import app.readylytics.health.core.databaseschema.data.local.entity.HealthSourceRecordEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.HrMinuteBucketEntity
@@ -41,7 +45,7 @@ import kotlin.test.assertTrue
 
 /**
  * Regression guard for a production defect: `HealthSourceRecordEntity` and `HrMinuteBucketEntity`
- * shipped without `@Serializable`, so `LocalBackupManager.writeJsonStreaming`'s
+ * shipped without `@Serializable`, so `BackupStreamWriter.writeSnapshot`'s
  * `json.encodeToString(it)` fell back to a runtime serializer lookup and threw
  * `SerializationException: Serializer for class '…' is not found`.
  *
@@ -95,11 +99,11 @@ class LocalBackupSerializationRegressionTest {
         val backupStreamWriter = BackupStreamWriter(db, CoverageBackupWriter(db))
         val exporter =
             BackupSnapshotExporter(
-                db,
+                backupStreamWriter,
                 coordinator,
+                RoomMaintenanceMarkerStore(db.healthMutationStateDao()),
                 settingsRepo(),
                 layoutRepos,
-                backupStreamWriter,
                 Clock.systemDefaultZone(),
             )
         manager =
@@ -111,6 +115,7 @@ class LocalBackupSerializationRegressionTest {
                 RecordingAuditTrailRepository(),
                 Dispatchers.Unconfined,
                 FIXED_TEST_CLOCK,
+                snapshotInspector = RestoreInventoryValidator(),
             )
     }
 

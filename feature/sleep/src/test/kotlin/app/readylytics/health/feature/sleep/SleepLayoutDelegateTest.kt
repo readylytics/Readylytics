@@ -75,12 +75,7 @@ class SleepLayoutDelegateTest {
             advanceUntilIdle()
 
             // Enter edit mode
-            delegate.toggleSleepLayoutManagement(
-                isManaging = false,
-                currentTopCards = delegate.layoutStateFlow.value.sleepTopCardConfigurations,
-                currentCharts = delegate.layoutStateFlow.value.sleepChartConfigurations,
-                currentMetricCards = delegate.layoutStateFlow.value.sleepMetricCardConfigurations,
-            )
+            delegate.toggleSleepLayoutManagement()
             advanceUntilIdle()
 
             assertTrue(delegate.layoutStateFlow.value.isManagingSleepTopCards)
@@ -90,7 +85,6 @@ class SleepLayoutDelegateTest {
 
             // Hide Sleep Score top card
             delegate.onToggleSleepTopCardVisibility(
-                currentConfigs = delegate.layoutStateFlow.value.sleepTopCardConfigurations,
                 cardId = SleepTopCardId.SLEEP_SCORE,
                 visible = false,
             )
@@ -103,12 +97,7 @@ class SleepLayoutDelegateTest {
             )
 
             // Save changes
-            delegate.toggleSleepLayoutManagement(
-                isManaging = true,
-                currentTopCards = delegate.layoutStateFlow.value.sleepTopCardConfigurations,
-                currentCharts = delegate.layoutStateFlow.value.sleepChartConfigurations,
-                currentMetricCards = delegate.layoutStateFlow.value.sleepMetricCardConfigurations,
-            )
+            delegate.toggleSleepLayoutManagement()
             advanceUntilIdle()
 
             assertFalse(delegate.layoutStateFlow.value.isManagingSleepLayout)
@@ -126,21 +115,14 @@ class SleepLayoutDelegateTest {
         runTest(testDispatcher) {
             advanceUntilIdle()
 
-            delegate.toggleSleepLayoutManagement(
-                isManaging = false,
-                currentTopCards = delegate.layoutStateFlow.value.sleepTopCardConfigurations,
-                currentCharts = delegate.layoutStateFlow.value.sleepChartConfigurations,
-                currentMetricCards = delegate.layoutStateFlow.value.sleepMetricCardConfigurations,
-            )
+            delegate.toggleSleepLayoutManagement()
             advanceUntilIdle()
 
             delegate.onToggleSleepTopCardVisibility(
-                currentConfigs = delegate.layoutStateFlow.value.sleepTopCardConfigurations,
                 cardId = SleepTopCardId.SLEEP_SCORE,
                 visible = false,
             )
             delegate.onToggleSleepMetricCardVisibility(
-                currentConfigs = delegate.layoutStateFlow.value.sleepMetricCardConfigurations,
                 cardId = SleepMetricCardId.CIRCADIAN_CONSISTENCY,
                 visible = false,
             )
@@ -171,12 +153,7 @@ class SleepLayoutDelegateTest {
         runTest(testDispatcher) {
             advanceUntilIdle()
 
-            delegate.toggleSleepLayoutManagement(
-                isManaging = false,
-                currentTopCards = delegate.layoutStateFlow.value.sleepTopCardConfigurations,
-                currentCharts = delegate.layoutStateFlow.value.sleepChartConfigurations,
-                currentMetricCards = delegate.layoutStateFlow.value.sleepMetricCardConfigurations,
-            )
+            delegate.toggleSleepLayoutManagement()
             advanceUntilIdle()
 
             delegate.onResetSleepLayoutToDefaults()
@@ -192,12 +169,7 @@ class SleepLayoutDelegateTest {
                 delegate.layoutStateFlow.value.sleepMetricCardConfigurations,
             )
 
-            delegate.toggleSleepLayoutManagement(
-                isManaging = true,
-                currentTopCards = delegate.layoutStateFlow.value.sleepTopCardConfigurations,
-                currentCharts = delegate.layoutStateFlow.value.sleepChartConfigurations,
-                currentMetricCards = delegate.layoutStateFlow.value.sleepMetricCardConfigurations,
-            )
+            delegate.toggleSleepLayoutManagement()
             advanceUntilIdle()
 
             coVerify {
@@ -216,17 +188,12 @@ class SleepLayoutDelegateTest {
         runTest(testDispatcher) {
             advanceUntilIdle()
 
-            delegate.toggleSleepLayoutManagement(
-                isManaging = false,
-                currentTopCards = delegate.layoutStateFlow.value.sleepTopCardConfigurations,
-                currentCharts = delegate.layoutStateFlow.value.sleepChartConfigurations,
-                currentMetricCards = delegate.layoutStateFlow.value.sleepMetricCardConfigurations,
-            )
+            delegate.toggleSleepLayoutManagement()
             advanceUntilIdle()
 
             val current = delegate.layoutStateFlow.value.sleepMetricCardConfigurations
             val newOrder = listOf(current[1], current[0]) + current.drop(2)
-            delegate.onReorderSleepMetricCards(current, newOrder)
+            delegate.onReorderSleepMetricCards(newOrder)
             advanceUntilIdle()
 
             assertEquals(
@@ -246,12 +213,7 @@ class SleepLayoutDelegateTest {
         runTest(testDispatcher) {
             advanceUntilIdle()
 
-            delegate.toggleSleepLayoutManagement(
-                isManaging = false,
-                currentTopCards = delegate.layoutStateFlow.value.sleepTopCardConfigurations,
-                currentCharts = delegate.layoutStateFlow.value.sleepChartConfigurations,
-                currentMetricCards = delegate.layoutStateFlow.value.sleepMetricCardConfigurations,
-            )
+            delegate.toggleSleepLayoutManagement()
             advanceUntilIdle()
 
             delegate.onDisplayModeChanged(
@@ -283,21 +245,9 @@ class SleepLayoutDelegateTest {
         runTest(testDispatcher) {
             advanceUntilIdle()
 
-            fun enterEditMode() =
-                delegate.toggleSleepLayoutManagement(
-                    isManaging = false,
-                    currentTopCards = delegate.layoutStateFlow.value.sleepTopCardConfigurations,
-                    currentCharts = delegate.layoutStateFlow.value.sleepChartConfigurations,
-                    currentMetricCards = delegate.layoutStateFlow.value.sleepMetricCardConfigurations,
-                )
+            fun enterEditMode() = delegate.toggleSleepLayoutManagement()
 
-            fun save() =
-                delegate.toggleSleepLayoutManagement(
-                    isManaging = true,
-                    currentTopCards = delegate.layoutStateFlow.value.sleepTopCardConfigurations,
-                    currentCharts = delegate.layoutStateFlow.value.sleepChartConfigurations,
-                    currentMetricCards = delegate.layoutStateFlow.value.sleepMetricCardConfigurations,
-                )
+            fun save() = delegate.toggleSleepLayoutManagement()
 
             enterEditMode()
             advanceUntilIdle()
@@ -332,16 +282,10 @@ class SleepLayoutDelegateTest {
         runTest(testDispatcher) {
             advanceUntilIdle()
 
-            delegate.toggleSleepLayoutManagement(
-                isManaging = false,
-                currentTopCards = delegate.layoutStateFlow.value.sleepTopCardConfigurations,
-                currentCharts = delegate.layoutStateFlow.value.sleepChartConfigurations,
-                currentMetricCards = delegate.layoutStateFlow.value.sleepMetricCardConfigurations,
-            )
+            delegate.toggleSleepLayoutManagement()
             advanceUntilIdle()
 
             delegate.onToggleSleepChartVisibility(
-                currentConfigs = delegate.layoutStateFlow.value.sleepChartConfigurations,
                 chartId = SleepChartId.SLEEP_DURATION_TREND,
                 visible = false,
             )
@@ -354,7 +298,7 @@ class SleepLayoutDelegateTest {
             )
 
             val currentCharts = delegate.layoutStateFlow.value.sleepChartConfigurations
-            delegate.onReorderSleepCharts(currentCharts, currentCharts)
+            delegate.onReorderSleepCharts(currentCharts)
             advanceUntilIdle()
         }
 }

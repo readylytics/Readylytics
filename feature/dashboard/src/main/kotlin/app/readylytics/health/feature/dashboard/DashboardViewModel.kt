@@ -67,7 +67,7 @@ class DashboardViewModel
         val isManagingCards: StateFlow<Boolean> = cardManagementDelegate.isManagingCards
 
         val uiState: StateFlow<DashboardUiState> =
-            // The expensive transform (InsightEngine + GetDashboardDataUseCase) is driven only
+            // The expensive transform (InsightEngine + DashboardCardsFactory) is driven only
             // by the data flows (basic/card/hr). Realtime sync state is merged in afterwards via
             // a cheap copy, so recalcProgress/isSyncing ticks during a resync no longer re-run
             // insight evaluation and card building. distinctUntilChanged guards the derived core

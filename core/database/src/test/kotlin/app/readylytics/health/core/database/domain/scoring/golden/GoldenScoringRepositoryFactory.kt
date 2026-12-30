@@ -1,21 +1,24 @@
 package app.readylytics.health.core.database.domain.scoring.golden
 
-import app.readylytics.health.core.database.testutil.ScoringTestLoaders
-import app.readylytics.health.core.database.testutil.ScoringTestUseCases
-import app.readylytics.health.core.database.data.repository.ScoringRuntime
-import app.readylytics.health.core.database.testutil.FIXED_TEST_CLOCK
-import app.readylytics.health.core.database.testutil.createScoringRepositoryForTest
+import app.readylytics.health.core.database.testutil.nightHeartRateCalculatorsForTest
 import app.readylytics.health.core.database.data.local.HealthDatabase
 import app.readylytics.health.core.database.data.repository.BodyMetricsDataLoader
-import app.readylytics.health.core.database.data.repository.ReadinessSummaryCoordinator
 import app.readylytics.health.core.database.data.repository.ScoringDayDataLoader
 import app.readylytics.health.core.database.data.repository.ScoringHeartRateDataLoader
-import app.readylytics.health.core.database.data.repository.ScoringHistoryRepositoryImpl
-import app.readylytics.health.core.database.data.repository.ScoringRepositoryImpl
 import app.readylytics.health.core.database.data.repository.ScoringSeriesLoader
 import app.readylytics.health.core.database.data.repository.SleepSessionRepositoryImpl
+import app.readylytics.health.core.database.testutil.FIXED_TEST_CLOCK
+import app.readylytics.health.core.database.testutil.RecommendationTestDeps
+import app.readylytics.health.core.database.testutil.ScoringTestLoaders
+import app.readylytics.health.core.database.testutil.ScoringTestUseCases
+import app.readylytics.health.core.database.testutil.createScoringHistoryRepositoryForTest
+import app.readylytics.health.core.database.testutil.createScoringRepositoryForTest
 import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
+import app.readylytics.health.core.scoring.domain.dailysummary.ReadinessSummaryCoordinator
+import app.readylytics.health.core.scoring.domain.dailysummary.ScoringRepositoryImpl
+import app.readylytics.health.core.scoring.domain.dailysummary.ScoringRuntime
 import app.readylytics.health.core.scoring.domain.scoring.AssembleDailySummaryUseCase
 import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
 import app.readylytics.health.core.scoring.domain.scoring.BuildLoadSeriesUseCase
@@ -32,25 +35,33 @@ import app.readylytics.health.core.scoring.domain.scoring.sleep.CurrentNightHrvR
 import app.readylytics.health.core.scoring.domain.scoring.sleep.HrCoverageValidator
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepModifierResolver
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepNadirAnalyzer
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepPercentileRhrCalculator
+import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepingHrCalculator
 import app.readylytics.health.core.scoring.domain.scoring.strategies.LoadScoringStrategy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.RasScoringStrategy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.SleepScoringStrategy
+import app.readylytics.health.core.testing.FakeEncryptionManager
+import app.readylytics.health.core.testing.FakeSettingsRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class GoldenScoringRepositoryFactory(
     private val db: HealthDatabase,
+    /** Lets a test observe the scoring reads. */
+    private val decorateHistory: (ScoringHistoryRepository) -> ScoringHistoryRepository = { it },
+    /** Score the morning recommendation from real recovery inputs instead of relaxed mocks. */
+    private val realRecommendation: Boolean = false,
 ) {
     fun create(settingsRepository: SettingsRepository): ScoringRepositoryImpl {
         val history =
-            ScoringHistoryRepositoryImpl(
-                db.heartRateDao(),
-                db.hrvDao(),
-                db.sleepSessionDao(),
-                db.dailySummaryDao(),
-                db.minuteBucketDao(),
+            decorateHistory(
+                createScoringHistoryRepositoryForTest(
+                    db.heartRateDao(),
+                    db.hrvDao(),
+                    db.sleepSessionDao(),
+                    db.dailySummaryDao(),
+                    db.minuteBucketDao(),
+                ),
             )
         val loadStrategy = LoadScoringStrategy()
         val calculator =
@@ -74,6 +85,7 @@ internal class GoldenScoringRepositoryFactory(
                 computeSleepMetricsUseCase = sleepMetrics,
                 resolveDailyBaselinesUseCase = resolveBaselines,
                 assembleDailySummaryUseCase = AssembleDailySummaryUseCase(),
+                nightHeartRates = nightHeartRateCalculatorsForTest(history),
             )
         return createScoringRepositoryForTest(
             loaders = loaders,
@@ -88,7 +100,21 @@ internal class GoldenScoringRepositoryFactory(
             scoringHistoryRepository = history,
             readinessSummaryCoordinator = readiness,
             runtime = ScoringRuntime(UnconfinedTestDispatcher(), FIXED_TEST_CLOCK),
+            recommendation = createRecommendationDeps(sleepMetrics, history),
         )
+    }
+
+    private fun createRecommendationDeps(
+        sleepMetrics: ComputeSleepMetricsUseCase,
+        history: ScoringHistoryRepository,
+    ) = if (realRecommendation) {
+        RecommendationTestDeps(
+            sleepSessionRepository = SleepSessionRepositoryImpl(db.sleepSessionDao(), db.sleepStageDao()),
+            computeSleepMetricsUseCase = sleepMetrics,
+            hrvResolver = CurrentNightHrvResolver(history),
+        )
+    } else {
+        RecommendationTestDeps()
     }
 
     private fun createLoaders() =
@@ -107,7 +133,7 @@ internal class GoldenScoringRepositoryFactory(
         )
 
     private fun createSleepMetrics(
-        history: ScoringHistoryRepositoryImpl,
+        history: ScoringHistoryRepository,
         calculator: CompositeScoringCalculator,
         baseline: BaselineComputer,
         configFactory: ScoringConfigFactory,
@@ -128,7 +154,7 @@ internal class GoldenScoringRepositoryFactory(
                     scoringConfigFactory = configFactory,
                     encryptionManager = FakeEncryptionManager(),
                     hrvResolver = CurrentNightHrvResolver(history),
-                    sleepPercentileRhrCalculator = SleepPercentileRhrCalculator(history),
+                    sleepingHrCalculator = SleepingHrCalculator(history),
                     nadirAnalyzer = SleepNadirAnalyzer(calculator),
                     coverageValidator = HrCoverageValidator(),
                     sleepModifierResolver = SleepModifierResolver(sessions, circadian),

@@ -3,6 +3,11 @@ package app.readylytics.health.data.logcat
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.util.Log
+import app.readylytics.health.core.model.domain.util.DomainLogSink
+import app.readylytics.health.core.model.domain.util.DomainLogger
+import app.readylytics.health.core.model.domain.util.LogContext
+import app.readylytics.health.core.model.domain.util.LogLevel
+import app.readylytics.health.core.model.domain.util.logI
 import app.readylytics.health.util.SecureFileLogSink
 import io.mockk.every
 import io.mockk.mockk
@@ -73,8 +78,41 @@ class LogcatCaptureStoreImplTest {
             val captureStore = LogcatCaptureStoreImpl(mockContext, sink, Dispatchers.Unconfined)
             val output = captureStore.capture(10)
 
-            assertTrue(output != null && output.contains("OPERATION_FAILED"))
+            assertTrue(output != null && output.contains("INFO component=TestTag"))
         }
+
+    @Test
+    fun testReleaseExportEndsWithTheTimeItWasMade() =
+        runBlocking {
+            // The production dispatcher: its single-threaded queue is what puts the marker first.
+            val sink = SecureFileLogSink(context = mockContext, encryptStreams = false)
+            DomainLogger.installSink(sink)
+            try {
+                logI("DailySyncUseCase") { "Still running" }
+
+                val output = LogcatCaptureStoreImpl(mockContext, sink, Dispatchers.Unconfined).capture(10)
+
+                val lastLine =
+                    output
+                        .orEmpty()
+                        .trim()
+                        .lines()
+                        .last()
+                assertTrue(lastLine.endsWith("INFO component=LogcatCaptureStore"))
+            } finally {
+                DomainLogger.installSink(NoOpSink)
+            }
+        }
+
+    private object NoOpSink : DomainLogSink {
+        override fun log(
+            level: LogLevel,
+            tag: String,
+            message: String,
+            throwable: Throwable?,
+            context: LogContext,
+        ) = Unit
+    }
 
     @Test
     fun testDebugBuildFallsBackToLogcatReader() =

@@ -30,7 +30,7 @@ object SettingsDefaults {
     const val HYPERSOMNIA_ONSET_PERCENT_STEP = 5
     // v5: full retained-history recompute now also assembles a workout recommendation
     // (MorningRecommendationAssembler) for every day, backfilling `workoutRecommendationJson` on
-    // pre-existing daily_summaries rows. See HealthResyncWorker.persistPostRecomputeState.
+    // pre-existing daily_summaries rows. See HistoricalRecomputeOrchestrator.persistPostRecomputeState.
     // v6: late-nadir threshold uses the core clock recovery window and the deep/REM architecture
     // denominator (plus the stage-fraction plausibility gates) uses stage-eligible duration, so
     // retained history must be recomputed to converge with the live pipeline.
@@ -39,7 +39,10 @@ object SettingsDefaults {
     // v8: ATL/CTL use the unified zero-initialized calendar-day EWMA with a 28-day history and
     // CTL >= 5 floor guard, circadian consistency excludes evaluation nights from its baseline,
     // and live/frozen RHR baselines converge on the unrounded nadir median.
-    const val CURRENT_SCORING_VERSION = 8
+    // v9: resting HR is the median HR around the end of the core sleep, with its own baseline, and
+    // feeds TRIMP, RAS and estimated VO2 max. The former value (a low percentile of the HR during
+    // sleep) is stored separately as sleeping HR and still drives restoration and recovery flags.
+    const val CURRENT_SCORING_VERSION = 9
     const val CORE_MERGE_GAP_MINUTES = 180
     const val MIN_CORE_MERGE_GAP_MINUTES = 30
     const val MAX_CORE_MERGE_GAP_MINUTES = 240
@@ -86,6 +89,8 @@ object SettingsDefaults {
     const val RHR_OPTIMAL_THRESHOLD = 0.90f
     const val RHR_WARNING_THRESHOLD = 1.1f
     const val RESTING_HR_PERCENTILE = 5
+    const val RESTING_HR_WINDOW_BEFORE_MINUTES = 30
+    const val RESTING_HR_WINDOW_AFTER_MINUTES = 10
     val APP_THEME = AppTheme.SYSTEM
     const val DYNAMIC_COLOR_ENABLED = true
     val FALLBACK_THEME_COLOR = FallbackThemeColor.GREEN_PERFORMANCE
@@ -240,6 +245,7 @@ object SettingsDefaults {
             SleepMetricCardConfiguration(SleepMetricCardId.REM_SLEEP, isVisible = true, position = 3),
             SleepMetricCardConfiguration(SleepMetricCardId.NAP_DURATION, isVisible = true, position = 4),
             SleepMetricCardConfiguration(SleepMetricCardId.NAP_COUNT, isVisible = true, position = 5),
+            SleepMetricCardConfiguration(SleepMetricCardId.SLEEP_HR, isVisible = true, position = 6),
         )
 
     val DEFAULT_WORKOUT_CARDS =

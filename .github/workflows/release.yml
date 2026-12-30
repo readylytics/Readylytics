@@ -7,8 +7,10 @@ on:
       - "v*"
     branches:
       - main
-    # Skip branch pushes that only touch non-app files. Tag pushes ignore path filters,
-    # so version tags always release.
+    # Skip branch pushes that only touch files that can't change the release bundle: docs, tests,
+    # debug and benchmark sources, and static-analysis config. One other changed file is enough to
+    # release. Tag pushes ignore path filters, so version tags always release.
+    # ReleasePathFilterTest checks this list against the source tree.
     paths-ignore:
       - ".github/**"
       - "docs/**"
@@ -17,6 +19,18 @@ on:
       - ".codegraph/**"
       - ".vscode/**"
       - "**/*.md"
+      - "**/src/test/**"
+      - "**/src/androidTest/**"
+      - "**/src/debug/**"
+      - "app/src/benchmark/**"
+      - "app/src/profileSeed/**"
+      - "app/src/profileSupport/**"
+      - "core/testing/**"
+      - "benchmark/**"
+      - "database-benchmark/**"
+      - "config/detekt/**"
+      - "**/detekt-baseline.xml"
+      - "scripts/run-*.sh"
 
 permissions:
   contents: read

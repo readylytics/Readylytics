@@ -224,7 +224,7 @@ class DashboardViewModelTest : DashboardViewModelTestBase() {
             viewModel.uiState.first { it.summary == summary }
 
             verify {
-                getDashboardDataUseCase.invoke(
+                dashboardCardsFactory.build(
                     summary = summary,
                     prefs = preferences,
                     date = selectedDate,

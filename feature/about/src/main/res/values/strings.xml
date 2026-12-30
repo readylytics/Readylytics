@@ -32,12 +32,13 @@
         Only sleep that carries stage data counts toward these percentages: a nap without stage
         records does not dilute your deep and REM share.</string>
     <string name="about_sleep_restoration_bullet">**Restoration (25%)** — how rested your estimated
-        recovery-related physiology looks. We use the natural log of RMSSD (**lnRMSSD**) and
-        overnight resting heart rate (**RHR**) to compute Z-scores. The log transformation is the
+        recovery-related physiology looks. We use the natural log of RMSSD (**lnRMSSD**) and your
+        **sleeping heart rate** (a low percentile of your overnight readings, not your resting heart
+        rate) to compute Z-scores. The log transformation is the
         scientific gold standard (Plews 2013, Buchheit 2014) for monitoring recovery, as it
         normalises the skewed distribution of raw HRV data. To protect stable sleepers from
-        false-positive recovery drops when day-to-day RHR variation is very small (SD &lt; 1 bpm),
-        RHR variability is floored at a minimum of 1.5 bpm.</string>
+        false-positive recovery drops when night-to-night sleeping-heart-rate variation is very small
+        (SD &lt; 1 bpm), its variability is floored at a minimum of 1.5 bpm.</string>
     <string name="about_sleep_fragmentation_bullet">**Fragmentation (15%)** — sleep continuity based on
         Wake After Sleep Onset (WASO) and discrete awakenings (≥1.5 minutes), with a grace allowance
         for normal wakefulness.</string>
@@ -52,7 +53,7 @@
     <string name="about_reading_score_good">**70-84** Good. Most components are healthy; one is
         slightly below your norm.</string>
     <string name="about_reading_score_fair">**50-69** Fair. Likely a duration shortfall, fragmented
-        sleep, or an off night for HRV/RHR.</string>
+        sleep, or an off night for HRV or sleeping heart rate.</string>
     <string name="about_reading_score_poor">**Below 50** Poor. Multiple components are below
         typical. One bad night is rarely meaningful; a streak deserves attention.</string>
     <string name="about_tooltips_label">**Tooltips you\'ll see**</string>
@@ -127,9 +128,9 @@
         easier day.</string>
     <string name="about_tooltip_fatigue">*High Fatigue (&lt;30)* — large spike vs. your norm.</string>
     <string name="about_readiness_emergency_label">**Emergency signals**</string>
-    <string name="about_readiness_emergency_text">When HRV is much lower than usual and resting heart rate
-        is elevated for more than one day, readiness may be capped as a cautious possible-illness signal (which caps it at 50).
-        When HRV is much higher than usual and resting heart rate is much lower than usual, the app treats
+    <string name="about_readiness_emergency_text">When HRV is much lower than usual and your sleeping
+        heart rate is elevated for more than one day, readiness may be capped as a cautious possible-illness signal (which caps it at 50).
+        When HRV is much higher than usual and your sleeping heart rate is much lower than usual, the app treats
         this as an encouraging recovery signal rather than overreaching. Strong recovery signals do not cap Readiness. To filter out acute noise
         (e.g., alcohol or minor stress), the thresholds must be breached on **two consecutive nights**
         (Mishra 2020, Le Meur 2013). This is informational only, not medical advice.</string>
@@ -258,7 +259,7 @@
     <string name="about_phase_calibration">**Calibration (0-6 valid nights, confidence: Not
         Ready).** We collect baseline data and show raw sleep/recovery measurements where available,
         but Sleep Score, Load Score, and Readiness stay hidden until there are at least 7 valid
-        nights. This avoids unstable early scores while HRV and RHR baselines are still forming.</string>
+        nights. This avoids unstable early scores while HRV and heart rate baselines are still forming.</string>
     <string name="about_phase_provisional">**Early Baseline (7-20 nights, confidence: Low).** We
         start showing all three scores, and begin blending your personal night-to-night HRV
         variability with a population-typical estimate (tiered by your profile) starting after 7
@@ -273,7 +274,7 @@
         variability weight already reached 100%% at 56 nights, before this phase begins). This is
         when small day-to-day differences become trustworthy.</string>
     <string name="about_tracker_frequency">Progress through these phases depends on the number of
-        nights with usable HRV/RHR data, not calendar age. If you wear your tracker only 3-5
+        nights with usable HRV and sleeping heart rate data, not calendar age. If you wear your tracker only 3-5
         nights a week, the timeline lengthens proportionally.</string>
     <string name="about_header_glossary">## A short glossary</string>
     <string name="about_glossary_hrv">**HRV (Heart Rate Variability)** — the millisecond-level
@@ -286,11 +287,14 @@
         geometric mean of your recent nightly RMSSD — computed as exp(mean(lnRMSSD)) — not a simple
         average, since a plain average would be skewed upward by occasional high outlier
         nights.</string>
-    <string name="about_glossary_rhr">**RHR (Resting Heart Rate)** — your true resting heart rate,
-        calculated as a user-defined low percentile (default 5%) of your heart rate samples across
-        the detected sleep period. This sits below your *average* overnight heart rate, which is
-        pushed up by REM and brief awakenings — using the low percentile gives a more stable
-        night-to-night baseline.</string>
+    <string name="about_glossary_rhr">**RHR (Resting Heart Rate)** — your heart rate while awake but still at
+        rest. We take the median heart rate in a short window around the end of your main sleep: from
+        30 minutes before to 10 minutes after waking by default, adjustable in Settings. Exercise and
+        naps are ignored. It is used for training load (TRIMP), RAS and estimated VO2 Max.</string>
+    <string name="about_glossary_sleep_hr">**Sleep HR (Sleeping Heart Rate)** — how low your heart rate
+        settles overnight: a user-defined low percentile (default 5%) of the readings from your main
+        sleep. It is usually lower than your RHR and drives Restoration, the Sleep Score, Readiness
+        and the recovery flags.</string>
     <string name="about_glossary_deep">**Deep sleep / Slow-Wave Sleep / N3** — the deepest stage of
         NREM sleep; growth-hormone release is concentrated here.</string>
     <string name="about_glossary_rem">**REM** — the dreaming stage, important for memory and
@@ -324,7 +328,7 @@
         is not a validated *causal* injury predictor. We follow the Gabbett (2016) quadratic penalty
         model but present it strictly as a **load change indicator** to help you visualize spikes in
         training intensity, not as a diagnostic injury risk score.</string>
-    <string name="about_limit_4">**4. Recovery flag.** When your HRV and RHR patterns suggest
+    <string name="about_limit_4">**4. Recovery flag.** When your HRV and sleeping heart rate patterns suggest
         possible physiological stress or unusually favorable recovery, we surface a soft
         notification. To ensure accuracy and filter out acute noise, the algorithm requires the
         thresholds to be breached on **two consecutive nights** (Mishra 2020, Le Meur 2013). This is

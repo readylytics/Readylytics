@@ -40,6 +40,19 @@ subprojects {
     }
 }
 
+// Robolectric downloads its Android jars itself when tests start, bypassing Gradle's repositories
+// and cache. Its default host, repo1.maven.org, rate-limits those ~150 MB files (HTTP 429), which
+// fails every Robolectric test class. Use Google's Maven Central mirror, which serves the same files.
+subprojects {
+    tasks.withType<Test>().configureEach {
+        systemProperty("robolectric.dependency.repo.id", "google-maven-central-mirror")
+        systemProperty(
+            "robolectric.dependency.repo.url",
+            "https://maven-central.storage-download.googleapis.com/maven2",
+        )
+    }
+}
+
 val coverageProjects = listOf(
     ":app",
     ":core:model", ":core:database-schema", ":core:scoring", ":core:database", ":core:healthconnect",
@@ -87,9 +100,17 @@ val coverageExclusions = listOf(
     "**/ui/sync/**",
     "**/health/util/**",
 )
+// JVM modules write classes and execution data to different places than Android modules.
+val jvmProjects = setOf(":core:model", ":core:scoring")
 val coveredProjects = coverageProjects.map(::project)
 val coveredClasses = coveredProjects.map { module ->
-    module.fileTree("${module.layout.buildDirectory.get()}/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes") {
+    val classes =
+        if (module.path in jvmProjects) {
+            "classes/kotlin/main"
+        } else {
+            "intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes"
+        }
+    module.fileTree("${module.layout.buildDirectory.get()}/$classes") {
         exclude(coverageExclusions)
     }
 }
@@ -97,7 +118,13 @@ val coveredSources = coveredProjects.flatMap { module ->
     listOf(module.file("src/main/kotlin"), module.file("src/main/java"))
 }
 val coveredExecutionData = coveredProjects.map { module ->
-    module.file("${module.layout.buildDirectory.get()}/outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec")
+    val executionData =
+        if (module.path in jvmProjects) {
+            "jacoco/test.exec"
+        } else {
+            "outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec"
+        }
+    module.file("${module.layout.buildDirectory.get()}/$executionData")
 }
 
 tasks.register<JacocoReport>("jacocoTestReport") {
@@ -122,7 +149,12 @@ tasks.register<JacocoCoverageVerification>("jacocoCoverageVerification") {
         rule { limit { counter = "INSTRUCTION"; value = "COVEREDRATIO"; minimum = "0.30".toBigDecimal() } }
         rule {
             element = "PACKAGE"
-            includes = listOf("app.readylytics.health.workers")
+            // Daily scoring is measured here, not per module: its Room-backed tests live in core:database.
+            includes = listOf(
+                "app.readylytics.health.workers",
+                "app.readylytics.health.core.scoring.domain.dailysummary",
+                "app.readylytics.health.core.scoring.domain.dailysummary.recommendation",
+            )
             limit { counter = "LINE"; value = "COVEREDRATIO"; minimum = "0.60".toBigDecimal() }
         }
     }

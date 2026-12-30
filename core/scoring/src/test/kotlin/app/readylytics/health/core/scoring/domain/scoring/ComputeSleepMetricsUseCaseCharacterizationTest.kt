@@ -16,7 +16,7 @@ import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDayPolicy
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepModifierResolver
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepModifiers
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepNadirAnalyzer
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepPercentileRhrCalculator
+import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepingHrCalculator
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -56,7 +56,7 @@ class ComputeSleepMetricsUseCaseCharacterizationTest {
     @Test
     fun noWakeRhr_returnsEmptyReadiness_andNullScores() =
         runTest {
-            val fixture = Fixture(currentRestingHr = null)
+            val fixture = Fixture(currentSleepingHr = null)
             // Seed non-null scores/readiness so the assertions prove they are RESET, not defaulted.
             val seeded =
                 DailySummary(
@@ -78,7 +78,7 @@ class ComputeSleepMetricsUseCaseCharacterizationTest {
             assertNull(result.sRest)
             assertNull(result.zLnHrv)
             assertNull(result.zRhr)
-            assertNull(result.restingHeartRate)
+            assertNull(result.sleepingHeartRate)
             assertTrue(result.recoveryFlags.isEmpty())
         }
 
@@ -92,8 +92,8 @@ class ComputeSleepMetricsUseCaseCharacterizationTest {
                     baselineCalculatedAtDate = targetDate.minusDays(1),
                     hrvMuMssd = 3.9f,
                     hrvSigmaMssd = 0.4f,
-                    rhrBpm = 58f,
-                    rhrSigma = 3f,
+                    sleepingHrBaselineBpm = 58f,
+                    sleepingHrSigma = 3f,
                 )
 
             val result = fixture.useCase(fixture.request(frozen, forceLiveBaselines = false))
@@ -102,15 +102,15 @@ class ComputeSleepMetricsUseCaseCharacterizationTest {
             // Frozen values are carried through untouched (not replaced by live recompute).
             val out = result.getOrThrow()
             assertEquals(targetDate.minusDays(1), out.baselineCalculatedAtDate)
-            assertEquals(58f, out.rhrBpm)
+            assertEquals(58f, out.sleepingHrBaselineBpm)
             coVerify(exactly = 0) {
-                fixture.baselineComputer.rhrHistoryBetween(
-                    any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                fixture.baselineComputer.sleepingHrHistoryBetween(
+                    any(), any(), any(), any(), any(), any(), any(),
                 )
             }
             coVerify(exactly = 0) {
                 fixture.baselineComputer.computeHrvWindowsBetween(
-                    any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                    any(), any(), any(), any(), any(), any(), any(), any(),
                 )
             }
         }
@@ -128,16 +128,14 @@ class ComputeSleepMetricsUseCaseCharacterizationTest {
 
             assertTrue(result.isSuccess)
             coVerify(exactly = 1) {
-                fixture.baselineComputer.rhrHistoryBetween(
+                fixture.baselineComputer.sleepingHrHistoryBetween(
                     fromMs = request.dayMidnight.toEpochMilli(),
                     toMs = request.dayEndMs,
                     percentile = request.prefs.restingHrPercentile,
                     zoneId = berlin,
                     sleepDayPolicy = match<SleepDayPolicy> { it.scoringZoneId == berlin },
                     prefetchedSessions = any(),
-                    baselineContext = any(),
-                    sourceGen = any(),
-                    snapshotId = any(),
+                    nightCache = any(),
                 )
             }
             coVerify(exactly = 1) {
@@ -149,9 +147,7 @@ class ComputeSleepMetricsUseCaseCharacterizationTest {
                     sleepDayPolicy = match<SleepDayPolicy> { it.scoringZoneId == berlin },
                     prefetchedSessions = any(),
                     ignoreFrozenSnapshot = false,
-                    baselineContext = any(),
-                    sourceGen = any(),
-                    snapshotId = any(),
+                    nightCache = any(),
                 )
             }
         }
@@ -161,7 +157,7 @@ class ComputeSleepMetricsUseCaseCharacterizationTest {
         runTest {
             val fixture = Fixture()
             coEvery {
-                fixture.sleepPercentileRhrCalculator.collect(any(), any(), any(), any())
+                fixture.sleepingHrCalculator.calculate(any(), any())
             } throws RuntimeException("boom")
 
             val result = fixture.useCase(fixture.request(DailySummary(date = targetDate)))
@@ -177,7 +173,7 @@ class ComputeSleepMetricsUseCaseCharacterizationTest {
         runTest {
             val fixture = Fixture()
             coEvery {
-                fixture.sleepPercentileRhrCalculator.collect(any(), any(), any(), any())
+                fixture.sleepingHrCalculator.calculate(any(), any())
             } throws CancellationException("cancelled")
 
             assertFailsWith<CancellationException> {
@@ -228,24 +224,24 @@ class ComputeSleepMetricsUseCaseCharacterizationTest {
 
     /** Wires [ComputeSleepMetricsUseCase] over relaxed/stubbed collaborators with explicit handles. */
     private inner class Fixture(
-        currentRestingHr: Int? = 55,
+        currentSleepingHr: Int? = 55,
     ) {
         val baselineComputer = mockk<BaselineComputer>(relaxed = true)
         val scoringHistoryRepository = mockk<ScoringHistoryRepository>(relaxed = true)
-        val sleepPercentileRhrCalculator = mockk<SleepPercentileRhrCalculator>()
+        val sleepingHrCalculator = mockk<SleepingHrCalculator>()
         private val scoringCalculator = mockk<ScoringCalculator>(relaxed = true)
 
         val useCase: ComputeSleepMetricsUseCase
 
         init {
             coEvery {
-                baselineComputer.rhrHistoryBetween(
-                    any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                baselineComputer.sleepingHrHistoryBetween(
+                    any(), any(), any(), any(), any(), any(), any(),
                 )
             } returns emptyList()
             coEvery {
                 baselineComputer.computeHrvWindowsBetween(
-                    any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                    any(), any(), any(), any(), any(), any(), any(), any(),
                 )
             } returns null
             coEvery { scoringHistoryRepository.getDailySummaryByDate(any(), any()) } returns null
@@ -257,12 +253,7 @@ class ComputeSleepMetricsUseCaseCharacterizationTest {
                     stagesValid = true,
                     stagesSuspicious = false,
                 )
-            coEvery { sleepPercentileRhrCalculator.collect(any(), any(), any(), any()) } returns
-                SleepPercentileRhrCalculator.SleepPercentileRhrResult(
-                    currentRestingHr = currentRestingHr,
-                    restingHrBaseline = 58,
-                    restingHrRatio = 0.95f,
-                )
+            coEvery { sleepingHrCalculator.calculate(any(), any()) } returns currentSleepingHr
             val hrvResolver = mockk<CurrentNightHrvResolver>()
             coEvery { hrvResolver.resolve(any(), any()) } returns
                 CurrentNightHrvResolver.HrvResult(samples = listOf(40f, 42f), mean = 41f)
@@ -280,7 +271,7 @@ class ComputeSleepMetricsUseCaseCharacterizationTest {
                             scoringConfigFactory = ScoringConfigFactory(),
                             encryptionManager = mockk(relaxed = true),
                             hrvResolver = hrvResolver,
-                            sleepPercentileRhrCalculator = sleepPercentileRhrCalculator,
+                            sleepingHrCalculator = sleepingHrCalculator,
                             nadirAnalyzer = SleepNadirAnalyzer(scoringCalculator),
                             coverageValidator = HrCoverageValidator(),
                             sleepModifierResolver = sleepModifierResolver,
@@ -313,7 +304,7 @@ class ComputeSleepMetricsUseCaseCharacterizationTest {
                 loadScore = 50f,
                 loadScoreEverydayHr = null,
                 zoneId = berlin,
-                rhrBaselineValue = 55f,
+                sleepingHrBaselineValue = 55f,
                 dayEndMs = dayMidnight.toEpochMilli() + DAY_MS,
                 currentSessionIds = setOf(session.id),
                 prefetchedSessions = null,

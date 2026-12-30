@@ -1,6 +1,7 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
 import app.readylytics.health.core.model.domain.model.HealthDataType
+import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.scoring.LoadSourceMode
 import app.readylytics.health.core.model.domain.sync.HistoricalRunIdentity
@@ -269,6 +270,7 @@ class HistoricalRunResolverTest {
                 basePrefs.copy(zone4MaxBpm = 180),
                 basePrefs.copy(age = 40),
                 basePrefs.copy(residualFatigueGain = 2.0f),
+                basePrefs.copy(restingHrWindow = RestingHrWindow(beforeMinutes = 25, afterMinutes = 10)),
             )
 
         for (changed in changedPrefs) {

@@ -2,6 +2,7 @@ package app.readylytics.health.core.model.domain.sync
 
 import app.readylytics.health.core.model.data.preferences.Gender
 import app.readylytics.health.core.model.data.preferences.PhysiologyProfile
+import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
 import app.readylytics.health.core.model.data.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.preferences.Vo2MaxEstimationMethod
 import app.readylytics.health.core.model.domain.preferences.Vo2MaxSourceMode
@@ -67,6 +68,7 @@ class ScoringRunSnapshotTest {
             rhrOptimalThreshold = 50f,
             rhrWarningThreshold = 65f,
             restingHrPercentile = 25,
+            restingHrWindow = RestingHrWindow(beforeMinutes = 45, afterMinutes = 0),
             consistencyThresholdMinutes = 45,
             consistencyEvaluationDays = 14,
             consistencyBaselineDays = 28,
@@ -139,6 +141,7 @@ class ScoringRunSnapshotTest {
         assertEquals(original.rhrOptimalThreshold, restored.rhrOptimalThreshold)
         assertEquals(original.rhrWarningThreshold, restored.rhrWarningThreshold)
         assertEquals(original.restingHrPercentile, restored.restingHrPercentile)
+        assertEquals(original.restingHrWindow, restored.restingHrWindow)
         assertEquals(original.consistencyThresholdMinutes, restored.consistencyThresholdMinutes)
         assertEquals(original.consistencyEvaluationDays, restored.consistencyEvaluationDays)
         assertEquals(original.consistencyBaselineDays, restored.consistencyBaselineDays)

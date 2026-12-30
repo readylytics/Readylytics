@@ -5,7 +5,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.readylytics.health.core.database.data.local.HealthDatabase
 import app.readylytics.health.core.database.data.mapper.DailySummaryMapper
-import app.readylytics.health.core.database.data.repository.ScoringRepositoryImpl
 import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.HealthSourceRecordEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.HeartRateRecordEntity
@@ -16,7 +15,9 @@ import app.readylytics.health.core.model.domain.preferences.SettingsDefaults
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.scoring.WorkoutHrQuality
 import app.readylytics.health.core.model.domain.sync.HistoricalRunIdentity
+import app.readylytics.health.core.scoring.domain.dailysummary.ScoringRepositoryImpl
 import app.readylytics.health.core.scoring.domain.scoring.WorkoutInputRevision
+import app.readylytics.health.core.testing.FakeSettingsRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -90,6 +91,8 @@ class ScoringGoldenSnapshotTest {
                     rasScalingFactor = 0.22f,
                     rhrBpm = 51.5f,
                     rhrSigma = 1.8f,
+                    sleepingHrBaselineBpm = 51.5f,
+                    sleepingHrSigma = 1.8f,
                     hrvMuMssd = 3.95f,
                     hrvSigmaMssd = 0.25f,
                     baselineObservationCount = 14,

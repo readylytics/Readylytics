@@ -4,17 +4,20 @@ import android.content.Context
 import android.net.Uri
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import app.readylytics.health.core.database.data.backup.BackupStreamWriter
+import app.readylytics.health.core.database.data.backup.CoverageBackupWriter
+import app.readylytics.health.core.database.data.backup.RestoreInventoryValidator
+import app.readylytics.health.core.database.data.backup.RoomMaintenanceMarkerStore
 import app.readylytics.health.core.database.data.local.HealthDatabase
 import app.readylytics.health.core.model.data.preferences.AppTheme
 import app.readylytics.health.core.model.data.preferences.BackupSchedule
 import app.readylytics.health.core.model.data.preferences.SyncPreference
-import app.readylytics.health.core.model.domain.audit.AuditEvent
-import app.readylytics.health.core.model.domain.audit.AuditTrailRepository
 import app.readylytics.health.core.model.domain.dashboard.CardConfigurationRepository
 import app.readylytics.health.core.model.domain.sleep.SleepLayoutRepository
 import app.readylytics.health.core.model.domain.vitals.VitalsLayoutRepository
 import app.readylytics.health.core.model.domain.workouts.WorkoutDetailLayoutRepository
 import app.readylytics.health.core.model.domain.workouts.WorkoutsLayoutRepository
+import app.readylytics.health.core.testing.FakeAuditTrailRepository
 import app.readylytics.health.data.preferences.SettingsRepository
 import app.readylytics.health.data.security.EncryptionManager
 import app.readylytics.health.testutil.FIXED_TEST_CLOCK
@@ -23,7 +26,6 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import net.lingala.zip4j.ZipFile
@@ -148,11 +150,11 @@ class LocalBackupManagerRetentionSafetyTest {
         val backupStreamWriter = customWriter ?: BackupStreamWriter(db, CoverageBackupWriter(db))
         val exporter =
             BackupSnapshotExporter(
-                db,
+                backupStreamWriter,
                 coordinator,
+                RoomMaintenanceMarkerStore(db.healthMutationStateDao()),
                 customSettingsRepo,
                 layoutRepos,
-                backupStreamWriter,
                 Clock.systemDefaultZone(),
             )
         return LocalBackupManager(
@@ -164,8 +166,16 @@ class LocalBackupManagerRetentionSafetyTest {
             Dispatchers.Unconfined,
             FIXED_TEST_CLOCK,
             customStoreFactory,
+            RestoreInventoryValidator(),
         )
     }
+
+    private fun writerFailingWith(message: String): BackupStreamWriter =
+        mockk {
+            every { schemaVersion } returns HealthDatabase.DATABASE_VERSION
+            coEvery { sourceGeneration() } returns 0L
+            coEvery { writeSnapshot(any(), any(), any(), any()) } throws IOException(message)
+        }
 
     private fun seedValidArchive(
         dir: File,
@@ -324,8 +334,7 @@ class LocalBackupManagerRetentionSafetyTest {
     fun createBackup_ioExceptionDuringJsonWrite_doesNotPrune() =
         runTest {
             val (backupStore, storeFactory) = mockStore()
-            val failingWriter = mockk<BackupStreamWriter>()
-            coEvery { failingWriter.writeJsonStreaming(any(), any(), any()) } throws IOException("disk full")
+            val failingWriter = writerFailingWith("disk full")
             val failingManager = buildManager(customStoreFactory = storeFactory, customWriter = failingWriter)
 
             val result = failingManager.createBackup()
@@ -379,8 +388,7 @@ class LocalBackupManagerRetentionSafetyTest {
             val seededFile = seedValidArchive(backupDir, isStale = true)
             val initialBytes = seededFile.readBytes()
             val initialList = backupDir.listFiles()?.map { it.name }
-            val failingWriter = mockk<BackupStreamWriter>()
-            coEvery { failingWriter.writeJsonStreaming(any(), any(), any()) } throws IOException("disk error")
+            val failingWriter = writerFailingWith("disk error")
             val failingManager = buildManager(customWriter = failingWriter)
 
             val result = failingManager.createBackup()
@@ -410,8 +418,7 @@ class LocalBackupManagerRetentionSafetyTest {
                                 ),
                             )
                     }
-                val failingWriter = mockk<BackupStreamWriter>()
-                coEvery { failingWriter.writeJsonStreaming(any(), any(), any()) } throws IOException("disk error")
+                val failingWriter = writerFailingWith("disk error")
                 val failingManager = buildManager(customSettingsRepo = customSettingsRepo, customWriter = failingWriter)
 
                 val result = failingManager.createBackup()
@@ -424,17 +431,4 @@ class LocalBackupManagerRetentionSafetyTest {
                 safDir.deleteRecursively()
             }
         }
-
-    internal class FakeAuditTrailRepository : AuditTrailRepository {
-        val events = mutableListOf<AuditEvent>()
-        var appendFailure: (AuditEvent) -> Throwable? = { null }
-
-        override suspend fun append(event: AuditEvent) {
-            appendFailure(event)?.let { throw it }
-            events += event
-        }
-
-        override fun observeRecent(limit: Int): Flow<List<AuditEvent>> =
-            flowOf(events.sortedByDescending { it.occurredAt }.take(limit))
-    }
 }

@@ -5,9 +5,9 @@ import app.readylytics.health.core.model.domain.sync.ResyncPhase
 
 /**
  * SEC-101 / OD-1: the only structured context a release diagnostic may carry. Every field is a
- * bounded enum, a coarse [CountBucket], or a day offset relative to today — never a timestamp,
- * absolute date, record id, device/origin name, health value or raw count. DiagnosticFieldsTest
- * fails if a field of any other type is added: widening this class is a privacy decision
+ * bounded enum, a coarse [CountBucket], a day offset relative to today, a duration or a retry
+ * number — never an absolute date, record id, device/origin name, health value or raw record count.
+ * DiagnosticFieldsTest fails if any other field is added: widening this class is a privacy decision
  * (update docs/privacy.md), not a refactor.
  */
 data class DiagnosticFields(
@@ -16,6 +16,12 @@ data class DiagnosticFields(
     /** Affected day minus today in the scoring zone: -3 means three days ago. */
     val dayOffsetFromToday: Int? = null,
     val recordCount: CountBucket? = null,
+    val step: SyncStep? = null,
+    val status: SyncStatus? = null,
+    val durationMs: Int? = null,
+    /** Failed attempts so far, including this one, against the read's retry budget. */
+    val retryAttempt: Int? = null,
+    val healthConnectError: HealthConnectErrorCode? = null,
 ) {
     /** Space-separated `key=value` pairs for the non-null fields, by enum name; empty when none. */
     fun render(): String =
@@ -24,6 +30,11 @@ data class DiagnosticFields(
             phase?.let { "phase=${it.name}" },
             dayOffsetFromToday?.let { "dayOffset=$it" },
             recordCount?.let { "records=${it.name}" },
+            step?.let { "step=${it.name}" },
+            status?.let { "status=${it.name}" },
+            durationMs?.let { "durationMs=$it" },
+            retryAttempt?.let { "attempt=$it" },
+            healthConnectError?.let { "hcError=${it.name}" },
         ).joinToString(" ")
 }
 

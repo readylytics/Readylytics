@@ -3,15 +3,21 @@ package app.readylytics.health.data.backup
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import app.readylytics.health.core.database.data.backup.CoverageRestoreLoader
+import app.readylytics.health.core.database.data.backup.RestoreBatchLoader
+import app.readylytics.health.core.database.data.backup.RestoreDatabaseOperations
+import app.readylytics.health.core.database.data.backup.RestoreInventoryValidator
+import app.readylytics.health.core.database.data.backup.RestoreVitalsLoader
+import app.readylytics.health.core.database.data.backup.RoomBackupCoverageInspector
+import app.readylytics.health.core.database.data.backup.RoomMaintenanceMarkerStore
 import app.readylytics.health.core.database.data.local.HealthDatabase
-import app.readylytics.health.core.model.domain.audit.AuditEvent
-import app.readylytics.health.core.model.domain.audit.AuditTrailRepository
 import app.readylytics.health.core.model.domain.dashboard.CardConfigurationRepository
 import app.readylytics.health.core.model.domain.sleep.SleepLayoutRepository
 import app.readylytics.health.core.model.domain.vitals.VitalsLayoutRepository
 import app.readylytics.health.core.model.domain.workouts.WorkoutDetailLayoutRepository
 import app.readylytics.health.core.model.domain.workouts.WorkoutsLayoutRepository
 import app.readylytics.health.core.model.workers.WorkerScheduler
+import app.readylytics.health.core.testing.FakeAuditTrailRepository
 import app.readylytics.health.data.preferences.SettingsRepository
 import app.readylytics.health.data.security.EncryptionManager
 import app.readylytics.health.testutil.FIXED_TEST_CLOCK
@@ -19,7 +25,6 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import org.json.JSONArray
 import org.json.JSONObject
@@ -66,11 +71,11 @@ abstract class LocalRestoreManagerTestBase {
         manager =
             LocalRestoreManager(
                 context = context,
-                settingsRepository = settingsRepo,
-                restoreDatabaseOperations = restoreDbOps,
+                userPreferencesReader = settingsRepo,
+                snapshotSink = restoreDbOps,
                 encryptionManager = encryptionManager,
                 auditTrailRepository = auditTrailRepository,
-                inventoryValidator = RestoreInventoryValidator(),
+                snapshotInspector = RestoreInventoryValidator(),
                 ioDispatcher = Dispatchers.Unconfined,
                 restoreMaintenanceCoordinator = restoreMaintenanceCoordinator,
                 clock = clock,
@@ -125,10 +130,16 @@ abstract class LocalRestoreManagerTestBase {
             app.readylytics.health.core.database.data.local
                 .HealthMutationCoordinatorImpl(db.healthMutationStateDao())
         restoreJournal = RestoreOperationJournal(context, encryptionManager)
-        val coverageChecker = RestoreRecommendationCoverageChecker(db, settingsRepo, workerScheduler, clock)
+        val coverageChecker =
+            RestoreRecommendationCoverageChecker(
+                RoomBackupCoverageInspector(db.dailySummaryDao()),
+                settingsRepo,
+                workerScheduler,
+                clock,
+            )
         return RestoreMaintenanceCoordinator(
             healthMutationCoordinator = mutationCoordinator,
-            healthDatabase = db,
+            maintenanceMarkerStore = RoomMaintenanceMarkerStore(db.healthMutationStateDao()),
             journal = restoreJournal,
             restorePrefsApplier = prefsApplier,
             encryptionManager = encryptionManager,
@@ -263,18 +274,5 @@ abstract class LocalRestoreManagerTestBase {
         }
         root.put("rowCounts", rowCountsJson)
         return root
-    }
-
-    protected class FakeAuditTrailRepository : AuditTrailRepository {
-        val events = mutableListOf<AuditEvent>()
-        var appendFailure: (AuditEvent) -> Throwable? = { null }
-
-        override suspend fun append(event: AuditEvent) {
-            appendFailure(event)?.let { throw it }
-            events += event
-        }
-
-        override fun observeRecent(limit: Int): Flow<List<AuditEvent>> =
-            flowOf(events.sortedByDescending { it.occurredAt }.take(limit))
     }
 }

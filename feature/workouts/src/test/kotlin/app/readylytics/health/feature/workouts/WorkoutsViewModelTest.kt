@@ -18,6 +18,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Clock
 import java.time.ZoneId
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -138,12 +139,19 @@ class WorkoutsViewModelTest : WorkoutsViewModelTestFixture() {
     @Test
     fun `heart-rate samples are batched, not fetched once per workout`() =
         runTest(testDispatcher) {
+            // Midday, so all workouts are on the selected day whatever the time this test runs at.
+            val zoneId = ZoneId.systemDefault()
+            val now =
+                selectedDateFlow.value
+                    .atTime(12, 0)
+                    .atZone(zoneId)
+                    .toInstant()
             val dummyWorkouts =
                 (1..5).map { id ->
                     WorkoutData(
                         id = id.toString(),
-                        startTime = System.currentTimeMillis() - (id * 1000 * 60),
-                        endTime = System.currentTimeMillis() - (id * 1000 * 60) + 1000 * 30,
+                        startTime = now.toEpochMilli() - (id * 1000 * 60),
+                        endTime = now.toEpochMilli() - (id * 1000 * 60) + 1000 * 30,
                         exerciseType = "running",
                         durationMinutes = 30,
                         zone1Minutes = 0f,
@@ -157,7 +165,7 @@ class WorkoutsViewModelTest : WorkoutsViewModelTestFixture() {
                 }
             workouts.addAll(dummyWorkouts)
 
-            viewModel = createViewModel()
+            viewModel = createViewModel(Clock.fixed(now, zoneId))
             val collectJob = launch { viewModel.uiState.collect {} }
             testScheduler.advanceUntilIdle()
 

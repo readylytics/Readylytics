@@ -82,18 +82,10 @@ interface ScoringHistoryRepository {
 
     suspend fun hasAnyWorkoutOnlyTrimpData(): Boolean
 
+    /** Freezes the baseline fields of [summary] onto the stored row; all other columns keep their value. */
     suspend fun updateBaselines(
         dateMidnightMs: Long,
-        hrvMuMssd: Float?,
-        hrvSigmaMssd: Float?,
-        rhrBpm: Float?,
-        rhrSigma: Float?,
-        baselineCalculatedAtDate: LocalDate?,
-        hrMax: Float? = null,
-        snapshotProfile: String? = null,
-        hrvSigmaPrior: Float? = null,
-        rasScalingFactor: Float? = null,
-        baselineObservationCount: Int? = null,
+        summary: DailySummary,
     )
 
     /**

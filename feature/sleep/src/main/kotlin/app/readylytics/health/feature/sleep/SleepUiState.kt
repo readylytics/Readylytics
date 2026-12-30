@@ -42,6 +42,8 @@ data class SleepUiState(
     val trendDurationSpanSummary: PeriodAverageSummary? = null,
     val trendActualDurationSummary: PeriodAverageSummary? = null,
     val goalSleepHours: Float = SettingsDefaults.GOAL_SLEEP_HOURS,
+    val rhrOptimalThreshold: Float = SettingsDefaults.RHR_OPTIMAL_THRESHOLD,
+    val rhrWarningThreshold: Float = SettingsDefaults.RHR_WARNING_THRESHOLD,
     val sleepTimeGaugeData: SleepTimeGaugeData =
         buildSleepTimeGaugeData(
             session = null,

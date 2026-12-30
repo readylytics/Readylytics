@@ -1,9 +1,13 @@
 # Plan: Convert `core:scoring` to a pure JVM module
 
-> **Status:** DEFERRED — blocked on an AGP whose bundled built-in Kotlin compiler is
-> confirmed compatible with the matching standalone Kotlin release. **AGP 9.4.0 was
-> attempted and does NOT qualify** (see §1/§2 spike result, 2026-09-04). Do not start
-> until the precondition in §2 passes. Written 2026-08-18.
+> **Status:** DONE, together with `core:model` (Path B of Phase 8), because converting
+> `core:scoring` alone still crashes the compiler on AGP 9.5.1 / Kotlin 2.4.21. See the
+> 2026-12-29 spike below. Written 2026-08-18.
+>
+> **Different from the steps in §3:** both modules use `readylytics.jvm-library-conventions`
+> instead of the build file and artifact-type rules in §3.4 and §3.5. `ScoringDebug.kt` (§3.2) was not
+> needed: the debug message is built inside `logD`, which the release log sink already rejects.
+> Done as Phase 8 of [`HEXAGONAL_ARCHITECTURE_REFACTOR.md`](HEXAGONAL_ARCHITECTURE_REFACTOR.md).
 
 This plan is the "migration we couldn't do" during the repo-wide architecture remediation that
 landed on the `feat/code-review` branch: converting `:core:scoring` from an Android library to
@@ -32,7 +36,7 @@ Root cause:
   its **own** Kotlin compiler, artifact `com.android.tools.external.com-intellij:kotlin-compiler:32.3.1`
   (a different build than the Maven-released compiler).
 - The standalone `kotlin("jvm")` plugin uses the Maven `org.jetbrains.kotlin:kotlin-compiler-embeddable`
-  (currently `2.3.21` in `gradle/libs.versions.toml`).
+  (`2.3.21` in `gradle/libs.versions.toml` at the time; `2.4.21` as of 2026-12-28).
 - These two compiler builds serialize the incremental-compilation classpath
   snapshot in mutually incompatible formats. When the standalone JVM compiler
   reads a sibling module's classes that were produced by the built-in compiler
@@ -78,6 +82,20 @@ blocked on a future AGP whose bundled compiler genuinely shares the snapshot for
 or on removing the Android-built-module-on-JVM-classpath boundary entirely (see the
 §3.4 alternative: convert `core:model` to `kotlin("jvm")` too — bigger blast radius,
 separate PR).
+
+**2026-12-29 update — AGP 9.5.1 / Kotlin 2.4.21.** All runs used `--no-build-cache` and
+deleted the build folders first.
+
+- **`core:scoring` alone (Path A): still crashes**, on the first run, with the same
+  `Index 33 out of bounds for length 3` in `:core:scoring:compileKotlin`. The artifact-type
+  rules in §3.5 are therefore not usable on this toolchain.
+- **`core:model` and `core:scoring` together (Path B): passes three times in a row.** The
+  standalone compiler then never reads classes built by AGP's compiler. The other direction
+  works: `core:database-schema`, `core:database` and `core:healthconnect` compile against the
+  two JVM jars.
+
+Path B lands as two PRs: `core:model` first (8a), then `core:scoring` (8b). It uses the shared
+`readylytics.jvm-library-conventions` plugin instead of the build file in §3.5.
 
 **What was already landed** (keep this): `org.gradle.caching=true` in
 `gradle.properties` (commit `ab15774`).
@@ -141,10 +159,10 @@ javax-inject = { module = "javax.inject:javax.inject", version = "1" }
 
 ### 3.2 Replace `BuildConfig.DEBUG` with a compile-time constant
 
-Create `core/scoring/src/main/kotlin/app/readylytics/health/domain/scoring/ScoringDebug.kt`:
+Create `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/ScoringDebug.kt`:
 
 ```kotlin
-package app.readylytics.health.domain.scoring
+package app.readylytics.health.core.scoring.domain.scoring
 
 /**
  * Compile-time debug flag for scoring diagnostics.
@@ -189,10 +207,8 @@ package app.readylytics.health.di
 
 import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
-import app.readylytics.health.core.scoring.domain.scoring.AdaptiveRhrBaselineProvider
 import app.readylytics.health.core.scoring.domain.scoring.CompositeScoringCalculator
 import app.readylytics.health.core.scoring.domain.scoring.RasSourceModeBootstrapUseCase
-import app.readylytics.health.core.scoring.domain.scoring.RhrBaselineProvider
 import app.readylytics.health.core.scoring.domain.scoring.ScoringCalculator
 import dagger.Binds
 import dagger.Module
@@ -207,10 +223,6 @@ abstract class ScoringModule {
     @Binds
     @Singleton
     abstract fun bindScoringCalculator(impl: CompositeScoringCalculator): ScoringCalculator
-
-    @Binds
-    @Singleton
-    abstract fun bindRhrBaselineProvider(impl: AdaptiveRhrBaselineProvider): RhrBaselineProvider
 
     companion object {
         @Provides
@@ -392,14 +404,15 @@ Notes on what changed vs. the current file:
 - `implementation(libs.kotlinx.coroutines.android)` → `implementation(libs.kotlinx.coroutines.core)`.
 - `implementation(libs.hilt.android)` + `ksp(libs.hilt.compiler)` → `implementation(libs.javax.inject)`.
 - `testImplementation(project(":core:database-schema"))` is handled separately in §3.7.
-- **Jacoco floor caveat (verified 2026-09-04):** the current (Android) rule targets
-  the wrong package (`app.readylytics.health.domain.scoring` — no such package), so
-  the 80% floor is NOT currently enforced. Measuring the real package
-  (`app.readylytics.health.core.scoring.domain.scoring`) yields **0.6**, not 0.8.
-  The JVM build file above corrects the package, so `jacocoCoverageVerification`
-  will start actually enforcing the floor and **will fail until coverage is raised
-  to 0.8** — plan for that work when the migration proceeds (do not silently lower
-  the floor; it is an explicit goal of §3.6).
+- **Jacoco floor caveat (updated 2026-12-28):** the Android rule on `main` targets
+  the wrong package (`app.readylytics.health.domain.scoring` — no such package) and
+  a class directory that is no longer written, so the 80% floor is not enforced
+  there. Phase 0 of `HEXAGONAL_ARCHITECTURE_REFACTOR.md` fixes both and keeps the
+  floor at 0.80. Measuring the real package
+  (`app.readylytics.health.core.scoring.domain.scoring`) gives **91.4%** (2,532 of
+  2,770 lines). This replaces the 0.6 recorded here on 2026-09-04, which could not
+  be reproduced. The JVM build file above must carry over the floor in force when
+  the migration proceeds.
 
 ### 3.6 Run `:core:scoring` tests
 
@@ -409,18 +422,18 @@ Notes on what changed vs. the current file:
 ```
 
 Expected: all `core:scoring` tests pass as plain JVM tests, and the 80% coverage
-floor on `app.readylytics.health.domain.scoring` still holds.
+floor on `app.readylytics.health.core.scoring.domain.scoring` holds (see the caveat in §3.5).
 
 ### 3.7 Resolve the `core:database-schema` test dependency (REQUIRED — decide here)
 
 `core:scoring` has **three** test files that import Room entities from
 `core:database-schema` (an Android module):
 
-- `core/scoring/src/test/kotlin/app/readylytics/health/domain/scoring/ComputeSleepMetricsUseCaseTest.kt`
+- `core/scoring/src/test/kotlin/app/readylytics/health/core/scoring/domain/scoring/ComputeSleepMetricsUseCaseTest.kt`
   (`DailySummaryEntity`, `SleepSessionEntity`)
-- `core/scoring/src/test/kotlin/app/readylytics/health/domain/scoring/BaselineFreezeBehaviorTest.kt`
+- `core/scoring/src/test/kotlin/app/readylytics/health/core/scoring/domain/scoring/BaselineFreezeBehaviorTest.kt`
   (`DailySummaryEntity`)
-- `core/scoring/src/test/kotlin/app/readylytics/health/domain/scoring/SleepScoringE2eTest.kt`
+- `core/scoring/src/test/kotlin/app/readylytics/health/core/scoring/domain/scoring/SleepScoringE2eTest.kt`
   (`DailySummaryEntity`, `SleepSessionEntity`)
 
 These entities are `@Entity`/`@PrimaryKey`/`@ColumnInfo` data classes whose only
@@ -432,7 +445,7 @@ A JVM `core:scoring` test task cannot consume an Android module on its classpath
 the same way, so one of these is required:
 
 - **(A) Refactor the three tests to use domain fixtures.** `core:model` already
-  provides `app.readylytics.health.domain.model.DailySummary` and
+  provides `app.readylytics.health.core.model.domain.model.DailySummary` and
   `…SleepSession`. Replace the `*Entity(...)` fixture builders with their domain
   equivalents and drop `testImplementation(project(":core:database-schema"))`.
   Cleanest from a purity standpoint; some fixture-shape work.
@@ -468,10 +481,10 @@ Expected: full suite green, `lintRelease` at the phase-5 baseline (0 warnings).
   only debug flag.
 - No `dagger.*`/`hilt.*` import remains in `core:scoring`; the merged
   `ScoringModule` lives in `:app` and Hilt still binds `ScoringCalculator` and
-  `RhrBaselineProvider` correctly.
+  provides `RasSourceModeBootstrapUseCase` correctly.
 - The `core:database-schema` test dependency is resolved per §3.7 and all three
   affected tests still pass.
-- `:core:scoring:jacocoCoverageVerification` still holds its 80% floor.
+- `:core:scoring:jacocoCoverageVerification` still holds its 80% floor (or higher, if raised since).
 - Update the **Status** line at the top of this document from deferred to done, and drop the
   AGP-9.4.0 precondition note.
 

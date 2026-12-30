@@ -6,7 +6,7 @@ fun CardId.displayName(): String =
         CardId.READINESS -> "Readiness"
         CardId.STEPS -> "Steps"
         CardId.HRV -> "Heart Rate Variability"
-        CardId.SLEEP_RHR -> "Sleep RHR"
+        CardId.SLEEP_RHR -> "Sleep HR"
         CardId.SLEEP_DURATION -> "Sleep Duration"
         CardId.SLEEP_ARCHITECTURE -> "Sleep Architecture"
         CardId.STRAIN_RATIO -> "Strain Ratio"

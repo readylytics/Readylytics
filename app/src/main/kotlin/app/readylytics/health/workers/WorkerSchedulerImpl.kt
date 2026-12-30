@@ -5,6 +5,7 @@ import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import app.readylytics.health.core.model.domain.scoring.TrainingReadinessConfig
 import app.readylytics.health.core.model.domain.sync.RecalcTrigger
@@ -40,6 +41,9 @@ class WorkerSchedulerImpl
             const val RESYNC_WORK_NAME = WorkerScheduler.RESYNC_WORK_NAME
             const val DATABASE_MIGRATION_WORK_NAME = WorkerScheduler.DATABASE_MIGRATION_WORK_NAME
 
+            /** Marks requests that read Health Connect, as opposed to recompute-only ones. */
+            internal const val FULL_RESYNC_TAG = "full_resync"
+
             /** WorkManager input `Data` is capped at 10 KB; a diagnostic detail never needs more. */
             private const val MAX_DETAIL_CHARS = 1_000
         }
@@ -63,7 +67,8 @@ class WorkerSchedulerImpl
          * [ExistingWorkPolicy.KEEP], while settings changes append a durable successor with
          * [ExistingWorkPolicy.APPEND_OR_REPLACE]. Rapid settings changes may queue redundant local
          * passes, but the final queued pass captures the newest preferences without silently losing
-         * a request. Expedited so it starts promptly when explicitly requested.
+         * a request. The first sync picks its policy in [firstSyncPolicy]. Expedited so it starts
+         * promptly when explicitly requested.
          *
          * R2-CACHE-001: [startDate]/[endDate], when both provided, carry a bounded recompute-only
          * range (e.g. from `ScoreInvalidation.dependencyClosure`) through to
@@ -103,13 +108,14 @@ class WorkerSchedulerImpl
                     .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
                     .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                     .setInputData(dataBuilder.build())
+                    .apply { if (!recomputeOnly) addTag(FULL_RESYNC_TAG) }
                     .build()
 
             val existingWorkPolicy =
-                if (recomputeOnly) {
-                    ExistingWorkPolicy.APPEND_OR_REPLACE
-                } else {
-                    ExistingWorkPolicy.KEEP
+                when {
+                    recomputeOnly -> ExistingWorkPolicy.APPEND_OR_REPLACE
+                    trigger == RecalcTrigger.FIRST_SYNC -> firstSyncPolicy()
+                    else -> ExistingWorkPolicy.KEEP
                 }
 
             workManager.get().enqueueUniqueWork(
@@ -117,6 +123,27 @@ class WorkerSchedulerImpl
                 existingWorkPolicy,
                 request,
             )
+        }
+
+        /**
+         * KEEP alone would lose the first sync: on a new install the startup recompute may still
+         * occupy the chain, and it reads nothing from Health Connect. A first sync waiting out a
+         * retry delay is restarted, because the user is in the app now; its checkpoint makes the
+         * new request continue where the old one stopped.
+         */
+        private suspend fun firstSyncPolicy(): ExistingWorkPolicy {
+            val unfinished =
+                workManager
+                    .get()
+                    .getWorkInfosForUniqueWorkFlow(RESYNC_WORK_NAME)
+                    .first()
+                    .filterNot { it.state.isFinished }
+            val only = unfinished.singleOrNull()
+            return when {
+                unfinished.none { FULL_RESYNC_TAG in it.tags } -> ExistingWorkPolicy.APPEND_OR_REPLACE
+                only?.state == WorkInfo.State.ENQUEUED && only.runAttemptCount > 0 -> ExistingWorkPolicy.REPLACE
+                else -> ExistingWorkPolicy.KEEP
+            }
         }
 
         override fun cancelResyncWorker() {

@@ -10,6 +10,7 @@ import app.readylytics.health.core.model.domain.repository.WorkoutRouteLookup
 import app.readylytics.health.core.model.domain.repository.StoredWorkoutRouteSnapshot
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
 import androidx.health.connect.client.records.Record
@@ -206,7 +207,13 @@ class HealthConnectRepositoryImplDiscoverDevicesTest {
         }
         coEvery {
             client.readRecords<Record>(match { it.recordType == type && it.pageToken == "denied-page" })
-        } throws failure
+        } answers {
+            if (failure is SecurityException) {
+                coEvery { client.permissionController.getGrantedPermissions() } returns
+                    repo.allPermissions - HealthPermission.getReadPermission(type)
+            }
+            throw failure
+        }
         val outcome = repo.readExerciseSessionsWithCompletion(start, end)
         assertEquals(setOf(if (isElevation) "DISTANCE" else "ELEVATION_GAINED"), outcome.completedIntervalTypes)
         val workout = (outcome.sessions as ReadOutcome.Available).data.single()

@@ -1,10 +1,7 @@
 package app.readylytics.health.core.database.domain.scoring
 
-import app.readylytics.health.core.model.domain.scoring.ScoringConstants
-import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
-import app.readylytics.health.core.scoring.domain.scoring.ComputeHistoricalBaselinesUseCase
-import app.readylytics.health.core.scoring.domain.scoring.ScoringCalculator
-
+import app.readylytics.health.core.database.data.mapper.DailySummaryMapper
+import app.readylytics.health.core.database.testutil.createScoringHistoryRepositoryForTest
 import app.readylytics.health.core.databaseschema.data.local.dao.DailySummaryDao
 import app.readylytics.health.core.databaseschema.data.local.dao.HeartRateDao
 import app.readylytics.health.core.databaseschema.data.local.dao.HrvDao
@@ -13,8 +10,12 @@ import app.readylytics.health.core.databaseschema.data.local.dao.SleepHrSample
 import app.readylytics.health.core.databaseschema.data.local.dao.SleepSessionDao
 import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.SleepSessionEntity
-import app.readylytics.health.core.database.data.mapper.DailySummaryMapper
-import app.readylytics.health.core.database.data.repository.ScoringHistoryRepositoryImpl
+import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
+import app.readylytics.health.core.databaseschema.data.local.entity.HeartRateRecordEntity
+import app.readylytics.health.core.model.domain.scoring.ScoringConstants
+import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
+import app.readylytics.health.core.scoring.domain.scoring.ComputeHistoricalBaselinesUseCase
+import app.readylytics.health.core.scoring.domain.scoring.ScoringCalculator
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -34,7 +35,7 @@ import kotlin.test.assertNull
  * The historical-baseline backfill was changed from ~11 DB queries per day to a fixed, batched set
  * of reads. This test proves the batched path produces **byte-identical** results to the original
  * per-day methods ([BaselineComputer.computeHrvWindowsBetween] excluding the day's own session, and
- * [BaselineComputer.computeAdaptiveBaselineRhrBpmBetween]) by running both independent
+ * [BaselineComputer.computeSleepingHrBaselineBetween]) by running both independent
  * implementations over the same in-memory-faked DAOs and asserting equality across a realistic,
  * varied dataset (invalid nights, missing HRV, sparse HR coverage, partial early windows).
  */
@@ -47,7 +48,7 @@ class BaselineComputerBackfillEquivalenceTest {
     private val minuteBucketDao = mockk<MinuteBucketDao>(relaxed = true)
 
     private val scoringHistoryRepository =
-        ScoringHistoryRepositoryImpl(heartRateDao, hrvDao, sleepSessionDao, dailySummaryDao, minuteBucketDao)
+        createScoringHistoryRepositoryForTest(heartRateDao, hrvDao, sleepSessionDao, dailySummaryDao, minuteBucketDao)
     private val baselineComputer = BaselineComputer(scoringHistoryRepository, scoringCalculator)
 
     private val zone: ZoneId = ZoneId.systemDefault()
@@ -58,6 +59,7 @@ class BaselineComputerBackfillEquivalenceTest {
     private val rmssdById = mutableMapOf<String, List<Float>>()
     private val avgHrById = mutableMapOf<String, Int>()
     private val hrProjectionById = mutableMapOf<String, List<Int>>()
+    private val wakeRecords = mutableListOf<HeartRateRecordEntity>()
 
     private fun dayStartMs(i: Int): Long =
         day0
@@ -108,6 +110,22 @@ class BaselineComputerBackfillEquivalenceTest {
                 } else {
                     (0 until 12).map { 48 + i % 7 + it } // >=10 samples (unsorted ok; fake sorts)
                 }
+            if (i % 5 != 2) addWakeReadings(end, 55 + i % 8) // (i%5==2) nights have no reading around waking
+        }
+    }
+
+    private fun addWakeReadings(
+        wakeMs: Long,
+        bpm: Int,
+    ) {
+        for (minute in -5 until 5) {
+            wakeRecords +=
+                HeartRateRecordEntity(
+                    sourceRecordRef = 1L,
+                    timestampMs = wakeMs + minute * 60_000L,
+                    beatsPerMinute = bpm,
+                    recordType = "SLEEP",
+                )
         }
     }
 
@@ -124,6 +142,9 @@ class BaselineComputerBackfillEquivalenceTest {
             sessions.filter { it.endTime in from until to }.minByOrNull { it.endTime }
         }
         coEvery { dailySummaryDao.getByDate(any()) } returns null
+        coEvery { heartRateDao.getVisibleByTimeRange(any(), any()) } answers {
+            wakeRecords.filter { it.timestampMs in firstArg<Long>()..secondArg<Long>() }
+        }
         coEvery { hrvDao.getSleepRmssdForSessionsMap(any()) } answers {
             val ids = firstArg<List<String>>()
             ids.mapNotNull { id -> rmssdById[id]?.let { id to it } }.toMap()
@@ -177,15 +198,15 @@ class BaselineComputerBackfillEquivalenceTest {
                 zoneId = zone,
                 excludeSessionIds = ownSession?.id?.let(::setOf).orEmpty(),
             )
-        val expectedRhr =
-            baselineComputer.computeAdaptiveBaselineRhrBpmBetween(
+        val expectedSleepingHr =
+            baselineComputer.computeSleepingHrBaselineBetween(
                 fromMs = dayMidnightMs,
                 toMs = nextDayMidnightMs,
                 percentile = percentile,
                 zoneId = zone,
             )
-        val expectedRhrHistory =
-            baselineComputer.rhrHistoryBetween(
+        val expectedSleepingHrHistory =
+            baselineComputer.sleepingHrHistoryBetween(
                 fromMs = dayMidnightMs,
                 toMs = nextDayMidnightMs,
                 percentile = percentile,
@@ -206,11 +227,39 @@ class BaselineComputerBackfillEquivalenceTest {
             "sigmaHistory mismatch for day $dayMidnightMs",
         )
         assertEquals(
-            expectedRhr,
-            actual.rhrBpm ?: ScoringConstants.DEFAULT_RHR_BPM,
-            "rhrBpm mismatch for day $dayMidnightMs",
+            expectedSleepingHr,
+            actual.sleepingHrBpm ?: ScoringConstants.DEFAULT_RHR_BPM,
+            "sleepingHrBpm mismatch for day $dayMidnightMs",
         )
-        assertEquals(expectedRhrHistory, actual.rhrHistory, "rhrHistory mismatch for day $dayMidnightMs")
+        assertEquals(
+            expectedSleepingHrHistory,
+            actual.sleepingHrHistory,
+            "sleepingHrHistory mismatch for day $dayMidnightMs",
+        )
+        assertBackfillMatchesLiveBaselines(actual, dayMidnightMs, percentile, zone)
+    }
+
+    /** The combined daily-scoring call must agree with the backfill on both baselines. */
+    private suspend fun assertBackfillMatchesLiveBaselines(
+        actual: BaselineComputer.BackfillBaseline,
+        dayMidnightMs: Long,
+        percentile: Int,
+        zone: ZoneId,
+    ) {
+        val expectedBaselines =
+            baselineComputer.computeHeartRateBaselinesBetween(
+                fromMs = dayMidnightMs,
+                toMs = Instant.ofEpochMilli(dayMidnightMs).plus(1, ChronoUnit.DAYS).toEpochMilli(),
+                percentile = percentile,
+                restingHrWindow = RestingHrWindow.DEFAULT,
+                zoneId = zone,
+            )
+        assertEquals(expectedBaselines.wakeRhr.bpm, actual.rhrBpm, "rhrBpm mismatch for day $dayMidnightMs")
+        assertEquals(
+            expectedBaselines.sleepingHrBpm,
+            actual.sleepingHrBpm,
+            "live sleepingHrBpm mismatch for day $dayMidnightMs",
+        )
     }
 
     @Test
@@ -292,35 +341,39 @@ class BaselineComputerBackfillEquivalenceTest {
                     percentile,
                     zoneId = zone,
                 )
-            val expectedRhr =
-                baselineComputer.computeAdaptiveBaselineRhrBpmBetween(
+            val expectedSleepingHr =
+                baselineComputer.computeSleepingHrBaselineBetween(
                     fromMs = dayStartMs(dIndex),
                     toMs = dayStartMs(dIndex + 1),
                     percentile = percentile,
                     zoneId = zone,
                 )
             val expectedHistory =
-                baselineComputer.rhrHistoryBetween(
+                baselineComputer.sleepingHrHistoryBetween(
                     fromMs = dayStartMs(dIndex),
                     toMs = dayStartMs(dIndex + 1),
                     percentile = percentile,
                     zoneId = zone,
                 )
 
-            assertEquals(alone[dDate]?.rhrBpm, withFuture[dDate]?.rhrBpm, "future nights leaked into D's rhrBpm")
             assertEquals(
-                alone[dDate]?.rhrHistory,
-                withFuture[dDate]?.rhrHistory,
-                "future nights leaked into D's rhrHistory",
+                alone[dDate]?.sleepingHrBpm,
+                withFuture[dDate]?.sleepingHrBpm,
+                "future nights leaked into D's sleepingHrBpm",
             )
             assertEquals(
-                expectedRhr,
-                withFuture[dDate]?.rhrBpm ?: ScoringConstants.DEFAULT_RHR_BPM,
+                alone[dDate]?.sleepingHrHistory,
+                withFuture[dDate]?.sleepingHrHistory,
+                "future nights leaked into D's sleepingHrHistory",
+            )
+            assertEquals(
+                expectedSleepingHr,
+                withFuture[dDate]?.sleepingHrBpm ?: ScoringConstants.DEFAULT_RHR_BPM,
                 "backfill and live selectors disagree for D")
             assertEquals(
                 expectedHistory,
-                withFuture[dDate]?.rhrHistory,
-                "backfill and live rhrHistory disagree for D",
+                withFuture[dDate]?.sleepingHrHistory,
+                "backfill and live sleepingHrHistory disagree for D",
             )
         }
 
@@ -395,7 +448,7 @@ class BaselineComputerBackfillEquivalenceTest {
                     zoneId = berlin,
                 )
             val liveRhr =
-                baselineComputer.computeAdaptiveBaselineRhrBpmBetween(
+                baselineComputer.computeSleepingHrBaselineBetween(
                     fromMs = startMs(dDate),
                     toMs = startMs(dDate.plusDays(1)),
                     percentile = percentile,
@@ -403,13 +456,13 @@ class BaselineComputerBackfillEquivalenceTest {
                 )
 
             assertEquals(
-                alone[dDate]?.rhrBpm,
-                withFuture[dDate]?.rhrBpm,
+                alone[dDate]?.sleepingHrBpm,
+                withFuture[dDate]?.sleepingHrBpm,
                 "future nights leaked across the DST-spanning batch",
             )
             assertEquals(
                 liveRhr,
-                withFuture[dDate]?.rhrBpm ?: ScoringConstants.DEFAULT_RHR_BPM,
+                withFuture[dDate]?.sleepingHrBpm ?: ScoringConstants.DEFAULT_RHR_BPM,
                 "backfill/live RHR disagree across the DST transition",
             )
         }
@@ -431,8 +484,9 @@ class BaselineComputerBackfillEquivalenceTest {
             batched.values.forEach {
                 assertEquals(emptyList(), it.muHistory)
                 assertEquals(emptyList(), it.sigmaHistory)
+                assertNull(it.sleepingHrBpm)
                 assertNull(it.rhrBpm)
-                assertEquals(emptyList(), it.rhrHistory)
+                assertEquals(emptyList(), it.sleepingHrHistory)
             }
         }
 }

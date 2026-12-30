@@ -249,7 +249,7 @@ class DocumentationDriftTest {
     }
 
     @Test
-    fun `rhr percentile default matches ABOUT md and strings`() {
+    fun `sleeping HR percentile default matches ABOUT md and strings`() {
         assertEquals(5, SettingsDefaults.RESTING_HR_PERCENTILE)
         assertTrue(aboutMd.contains("default 5%"))
         assertTrue(stringsXml.contains("default 5%"))
@@ -704,9 +704,9 @@ private val AGE_BAND_TOLERANCES =
     )
 
 /** Collapses whitespace runs (including line wraps) to a single space for wrap-tolerant matching. */
-private fun normalizeWhitespace(text: String): String = text.replace(Regex("\\s+"), " ")
+internal fun normalizeWhitespace(text: String): String = text.replace(Regex("\\s+"), " ")
 
-private fun readRepoFile(pathFromRepoRoot: String): String {
+internal fun readRepoFile(pathFromRepoRoot: String): String {
     val candidates =
         listOf(
             File(pathFromRepoRoot),
