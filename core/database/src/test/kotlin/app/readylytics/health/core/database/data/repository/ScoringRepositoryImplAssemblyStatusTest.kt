@@ -1,5 +1,6 @@
 package app.readylytics.health.core.database.data.repository
 
+import app.readylytics.health.core.database.testutil.nightHeartRateCalculatorsForTest
 import app.readylytics.health.core.database.data.mapper.DailySummaryMapper
 import app.readylytics.health.core.database.testutil.FIXED_TEST_CLOCK
 import app.readylytics.health.core.database.testutil.RecommendationTestDeps
@@ -126,6 +127,7 @@ class ScoringRepositoryImplAssemblyStatusTest {
                 computeSleepMetricsUseCase,
                 ResolveDailyBaselinesUseCase(baselineComputer),
                 AssembleDailySummaryUseCase(),
+                nightHeartRateCalculatorsForTest(scoringHistoryRepository),
             )
         return createScoringRepositoryForTest(
             loaders = ScoringTestLoaders(
@@ -160,12 +162,7 @@ class ScoringRepositoryImplAssemblyStatusTest {
         coEvery { sleepSessionDao.getOverlapping(any(), any()) } returns emptyList()
         coEvery { sleepSessionDao.countSince(any()) } returns 10
         coEvery { scoringHistoryRepository.countEligibleSleepDaysThrough(any(), any()) } returns 6
-        coEvery {
-            baselineComputer.computeAdaptiveBaselineRhrBpmBetween(any(), any(), any(), any(), any(), null)
-        } returns 60f
-        coEvery {
-            baselineComputer.computeAdaptiveBaselineRhrBpmBetween(any(), any(), any(), any(), any(), any())
-        } returns 60f
+        baselineComputer.stubHeartRateBaselines(60f)
         coEvery { baselineComputer.computeHrvWindowsBetween(any(), any(), any(), any(), any(), null) } returns
             BaselineComputer.HrvWindows(
                 muHistory = emptyList(),

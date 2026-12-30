@@ -1,5 +1,6 @@
 package app.readylytics.health.core.database.domain.scoring.golden
 
+import app.readylytics.health.core.database.testutil.nightHeartRateCalculatorsForTest
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -38,7 +39,7 @@ import app.readylytics.health.core.scoring.domain.scoring.sleep.CurrentNightHrvR
 import app.readylytics.health.core.scoring.domain.scoring.sleep.HrCoverageValidator
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepModifierResolver
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepNadirAnalyzer
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepPercentileRhrCalculator
+import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepingHrCalculator
 import app.readylytics.health.core.scoring.domain.scoring.strategies.LoadScoringStrategy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.RasScoringStrategy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.SleepScoringStrategy
@@ -254,7 +255,7 @@ class WalkForwardCorrectionEquivalenceTest {
                         scoringConfigFactory = deps.configFactory,
                         encryptionManager = FakeEncryptionManager(),
                         hrvResolver = CurrentNightHrvResolver(deps.historyRepo),
-                        sleepPercentileRhrCalculator = SleepPercentileRhrCalculator(deps.historyRepo),
+                        sleepingHrCalculator = SleepingHrCalculator(deps.historyRepo),
                         nadirAnalyzer = SleepNadirAnalyzer(deps.calculator),
                         coverageValidator = HrCoverageValidator(),
                         sleepModifierResolver = sleepModifierResolver,
@@ -269,6 +270,7 @@ class WalkForwardCorrectionEquivalenceTest {
             computeSleepMetricsUseCase = computeSleepMetricsUseCase,
             resolveDailyBaselinesUseCase = resolveDailyBaselinesUseCase,
             assembleDailySummaryUseCase = AssembleDailySummaryUseCase(),
+            nightHeartRates = nightHeartRateCalculatorsForTest(deps.historyRepo),
         )
     }
 }

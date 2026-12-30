@@ -8,13 +8,12 @@ import java.time.LocalDate
  * days strictly prior to [scoreDay] ([scoreDay - BASELINE_DAYS, scoreDay)).
  *
  * Aligned with HRV's `priorSleepDays` population (which strictly excludes the day being scored),
- * the RHR baseline excludes the current night's nadir/percentile. This eliminates self-inclusion
- * attenuation of RHR Z-scores and ensures overnight metrics are measured against prior history.
+ * both heart-rate baselines (sleeping HR and wake-up RHR) exclude the current night. This
+ * eliminates self-inclusion attenuation of RHR Z-scores and ensures overnight metrics are measured
+ * against prior history.
  *
- * Pure, no I/O -- shared by the historical backfill batch path
- * ([BaselineComputer.computeDayBackfillBaseline]) and the live per-day paths
- * ([BaselineComputer.computeAdaptiveBaselineRhrBpmBetween], [BaselineComputer.rhrHistoryBetween])
- * so every RHR-window-consuming code path applies the exact same membership rule regardless
+ * Pure, no I/O -- applied through [RestingHrBaselineComputer] by the historical backfill and the live
+ * per-day paths alike, so every RHR-window-consuming code path applies the exact same membership rule regardless
  * of how it assembled its [HistoricalSleepDay] list.
  */
 internal fun historicalRhrWindow(

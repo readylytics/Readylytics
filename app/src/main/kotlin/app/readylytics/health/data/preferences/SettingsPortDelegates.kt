@@ -7,6 +7,7 @@ import app.readylytics.health.core.model.domain.preferences.AboutPreferences
 import app.readylytics.health.core.model.domain.preferences.BackupSettings
 import app.readylytics.health.core.model.domain.preferences.HeartRateZoneSettings
 import app.readylytics.health.core.model.domain.preferences.PhysiologySettings
+import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
 import app.readylytics.health.core.model.domain.preferences.SleepSettings
 import app.readylytics.health.core.model.domain.preferences.SyncSettings
 import app.readylytics.health.core.model.domain.preferences.ThresholdSettings
@@ -91,6 +92,8 @@ internal interface SleepBaselineAndLoadSettings {
 
     suspend fun updateRestingHrPercentile(percentile: Int)
 
+    suspend fun updateRestingHrWindow(window: RestingHrWindow)
+
     suspend fun updateStrainLoadSourceMode(mode: LoadSourceMode)
 
     suspend fun updateRasSourceMode(mode: LoadSourceMode)
@@ -127,6 +130,8 @@ internal class SleepBaselineAndLoadSettingsDelegate(
     override suspend fun updateRhrBaselineOverride(bpm: Float?) = physiology.updateRhrBaselineOverride(bpm)
 
     override suspend fun updateRestingHrPercentile(percentile: Int) = physiology.updateRestingHrPercentile(percentile)
+
+    override suspend fun updateRestingHrWindow(window: RestingHrWindow) = physiology.updateRestingHrWindow(window)
 
     override suspend fun updateStrainLoadSourceMode(mode: LoadSourceMode) = sync.updateStrainLoadSourceMode(mode)
 

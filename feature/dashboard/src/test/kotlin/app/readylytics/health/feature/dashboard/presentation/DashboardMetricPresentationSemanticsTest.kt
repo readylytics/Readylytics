@@ -15,6 +15,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 import app.readylytics.health.core.ui.R as CoreUiR
 
 class DashboardMetricPresentationSemanticsTest : DashboardMetricPresentationFactoryTestBase() {
@@ -76,12 +77,15 @@ class DashboardMetricPresentationSemanticsTest : DashboardMetricPresentationFact
     }
 
     @Test
-    fun `rhr visual uses rounded override baseline instead of raw baseline`() {
+    fun `the baseline override applies to the resting HR visual and not to the sleep HR visual`() {
         val cards =
             factory.build(
                 summary().copy(
                     restingHeartRate = 62,
                     restingHrRatio = 1.11f,
+                    sleepingHeartRate = 52,
+                    sleepingHrBaselineBpm = 50f,
+                    baselineCalculatedAtDate = LocalDate.of(2026, 6, 1),
                 ),
                 preferences().copy(rhrBaselineOverride = 55.6f),
                 null,
@@ -92,8 +96,8 @@ class DashboardMetricPresentationSemanticsTest : DashboardMetricPresentationFact
         val sleepVisual = cards.getValue(CardId.SLEEP_RHR).visual as UniversalMetricVisual.PersonalBaseline
         val restingVisual = cards.getValue(CardId.RESTING_HR).visual as UniversalMetricVisual.PersonalBaseline
 
-        assertEquals(56f, sleepVisual.baselineValue)
-        assertEquals(62f / 56f, sleepVisual.ratio!!)
+        assertEquals(50f, sleepVisual.baselineValue)
+        assertEquals(52f / 50f, sleepVisual.ratio!!)
         assertEquals(56f, restingVisual.baselineValue)
         assertEquals(62f / 56f, restingVisual.ratio!!)
     }
@@ -126,14 +130,16 @@ class DashboardMetricPresentationSemanticsTest : DashboardMetricPresentationFact
     }
 
     @Test
-    fun `hrv and rhr visuals stay ready on calibrating day when explicit overrides supply baselines`() {
+    fun `only cards with an explicit override are ready on a calibrating day`() {
         val cards =
             factory.build(
                 summary().copy(
                     nocturnalHrv = 42,
                     restingHeartRate = 62,
+                    sleepingHeartRate = 52,
                     isCalibrating = true,
                     rhrBpm = null,
+                    sleepingHrBaselineBpm = null,
                     hrvMuMssd = null,
                     hrvBaseline = null,
                 ),
@@ -155,13 +161,13 @@ class DashboardMetricPresentationSemanticsTest : DashboardMetricPresentationFact
         val restingHrVisual = cards.getValue(CardId.RESTING_HR).visual as UniversalMetricVisual.PersonalBaseline
 
         assertEquals(MetricStatus.OPTIMAL, cards.getValue(CardId.HRV).status)
-        assertEquals(MetricStatus.OPTIMAL, cards.getValue(CardId.SLEEP_RHR).status)
+        assertEquals(MetricStatus.CALIBRATING, cards.getValue(CardId.SLEEP_RHR).status)
         assertEquals(MetricStatus.OPTIMAL, cards.getValue(CardId.RESTING_HR).status)
         assertNull(hrvVisual.unavailableReason)
-        assertNull(sleepRhrVisual.unavailableReason)
+        assertEquals(UniversalMetricUnavailableReason.BASELINE_NOT_READY, sleepRhrVisual.unavailableReason)
         assertNull(restingHrVisual.unavailableReason)
         assertEquals(42f / 40f, hrvVisual.ratio!!)
-        assertEquals(62f / 60f, sleepRhrVisual.ratio!!)
+        assertNull(sleepRhrVisual.ratio)
         assertEquals(62f / 60f, restingHrVisual.ratio!!)
     }
 

@@ -63,13 +63,19 @@ object DailyPromptFormatter {
                 "sigma ${numberOrUnavailable(today.hrvSigmaMssd)}",
         )
         appendLine(
-            "- Resting heart rate today: ${intOrUnavailable(today.restingHeartRate)} bpm — vs. baseline ratio " +
+            "- Resting heart rate around waking: ${intOrUnavailable(today.restingHeartRate)} bpm " +
+                "— vs. baseline ratio " +
                 "${numberOrUnavailable(today.restingHrRatio)}, baseline sigma ${numberOrUnavailable(today.rhrSigma)}",
+        )
+        appendLine(
+            "- Sleeping heart rate last night (low percentile, not a resting heart rate): " +
+                "${intOrUnavailable(today.sleepingHeartRate)} bpm — baseline " +
+                "${numberOrUnavailable(today.sleepingHrBaselineBpm)} bpm",
         )
         appendLine("- Last night's nocturnal HRV: ${intOrUnavailable(today.nocturnalHrv)}")
         appendLine(
             "- z-scores vs. this person's own baseline (standard deviations from personal norm): " +
-                "HRV ${numberOrUnavailable(today.zLnHrv)}, RHR ${numberOrUnavailable(today.zRhr)}",
+                "HRV ${numberOrUnavailable(today.zLnHrv)}, sleeping heart rate ${numberOrUnavailable(today.zRhr)}",
         )
         appendLine("- Baseline last (re)calculated: ${dateOrUnavailable(today.baselineCalculatedAtDate)}")
         appendLine("- Today completed workouts: ${today.todayCompletedWorkouts}")

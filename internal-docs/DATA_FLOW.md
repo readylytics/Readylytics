@@ -53,7 +53,7 @@ Paths below are rooted at the project root. Module prefixes are explicit, for ex
                │   columns in place, near-no-op on identical re-ingest; others: @Upsert on stable id
                ▼
 ┌──────────────────────────────┐
-│  HealthDatabase (SQLite v23) │   26 entities — single source of truth
+│  HealthDatabase (SQLite v24) │   26 entities — single source of truth
 └──────────────┬───────────────┘
                │ raw DAO reads (local; no further HC calls)
                ▼
@@ -414,7 +414,7 @@ plaintext is `EncryptionRequired`; encrypted v5/v6 is `MigrationRequired`, encry
 without IO. `DatabaseModule` guards Room construction with a purely cached readiness assertion (`readiness.value == Ready`), without performing file IO or inspection. Room database provision is IO-free: `getOrCreateFactory()` returns `DeferredSqlCipherOpenHelper`, which defers native library loading, key retrieval, and delegate helper opening until the first readable or writable database access. Constructing the helper, querying databaseName, configuring WAL, and closing an unopened helper perform no disk IO or key operations. Startup, activity injection, blocked migration screens, and worker construction resolve Room and DB-backed dependencies lazily only after readiness reaches `Ready`.
 `DatabasePreparationRunner` performs inspection, plaintext read-only version validation, export,
 and any external v7 preparation inside the injected IO dispatcher. Plaintext versions outside
-5..23 are rejected before export. Before measuring free bytes, preparation reclaims only abandoned
+5..24 are rejected before export. Before measuring free bytes, preparation reclaims only abandoned
 `.cipher_tmp` and its WAL/SHM/journal sidecars through the key manager. Reclamation and the complete plaintext export
 share its existing JVM ReentrantLock/cross-process FileLock; a live target cannot be unlinked by
 another manager/process. Export takes one acquisition, uses the unlocked key-fetch core internally,
@@ -427,7 +427,7 @@ committed WAL without changing its journal mode, explicitly copies `user_version
 checking cancellation and atomically replacing the source. A cancellation or failure before
 replacement leaves committed source data usable. Encrypted Room-managed files bypass both export
 and the external migrator. Preparation re-inspects and reports complete only for actual `Ready`;
-Room still owns migrations from v7 to the unchanged database version 23. Pure readiness, phase, progress, result, and
+Room still owns migrations from v7 to the current database version 24. Pure readiness, phase, progress, result, and
 `DatabaseReadinessInspector` contracts live in
 `core/model/src/main/kotlin/app/readylytics/health/core/model/domain/migration/DatabaseMigrationModels.kt`;
 the SQLCipher/file-backed `DatabaseReadinessGate` lives in `core:database` and implements that
@@ -585,7 +585,12 @@ on `scan_seen_ids(sourceId)` (the Task 9 GC's `runId`-less existence check, prev
 scan) and `index_hr_v10_timestamp_source` on `heart_rate_records(timestampMs, sourceRecordRef)` (the
 Task 8 rollup streamer's keyset page, previously a temp B-tree sort). Both are additive to this
 still-unreleased v23, not a new migration version.
-The current Room schema version = 23.
+Version 24 (`Migration23To24`) separates sleeping HR from resting HR on `daily_summaries`: it adds
+`sleepingHeartRate`, `sleeping_hr_baseline_bpm` and `sleeping_hr_sigma` and copies the existing
+`restingHeartRate`/`rhr_bpm`/`rhr_sigma` into them, because every value written before v24 was the
+sleeping percentile. From v24 on the original three columns hold the wake-up resting HR (§2.2). Until
+the scoring-version 9 recompute (§1.4) has rewritten a row, they still hold the old sleeping value.
+The current Room schema version = 24.
 
 **Workout distance and elevation come from separate records, not the session.** An
 `ExerciseSessionRecord` carries no distance — the recording app writes `DistanceRecord` and
@@ -700,7 +705,7 @@ skipped by the restore reader's `else -> skipValue()` branch.
   **Plausibility tier-consistency:** the warm rollup (`MinuteBucketDao.rollupIntoBucketsBefore`) and the
   everyday-HR load reads both filter implausible samples (`beatsPerMinute BETWEEN 30 AND 230`); the
   hot-path sleep-RHR reads apply the same predicate (`HeartRateDao.getSleepHrSamplesForSession`,
-  `getSleepHrProjectionForSessions`, `getAvgSleepHrForSessions`) so the sleep percentile RHR and avg RHR
+  `getSleepHrProjectionForSessions`, `getAvgSleepHrForSessions`) so the sleeping HR percentile and avg sleep HR
   are bit-consistent whether read from raw or reconstructed warm samples. `HeartRateDao.observeSleepHrTimelineForSession`
   (raw tier only) intentionally stays unfiltered by plausibility; the repository-level
   `HeartRateRepositoryImpl.observeSleepHrTimelineForSession` (UI chart) merges this with the
@@ -859,7 +864,7 @@ per-bucket (min/avg/max or percentile) replay values are unchanged.
 | `BloodPressureRecordEntity`    | `blood_pressure_records`    | `id: String` (composite)               | systolic/diastolic, `timestampMs`, `deviceName`                                                                                                           |
 | `OxygenSaturationRecordEntity` | `oxygen_saturation_records` | `id: String` (composite)               | %, `timestampMs`, `deviceName`                                                                                                                            |
 | `BodyTemperatureRecordEntity`  | `body_temperature_records`  | `id: String` (composite)               | `celsius`, `timestampMs`, `deviceName`                                                                                                                     |
-| `DailySummaryEntity`           | `daily_summaries`           | `dateMidnightMs: Long`                 | computed scores (sleep/load/readiness), frozen baselines (`hrv_mu_mssd`, `hrv_sigma_mssd`, `rhr_bpm`, `rhr_sigma`, `hr_max`, …), weight/BP/SpO2/body-temp snapshots (`avgSleepingBodyTemp` — nightly average, never a scoring input), VO2 max snapshot (`vo2Max`, `vo2MaxSource`), morning workout guidance (`workoutRecommendationJson` — opaque, encoded/decoded only via `WorkoutRecommendationCodec`, null means "not calculated yet") |
+| `DailySummaryEntity`           | `daily_summaries`           | `dateMidnightMs: Long`                 | computed scores (sleep/load/readiness), frozen baselines (`hrv_mu_mssd`, `hrv_sigma_mssd`, `rhr_bpm`, `rhr_sigma` — wake-up RHR; `sleeping_hr_baseline_bpm`, `sleeping_hr_sigma` — sleeping HR; `hr_max`, …), weight/BP/SpO2/body-temp snapshots (`avgSleepingBodyTemp` — nightly average, never a scoring input), VO2 max snapshot (`vo2Max`, `vo2MaxSource`), morning workout guidance (`workoutRecommendationJson` — opaque, encoded/decoded only via `WorkoutRecommendationCodec`, null means "not calculated yet") |
 | `Vo2MaxRecordEntity`           | `vo2_max_records`           | `id: String` (HC id)                   | `timestampMs`, `vo2Max` (mL/kg/min), `measurementMethod` (nullable), `deviceName`                                                                         |
 | `InsightDismissalEntity`       | `insight_dismissals`        | `(dateMidnightMs: Long, type: String)` | `type: String` (LATE_NADIR, SICK_INDICATOR, STRONG_RECOVERY_SIGNAL, LOAD_SPIKE_RECOVERY_STRAIN, …) — represents dismissed dashboard insights                                                       |
 | `AuditEventEntity`             | `audit_events`              | `id: Long` (auto)                      | `type`, `occurredAtEpochMs`, optional coarse `detail` for local backup/restore/key-lifecycle events                                                       |
@@ -1137,7 +1142,7 @@ formula:
    `core/ui/.../common/TrendPeriodAggregation.kt`. The RHR/HRV charts additionally
    plot a muted per-bucket *historical baseline* line (`historicalRhrBaseline`/`historicalHrvBaseline`)
    derived from each day's frozen baseline (`DailyMetricsMapper.rhrBaselineRounded`/
-   `hrvBaselineRounded`, frozen-only rows, honoring any override). The whole-range average
+   `hrvBaselineRounded`, frozen-only rows; the RHR line honors `rhrBaselineOverride`). The whole-range average
    (`historicalRhrBaselineAverage`/`historicalHrvBaselineAverage`) drives the background zone bands
    (`historicalRhrZoneBands`/`historicalHrvZoneBands`); the "Baseline" legend scalar instead prefers
    the current day's frozen baseline (`VitalsPresentationState.rhr/hrv.baseline`, the same rounded
@@ -1176,7 +1181,7 @@ out of `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/
 | :------------------------------ | :----------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `ScoringRepository` (interface)   | `core/model/src/main/kotlin/app/readylytics/health/core/model/domain/repository/ScoringRepository.kt`   | Contract for daily computation in domain types: `computeDailySummary(day): DailySummary`, `persist(summary)`, `computeAndPersistDailySummary(day, steps?)`, `toReadinessResult(summary)`. Domain callers never depend on Room entity shapes; targetDate is explicit (no ambient `LocalDate.now()` defaults) and date resolution uses injected `Clock`. |
 | `ScoringDayDataLoader`            | `core/database/src/main/kotlin/app/readylytics/health/core/database/data/repository/ScoringDayDataLoader.kt` | Single data loader owning all 10 Room DAOs for scoring pipeline data access: loads workouts, exercise HR samples, hot/warm merged minute buckets, sleep sessions, latest body metrics, historical daily summaries, and TRIMP points; handles `workout_records.modelTrimp` write-backs and daily summary persistence. `ScoringRepositoryImpl` (`core/scoring/.../domain/dailysummary`, bound to `ScoringRepository` in `app/di/RepositoryModule`) reaches SQLite only through this loader and its siblings. The scoring loaders return domain types only (`ScoringWorkout`, `SleepSession`, `DomainHeartRateSample`, `DailyRasValues`, `Vo2MaxReading`), never Room entities. `ScoringWorkout` is a partial view of a workout row, so the `modelTrimp` write-back re-reads the stored rows inside the publication transaction and changes only the model-TRIMP columns. The assemblers and computers reach the four loaders through ports in `core/model/.../domain/repository`: `ScoringDayStore` (`ScoringDayDataLoader`), `ScoringSeriesSource` (`ScoringSeriesLoader`), `ScoringHeartRateSource` (`ScoringHeartRateDataLoader`) and `ScoringBodyMetricsSource` (`BodyMetricsDataLoader`), bound in `ScoringInputBindingsModule`. The captured publication crosses `ScoringDayStore` as an opaque `DayPublicationHandle`. |
-| `ReadinessSummaryCoordinator`     | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/ReadinessSummaryCoordinator.kt` | Coordinates sleep aggregation (`resolveSleepAggregation`) and calibrated/uncalibrated daily summary finalization (`computeUncalibratedSummary`, `computeCalibratedSummary`). It is `suspend` and reads through the `ScoringDayStore`, `ScoringSeriesSource` and `ScoringHistoryRepository` ports; the pure part of the sleep aggregation is `aggregateSleepDay` in `SleepAggregation.kt` next to it; hence the `Coordinator` suffix rather than `*UseCase`. Internal parameter-object decomposition (pure relocation, no new data hop): both compute methods now take a shared `ReadinessBaseInputs` (session, currentSessionIds, baseSummary, avgSpo2, avgBodyTemp); `computeCalibratedSummary` additionally takes `CalibratedScoringContext` (targetDate, zoneId, nextDayMidnightMs, dailyTrimpRaw, trimpEverydayHr, initialBaselines, scoringConfig, prefs, sleepDayPolicy, trimpContext, baselineContext) and its trimp-bucketing preamble was extracted into the private `resolveTrimpSeries` helper. Formulas unchanged. |
+| `ReadinessSummaryCoordinator`     | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/ReadinessSummaryCoordinator.kt` | Coordinates sleep aggregation (`resolveSleepAggregation`) and calibrated/uncalibrated daily summary finalization (`computeUncalibratedSummary`, `computeCalibratedSummary`). It is `suspend` and reads through the `ScoringDayStore`, `ScoringSeriesSource` and `ScoringHistoryRepository` ports; the pure part of the sleep aggregation is `aggregateSleepDay` in `SleepAggregation.kt` next to it; hence the `Coordinator` suffix rather than `*UseCase`. Internal parameter-object decomposition (pure relocation, no new data hop): both compute methods now take a shared `ReadinessBaseInputs` (session, currentSessionIds, baseSummary, avgSpo2, avgBodyTemp); `computeCalibratedSummary` additionally takes `CalibratedScoringContext` (targetDate, zoneId, nextDayMidnightMs, dailyTrimpRaw, trimpEverydayHr, initialBaselines, scoringConfig, prefs, sleepDayPolicy, trimpContext, baselineContext, runContext) and its trimp-bucketing preamble was extracted into the private `resolveTrimpSeries` helper. Formulas unchanged. |
 | `RasTotalsComputer`               | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/RasTotalsComputer.kt` | Internal decomposition of `ScoringRepositoryImpl` (extracted from `computeRas`/`sumRasLastSixDays`): computes daily RAS and total-RAS fields (workout-only and everyday-HR) from raw TRIMP + frozen/session scaling factor, summing the previous six days' summaries via `ScoringSeriesLoader.loadPreviousDaysRas`. Pure relocation — no new data source, no schema change, formulas identical. |
 | `ScoringDayContextResolver`       | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/ScoringDayContextResolver.kt` | Internal decomposition of `ScoringRepositoryImpl`: resolves the per-day `ScoringDayContext` (scoring zone, midnight boundaries, `SleepDayPolicy`, prior `DailySummary`, frozen `InitialBaselines`, `ScoringConfig`) via `scoringConfigFactory` + `ResolveDailyBaselinesUseCase` + `ScoringHistoryRepository`. Pure relocation. |
 | `DayAssembler`                    | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/DayAssembler.kt` | Hilt-injected `@Singleton` decomposition of `ScoringRepositoryImpl`: assembles one scoring day without persisting (`computeDay` → `ScoringDayContextResolver` → `DailyTrimpComputer` → `ReadinessSummaryCoordinator.resolveSleepAggregation` → `RasTotalsComputer` → `FinalSummaryAssembler` → telemetry + `MorningRecommendationAssembler` via `finalizeAssembly`), returning a `ComputedDay` (the `DayAssembly`, staged `modelTrimp` updates, and a `commitWalkForwardContexts` lambda the repository invokes only after a successful persist -- or, on the non-persisting `computeDailySummary` path, after confirming a genuine candidate -- never speculatively). Runs on the injected `@DefaultDispatcher`. Pure relocation. |
@@ -1188,13 +1193,36 @@ out of `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/
 | `ScoringHistoryRepository`        | `core/model/src/main/kotlin/app/readylytics/health/core/model/domain/repository/ScoringHistoryRepository.kt` | Pure-domain history port used by baseline and sleep scoring. `ScoringHistoryRepositoryImpl` in `core/database` owns DAO access and converts persistence rows/projections to domain models before returning them; date-bearing summary reads require the scoring `ZoneId` so `DailySummaryMapper` preserves deterministic calendar-day identity. |
 | `ScoringRepositoryImpl`           | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/ScoringRepositoryImpl.kt` | All entry points (`computeDailySummary(day)` and `computeAndPersistDailySummary(day, steps?)`) are serialized by `calculationMutex` because `computeDailySummary` writes `workout_records.modelTrimp` updates back to SQLite via `ScoringDayDataLoader`. `ScoringRepositoryImpl` no longer touches DAOs directly; all scoring data access flows through `ScoringDayDataLoader` (day loads, walk-forward trimp context, modelTrimp write-back, persist). `computeDailySummary(day)` orchestrates: data loader fetch → daily TRIMP/RAS → baseline resolve/freeze → sleep aggregation & finalize via `ReadinessSummaryCoordinator` → return domain `DailySummary`. `computeAndPersistDailySummary(day, steps?)` is the production sync entrypoint: it mutex-locks, snapshots preferences once, computes with that snapshot, optionally applies a fresh step count, then maps back through `DailySummaryMapper` and writes `DailySummaryEntity` using the **same scoring zone snapshot**. The "Calibrating" gate (< 7 sleep sessions in the last 42 days → raw sleep/recovery measurements only; Sleep Score, Load Score, and Readiness remain hidden) is hosted by the `CalibrationGate` collaborator. **Both sync flows recompute exclusively through this repository — formulas are never duplicated in the sync engine.** Day boundaries (`dateMidnightMs`), affected-date attribution, raw fetch windows, TRIMP bucketing, and persisted summary midnight all resolve through the **stored scoring timezone** (`UserPreferences.scoringZoneId` → `scoringZone()`, seeded once from the device zone by a DataStore migration), not `ZoneId.systemDefault()`, so identical SQLite + preferences reproduce identical scores across devices/timezones. Historical workout and everyday-HR TRIMP DAOs return timestamp/value rows; `TrimpDateBucketer` converts each timestamp with that stored zone before ATL/CTL aggregation, and the ATL/CTL history fetch start is derived from `targetDate.minusDays(84).atStartOfDay(zone)` rather than subtracting fixed 24-hour durations, so DST boundaries stay calendar-correct. The same stored zone is threaded through `DailySummaryMapper` when data crosses domain/storage boundary, plus `CircadianConsistencyRepository`, `HrvBaselineProvider`, `RhrBaselineProvider`, and `ComputeHistoricalBaselinesUseCase`. |
 
-### 2.2 Resting Heart Rate (RHR) — percentile "nocturnal floor"
+### 2.2 Resting HR (around waking) and sleeping HR
 
-| Component                                          | Path                                                   | Model / inputs                                                                                                                                                                                                                                                                                                                                                                                                        |
-| :------------------------------------------------- | :----------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SleepPercentileRhrCalculator`                     | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/sleep/SleepPercentileRhrCalculator.kt` | `collect(session, dayMidnight, percentile)` — sorts overnight sleep HR samples and takes the configured **percentile** as the nightly resting nadir; baseline = median of historical nightly percentile values over a 30-day sleep-session window. In a walk-forward the window comes from the run's night cache (§2.4). Default percentile = `SettingsDefaults.RESTING_HR_PERCENTILE` (**5th**; user-configurable, validator range **1–15** in `domain/validation/SettingsValidators.kt`). |
-| `BaselineComputer.computeAdaptiveBaselineRhrBpmBetween()` | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/BaselineComputer.kt`                   | Live recompute variant of the 30-day / percentile logic, filtering invalid sessions (insufficient samples / failed sleep validation). WP-11: membership over the 30-day window is resolved via `historicalRhrWindow` (§2.4, below the backfill discussion), shared with the backfill path; its historical-fallback read (no persisted baseline row yet) is bounded to the requested date's own scoring-zone day end, never `Clock.now()`/the system zone. |
-| `historicalRhrWindow()`                            | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/HistoricalRhrWindow.kt`                | Pure, internal selector: `days.filter { it.scoreDay >= scoreDay - BASELINE_DAYS && it.scoreDay < scoreDay }`. The single membership rule shared by backfill (`computeDayBackfillBaseline`) and every live RHR path (`computeAdaptiveBaselineRhrBpmBetween`, `rhrHistoryBetween`) — see §2.4's WP-11 note for why the batched backfill needs it. Strictly excludes the current day `D` (half-open window `[scoreDay - BASELINE_DAYS, scoreDay)`), aligning with HRV's `priorSleepDays` contract and eliminating self-inclusion attenuation of RHR Z-scores. |
+Two separate measures with separate baselines. They must never be substituted for each other.
+
+| | Resting HR (RHR) | Sleeping HR |
+| :-- | :-- | :-- |
+| What it is | Median HR around the end of the core sleep | Low percentile of HR during the core sleep |
+| Setting | `restingHrWindow` (default 30 min before to 10 min after waking) | `restingHrPercentile` (default 5th, range 1–15; the stored name predates the split) |
+| Stored value | `restingHeartRate`, `restingHrRatio` | `sleepingHeartRate` |
+| Stored baseline | `rhr_bpm`, `rhr_sigma` | `sleeping_hr_baseline_bpm`, `sleeping_hr_sigma` |
+| Drives | RHR cards, Vitals trend, heart-rate reserve in TRIMP, RAS, VO2 Max | Restoration, Sleep Score, Readiness, recovery flags, insights, morning recommendation |
+| User override | `rhrBaselineOverride` | none |
+
+`zRhr`, `rhrDeltaBpm` and `rhrScore` keep their historical names but are all based on **sleeping HR**.
+
+| Component | Path | Model / inputs |
+| :-- | :-- | :-- |
+| `WakeRestingHrCalculator` | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/sleep/WakeRestingHrCalculator.kt` | `calculate(core, window, zoneId, cache)` — reads both storage tiers through `getHeartRateRecordsByTimeRange` for `[max(wake − before, coreStart), wake + after)`, clipped to the end of the wake-up day (not the scoring day: a sleep that starts before the evening cutoff is scored on its start date and can end after midnight). Drops `EXERCISE` samples and values outside 30–100 bpm, averages per minute, then takes the median of the minutes, so that dense sampling after waking cannot dominate and raw and rolled-up data agree. Fewer than 3 minutes with data → `null`, with **no fallback to sleeping HR**. Naps never define the wake time. |
+| `SleepingHrCalculator` | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/sleep/SleepingHrCalculator.kt` | `calculate(sessionIds, percentile)` — the configured percentile over all samples of the core sleep's sessions. The scored night and the baseline nights share one rule, `nearestRankPercentile` (`core/model/.../domain/util/PercentileUtils.kt`). In a walk-forward the night comes from the run's night cache (§2.4). |
+| `RestingHrBaselineComputer` | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/RestingHrBaselineComputer.kt` | Builds the nightly populations behind both baselines from the same valid nights (`historicalRhrWindow`). Shared by the live and the backfill path. |
+| `BaselineComputer.computeHeartRateBaselinesBetween()` / `computeSleepingHrBaselineBetween()` | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/BaselineComputer.kt` | Live 30-day medians. The first returns both baselines from one pass over the prior nights and serves the daily scoring; the second returns the sleeping HR only and serves the morning recommendation, whose window ends at wake time. Both exclude the scored night and invalid nights (failed sleep validation). The historical-fallback read (no persisted baseline row yet) is bounded to the requested date's own scoring-zone day end, never `Clock.now()`/the system zone. |
+| `historicalRhrWindow()` | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/HistoricalRhrWindow.kt` | Pure, internal selector: `days.filter { it.scoreDay >= scoreDay - BASELINE_DAYS && it.scoreDay < scoreDay }`. The single membership rule shared by backfill (`computeDayBackfillBaseline`) and every live path of both baselines — see §2.4's WP-11 note for why the batched backfill needs it. Strictly excludes the current day `D` (half-open window `[scoreDay - BASELINE_DAYS, scoreDay)`), aligning with HRV's `priorSleepDays` contract and eliminating self-inclusion attenuation of the z-scores. |
+
+**Window setting.** `RestingHrWindow` (before 0–60, after 0–30, 5-minute steps, at least 10 minutes in
+total; `SettingsValidators.RESTING_HR_WINDOW_RULE`) is part of the scoring snapshot and of the resync
+checkpoint identity. Changing it enqueues a recompute-only pass over the retained history, because
+recomputing only today would compare a new-window RHR with an old-window baseline.
+
+**Walk-forward cost.** `WalkForwardBaselineContext.wakeRestingHrCache` keeps each night's value (also
+`null`) per window, so a resync reads each wake window once instead of once per overlapping baseline day.
 
 ### 2.3 Training Impulse (TRIMP) — multi-model engine
 
@@ -1354,7 +1382,11 @@ the full retention window through today may advance it. A killed or failed pass 
 the version unchanged, so a later full/unbounded run (or another launch's startup gate) still converges
 it.
 
-The Phase 2–4 scoring fixes raise the current scoring version to **8** (v6: late-nadir penalty compares the nadir offset against the core cluster's clock recovery window, and the deep/REM architecture denominator uses `SleepDayAggregate.architectureDurationMinutes`; v7: RHR baseline window excludes the scored night, RHR σ is floored at 1.5 bpm, and the HRV σ blend reaches 100% at 56 nights; v8: ATL/CTL use the unified zero-initialized calendar-day EWMA with a 28-day history and `CTL >= 5` floor guard, circadian consistency excludes evaluation nights from its baseline, and live/frozen RHR baselines converge on the unrounded nadir median): the late-nadir penalty now compares
+Splitting resting HR from sleeping HR (§2.2) raises the current scoring version to **9**: RHR, its
+baseline, TRIMP, RAS, load and estimated VO2 Max change for every day, so the startup gate described
+below recomputes the retained history once. Health Connect is not read again.
+
+The Phase 2–4 scoring fixes raised the scoring version to **8** (v6: late-nadir penalty compares the nadir offset against the core cluster's clock recovery window, and the deep/REM architecture denominator uses `SleepDayAggregate.architectureDurationMinutes`; v7: RHR baseline window excludes the scored night, RHR σ is floored at 1.5 bpm, and the HRV σ blend reaches 100% at 56 nights; v8: ATL/CTL use the unified zero-initialized calendar-day EWMA with a 28-day history and `CTL >= 5` floor guard, circadian consistency excludes evaluation nights from its baseline, and live/frozen RHR baselines converge on the unrounded nadir median): the late-nadir penalty now compares
 the nadir offset against the core cluster's clock recovery window, and the deep/REM architecture
 denominator — together with the `validateNight` stage-fraction and duration gates on both the live
 (`ComputeSleepMetricsUseCase`) and historical (`HistoricalSleepDayAssembler`) paths — uses
@@ -1509,14 +1541,14 @@ The user-configurable week start day is persisted in `UserPreferences.weekStartD
 stay reserved (never reused) so old payloads/backups still deserialize.
 
 `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/BaselineComputer.kt` computes and snapshots per-day frozen baselines:
-`hrMax`, `rhrBpm`, `rhrSigma`, HRV `mu`/`sigma` (with profile-prior blending for new users),
+`hrMax`, `rhrBpm`/`rhrSigma` (wake-up RHR), `sleepingHrBaselineBpm`/`sleepingHrSigma`, HRV `mu`/`sigma` (with profile-prior blending for new users),
 `rasScalingFactor`, and physiology profile. Baselines freeze once
 calibrated (≥ 7 valid sessions); before that, `ScoringRepositoryImpl` reports
 **"Calibrating"** and emits raw sleep/recovery measurements without Sleep Score,
 Load Score, or Readiness.
 
 Once a daily baseline snapshot exists, scoring for that day uses the frozen
-`hrvMuMssd`, `hrvSigmaMssd`, `rhrBpm`, and `rhrSigma` values instead of
+`hrvMuMssd`, `hrvSigmaMssd`, `rhrBpm`, `rhrSigma`, `sleepingHrBaselineBpm`, and `sleepingHrSigma` values instead of
 recomputing them from whatever historical rows happen to be present later.
 Normal sync, 60-day resync, 365-day resync, and unlimited resync must therefore
 produce the same `DailySummaryEntity` for a target day when raw records,
@@ -1553,29 +1585,29 @@ all per-day HRV/RHR windows for the unfrozen subset via the **batched**
 subset instead of ~11 queries per day — which reproduces the per-day `compute*Between`
 window/validity/nadir math exactly. Daily baseline upper bounds are treated as exclusive next-day
 midnights before hitting Room's inclusive `getBetween` predicate, so a session ending exactly at
-the next midnight belongs to the next day. The same backfill path also carries the RHR history used
-to freeze `rhrSigma` for later RHR z-score restoration (guarded by equivalence tests). The per-day
+the next midnight belongs to the next day. The same backfill path also carries both heart-rate
+histories, used to freeze `rhrSigma` and `sleepingHrSigma` (guarded by equivalence tests). The per-day
 UPDATEs are collapsed into a single transaction by the backfill use-case.
 
-**WP-11 (RHR window membership & baseline unification):** every RHR-window-consuming method above -- the batched
-backfill's `computeDayBackfillBaseline`, the live `computeAdaptiveBaselineRhrBpmBetween`, and the
-`rhrHistoryBetween` "display percentile" assembly -- derives its nadir/percentile population from
+**WP-11 (heart-rate window membership & baseline unification):** every heart-rate-window-consuming method above -- the batched
+backfill's `computeDayBackfillBaseline`, the live `computeSleepingHrBaselineBetween`/`computeHeartRateBaselinesBetween`, and
+`sleepingHrHistoryBetween` -- derives its population from
 one pure, internal selector, `historicalRhrWindow(days, scoreDay)` (same package as
 `BaselineComputer`): the last `BASELINE_DAYS` (30) days strictly prior to `scoreDay` (`[scoreDay - BASELINE_DAYS, scoreDay)`), strictly excluding `scoreDay` itself.
 Because `computeBackfillBaselines` shares one prefetched `HistoricalSleepDay` batch across every
 requested day (see PERF-002/WP-22 below), a day's own window must be re-bounded on both ends before
-its nadirs are read out of that shared batch -- otherwise a later day's sharply different night
+its values are read out of that shared batch -- otherwise a later day's sharply different night
 (present only because some *other* requested day pulled it into the shared prefetch) silently
-leaks into an earlier day's RHR baseline. `historicalRhrWindow` is that re-bound, applied
+leaks into an earlier day's baselines. `historicalRhrWindow` is that re-bound, applied
 identically by every call site so backfill and live never disagree on which nights count.
-Both the nadir population (feeding `rhrBpm`) and the display-percentile population (`rhrHistory`) are gated by `it.canContributeToBaseline`, eliminating divergence between live and frozen baselines across passes.
+Both populations (`wakeRhrHistory`, feeding `rhrBpm`, and `sleepingHrHistory`, feeding `sleepingHrBaselineBpm`) are gated by `it.canContributeToBaseline`, eliminating divergence between live and frozen baselines across passes.
 HRV's separate `priorSleepDays` follows the same strictly prior-day contract (`< scoreDay`).
 Furthermore, `computeBaselineMetrics` preserves historical `hrvSigma` when earlier HRV samples exist even if the current night has no HRV samples; this is a baseline value, not a night measurement -- `zLnHrv` stays null for a night without HRV samples regardless.
-In downstream restoration scoring, RHR variability is floored at `RHR_MIN_SIGMA_BPM = 1.5f` (single `flooredRhrSigma()` helper in `RhrSigma.kt`; fallback `max(0.05f * mu, 1.5f)`), preventing false-positive recovery drops when day-to-day RHR variation is very small. The floor is applied **once, where a sigma is computed from a population** (live `computeBaselineMetrics`, backfill `ComputeHistoricalBaselinesUseCase`, the strategy's own history fallback); a persisted/frozen `rhrSigma` is read back as stored and never re-floored, so a frozen day replays the sigma it was scored against.
-**RHR z-score mu and the no-prior-nights case:** the live z-score mu is the *unrounded* nadir-median baseline (`RhrZScoreParams.liveBaselineRhr`), identical to the unrounded frozen `rhrBpm`, so a live pass and a frozen replay of the same night agree (the rounded `baselineRhrValue` is used only for the optimal-RHR check and the display delta). With no prior eligible nights there is no RHR baseline: the batched backfill stores `rhrBpm = null` (not `DEFAULT_RHR_BPM`), the live pass has an empty `rhrValues`, and `zRhr` stays null (calibrating/neutral) unless an explicit `rhrBaselineOverride` is set. RHR sigma additionally needs at least two prior nights. Because the scored night is excluded, the RHR baseline comes online one night after the HRV-inclusive counts the Calibrating gate uses.
+In downstream restoration scoring, sleeping HR variability is floored at `RHR_MIN_SIGMA_BPM = 1.5f` (single `flooredRhrSigma()` helper in `RhrSigma.kt`; fallback `max(0.05f * mu, 1.5f)`), preventing false-positive recovery drops when night-to-night variation is very small. The wake-up RHR's stored sigma uses the same floor. The floor is applied **once, where a sigma is computed from a population** (live `computeBaselineMetrics`, backfill `ComputeHistoricalBaselinesUseCase`, the strategy's own history fallback); a persisted/frozen sigma is read back as stored and never re-floored, so a frozen day replays the sigma it was scored against.
+**Heart-rate z-score mu and the no-prior-nights case:** the live `zRhr` mu is the *unrounded* sleeping HR baseline (`RhrZScoreParams.liveBaselineRhr`), identical to the unrounded frozen `sleepingHrBaselineBpm`, so a live pass and a frozen replay of the same night agree (the rounded `baselineSleepingHr` is used only for the optimal check and the delta). With no prior eligible nights there is no baseline: the batched backfill stores `rhrBpm = null` and `sleepingHrBaselineBpm = null` (not `DEFAULT_RHR_BPM`), the live pass has an empty history, and `zRhr` stays null (calibrating/neutral). The user's `rhrBaselineOverride` replaces the wake-up RHR baseline only and never reaches `zRhr`. A sigma additionally needs at least two prior nights. Because the scored night is excluded, both baselines come online one night after the HRV-inclusive counts the Calibrating gate uses.
 The same task also bounded
 the historical-baseline **fallback** reads inside
-`computeAdaptiveBaselineRhrBpmBetween`/`computeHrvBaselineBetween` (reached from `RhrBaselineProvider`/
+`computeHeartRateBaselinesBetween`/`computeHrvBaselineBetween` (reached from `RhrBaselineProvider`/
 `HrvBaselineProvider` when no persisted baseline row exists yet): these previously read via
 `ScoringHistoryRepository.getSleepSessionsSince(fromMs)`, an unbounded-above query, so a fallback
 lookup for a past date could read sessions dated after it. They now call the bounded
@@ -1592,7 +1624,7 @@ touch days that never had the bug manifest in their data.
 aggregation machinery (`filterValidBaselineSessions`, `buildHistoricalSleepDays`, and the
 `HistoricalSleepDay` per-night data class) is extracted out of `BaselineComputer` into
 `HistoricalSleepDayAssembler` (same package), shared by every windowed (`*Between`) baseline method.
-`computeAdaptiveBaselineRhrBpmBetween`/`computeHrvBaselineBetween`/`computeHrvWindowsBetween` each gained
+The RHR, sleeping HR, `computeHrvBaselineBetween` and `computeHrvWindowsBetween` methods each gained
 an optional `prefetchedSessions` parameter (default `null`, behavior unchanged): the RECOMPUTE walk-forward calls
 `BaselineComputer.prefetchWalkForwardSessions(startDate, endDate, zoneId)` once (covering the
 widest lookback, `maxOf(56, 60)` = 60 days, covering both the 56-day HRV sigma window and the
@@ -1605,7 +1637,7 @@ only the data source changes).
 
 **Run-owned night caching (WP-22):** `WalkForwardBaselineContext` maintains an in-memory run-owned cache of nightly aggregations (`NightCacheKey(sessionId, sourceGeneration, scoringSnapshotId)`) memoizing ordered BPM (`List<Int>`) and average BPM per sleep session. Because percentiles and restoration nadirs only depend on sleep HR samples, this memoization eliminates repeated raw sample scans and expansions across overlapping baseline lookback windows while guaranteeing bit-identical equivalence to the reference implementation. The cache is bound to the immutable run identity and discarded on cancellation or retry.
 
-Every baseline-window consumer in a walk-forward reads through this cache: `ResolveDailyBaselinesUseCase`, `ReadinessSummaryCoordinator` (HRV baseline), `SleepBaselineWindowResolver` (RHR history, HRV windows), `SleepPercentileRhrCalculator` (30-night resting-HR percentile window) and `MorningRecoveryLoader` (the same windows at wake time). `ScoringDayContext.baselineContext`/`runContext` and `SleepMetricsRequest.baselineContext`/`runContext` carry the cache and its key. **A new window consumer must pass both**: omitting them compiles, scores identically and silently re-reads 30–56 nights per call. The context also memoizes the maturity count (`eligibleSleepDaysThrough`): one `countEligibleSleepDaysThroughBatch` full-history scan per run instead of four scans per day. `WalkForwardNightReuseTest` pins both the heart rate and HRV read counts and equality with the uncached path. Single-day recomputes (`RecomputeTodayUseCase`) have no context and still take the uncached path.
+Every baseline-window consumer in a walk-forward reads through this cache: `ResolveDailyBaselinesUseCase`, `ReadinessSummaryCoordinator` (HRV baseline), `SleepBaselineWindowResolver` (sleeping HR history, HRV windows), `SleepingHrCalculator` (the scored night's own percentile) and `MorningRecoveryLoader` (the same windows at wake time). `ScoringDayContext.baselineContext`/`runContext` and `SleepMetricsRequest.baselineContext`/`runContext` carry the cache and its key; their `nightCache` property joins the two into one `NightCacheScope`. **A new window consumer must pass `nightCache`**: omitting it compiles, scores identically and silently re-reads 30–56 nights per call. The context also memoizes the maturity count (`eligibleSleepDaysThrough`): one `countEligibleSleepDaysThroughBatch` full-history scan per run instead of four scans per day. `WalkForwardNightReuseTest` pins both the heart rate and HRV read counts and equality with the uncached path. Single-day recomputes (`RecomputeTodayUseCase`) have no context and still take the uncached path.
 
 ### 2.4.1 Biphasic sleep-day aggregation
 
@@ -1789,9 +1821,9 @@ on `DailySummaryEntity`/`DailySummary` were already nullable before this task an
 | `RecoveryFlagEvaluator`      | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/components/RecoveryFlagEvaluator.kt` | Evaluates daily `RecoveryFlag` set (`CALIBRATING`, `HRV_MISSING`, `SUSPICIOUS_STAGE_RATIO`, `NADIR_DELAYED`, `ILLNESS_ONSET`, `STRONG_RECOVERY_SIGNAL`, `WORKOUT_IMPACT`, `REST_DAY_SUCCESS`, `REST_DAY_NO_IMPACT`). Suppresses HRV-comparison insights when HRV is missing. |
 | `RasScoringStrategy`         | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/strategies/RasScoringStrategy.kt`   | **CTL (42-day)** and **ATL (7-day)** exponential moving averages of daily TRIMP. Pure Kotlin. Implements unified zero-initialized calendar-day EWMA (iterating every calendar day with zero TRIMP on rest days; no `size == 1` cliff, no 35f placeholder). |
 | `ComputeSleepMetricsUseCase` | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/ComputeSleepMetricsUseCase.kt`      | Consumes the nap-inclusive `scoringSession` (duration), `architectureDurationMinutes` (stage-eligible duration for deep/REM denominator, §2.4.1), and the core-only `CoreRecoveryInput` (`SleepMetricsRequest.core`; nadir-timing/fragmentation, §2.4.1 WP-14/C4) from `ReadinessSummaryCoordinator.resolveSleepAggregation(...)`, then assembles sleep/readiness metrics for the day from the strategies + baselines + modifiers. When computing the contributor duration sub-score, passes `scoringConfig.hypersomniaOnsetRatio` to ensure oversleep scaling matches the overall sleep score strategy. Delegating Z-score calculations to `BaselineZScoreComputer` and restoration scoring to `RestorationScoreAssembler`. `invoke` is a staged composition (config → baseline window → night evidence → baseline metrics → modifiers → calibration → nocturnal scoring → summary assembly); the baseline window is resolved by `SleepBaselineWindowResolver` and nocturnal sleep/readiness scoring by `NocturnalSleepScorer`. |
-| `SleepBaselineWindowResolver` | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/SleepBaselineWindowResolver.kt` | Structural collaborator for `ComputeSleepMetricsUseCase`. Returns the frozen baseline snapshot from the summary on a frozen day, otherwise queries live RHR history and HRV μ/σ windows from `BaselineComputer` (scoped by `SleepDayPolicy`). |
-| `NocturnalSleepScorer` | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/NocturnalSleepScorer.kt` | Structural collaborator for `ComputeSleepMetricsUseCase`. Runs the nocturnal sleep/readiness scoring for a night with a nocturnal RHR; formulas live in the strategies/assemblers it delegates to. |
-| `BaselineZScoreComputer`     | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/BaselineZScoreComputer.kt`         | Pure collaborator for `ComputeSleepMetricsUseCase`. Computes HRV and RHR Z-scores, and nocturnal RHR delta BPM against active or frozen baselines. |
+| `SleepBaselineWindowResolver` | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/SleepBaselineWindowResolver.kt` | Structural collaborator for `ComputeSleepMetricsUseCase`. Returns the frozen baseline snapshot from the summary on a frozen day, otherwise queries live sleeping HR history and HRV μ/σ windows from `BaselineComputer` (scoped by `SleepDayPolicy`). |
+| `NocturnalSleepScorer` | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/NocturnalSleepScorer.kt` | Structural collaborator for `ComputeSleepMetricsUseCase`. Runs the nocturnal sleep/readiness scoring for a night with a sleeping HR; formulas live in the strategies/assemblers it delegates to. |
+| `BaselineZScoreComputer`     | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/BaselineZScoreComputer.kt`         | Pure collaborator for `ComputeSleepMetricsUseCase`. Computes HRV and sleeping HR Z-scores (`zRhr`), and the sleeping HR delta BPM (`rhrDeltaBpm`) against active or frozen baselines. |
 | `RestorationScoreAssembler`  | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/RestorationScoreAssembler.kt`      | Pure collaborator for `ComputeSleepMetricsUseCase`. Assembles restoration score `sRest` with saturation bounds and late-nadir penalty. |
 | `CircadianConsistencyRepository` | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/CircadianConsistencyRepository.kt` | Live bed/wake-time consistency score using `CircadianTimeMath` circular math. The allowed deviation **threshold** resolves through the single `CircadianThresholdDefaults.resolveThreshold(profile, override)` (Athlete 20 / Active 30 / Sedentary 45 min; override wins). Habitual bed and wake times are established by `CircadianWakeBaseline` using circular median (`CircadianTimeMath.circularMedianMinutes`) over the `consistencyBaselineDays` nights **before** the `consistencyEvaluationDays` evaluation nights, so a scored night never defines its own "usual" time (self-inclusion would pull deviations toward zero); when fewer than `CircadianWakeBaseline.MIN_BASELINE_SESSIONS` earlier nights exist, the baseline falls back to the most recent nights (evaluation nights included) instead of extending Calibrating. Daily bed/wake deviations are computed circularly in `[-720, 720]` via `CircadianTimeMath.circularDeviationMinutes` / `circularSignedOffsetMinutes`, correctly handling wrap-around across midnight and noon without linear distortion. The encrypted `circadianThresholdOverride` is the user knob; a legacy non-default flat `consistencyThresholdMinutes` is honored as an override for back-compat. `Ready` presentation status delegates to the shared `core:model` circadian-status classifier; `Calibrating` and `MissingData` keep their dedicated statuses. The former per-profile strategy classes are deleted — there is now one resolver. Exposes `scoreFor(targetDate)` as a direct scoring input for the sleep regularity multiplier. |
 
@@ -1869,7 +1901,7 @@ To guard scoring calculations against unintended architectural or algorithmic re
 | :--- | :--- | :--- |
 | `ScoringGoldenSnapshotTest` | `core/database/src/test/kotlin/app/readylytics/health/core/database/domain/scoring/golden/ScoringGoldenSnapshotTest.kt` | Locks 6 representative single-day execution paths against checked-in JSON fixtures in `core/database/src/test/resources/golden/` (`day_with_workouts_and_frozen_snapshot.json`, `day_with_sleep_spanning_midnight.json`, `day_with_no_sleep_session.json`, `day_with_early_return_uncalibrated.json`, `day_with_hrmax_from_prefs_vs_snapshot.json`, `day_with_nap_and_supplemental_sleep.json`). Uses mock-free fakes and in-memory `HealthDatabase`. Regenerated via `-Dupdate.golden=true`. |
 | `GoldenFixtureWalkForwardTest` | `core/database/src/test/kotlin/app/readylytics/health/core/database/domain/scoring/golden/GoldenFixtureWalkForwardTest.kt` | Multi-year walk-forward regression test locking end-to-end multi-day scoring state against `core/database/src/test/resources/golden/scoring_walk_forward_golden.json`. |
-| `ScoringEquivalenceGoldenTest` | `core/database/src/test/kotlin/app/readylytics/health/core/database/domain/scoring/golden/ScoringEquivalenceGoldenTest.kt` | Verifies mathematical equivalence between hot-tier (raw 1s samples) and warm-tier (1-minute bucket rollups) TRIMP and sleep percentile RHR calculation paths. |
+| `ScoringEquivalenceGoldenTest` | `core/database/src/test/kotlin/app/readylytics/health/core/database/domain/scoring/golden/ScoringEquivalenceGoldenTest.kt` | Verifies mathematical equivalence between hot-tier (raw 1s samples) and warm-tier (1-minute bucket rollups) TRIMP and sleeping HR percentile calculation paths. |
 
 ### 2.8 Residual Fatigue
 
@@ -2071,7 +2103,7 @@ The calculation is always on; users can optionally visualize Residual Fatigue ac
 
 VO2 Max processing occurs across several layers:
 - **Ingestion:** Wearable VO2 Max records are ingested from Health Connect (`READ_VO2_MAX`) via `HealthConnectBodyMetricsReader.readVo2MaxRecords` and persisted as `vo2_max_records` in Room.
-- **Resolver:** `FinalSummaryAssembler` selects the estimated-value calculator from the user's `vo2MaxEstimationMethod` preference (`Vo2MaxEstimationMethod.HR_RATIO` | `MATERKO_ADAPTED`), then `Vo2MaxSourceResolver.resolve` chooses between that tagged estimate and the latest wearable value according to `vo2MaxSourceMode` (Auto, Wearable only, Estimate only). Both estimates are unavailable until scoring calibration completes; the Materko-adapted path consumes the same day's stable resting-HR baseline plus `exp(hrvMuMssd)` (the resolved frozen-or-computed RMSSD baseline used by the daily summary).
+- **Resolver:** `FinalSummaryAssembler` selects the estimated-value calculator from the user's `vo2MaxEstimationMethod` preference (`Vo2MaxEstimationMethod.HR_RATIO` | `MATERKO_ADAPTED`), then `Vo2MaxSourceResolver.resolve` chooses between that tagged estimate and the latest wearable value according to `vo2MaxSourceMode` (Auto, Wearable only, Estimate only). Both estimates are unavailable until scoring calibration completes; both use the same day's wake-up resting-HR baseline (§2.2), and the Materko-adapted path adds `exp(hrvMuMssd)` (the resolved frozen-or-computed RMSSD baseline used by the daily summary).
 - **Estimation:** `UthVo2MaxCalculator` implements the Uth et al. (2004) resting-HR-ratio method. `MaterkoAdaptedVo2MaxCalculator` implements the experimental resting-RHR + RMSSD-baseline adaptation and documents its departures from the published Materko model (CDR omitted, pNN50 approximated from RMSSD) and its supported-input guards — see the calculator's own doc comment for the full derivation. Persisted sources distinguish `ESTIMATED_UTH` from `ESTIMATED_MATERKO_ADAPTED`; there is no Room schema change for this addition, and existing `ESTIMATED_UTH` rows are unaffected. The two methods diverge on out-of-range behavior: `UthVo2MaxCalculator` clamps its result to `[15.0, 95.0]`, while `MaterkoAdaptedVo2MaxCalculator` returns `null` (no estimate) for results outside its supported range rather than clamping.
 - **Classification:** `CooperNormsClassifier` benchmarks the resulting VO2 Max into 5 categories (Superior, Excellent, Good, Fair, Poor) based on the user's age and sex (using Cooper Institute normative data).
 
@@ -2179,18 +2211,18 @@ those are computed at next-day midnight, where a nap recorded later the same day
 them. Instead it re-runs the *same* `ComputeSleepMetricsUseCase` with the same formulas and a
 narrowed `SleepMetricsRequest`:
 
-- `dayEndMs = wakeTimeMs`, so `SleepBaselineWindowResolver.resolve`'s RHR history and HRV μ/σ windows stop at the
+- `dayEndMs = wakeTimeMs`, so `SleepBaselineWindowResolver.resolve`'s sleeping HR history and HRV μ/σ windows stop at the
   wake time;
 - `currentSessionIds = { selected session }`, so nightly HRV (`CurrentNightHrvResolver`, floating
-  mean — never a rounded UI value) and nocturnal RHR come from that record alone;
+  mean — never a rounded UI value) and sleeping HR come from that record alone. The wake-up RHR is not an input here, so readings
+  taken after waking can never reach the recommendation;
 - `prefetchedSessions` pre-truncated at the wake time, so the regularity modifier's circadian score
   (`SleepModifierResolver` → `CircadianConsistencyRepository.scoreFor`) cannot see a later nap;
-- `rhrBaselineValue` **re-derived** at the wake time. `ScoringDayContext.initialBaselines.rhrBaselineValue`
-  cannot be forwarded: for an unfrozen day it comes from `computeAdaptiveBaselineRhrBpmBetween(dayMidnight,
+- `sleepingHrBaselineValue` **re-derived** at the wake time. `ScoringDayContext.initialBaselines.sleepingHrBaselineValue`
+  cannot be forwarded: for an unfrozen day it comes from `computeSleepingHrBaselineBetween(dayMidnight,
   nextDayMidnight)`, a window that deliberately includes the day's own later sessions, and it becomes
-  `baselineRhrValue` → `zRhr` → `isRhrOptimal` → `RecoveryFlag.ILLNESS_ONSET` → Rest. The loader calls the
-  same method with `toMs = wakeTime`, following `ResolveDailyBaselinesUseCase`'s precedence (user override →
-  computed → `DEFAULT_RHR_BPM`);
+  `baselineSleepingHr` → `zRhr` → `isRhrOptimal` → `RecoveryFlag.ILLNESS_ONSET` → Rest. The loader calls the
+  same method with `toMs = wakeTime` and falls back to `DEFAULT_RHR_BPM`, like `ResolveDailyBaselinesUseCase`;
 - `forceLiveBaselines = true`, which keeps the pass on live, `dayEndMs`-bounded windows even after the day's
   baseline has been frozen (below).
 
@@ -2211,13 +2243,13 @@ computation failure is deliberately *not* dressed up as one of the unavailable
 so cancellation still propagates.
 
 **Why the freeze is bypassed here.** Ordinary scoring reads a day's frozen baseline snapshot
-(`hrvMuMssd`/`hrvSigmaMssd`/`rhrBpm`/`rhrSigma`) once `AssembleDailySummaryUseCase` stamps
+(`hrvMuMssd`/`hrvSigmaMssd`/`sleepingHrBaselineBpm`/`sleepingHrSigma`) once `AssembleDailySummaryUseCase` stamps
 `baselineCalculatedAtDate`, and `BaselineComputer`'s `*Between` methods refuse to recompute a frozen day at
 all. But that snapshot was itself computed with `dayEndMs = next-day midnight`. A morning-anchored caller
 that honoured it would silently switch bounding regimes the instant a day froze, so the *first* assembly of
 a day and every *later* replay of the same day could disagree — defeating the reproducibility this section
 exists to guarantee. `SleepMetricsRequest.forceLiveBaselines` (default `false`) and
-`BaselineComputer.computeHrvWindowsBetween`/`computeAdaptiveBaselineRhrBpmBetween`'s `ignoreFrozenSnapshot`
+`BaselineComputer.computeHrvWindowsBetween`/`computeSleepingHrBaselineBetween`'s `ignoreFrozenSnapshot`
 (default `false`) are the opt-outs that keep the recommendation on one regime. They are only sound because
 the recomputed values feed the evaluator alone and are never written back into `daily_summaries`'s frozen
 baseline columns (`hrv_mu_mssd`, `hrv_sigma_mssd`, `rhr_bpm`, `rhr_sigma`, …) or any TRIMP/readiness field —
@@ -2231,7 +2263,7 @@ passes the caller's value straight through), so the loader resolves it through t
 the daily pipeline uses, with `toMs = wakeTime`. A frozen day short-circuits to calibrated in both paths —
 the freeze stamp is only ever written for a day that already passed this gate.
 
-Beyond `rhrBaselineValue` and `forceLiveBaselines`, no *bounding* fields were needed; `dayEndMs`,
+Beyond `sleepingHrBaselineValue` and `forceLiveBaselines`, no *bounding* fields were needed; `dayEndMs`,
 `currentSessionIds` and `prefetchedSessions` already existed for ordinary daily scoring, which continues to
 pass next-day midnight, the aggregated core cluster, and the walk-forward prefetch. (`SleepMetricsRequest`
 did later gain `core: CoreRecoveryInput` for WP-14/C4 — see §2.4.1 — but this loader satisfies it with a
@@ -2495,7 +2527,7 @@ checking for `WorkInfo.State.RUNNING` or `WorkInfo.State.ENQUEUED`). This durabl
 reliably reflects active or enqueued work across the unique work chain. The previous ephemeral
 `ForegroundSyncGateway.isResyncing` bridge was removed. All scoring-input Settings controls — Resync button, Data-Sources
 Apply, Recalculate scores, HR zones, physiology profile, TRIMP/RAS sliders, sleep scoring inputs
-(goal/weight-profile/oversleep/merge-gap/etc.), HRV/RHR baseline overrides, resting-HR percentile,
+(goal/weight-profile/oversleep/merge-gap/etc.), HRV/RHR baseline overrides, resting-HR window, sleeping-HR percentile,
 HRR tolerance, circadian threshold, and load-source pickers — disable while `isResyncing` is `true`, so no
 resync or recompute can be kicked off mid-resync. Display/theme, unit-system, retention, step-goal,
 backup, and issue-reporting controls stay enabled.
@@ -2595,7 +2627,7 @@ Feature paths and ViewModels maintain strict ownership of time queries by accept
 | `core/model/src/main/kotlin/app/readylytics/health/core/model/domain/model/VitalStatusClassifiers.kt`      | Domain — canonical steps/heart-rate status seams     | `StepsStatusClassifier` and `HeartRateStatusClassifier` classify display statuses         |
 | `core/model/src/main/kotlin/app/readylytics/health/core/model/domain/service/HealthMetricsService.kt`     | Domain — canonical BP status seam and facade         | delegates BMI/body-fat assessments; owns blood-pressure assessment and component chart-band metadata derived from the same thresholds |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/calculation/HealthMetricsCalculator.kt` | Domain — facade (delegates)                     | `assessBmi()`/`assessBodyFatPercent()` → `BodyCompositionAssessment`; `assessBloodPressure()` → `HealthMetricsService` |
-| `core/database/src/main/kotlin/app/readylytics/health/core/database/data/local/HealthDatabase.kt`                                             | Storage — Room DB (v23)                             | 26 entities; pre-bridge Room migration chain ends at v6; external migration owns v7; Room owns v7→v23 |
+| `core/database/src/main/kotlin/app/readylytics/health/core/database/data/local/HealthDatabase.kt`                                             | Storage — Room DB (v24)                             | 26 entities; pre-bridge Room migration chain ends at v6; external migration owns v7; Room owns v7→v24 |
 | `core/database/src/main/kotlin/app/readylytics/health/core/database/data/migration/DatabaseReadinessGate.kt`                                            | Storage — pre-Room readiness guard                  | Checking initially; plaintext requires encryption without key access; missing or encrypted v7..`DATABASE_VERSION` ready; encrypted v5/v6 require external migration |
 | `app/src/main/kotlin/app/readylytics/health/data/migration/DatabasePreparationRunner.kt` | Storage — IO preparation before Room | plaintext version/space preflight and encryption; lazy v5/v6 migration; re-inspect Ready |
 | `core/database/src/main/kotlin/app/readylytics/health/core/database/data/security/PlaintextDatabaseExporter.kt` | Storage — native plaintext export | preserve user_version and committed WAL; discard stale target; close/validate then cancellable atomic replacement |
@@ -2634,7 +2666,9 @@ Feature paths and ViewModels maintain strict ownership of time queries by accept
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/ReadinessSummaryCoordinator.kt`                         | Processing — readiness summary coordinator          | coordinates sleep aggregation & calibrated/uncalibrated summary assembly               |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/ScoringRepositoryImpl.kt`                                 | Processing — scoring orchestrator                   | serializes day scoring, persist-then-commit; delegates to `DayAssembler`/`WalkForwardContextLoader` |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/DayAssembler.kt`                                          | Processing — scoring day assembler                  | TRIMP/RAS → final summary (via `FinalSummaryAssembler`) → morning recommendation         |
-| `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/sleep/SleepPercentileRhrCalculator.kt`                     | Processing — RHR                                    | **RHR nocturnal-floor percentile** (default 5th, 30-day window)                          |
+| `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/sleep/WakeRestingHrCalculator.kt` | Processing — resting HR | **RHR around waking** (median, default 30 min before to 10 min after) |
+| `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/sleep/SleepingHrCalculator.kt` | Processing — sleeping HR | **Sleeping HR percentile** (default 5th) |
+| `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/RestingHrBaselineComputer.kt` | Processing — baselines | nightly populations behind the RHR and sleeping HR baselines (30-day window) |
 | `core/model/src/main/kotlin/app/readylytics/health/core/model/domain/scoring/TrimpModel.kt`                                             | Processing — TRIMP model enum                       | BANISTER / I_TRIMP / CHENG                                                               |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/RasCalculator.kt`                                          | Processing — TRIMP/RAS                              | **TRIMP (default BANISTER)**; RAS = TRIMP × scaling (cap 75)                             |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/ComputeWorkoutTrimpUseCase.kt`                             | Processing — per-workout TRIMP                      | model from `prefs.trimpModel`                                                            |
@@ -2642,15 +2676,15 @@ Feature paths and ViewModels maintain strict ownership of time queries by accept
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/GetWorkoutDisplayMetricsUseCase.kt`                        | Processing — per-workout display metrics            | orchestrates 42-day history fetching and delegates to `ComputeWorkoutLoadMetricsUseCase` |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/ResolveDailyBaselinesUseCase.kt`                           | Processing — baseline resolution                    | resolves pre- and post-computation baselines & frozen snapshots                          |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/AssembleDailySummaryUseCase.kt`                           | Processing — summary assembly                       | assembles uncalibrated & calibrated DailySummary snapshots                               |
-| `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/BaselineComputer.kt`                                       | Processing — baselines                              | hrMax / RHR / HRV mu·sigma / RAS factor; freeze + calibration                            |
+| `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/BaselineComputer.kt`                                       | Processing — baselines                              | hrMax / RHR / sleeping HR / HRV mu·sigma / RAS factor; freeze + calibration                            |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/strategies/SleepScoringStrategy.kt`                        | Processing — sleep score                            | Duration 40% / Architecture 20% / Restoration 25% / Fragmentation 15% (default Balanced profile) |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/strategies/LoadScoringStrategy.kt`                         | Processing — load/readiness                         | Strain Ratio (ATL/CTL); readiness composite; hrvSigma prior fallback (<2 samples) and blend (7..56 samples, `HRV_SIGMA_BLEND_MAX_N` = 56); computeRhrZScore with `RHR_MIN_SIGMA_BPM = 1.5f` floor |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/components/RecoveryFlagEvaluator.kt`                      | Processing — recovery flags                         | Evaluates recovery flags (illness onset, strong recovery, workout impact, rest day, missing data) |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/strategies/RasScoringStrategy.kt`                          | Processing — training load                          | CTL (42-day) / ATL (7-day) EMA                                                           |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/ComputeSleepMetricsUseCase.kt`                             | Processing — sleep metrics assembly                 | sleep + restoration                                                                      |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/SleepBaselineWindowResolver.kt` | Processing — baseline window resolution | frozen snapshot vs live RHR/HRV baseline windows |
-| `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/NocturnalSleepScorer.kt` | Processing — nocturnal sleep/readiness scoring | sleep + readiness for nights with nocturnal RHR |
-| `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/BaselineZScoreComputer.kt`                                 | Processing — Z-score computation                    | HRV & RHR Z-scores, nocturnal RHR delta BPM                                              |
+| `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/NocturnalSleepScorer.kt` | Processing — nocturnal sleep/readiness scoring | sleep + readiness for nights with a sleeping HR |
+| `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/BaselineZScoreComputer.kt`                                 | Processing — Z-score computation                    | HRV & sleeping HR Z-scores, sleeping HR delta BPM                                              |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/RestorationScoreAssembler.kt` | Processing — restoration assembly | restoration score (sRest) assembly and contributor subscores |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/StageIntegrity.kt`                                      | Processing — stage integrity                        | `StageIntegrity.hasNoStageBreakdown` (deep == rem == 0 with duration > 0) used by `validateNight` |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/sleep/IntervalCoverageAccumulator.kt`                  | Processing — coverage accumulator                   | accumulates HR timestamps capping gaps at 15 minutes (`900_000L`)                         |
@@ -2671,7 +2705,7 @@ Feature paths and ViewModels maintain strict ownership of time queries by accept
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/CircadianTimeMath.kt` | Processing — circular time math (pure) | circular median, signed offset, and circular deviation across 1440-minute day cycle, handling midnight and noon wrap-around |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/CircadianWakeBaseline.kt` | Processing — habitual bed/wake times (pure) | shared ≥180-min / ≥3-session baseline selection + circular median (`CircadianTimeMath`), used by the circadian score and the morning anchor (§2.11.1) |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/recommendation/MorningRecommendationAssembler.kt` | Processing — morning snapshot | anchor selection → bounded recovery inputs → evaluator → example selection (§2.11.1) |
-| `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/recommendation/MorningRecoveryLoader.kt` | Processing — bounded recovery inputs | re-runs `ComputeSleepMetricsUseCase` bounded at the wake time (`forceLiveBaselines`, wake-bounded RHR baseline, `CalibrationGate` at wake); frozen-profile HRV bounds; `computeAt` fatigue (§2.11.2) |
+| `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/recommendation/MorningRecoveryLoader.kt` | Processing — bounded recovery inputs | re-runs `ComputeSleepMetricsUseCase` bounded at the wake time (`forceLiveBaselines`, wake-bounded sleeping HR baseline, `CalibrationGate` at wake); frozen-profile HRV bounds; `computeAt` fatigue (§2.11.2) |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/CalibrationGate.kt` | Processing — calibration gate | frozen + `resolveCalibrationState`-validated (or no count/phase metadata to validate) ⇒ calibrated, else live valid-night count; optional `toMs` for the morning anchor (§2.4, §2.11.2) |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/recommendation/WorkoutExampleLoader.kt` | Processing — example candidates | 30-day pre-wake window, pre-narrowed rows, one summary prefetch, fresh display metrics per load (§2.11.3) |
 | `core/model/src/main/kotlin/app/readylytics/health/core/model/domain/repository/WalkForwardFatigueContext.kt` | Processing — walk-forward accumulator | prefetched impulse series + running accumulated fatigue (WP-27) |

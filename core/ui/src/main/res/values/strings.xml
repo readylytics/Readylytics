@@ -140,8 +140,8 @@
     <string name="label_steps">Steps</string>
     <string name="label_spo2">SpO2</string>
     <string name="label_body_temperature">Body temperature</string>
-    <string name="tooltip_sleep_rhr">Average heart rate during sleep.\nTarget: lower or equal to
-        your 30-day rolling average. (Lower = Recovered)</string>
+    <string name="tooltip_sleep_rhr">Your sleeping heart rate: a low percentile of all readings during your main sleep.\nTarget: lower or equal to
+        your 30-day baseline. (Lower = Recovered)</string>
     <string name="tooltip_sleep_hrv">Variation between heartbeats in milliseconds.\nTarget: Within
         or above your 30-day rolling average. (Higher = Recovered)</string>
     <string name="chart_accessibility_rhr_summary">Resting heart rate timeline chart showing heart rate values in beats per minute over the sleep period.</string>

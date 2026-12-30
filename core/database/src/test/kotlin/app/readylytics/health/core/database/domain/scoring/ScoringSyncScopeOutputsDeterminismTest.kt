@@ -1,4 +1,5 @@
 package app.readylytics.health.core.database.domain.scoring
+import app.readylytics.health.core.database.testutil.nightHeartRateCalculatorsForTest
 import app.readylytics.health.core.database.data.mapper.DailySummaryMapper
 import app.readylytics.health.core.database.data.repository.BodyMetricsDataLoader
 import app.readylytics.health.core.database.data.repository.ScoringDayDataLoader
@@ -55,7 +56,7 @@ import app.readylytics.health.core.scoring.domain.scoring.sleep.CurrentNightHrvR
 import app.readylytics.health.core.scoring.domain.scoring.sleep.HrCoverageValidator
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepModifierResolver
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepNadirAnalyzer
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepPercentileRhrCalculator
+import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepingHrCalculator
 import app.readylytics.health.core.scoring.domain.scoring.strategies.LoadScoringStrategy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.RasScoringStrategy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.SleepScoringStrategy
@@ -416,7 +417,7 @@ class ScoringSyncScopeOutputsDeterminismTest {
         val scoringConfigFactory = ScoringConfigFactory()
         val encryptionManager = mockk<EncryptionManager>(relaxed = true)
         val currentNightHrvResolver = CurrentNightHrvResolver(scoringHistoryRepository)
-        val sleepPercentileRhrCalculator = SleepPercentileRhrCalculator(scoringHistoryRepository)
+        val sleepingHrCalculator = SleepingHrCalculator(scoringHistoryRepository)
         val sleepNadirAnalyzer = SleepNadirAnalyzer(scoringCalculator)
         val coverageValidator = HrCoverageValidator()
         val sleepSessionRepository = SleepSessionRepositoryImpl(sleepSessionDao, sleepStageDao)
@@ -433,7 +434,7 @@ class ScoringSyncScopeOutputsDeterminismTest {
                         scoringConfigFactory = scoringConfigFactory,
                         encryptionManager = encryptionManager,
                         hrvResolver = currentNightHrvResolver,
-                        sleepPercentileRhrCalculator = sleepPercentileRhrCalculator,
+                        sleepingHrCalculator = sleepingHrCalculator,
                         nadirAnalyzer = sleepNadirAnalyzer,
                         coverageValidator = coverageValidator,
                         sleepModifierResolver = sleepModifierResolver,
@@ -465,6 +466,7 @@ class ScoringSyncScopeOutputsDeterminismTest {
                 computeSleepMetricsUseCase = computeSleepMetricsUseCase,
                 resolveDailyBaselinesUseCase = resolveDailyBaselinesUseCase,
                 assembleDailySummaryUseCase = assembleDailySummaryUseCase,
+                nightHeartRates = nightHeartRateCalculatorsForTest(scoringHistoryRepository),
             )
 
         val repo =
@@ -522,6 +524,12 @@ class ScoringSyncScopeOutputsDeterminismTest {
         )
         assertNotNull(summary.rhrBpm, "rhrBpm should be populated by the determinism fixture")
         assertNotNull(summary.rhrSigma, "rhrSigma should be populated by the determinism fixture")
+        assertNotNull(summary.sleepingHeartRate, "sleepingHeartRate should be populated by the determinism fixture")
+        assertNotNull(
+            summary.sleepingHrBaselineBpm,
+            "sleepingHrBaselineBpm should be populated by the determinism fixture",
+        )
+        assertNotNull(summary.sleepingHrSigma, "sleepingHrSigma should be populated by the determinism fixture")
         assertNotNull(summary.hrvMuMssd, "hrvMuMssd should be populated by the determinism fixture")
         assertNotNull(summary.hrvSigmaMssd, "hrvSigmaMssd should be populated by the determinism fixture")
         assertNotNull(summary.restingHeartRate, "restingHeartRate should be populated by the determinism fixture")
@@ -556,6 +564,9 @@ class ScoringSyncScopeOutputsDeterminismTest {
                 "trainingReadinessEverydayHr" to { it.trainingReadinessEverydayHr },
                 "rhrBpm" to { it.rhrBpm },
                 "rhrSigma" to { it.rhrSigma },
+                "sleepingHeartRate" to { it.sleepingHeartRate },
+                "sleepingHrBaselineBpm" to { it.sleepingHrBaselineBpm },
+                "sleepingHrSigma" to { it.sleepingHrSigma },
                 "hrvMuMssd" to { it.hrvMuMssd },
                 "hrvSigmaMssd" to { it.hrvSigmaMssd },
                 "restingHeartRate" to { it.restingHeartRate },
@@ -633,6 +644,24 @@ private fun buildFixture(
     val hrvBySession = mutableMapOf<String, List<Float>>()
     val heartRateRecords = mutableListOf<HeartRateRecordEntity>()
 
+    // Not part of sleepHrBySession, so the sleeping percentile stays what the night's curve gives.
+    fun addWakeReadings(
+        session: SleepSessionEntity,
+        bpm: Int,
+    ) {
+        heartRateRecords +=
+            (1..8).map { minute ->
+                HeartRateRecordEntity(
+                    sourceRecordRef = 100L + minute,
+                    timestampMs = session.endTime + minute * 60_000L,
+                    beatsPerMinute = bpm,
+                    recordType = "RESTING",
+                    sessionId = session.id,
+                    deviceName = "Pixel",
+                )
+            }
+    }
+
     fun addSession(
         sessionId: String,
         dayOffset: Long,
@@ -693,6 +722,7 @@ private fun buildFixture(
                     deviceName = "Pixel",
                 )
             }
+        addWakeReadings(session, lowHr + 9)
     }
 
     for (offset in 0L..60L) {

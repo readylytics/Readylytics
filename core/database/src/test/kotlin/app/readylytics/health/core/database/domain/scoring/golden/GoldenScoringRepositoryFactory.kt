@@ -1,5 +1,6 @@
 package app.readylytics.health.core.database.domain.scoring.golden
 
+import app.readylytics.health.core.database.testutil.nightHeartRateCalculatorsForTest
 import app.readylytics.health.core.database.data.local.HealthDatabase
 import app.readylytics.health.core.database.data.repository.BodyMetricsDataLoader
 import app.readylytics.health.core.database.data.repository.ScoringDayDataLoader
@@ -34,7 +35,7 @@ import app.readylytics.health.core.scoring.domain.scoring.sleep.CurrentNightHrvR
 import app.readylytics.health.core.scoring.domain.scoring.sleep.HrCoverageValidator
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepModifierResolver
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepNadirAnalyzer
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepPercentileRhrCalculator
+import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepingHrCalculator
 import app.readylytics.health.core.scoring.domain.scoring.strategies.LoadScoringStrategy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.RasScoringStrategy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.SleepScoringStrategy
@@ -84,6 +85,7 @@ internal class GoldenScoringRepositoryFactory(
                 computeSleepMetricsUseCase = sleepMetrics,
                 resolveDailyBaselinesUseCase = resolveBaselines,
                 assembleDailySummaryUseCase = AssembleDailySummaryUseCase(),
+                nightHeartRates = nightHeartRateCalculatorsForTest(history),
             )
         return createScoringRepositoryForTest(
             loaders = loaders,
@@ -152,7 +154,7 @@ internal class GoldenScoringRepositoryFactory(
                     scoringConfigFactory = configFactory,
                     encryptionManager = FakeEncryptionManager(),
                     hrvResolver = CurrentNightHrvResolver(history),
-                    sleepPercentileRhrCalculator = SleepPercentileRhrCalculator(history),
+                    sleepingHrCalculator = SleepingHrCalculator(history),
                     nadirAnalyzer = SleepNadirAnalyzer(calculator),
                     coverageValidator = HrCoverageValidator(),
                     sleepModifierResolver = SleepModifierResolver(sessions, circadian),

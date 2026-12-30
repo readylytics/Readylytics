@@ -1,5 +1,6 @@
 package app.readylytics.health.feature.sleep.usecase
 
+import app.readylytics.health.core.model.data.preferences.SettingsDefaults
 import app.readylytics.health.core.model.di.IoDispatcher
 import app.readylytics.health.core.model.domain.model.DailyMetrics
 import app.readylytics.health.core.model.domain.model.DailySummary
@@ -32,7 +33,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 
-/** The preferences that decide how sleep sessions are grouped into days. */
+/** The preferences that decide how sleep sessions are grouped into days and rated. */
 data class SleepScoringPrefs(
     val scoringZoneId: ZoneId,
     val coreMergeGapMinutes: Int,
@@ -40,6 +41,8 @@ data class SleepScoringPrefs(
     val minimumCountedSleepSegmentMinutes: Int,
     val supplementalArchitectureCoveragePercent: Int,
     val goalSleepHours: Float,
+    val rhrOptimalThreshold: Float = SettingsDefaults.RHR_OPTIMAL_THRESHOLD,
+    val rhrWarningThreshold: Float = SettingsDefaults.RHR_WARNING_THRESHOLD,
 )
 
 internal fun UserPreferences.toSleepScoringPrefs() =
@@ -50,6 +53,8 @@ internal fun UserPreferences.toSleepScoringPrefs() =
         minimumCountedSleepSegmentMinutes = minimumCountedSleepSegmentMinutes,
         supplementalArchitectureCoveragePercent = supplementalArchitectureCoveragePercent,
         goalSleepHours = goalSleepHours,
+        rhrOptimalThreshold = rhrOptimalThreshold,
+        rhrWarningThreshold = rhrWarningThreshold,
     )
 
 /** One selected day, plus a trend of [trendDayCount] days that ends on it. */

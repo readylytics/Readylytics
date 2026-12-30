@@ -11,6 +11,7 @@ import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineCo
 import app.readylytics.health.core.model.domain.repository.WalkForwardFatigueContext
 import app.readylytics.health.core.model.domain.repository.WalkForwardTrimpContext
 import app.readylytics.health.core.model.domain.repository.WalkForwardVo2MaxContext
+import app.readylytics.health.core.model.domain.repository.scopedTo
 import app.readylytics.health.core.model.domain.scoring.DayAssembly
 import app.readylytics.health.core.model.domain.scoring.DayAssemblyUnavailableReason
 import app.readylytics.health.core.model.domain.scoring.ScoringWorkout
@@ -23,10 +24,10 @@ import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
 import app.readylytics.health.core.scoring.domain.scoring.ComputeTrainingReadinessUseCase
 import app.readylytics.health.core.scoring.domain.scoring.EverydayHrLoadResult
 import app.readylytics.health.core.scoring.domain.scoring.TrainingReadinessProjection
-import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 
 data class Vo2MaxScoringDependencies @Inject constructor(
     val uthCalculator: UthVo2MaxCalculator,
@@ -288,15 +289,12 @@ class FinalSummaryAssembler @Inject constructor(
                     zoneId = inputs.context.zoneId,
                     sleepDayPolicy = inputs.context.sleepDayPolicy,
                     prefetchedSessions = inputs.baselineContext?.sessions,
-                    baselineContext = inputs.baselineContext,
-                    sourceGen = inputs.context.runContext.sourceGeneration,
-                    snapshotId = inputs.context.runContext.scoringSnapshotId,
+                    nightCache = inputs.baselineContext?.scopedTo(inputs.context.runContext),
                 )
             readinessSummaryCoordinator.computeUncalibratedSummary(
                 base = base,
                 calibHrvBaseline = calibHrvBaseline,
-                rhrBaselineValue = inputs.context.initialBaselines.rhrBaselineValue,
-                prefs = inputs.context.prefs,
+                context = inputs.context,
             )
         } else {
             readinessSummaryCoordinator.computeCalibratedSummary(

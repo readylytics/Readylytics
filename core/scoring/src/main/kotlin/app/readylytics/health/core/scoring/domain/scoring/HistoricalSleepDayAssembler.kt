@@ -3,8 +3,9 @@ package app.readylytics.health.core.scoring.domain.scoring
 import app.readylytics.health.core.model.domain.model.SleepHrSample
 import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
-import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
-import app.readylytics.health.core.model.domain.util.weightedPercentile
+import app.readylytics.health.core.model.domain.repository.NightCacheScope
+import app.readylytics.health.core.model.domain.util.nearestRankPercentile
+import app.readylytics.health.core.scoring.domain.scoring.sleep.CoreSleepSpan
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDayAggregator
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDayPolicy
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDaySegment
@@ -12,16 +13,28 @@ import app.readylytics.health.core.scoring.domain.util.mean
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlin.math.roundToInt
 
-/** Per-night values derived for baseline-window math (RHR nadir/percentile, HRV mean, validity). */
+/** Per-night values derived for baseline-window math (sleeping HR, HRV mean, validity). */
 internal data class HistoricalSleepDay(
-    val scoreDay: LocalDate,
+    val coreSpan: CoreSleepSpan,
     val coreSessionIds: List<String>,
     val hrvMean: Float?,
-    val nadirBpm: Float?,
-    val rhrPercentileBpm: Int?,
+    val sleepingHrBpm: Int?,
     val canContributeToBaseline: Boolean,
+) {
+    val scoreDay: LocalDate
+        get() = coreSpan.scoreDay
+}
+
+/** One night's raw inputs, before the validity gate. */
+private data class NightInput(
+    val coreSpan: CoreSleepSpan,
+    val coreSessionIds: List<String>,
+    val durationMinutes: Int,
+    val deepMinutes: Int,
+    val remMinutes: Int,
+    val hrvMean: Float?,
+    val hrSamples: List<Int>,
 )
 
 /**
@@ -37,16 +50,14 @@ internal class HistoricalSleepDayAssembler(
     suspend fun filterValidBaselineSessions(
         sessions: List<SleepSession>,
         assumeCoverageValid: Boolean = false,
-        baselineContext: WalkForwardBaselineContext? = null,
-        sourceGen: Long = 0L,
-        snapshotId: String = "",
+        nightCache: NightCacheScope? = null,
     ): List<String> {
         if (sessions.isEmpty()) return emptyList()
 
         val hrvMap: Map<String, List<Float>>
         val hrMap: Map<String, Int?>
-        if (baselineContext != null) {
-            val nightValues = baselineContext.nightValuesForSessions(sessions, sourceGen, snapshotId)
+        if (nightCache != null) {
+            val nightValues = nightCache.nightValues(sessions)
             hrvMap = nightValues.mapValues { it.value.rmssdSamples }
             hrMap = nightValues.mapValues { it.value.averageBpm }
         } else {
@@ -90,16 +101,14 @@ internal class HistoricalSleepDayAssembler(
         zoneId: ZoneId,
         sleepDayPolicy: SleepDayPolicy? = null,
         assumeCoverageValid: Boolean = false,
-        baselineContext: WalkForwardBaselineContext? = null,
-        sourceGen: Long = 0L,
-        snapshotId: String = "",
+        nightCache: NightCacheScope? = null,
     ): List<HistoricalSleepDay> {
         if (sessions.isEmpty()) return emptyList()
 
         val rmssdBySession: Map<String, List<Float>>
         val hrSamplesBySession: Map<String, List<Int>>
-        if (baselineContext != null) {
-            val nightValues = baselineContext.nightValuesForSessions(sessions, sourceGen, snapshotId)
+        if (nightCache != null) {
+            val nightValues = nightCache.nightValues(sessions)
             rmssdBySession = nightValues.mapValues { it.value.rmssdSamples }
             hrSamplesBySession = nightValues.mapValues { it.value.orderedBpm }
         } else {
@@ -142,16 +151,21 @@ internal class HistoricalSleepDayAssembler(
         hrSamplesBySession: Map<String, List<Int>>,
     ): List<HistoricalSleepDay> =
         sessions.map { session ->
-            val hrvMean = rmssdBySession[session.id].orEmpty().takeIf { it.isNotEmpty() }?.mean()
-            val hrSamples = hrSamplesBySession[session.id].orEmpty().sorted()
             historicalSleepDay(
-                scoreDay = Instant.ofEpochMilli(session.endTime).atZone(zoneId).toLocalDate(),
-                coreSessionIds = listOf(session.id),
-                durationMinutes = session.durationMinutes,
-                deepMinutes = session.deepSleepMinutes,
-                remMinutes = session.remSleepMinutes,
-                hrvMean = hrvMean,
-                hrSamples = hrSamples,
+                NightInput(
+                    coreSpan =
+                        CoreSleepSpan(
+                            startMs = session.startTime,
+                            endMs = session.endTime,
+                            scoreDay = Instant.ofEpochMilli(session.endTime).atZone(zoneId).toLocalDate(),
+                        ),
+                    coreSessionIds = listOf(session.id),
+                    durationMinutes = session.durationMinutes,
+                    deepMinutes = session.deepSleepMinutes,
+                    remMinutes = session.remSleepMinutes,
+                    hrvMean = rmssdBySession[session.id].orEmpty().takeIf { it.isNotEmpty() }?.mean(),
+                    hrSamples = hrSamplesBySession[session.id].orEmpty().sorted(),
+                ),
                 percentile = percentile,
                 assumeCoverageValid = assumeCoverageValid,
             )
@@ -182,69 +196,58 @@ internal class HistoricalSleepDayAssembler(
                         .flatMap { hrSamplesBySession[it].orEmpty() }
                         .sorted()
                 historicalSleepDay(
-                    scoreDay = aggregate.scoreDay,
-                    coreSessionIds = coreSessionIds,
-                    durationMinutes = aggregate.architectureDurationMinutes,
-                    deepMinutes = aggregate.architectureTotals.deepMinutes,
-                    remMinutes = aggregate.architectureTotals.remMinutes,
-                    hrvMean = hrvMean,
-                    hrSamples = hrSamples,
+                    NightInput(
+                        coreSpan =
+                            CoreSleepSpan(
+                                startMs = aggregate.coreCluster.startTimeMs,
+                                endMs = aggregate.coreCluster.endTimeMs,
+                                scoreDay = aggregate.scoreDay,
+                            ),
+                        coreSessionIds = coreSessionIds,
+                        durationMinutes = aggregate.architectureDurationMinutes,
+                        deepMinutes = aggregate.architectureTotals.deepMinutes,
+                        remMinutes = aggregate.architectureTotals.remMinutes,
+                        hrvMean = hrvMean,
+                        hrSamples = hrSamples,
+                    ),
                     percentile = percentile,
                     assumeCoverageValid = assumeCoverageValid,
                 )
             }
 
     private fun historicalSleepDay(
-        scoreDay: LocalDate,
-        coreSessionIds: List<String>,
-        durationMinutes: Int,
-        deepMinutes: Int,
-        remMinutes: Int,
-        hrvMean: Float?,
-        hrSamples: List<Int>,
+        night: NightInput,
         percentile: Int,
         assumeCoverageValid: Boolean,
     ): HistoricalSleepDay {
-        val rhrPercentileBpm = resolvePercentileBpm(hrSamples, percentile)
+        val percentileBpm = night.hrSamples.nearestRankPercentile(percentile)
         val validation =
             if (assumeCoverageValid) {
                 scoringCalculator.validateNight(
-                    rmssdMs = hrvMean,
-                    rhrBpm = rhrPercentileBpm?.toFloat(),
-                    durationMinutes = durationMinutes,
-                    deepMinutes = deepMinutes,
-                    remMinutes = remMinutes,
+                    rmssdMs = night.hrvMean,
+                    rhrBpm = percentileBpm?.toFloat(),
+                    durationMinutes = night.durationMinutes,
+                    deepMinutes = night.deepMinutes,
+                    remMinutes = night.remMinutes,
                     hrCoverageValid = true,
                 )
             } else {
                 scoringCalculator.validateNight(
-                    rmssdMs = hrvMean,
-                    rhrBpm = rhrPercentileBpm?.toFloat(),
-                    durationMinutes = durationMinutes,
-                    deepMinutes = deepMinutes,
-                    remMinutes = remMinutes,
+                    rmssdMs = night.hrvMean,
+                    rhrBpm = percentileBpm?.toFloat(),
+                    durationMinutes = night.durationMinutes,
+                    deepMinutes = night.deepMinutes,
+                    remMinutes = night.remMinutes,
                 )
             }
 
-        val gatedRhrPercentileBpm = rhrPercentileBpm?.takeIf { hrSamples.size >= 10 }
         return HistoricalSleepDay(
-            scoreDay = scoreDay,
-            coreSessionIds = coreSessionIds,
-            hrvMean = hrvMean,
-            nadirBpm = gatedRhrPercentileBpm?.toFloat(),
-            rhrPercentileBpm = gatedRhrPercentileBpm,
+            coreSpan = night.coreSpan,
+            coreSessionIds = night.coreSessionIds,
+            hrvMean = night.hrvMean,
+            sleepingHrBpm = percentileBpm?.takeIf { night.hrSamples.size >= MIN_SLEEPING_HR_SAMPLES },
             canContributeToBaseline = validation.canContributeToBaseline,
         )
-    }
-
-    private fun resolvePercentileBpm(
-        hrSamples: List<Int>,
-        percentile: Int,
-    ): Int? {
-        if (hrSamples.isEmpty()) return null
-        val values = hrSamples.toIntArray()
-        val weights = IntArray(values.size) { 1 }
-        return weightedPercentile(values, weights, percentile / 100.0)
     }
 
     private fun toSleepDaySegment(session: SleepSession): SleepDaySegment {
@@ -272,5 +275,9 @@ internal class HistoricalSleepDayAssembler(
             endZoneOffsetSeconds = session.endZoneOffsetSeconds,
             sourcePackageName = session.deviceName,
         )
+    }
+
+    private companion object {
+        const val MIN_SLEEPING_HR_SAMPLES = 10
     }
 }

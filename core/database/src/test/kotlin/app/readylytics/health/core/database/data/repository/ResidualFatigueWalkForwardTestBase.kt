@@ -1,4 +1,5 @@
 package app.readylytics.health.core.database.data.repository
+import app.readylytics.health.core.database.testutil.nightHeartRateCalculatorsForTest
 import app.readylytics.health.core.database.data.mapper.DailySummaryMapper
 import app.readylytics.health.core.database.testutil.ScoringTestLoaders
 import app.readylytics.health.core.database.testutil.ScoringTestUseCases
@@ -121,6 +122,7 @@ abstract class ResidualFatigueWalkForwardTestBase {
                 computeSleepMetricsUseCase,
                 ResolveDailyBaselinesUseCase(baselineComputer),
                 AssembleDailySummaryUseCase(),
+                nightHeartRateCalculatorsForTest(scoringHistoryRepository),
             )
         return createScoringRepositoryForTest(
             loaders = ScoringTestLoaders(
@@ -163,12 +165,7 @@ abstract class ResidualFatigueWalkForwardTestBase {
         coEvery {
             baselineComputer.computeHrvBaselineBetween(any(), any(), any(), any(), null, null)
         } returns null
-        coEvery {
-            baselineComputer.computeAdaptiveBaselineRhrBpmBetween(any(), any(), any(), any(), any(), null)
-        } returns 60f
-        coEvery {
-            baselineComputer.computeAdaptiveBaselineRhrBpmBetween(any(), any(), any(), any(), any(), any())
-        } returns 60f
+        baselineComputer.stubHeartRateBaselines(60f)
         coEvery { baselineComputer.computeHrvWindowsBetween(any(), any(), any(), any(), any(), null) } returns
             BaselineComputer.HrvWindows(
                 muHistory = emptyList(),

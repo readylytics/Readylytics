@@ -1,5 +1,6 @@
 package app.readylytics.health.core.database.data.repository
 
+import app.readylytics.health.core.database.testutil.nightHeartRateCalculatorsForTest
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -38,7 +39,7 @@ import app.readylytics.health.core.scoring.domain.scoring.sleep.CurrentNightHrvR
 import app.readylytics.health.core.scoring.domain.scoring.sleep.HrCoverageValidator
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepModifierResolver
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepNadirAnalyzer
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepPercentileRhrCalculator
+import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepingHrCalculator
 import app.readylytics.health.core.scoring.domain.scoring.strategies.LoadScoringStrategy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.RasScoringStrategy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.SleepScoringStrategy
@@ -585,7 +586,7 @@ class ResidualFatigueScoringIntegrityTest {
                 scoringConfigFactory = components.scoringConfigFactory,
                 encryptionManager = FakeEncryptionManager(),
                 hrvResolver = CurrentNightHrvResolver(components.scoringHistoryRepository),
-                sleepPercentileRhrCalculator = SleepPercentileRhrCalculator(components.scoringHistoryRepository),
+                sleepingHrCalculator = SleepingHrCalculator(components.scoringHistoryRepository),
                 nadirAnalyzer = SleepNadirAnalyzer(components.scoringCalculator),
                 coverageValidator = HrCoverageValidator(),
                 sleepModifierResolver = sleepModifierResolver,
@@ -600,6 +601,7 @@ class ResidualFatigueScoringIntegrityTest {
             computeSleepMetricsUseCase = computeSleepMetricsUseCase,
             resolveDailyBaselinesUseCase = ResolveDailyBaselinesUseCase(components.baselineComputer),
             assembleDailySummaryUseCase = AssembleDailySummaryUseCase(),
+            nightHeartRates = nightHeartRateCalculatorsForTest(components.scoringHistoryRepository),
         )
     }
 

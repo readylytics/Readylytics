@@ -53,7 +53,7 @@ class ComputeSleepMetricsUseCase
                         sleepModifiers = sleepModifiers,
                         calibrationState = calibrationState,
                     )
-                val currentNocturnalRhr = evidence.wakeHr.currentRestingHr
+                val currentNocturnalRhr = evidence.sleepingHr
                 val nocturnalScoring =
                     if (currentNocturnalRhr != null) {
                         nocturnalScorer.score(ctx.toNocturnalScoringInput(currentNocturnalRhr))
@@ -133,35 +133,30 @@ class ComputeSleepMetricsUseCase
             val currentHrvMean = hrvResult.mean
             logD("ComputeSleepMetrics") { "HRV resolved: samples=${sessionHrvSamples.size}" }
 
-            val wakeHrResult =
-                collaborators.sleepPercentileRhrCalculator.collect(
-                    session = session,
-                    dayMidnight = request.dayMidnight,
+            val sleepingHr =
+                collaborators.sleepingHrCalculator.calculate(
+                    sessionIds = currentSessionIds.ifEmpty { setOf(session.id) },
                     percentile = request.prefs.restingHrPercentile,
-                    currentSessionIds = currentSessionIds,
-                    baselineContext = request.baselineContext,
-                    sourceGen = request.runContext?.sourceGeneration ?: 0L,
-                    snapshotId = request.runContext?.scoringSnapshotId.orEmpty(),
+                    nightCache = request.nightCache,
                 )
-            val currentNocturnalRhr = wakeHrResult.currentRestingHr
-            val baselineRhrValue = resolveBaselineRhrValue(request, frozenBaseline, frozenRhr)
+            val baselineSleepingHr = resolveBaselineSleepingHr(request, frozenBaseline, frozenRhr)
 
-            val allWakeHrRecords =
+            val allHrRecords =
                 collaborators.scoringHistoryRepository.getHeartRateRecordsByTimeRange(
                     session.startTime,
                     session.endTime,
                 )
-            val minHrTimestamp = minSleepHrTimestamp(allWakeHrRecords, currentSessionIds)
+            val minHrTimestamp = minSleepHrTimestamp(allHrRecords, currentSessionIds)
             val currentHrCoverage =
                 collaborators.coverageValidator.isValid(
                     session.startTime,
                     session.endTime,
-                    allWakeHrRecords,
+                    allHrRecords,
                 )
             val validation =
                 collaborators.scoringCalculator.validateNight(
                     rmssdMs = if (sessionHrvSamples.isNotEmpty()) currentHrvMean else null,
-                    rhrBpm = currentNocturnalRhr?.toFloat(),
+                    rhrBpm = sleepingHr?.toFloat(),
                     // Deep/REM are architecture-eligible totals, so the stage fractions must use
                     // the matching architecture-eligible duration, not the nap-inclusive one.
                     durationMinutes = request.architectureDurationMinutes,
@@ -169,27 +164,29 @@ class ComputeSleepMetricsUseCase
                     remMinutes = session.remSleepMinutes,
                     hrCoverageValid = currentHrCoverage,
                 )
-            return NightEvidence(hrvResult, wakeHrResult, baselineRhrValue, minHrTimestamp, validation)
+            return NightEvidence(hrvResult, sleepingHr, baselineSleepingHr, minHrTimestamp, validation)
         }
 
-        private fun resolveBaselineRhrValue(
+        /**
+         * The user's RHR baseline override is deliberately not consulted: it describes the resting HR
+         * around waking, not the lower sleeping HR compared here.
+         */
+        private fun resolveBaselineSleepingHr(
             request: SleepMetricsRequest,
             frozenBaseline: Boolean,
-            frozenRhr: Float?,
+            frozenSleepingHr: Float?,
         ): Int =
-            if (frozenBaseline && frozenRhr != null) {
-                frozenRhr.roundToInt()
-            } else if (frozenBaseline && frozenRhr == null) {
-                (request.prefs.rhrBaselineOverride ?: ScoringConstants.DEFAULT_RHR_BPM).roundToInt()
+            if (frozenBaseline) {
+                (frozenSleepingHr ?: ScoringConstants.DEFAULT_RHR_BPM).roundToInt()
             } else {
-                request.rhrBaselineValue.roundToInt()
+                request.sleepingHrBaselineValue.roundToInt()
             }
 
         private fun minSleepHrTimestamp(
-            allWakeHrRecords: List<HeartRateRecord>,
+            allHrRecords: List<HeartRateRecord>,
             currentSessionIds: Set<String>,
         ): Long? =
-            allWakeHrRecords
+            allHrRecords
                 .asSequence()
                 .filter { record ->
                     record.recordType == RecordType.SLEEP.name &&

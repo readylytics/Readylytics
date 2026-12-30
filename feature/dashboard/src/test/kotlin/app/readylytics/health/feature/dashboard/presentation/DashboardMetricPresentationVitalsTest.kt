@@ -14,6 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 import kotlin.math.ln
 import app.readylytics.health.core.ui.R as CoreUiR
 import app.readylytics.health.feature.dashboard.R as DashboardR
@@ -164,17 +165,22 @@ class DashboardMetricPresentationVitalsTest : DashboardMetricPresentationFactory
     }
 
     @Test
-    fun `dashboard rhr uses override rounded baseline for both cards status and delta`() {
+    fun `dashboard rhr uses the rounded override and sleep HR keeps its own baseline`() {
         every { resourceProvider.getString(CoreUiR.string.delta_up) } returns "↑"
         every { resourceProvider.getString(CoreUiR.string.delta_up_format, *anyVararg()) } returns "↑ 6 bpm"
+        every { resourceProvider.getString(CoreUiR.string.unit_bpm) } returns "bpm"
+        every { resourceProvider.getString(CoreUiR.string.delta_up_format, "↑", "1 bpm") } returns "↑ 1 bpm"
 
         val cards =
             factory.build(
                 summary().copy(
                     restingHeartRate = 62,
                     restingHrRatio = 1.11f,
-                    rhrBpm = 60f,
-                    baselineCalculatedAtDate = null,
+                    // A scored day freezes the override as its RHR baseline.
+                    rhrBpm = 55.6f,
+                    sleepingHeartRate = 51,
+                    sleepingHrBaselineBpm = 50f,
+                    baselineCalculatedAtDate = LocalDate.of(2026, 6, 1),
                 ),
                 preferences().copy(rhrBaselineOverride = 55.6f),
                 null,
@@ -185,24 +191,24 @@ class DashboardMetricPresentationVitalsTest : DashboardMetricPresentationFactory
         val sleepRhr = cards.getValue(CardId.SLEEP_RHR)
         val restingHr = cards.getValue(CardId.RESTING_HR)
 
-        assertEquals(MetricStatus.WARNING, sleepRhr.status)
-        assertEquals("↑ 6 bpm", sleepRhr.secondaryText)
+        assertEquals(MetricStatus.NEUTRAL, sleepRhr.status)
+        assertEquals("↑ 1 bpm", sleepRhr.secondaryText)
         assertEquals(MetricStatus.WARNING, restingHr.status)
         assertEquals("↑ 6 bpm", restingHr.secondaryText)
-        assertEquals(56f, (sleepRhr.visual as UniversalMetricVisual.PersonalBaseline).baselineValue)
+        assertEquals(50f, (sleepRhr.visual as UniversalMetricVisual.PersonalBaseline).baselineValue)
         assertEquals(56f, (restingHr.visual as UniversalMetricVisual.PersonalBaseline).baselineValue)
     }
 
     @Test
     fun `dashboard rhr stays calibrating with no baseline on a calibrating day`() {
         every { resourceProvider.getString(CoreUiR.string.tooltip_sleep_rhr) } returns
-            "Average heart rate during sleep."
+            "Sleeping heart rate."
         every {
             resourceProvider.getString(CoreUiR.string.tooltip_sleep_rhr_no_baseline)
         } returns "\n\nNot enough data to calculate baseline."
         every {
             resourceProvider.getString(DashboardR.string.tooltip_resting_hr_no_baseline)
-        } returns "Resting heart rate calculated as the low-percentile baseline."
+        } returns "Resting heart rate around waking."
 
         val cards =
             factory.build(
@@ -211,6 +217,8 @@ class DashboardMetricPresentationVitalsTest : DashboardMetricPresentationFactory
                     restingHrRatio = 1.03f,
                     isCalibrating = true,
                     rhrBpm = null,
+                    sleepingHeartRate = 52,
+                    sleepingHrBaselineBpm = null,
                 ),
                 preferences().copy(rhrBaselineOverride = null),
                 null,
@@ -228,8 +236,8 @@ class DashboardMetricPresentationVitalsTest : DashboardMetricPresentationFactory
         assertEquals(MetricStatus.NEUTRAL, restingHr.colorStatus)
         assertNull(sleepRhr.secondaryText)
         assertNull(restingHr.secondaryText)
-        assertEquals("Average heart rate during sleep.\n\nNot enough data to calculate baseline.", sleepRhr.tooltip)
-        assertEquals("Resting heart rate calculated as the low-percentile baseline.", restingHr.tooltip)
+        assertEquals("Sleeping heart rate.\n\nNot enough data to calculate baseline.", sleepRhr.tooltip)
+        assertEquals("Resting heart rate around waking.", restingHr.tooltip)
     }
 
     @Test

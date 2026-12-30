@@ -152,8 +152,8 @@ class HistoricalSleepDayAssemblerTest {
                 assertEquals(LocalDate.of(2026, 5, 31), resultWithSystemUtc13.single().scoreDay)
                 assertEquals(resultWithSystemUtc13.single().scoreDay, resultWithSystemUtcMinus5.single().scoreDay)
                 assertEquals(
-                    resultWithSystemUtc13.single().rhrPercentileBpm,
-                    resultWithSystemUtcMinus5.single().rhrPercentileBpm,
+                    resultWithSystemUtc13.single().sleepingHrBpm,
+                    resultWithSystemUtcMinus5.single().sleepingHrBpm,
                 )
             } finally {
                 TimeZone.setDefault(originalTz)
@@ -202,8 +202,7 @@ class HistoricalSleepDayAssemblerTest {
             val day = days.single()
             assertEquals(LocalDate.of(1970, 1, 1), day.scoreDay)
             assertEquals(50f, day.hrvMean)
-            assertEquals(51f, day.nadirBpm)
-            assertEquals(51, day.rhrPercentileBpm)
+            assertEquals(51, day.sleepingHrBpm)
         }
 
     @Test
@@ -235,8 +234,7 @@ class HistoricalSleepDayAssemblerTest {
                 )
 
             val day = days.single()
-            assertNull(day.nadirBpm)
-            assertNull(day.rhrPercentileBpm)
+            assertNull(day.sleepingHrBpm)
         }
 
     private fun stubNightValidation(

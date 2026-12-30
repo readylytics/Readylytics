@@ -28,6 +28,7 @@ data class DailySummaryEntity(
     val hrvBaseline: Int? = null,
     val restingHeartRate: Int? = null,
     val restingHrRatio: Float? = null,
+    val sleepingHeartRate: Int? = null,
     val stepCount: Int? = null,
     val zLnHrv: Float? = null,
     val zRhr: Float? = null,
@@ -65,6 +66,10 @@ data class DailySummaryEntity(
     val rhrBpm: Float? = null,
     @ColumnInfo(name = "rhr_sigma", defaultValue = "NULL")
     val rhrSigma: Float? = null,
+    @ColumnInfo(name = "sleeping_hr_baseline_bpm")
+    val sleepingHrBaselineBpm: Float? = null,
+    @ColumnInfo(name = "sleeping_hr_sigma")
+    val sleepingHrSigma: Float? = null,
     @ColumnInfo(name = "baseline_calculated_at_date")
     @Serializable(with = LocalDateSerializer::class)
     val baselineCalculatedAtDate: LocalDate? = null,

@@ -1,4 +1,5 @@
 package app.readylytics.health.core.database.domain.scoring.golden
+import app.readylytics.health.core.database.testutil.nightHeartRateCalculatorsForTest
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -36,7 +37,7 @@ import app.readylytics.health.core.scoring.domain.scoring.sleep.CurrentNightHrvR
 import app.readylytics.health.core.scoring.domain.scoring.sleep.HrCoverageValidator
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepModifierResolver
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepNadirAnalyzer
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepPercentileRhrCalculator
+import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepingHrCalculator
 import app.readylytics.health.core.scoring.domain.scoring.strategies.LoadScoringStrategy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.RasScoringStrategy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.SleepScoringStrategy
@@ -161,8 +162,8 @@ class WalkForwardTransactionEquivalenceTest {
                             scoringConfigFactory = scoringConfigFactory,
                             encryptionManager = FakeEncryptionManager(),
                             hrvResolver = CurrentNightHrvResolver(scoringHistoryRepository),
-                            sleepPercentileRhrCalculator =
-                                SleepPercentileRhrCalculator(scoringHistoryRepository),
+                            sleepingHrCalculator =
+                                SleepingHrCalculator(scoringHistoryRepository),
                             nadirAnalyzer = SleepNadirAnalyzer(scoringCalculator),
                             coverageValidator = HrCoverageValidator(),
                             sleepModifierResolver = sleepModifierResolver,
@@ -181,6 +182,7 @@ class WalkForwardTransactionEquivalenceTest {
                     computeSleepMetricsUseCase = computeSleepMetricsUseCase,
                     resolveDailyBaselinesUseCase = resolveDailyBaselinesUseCase,
                     assembleDailySummaryUseCase = assembleDailySummaryUseCase,
+                    nightHeartRates = nightHeartRateCalculatorsForTest(scoringHistoryRepository),
                 )
 
             val scoringRepository =

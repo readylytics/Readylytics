@@ -91,6 +91,8 @@ class ScoringGoldenSnapshotTest {
                     rasScalingFactor = 0.22f,
                     rhrBpm = 51.5f,
                     rhrSigma = 1.8f,
+                    sleepingHrBaselineBpm = 51.5f,
+                    sleepingHrSigma = 1.8f,
                     hrvMuMssd = 3.95f,
                     hrvSigmaMssd = 0.25f,
                     baselineObservationCount = 14,

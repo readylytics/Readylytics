@@ -6,6 +6,7 @@ import app.readylytics.health.core.model.data.preferences.AppTheme
 import app.readylytics.health.core.model.data.preferences.BackupSchedule
 import app.readylytics.health.core.model.data.preferences.FallbackThemeColor
 import app.readylytics.health.core.model.data.preferences.PhysiologyProfile
+import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
 import app.readylytics.health.core.model.data.preferences.SyncPreference
 import app.readylytics.health.core.model.data.preferences.UnitSystem
 import app.readylytics.health.core.model.domain.dashboard.DashboardCardDisplayMode
@@ -56,6 +57,7 @@ interface SleepSettings {
     suspend fun updateHrvBaselineOverride(rmssdMs: Float?)
     suspend fun updateRhrBaselineOverride(bpm: Float?)
     suspend fun updateRestingHrPercentile(percentile: Int)
+    suspend fun updateRestingHrWindow(window: RestingHrWindow)
     suspend fun updateStrainLoadSourceMode(mode: LoadSourceMode)
     suspend fun updateRasSourceMode(mode: LoadSourceMode)
     suspend fun updateCoreMergeGapMinutes(minutes: Int)

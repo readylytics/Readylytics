@@ -22,7 +22,7 @@ import kotlin.test.assertEquals
 
 /**
  * PERF-002/WP-22 equivalence oracle: proves the walk-forward's shared-in-memory-slice overloads
- * (`prefetchedSessions` parameter on [BaselineComputer.computeAdaptiveBaselineRhrBpmBetween]/
+ * (`prefetchedSessions` parameter on [BaselineComputer.computeSleepingHrBaselineBetween]/
  * [BaselineComputer.computeHrvBaselineBetween]/[BaselineComputer.computeHrvWindowsBetween]) return
  * byte-identical results to the DB-querying overloads they replace in a walk-forward, over the same
  * varied dataset used by [BaselineComputerBackfillEquivalenceTest].
@@ -172,14 +172,14 @@ class BaselineComputerWalkForwardEquivalenceTest {
                 val nextDayMidnightMs = dayStartMs(dayOffset + 1)
 
                 val expected =
-                    baselineComputer.computeAdaptiveBaselineRhrBpmBetween(
+                    baselineComputer.computeSleepingHrBaselineBetween(
                         dayMidnightMs,
                         nextDayMidnightMs,
                         percentile,
                         zoneId = zone,
                     )
                 val actual =
-                    baselineComputer.computeAdaptiveBaselineRhrBpmBetween(
+                    baselineComputer.computeSleepingHrBaselineBetween(
                         fromMs = dayMidnightMs,
                         toMs = nextDayMidnightMs,
                         percentile = percentile,

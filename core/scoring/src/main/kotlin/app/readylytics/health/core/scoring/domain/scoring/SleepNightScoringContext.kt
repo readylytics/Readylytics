@@ -27,9 +27,7 @@ internal class SleepNightScoringContext(
             if (frozenBaseline) {
                 null
             } else {
-                request.rhrBaselineValue.takeIf {
-                    baselineWindow.rhrValues.isNotEmpty() || request.prefs.rhrBaselineOverride != null
-                }
+                request.sleepingHrBaselineValue.takeIf { baselineWindow.rhrValues.isNotEmpty() }
             }
 }
 
@@ -49,7 +47,7 @@ internal fun SleepNightScoringContext.toNocturnalScoringInput(currentNocturnalRh
         rhrValues = baselineWindow.rhrValues,
         frozenRhr = baselineWindow.frozenRhr,
         effectiveRhrSigma = baselineMetrics.effectiveRhrSigma,
-        baselineRhrValue = evidence.baselineRhrValue,
+        baselineSleepingHr = evidence.baselineSleepingHr,
         liveBaselineRhr = liveBaselineRhr,
         prefs = request.prefs,
         scoringConfig = scoringConfig,
@@ -78,7 +76,7 @@ internal fun SleepNightScoringContext.toDebugScoringSnapshot(
         rhrValuesSize = baselineWindow.rhrValues.size,
         sessionId = request.session.id,
         currentHrvMean = evidence.hrv.mean,
-        currentNocturnalRhr = evidence.wakeHr.currentRestingHr,
+        currentNocturnalRhr = evidence.sleepingHr,
         durationMinutes = request.session.durationMinutes,
         loadScore = request.loadScore,
         frozenHrvMu = baselineWindow.frozenHrvMu,
@@ -103,9 +101,7 @@ internal fun SleepNightScoringContext.toSummaryAssemblyContext(
         session = request.session,
         sessionHrvSamples = evidence.hrv.samples,
         currentHrvMean = evidence.hrv.mean,
-        currentRestingHr = evidence.wakeHr.currentRestingHr,
-        restingHrRatio = evidence.wakeHr.restingHrRatio,
-        restingHrBaseline = evidence.wakeHr.restingHrBaseline,
+        sleepingHr = evidence.sleepingHr,
         liveBaselineRhr = liveBaselineRhr,
         frozenBaseline = frozenBaseline,
         muHrvHistory = baselineWindow.muHrvHistory,

@@ -162,6 +162,9 @@ class MorningRecommendationAssemblerTest {
                     frozenRasScalingFactor = null,
                     rhrBaselineValue = 55f,
                     frozenSnapshot = null,
+                    personalRhrBaseline = 55f,
+                    rhrSigma = null,
+                    sleepingHrBaselineValue = 52f,
                 ),
             scoringConfig =
                 ScoringConfigFactory().build(
@@ -192,7 +195,7 @@ class MorningRecommendationAssemblerTest {
             // session in the prefetch, a day-scoped RHR baseline, or honouring a frozen
             // (next-day-midnight) baseline snapshot instead of the live wake-bounded window.
             val leakedSession = req.prefetchedSessions.orEmpty().any { it.endTime > req.dayEndMs }
-            val leakedRhrBaseline = req.rhrBaselineValue > BOUNDED_RHR_BASELINE
+            val leakedRhrBaseline = req.sleepingHrBaselineValue > BOUNDED_RHR_BASELINE
             val honoursFreeze =
                 !req.forceLiveBaselines && req.summary.baselineCalculatedAtDate != null
             val widened = leakedSession || leakedRhrBaseline || honoursFreeze
@@ -214,7 +217,7 @@ class MorningRecommendationAssemblerTest {
      */
     private fun stubBaselines(validHistoricalDayCount: Int = 6) {
         coEvery {
-            baselineComputer.computeAdaptiveBaselineRhrBpmBetween(
+            baselineComputer.computeSleepingHrBaselineBetween(
                 fromMs = any(),
                 toMs = any(),
                 percentile = any(),
@@ -622,7 +625,7 @@ class MorningRecommendationAssemblerTest {
         }
 
     @Test
-    fun `the rhr baseline is re-derived at the wake time, not taken from the day-scoped context`() =
+    fun `the sleeping HR baseline is re-derived at the wake time, not taken from the day-scoped context`() =
         runTest {
             val captured = slot<SleepMetricsRequest>()
             stubSleepMetrics(request = captured)
@@ -633,9 +636,9 @@ class MorningRecommendationAssemblerTest {
 
             assembler().assembleSnapshot(context())
 
-            // 55f is ScoringDayContext.initialBaselines.rhrBaselineValue, computed over the whole
+            // 52f is ScoringDayContext.initialBaselines.sleepingHrBaselineValue, computed over the whole
             // day; forwarding it would let the 14:00 nap move zRhr and with it ILLNESS_ONSET.
-            assertEquals(BOUNDED_RHR_BASELINE, captured.captured.rhrBaselineValue)
+            assertEquals(BOUNDED_RHR_BASELINE, captured.captured.sleepingHrBaselineValue)
             assertTrue(captured.captured.forceLiveBaselines)
         }
 

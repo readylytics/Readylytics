@@ -17,7 +17,9 @@ data class PersonalBaselineAssessment(
     val ratio: Float?,
     val delta: Int?,
     override val zoneBands: List<ZoneBand>?,
-) : VitalAssessment
+) : VitalAssessment {
+    val arrow: BaselineArrow? get() = BaselineArrow.of(delta)
+}
 
 data class Spo2Assessment(
     val value: Float?,

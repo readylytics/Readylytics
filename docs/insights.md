@@ -14,7 +14,7 @@ On any given day, your readiness score is the result of multiple factors: how yo
 
 Insights are **actionable explanations**. Instead of just a number (e.g., Readiness: 62), you get a reason:
 
-- *"Your HRV has been declining for 3 days. Combined with elevated resting heart rate, your nervous system may be under stress or fighting illness."*
+- *"Your HRV has been declining for 3 days. Combined with elevated sleeping heart rate, your nervous system may be under stress or fighting illness."*
 - *"Training load is high relative to your fitness base. You're in the 'caution' zone — consider an easier day."*
 - *"You've missed your sleep goal for two nights in a row, and your readiness is lagging. Prioritize sleep tonight."*
 - *"Your circadian rhythm has shifted by 50 minutes. Consistent timing helps recovery."*
@@ -27,7 +27,7 @@ These insights don't make decisions for you—they *inform* your decisions.
 
 The app runs 12+ deterministic rules on your data every day. "Deterministic" means:
 
-- **No guessing.** The rules are based on real metrics (HRV, RHR, sleep, load) with clear, transparent thresholds.
+- **No guessing.** The rules are based on real metrics (HRV, sleeping heart rate, sleep, load) with clear, transparent thresholds.
 - **No machine learning or AI.** No training data or probabilities. The same data input always produces the same insight output.
 - **Configurable.** Many insight thresholds can be tuned in Settings if you find them too sensitive or too relaxed.
 - **Evidence-based.** Rules are informed by sports science literature (Mishra 2020, Le Meur 2013, Gabbett 2016, etc.).
@@ -58,11 +58,11 @@ When a rule's conditions are met, an insight fires. You see it on your dashboard
 - If your HRV is below your baseline *for three or more nights in a row*, an insight fires.
 - HRV is sensitive to stress, sleep loss, illness, and overtraining.
 
-**Example:** *"Your HRV has been low for 4 nights. This often appears before illness or during high training stress. Monitor for other symptoms (fatigue, soreness, elevated resting HR)."*
+**Example:** *"Your HRV has been low for 4 nights. This often appears before illness or during high training stress. Monitor for other symptoms (fatigue, soreness, elevated sleeping HR)."*
 
 **Confidence levels:**
 - **Medium:** HRV is low, but context is unclear (could be noise, stress, or illness).
-- **High:** HRV is low *and* resting heart rate is elevated, suggesting a coherent recovery deficit.
+- **High:** HRV is low *and* sleeping heart rate is elevated, suggesting a coherent recovery deficit.
 
 **When to act:** One low HRV night is noise. A streak of 3+ nights deserves attention. Take an easy day, prioritize sleep, and watch for symptoms.
 
@@ -91,7 +91,7 @@ When a rule's conditions are met, an insight fires. You see it on your dashboard
 **Example:** *"Your training load has spiked 70% above your baseline. You're in the 'caution' zone. Ensure proper recovery (sleep, nutrition, stress management) before another hard workout."*
 
 **Confidence levels:**
-- **Low:** Load is elevated, but you have good recovery markers (sleep, HRV, RHR).
+- **Low:** Load is elevated, but you have good recovery markers (sleep, HRV, sleeping HR).
 - **High:** Load is high *and* your HRV/sleep suggests you haven't recovered yet.
 
 **When to act:** A single hard workout is fine. A spike sustained over 5–7 days while your baselines are declining suggests overtraining risk. Back off.
@@ -110,26 +110,26 @@ When a rule's conditions are met, an insight fires. You see it on your dashboard
 
 ---
 
-### Resting heart rate elevation and illness signals
+### Sleeping heart rate elevation and illness signals
 
-**What it watches:** Elevated resting heart rate combined with low HRV.
+**What it watches:** Elevated sleeping heart rate combined with low HRV.
 
 - When both metrics deviate significantly from baseline *on two consecutive nights*, the app flags a possible illness or acute stress signal.
 
-**Example:** *"Your resting heart rate is elevated and HRV is low for two nights. This pattern often precedes illness. Rest today if possible; monitor for symptoms (sore throat, fever, fatigue)."*
+**Example:** *"Your sleeping heart rate is elevated and HRV is low for two nights. This pattern often precedes illness. Rest today if possible; monitor for symptoms (sore throat, fever, fatigue)."*
 
 **Note:** This is **informational only**, not a diagnosis. If you feel unwell, see a doctor.
 
 ---
 
-### Late sleep onset and elevated RHR
+### Late sleep onset and elevated sleeping HR
 
 **What it watches:** When your lowest heart rate occurs late in your sleep.
 
-- If your RHR nadir (lowest point) happens in the final third of your sleep period, it may indicate fragmentation or late sleep onset.
-- Combined with elevated baseline RHR, this can signal poor sleep quality.
+- If your heart rate nadir (lowest point) happens in the final third of your sleep period, it may indicate fragmentation or late sleep onset.
+- Combined with a sleeping heart rate above baseline, this can signal poor sleep quality.
 
-**Example:** *"Your heart rate dropped late in your sleep, suggesting you may have had trouble falling asleep. Elevated baseline RHR supports this. Consider sleep hygiene (consistent bedtime, dark room, cool temperature)."*
+**Example:** *"Your heart rate dropped late in your sleep, suggesting you may have had trouble falling asleep. Your raised sleeping heart rate supports this. Consider sleep hygiene (consistent bedtime, dark room, cool temperature)."*
 
 ---
 
@@ -162,11 +162,11 @@ When a rule's conditions are met, an insight fires. You see it on your dashboard
 
 Insights come with a **confidence rating** that tells you how certain the app is about its observation.
 
-- **Low** — The signal is present, but context is ambiguous. Example: elevated RHR alone could be stress, caffeine, or illness.
-- **Medium** — Multiple related signals align. Example: low HRV + elevated RHR + poor sleep.
+- **Low** — The signal is present, but context is ambiguous. Example: elevated sleeping HR alone could be stress, caffeine, or illness.
+- **Medium** — Multiple related signals align. Example: low HRV + elevated sleeping HR + poor sleep.
 - **High** — Strong, corroborated signal with multiple supporting metrics.
 
-Always weight confidence when deciding how to act. A **medium-confidence HRV decline** might just be stress; a **high-confidence HRV + RHR + sleep deficit** strongly suggests you need recovery.
+Always weight confidence when deciding how to act. A **medium-confidence HRV decline** might just be stress; a **high-confidence HRV + sleeping HR + sleep deficit** strongly suggests you need recovery.
 
 ---
 
@@ -188,7 +188,7 @@ Always weight confidence when deciding how to act. A **medium-confidence HRV dec
 Insights point out patterns in your data, but they're **readiness and training indicators, not diagnoses**. 
 
 - A low HRV streak *can* signal illness, but it can also mean stress, poor sleep, or even a noisy measurement.
-- An elevated resting heart rate *might* mean overtraining, but it could also mean caffeine, dehydration, or a fever.
+- An elevated sleeping heart rate *might* mean overtraining, but it could also mean caffeine, dehydration, or a fever.
 - Insights help you **ask better questions**, not make health decisions.
 
 **If you suspect a health issue** — persistent symptoms, chest pain, shortness of breath, fever — see a doctor. Don't rely on app insights for diagnosis.

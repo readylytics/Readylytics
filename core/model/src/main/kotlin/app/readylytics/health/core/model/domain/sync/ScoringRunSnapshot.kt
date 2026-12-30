@@ -1,5 +1,6 @@
 package app.readylytics.health.core.model.domain.sync
 
+import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
 import app.readylytics.health.core.model.domain.preferences.Gender
 import app.readylytics.health.core.model.domain.preferences.PhysiologyProfile
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
@@ -71,6 +72,8 @@ data class ScoringRunSnapshot(
             rhrOptimalThreshold = part4.rhrOptimalThreshold,
             rhrWarningThreshold = part4.rhrWarningThreshold,
             restingHrPercentile = part4.restingHrPercentile,
+            restingHrWindow =
+                RestingHrWindow.of(part4.restingHrWindowBeforeMinutes, part4.restingHrWindowAfterMinutes),
             consistencyThresholdMinutes = part4.consistencyThresholdMinutes,
             consistencyEvaluationDays = part4.consistencyEvaluationDays,
             consistencyBaselineDays = part4.consistencyBaselineDays,
@@ -169,6 +172,8 @@ data class ScoringRunSnapshot(
             consistencyThresholdMinutes = prefs.consistencyThresholdMinutes,
             consistencyEvaluationDays = prefs.consistencyEvaluationDays,
             consistencyBaselineDays = prefs.consistencyBaselineDays,
+            restingHrWindowBeforeMinutes = prefs.restingHrWindow.beforeMinutes,
+            restingHrWindowAfterMinutes = prefs.restingHrWindow.afterMinutes,
         )
 
         private fun capturePart5(prefs: UserPreferences) = ScoringSnapshotPart5(

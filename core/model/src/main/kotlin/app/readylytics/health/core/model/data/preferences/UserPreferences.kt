@@ -1,6 +1,7 @@
 package app.readylytics.health.core.model.data.preferences
 
 import app.readylytics.health.core.model.domain.dashboard.DashboardCardDisplayMode
+import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
 import app.readylytics.health.core.model.domain.preferences.Vo2MaxEstimationMethod
 import app.readylytics.health.core.model.domain.preferences.Vo2MaxSourceMode
 import app.readylytics.health.core.model.domain.scoring.LoadSourceMode
@@ -39,7 +40,9 @@ data class UserPreferences(
     val hrvWarningThreshold: Float = SettingsDefaults.HRV_WARNING_THRESHOLD,
     val rhrOptimalThreshold: Float = SettingsDefaults.RHR_OPTIMAL_THRESHOLD,
     val rhrWarningThreshold: Float = SettingsDefaults.RHR_WARNING_THRESHOLD,
+    /** Percentile of the HR during sleep reported as *sleeping* HR (the name predates the split). */
     val restingHrPercentile: Int = SettingsDefaults.RESTING_HR_PERCENTILE,
+    val restingHrWindow: RestingHrWindow = RestingHrWindow.DEFAULT,
     val appTheme: AppTheme = SettingsDefaults.APP_THEME,
     val backupSchedule: BackupSchedule = SettingsDefaults.BACKUP_SCHEDULE,
     val lastBackupTimestamp: Long = SettingsDefaults.LAST_BACKUP_TIMESTAMP,

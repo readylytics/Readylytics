@@ -80,6 +80,8 @@
 
     <!-- General Vitals overview metric names -->
     <string name="label_hrv_rmssd">HRV (RMSSD)</string>
+    <string name="tooltip_resting_hr">Your heart rate at rest around the time you wake up.\nTarget: lower or equal to
+        your 30-day baseline. (Lower = Recovered)</string>
     <string name="label_resting_heart_rate">Resting heart rate</string>
     <string name="label_oxygen_saturation">Oxygen saturation</string>
 

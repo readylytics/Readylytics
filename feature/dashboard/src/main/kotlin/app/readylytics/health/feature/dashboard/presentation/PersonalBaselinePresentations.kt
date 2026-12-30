@@ -41,7 +41,7 @@ internal class PersonalBaselinePresentations(
             title = title,
             valueText = valueText,
             unitText = unitText,
-            secondaryText = baselineDeltaText(baselineArrow(assessment.delta), assessment.delta, unitText),
+            secondaryText = baselineDeltaText(assessment.arrow, assessment.delta, unitText),
             status = status,
             tooltip = hrvTooltip(metrics, assessment),
             accessibilityDescription =
@@ -59,18 +59,18 @@ internal class PersonalBaselinePresentations(
         )
     }
 
-    fun restingHeartRate(
-        metrics: DailyMetrics?,
+    /** Card for a heart rate against its own baseline: the sleeping HR, or the resting HR around waking. */
+    fun heartRate(
         prefs: UserPreferences,
         assessment: PersonalBaselineAssessment,
         isSleep: Boolean,
     ): UniversalMetricPresentation {
-        val visual = rhrVisual(assessment, prefs)
+        val visual = UniversalMetricScalePreparer.heartRateBaseline(assessment, prefs.rhrWarningThreshold)
         val title =
             resourceProvider.getString(
                 if (isSleep) DashboardR.string.card_title_sleep_rhr else DashboardR.string.card_title_resting_hr,
             )
-        val valueText = metrics?.restingHeartRateRounded?.toString() ?: "—"
+        val valueText = assessment.value?.toString() ?: "—"
         val unitText = resourceProvider.getString(CoreUiR.string.unit_bpm)
         val status = assessment.status
 
@@ -78,7 +78,7 @@ internal class PersonalBaselinePresentations(
             title = title,
             valueText = valueText,
             unitText = unitText,
-            secondaryText = baselineDeltaText(baselineArrow(assessment.delta), assessment.delta, unitText),
+            secondaryText = baselineDeltaText(assessment.arrow, assessment.delta, unitText),
             status = status,
             tooltip = rhrTooltip(assessment, isSleep),
             accessibilityDescription =
@@ -93,21 +93,6 @@ internal class PersonalBaselinePresentations(
                         status = status,
                     ),
             visual = visual,
-        )
-    }
-
-    private fun rhrVisual(
-        assessment: PersonalBaselineAssessment,
-        prefs: UserPreferences,
-    ) = run {
-        val baseline = assessment.baseline?.toFloat()
-        val poorRatio = prefs.rhrWarningThreshold + (prefs.rhrWarningThreshold - 1f)
-        UniversalMetricScalePreparer.personalBaseline(
-            value = assessment.value?.toFloat(),
-            baseline = baseline,
-            axisMinimumRatio = 1f - (poorRatio - 1f),
-            axisMaximumRatio = poorRatio,
-            baselineReady = baseline != null && baseline > 0f,
         )
     }
 
@@ -149,7 +134,7 @@ internal class PersonalBaselinePresentations(
         buildString {
             append(resourceProvider.getString(CoreUiR.string.tooltip_sleep_hrv))
             val baseline = assessment.baseline
-            val arrow = baselineArrow(assessment.delta)?.symbol
+            val arrow = assessment.arrow?.symbol
             val difference = assessment.delta?.let(::abs)
             when {
                 baseline == null ->
@@ -178,7 +163,7 @@ internal class PersonalBaselinePresentations(
         isSleep: Boolean,
     ): String {
         val baseline = assessment.baseline
-        val arrow = baselineArrow(assessment.delta)?.symbol
+        val arrow = assessment.arrow?.symbol
         val difference = assessment.delta?.let(::abs)
         val tooltipResources =
             if (isSleep) {
@@ -194,14 +179,6 @@ internal class PersonalBaselinePresentations(
             }
         return if (isSleep) resourceProvider.getString(CoreUiR.string.tooltip_sleep_rhr) + details else details
     }
-
-    private fun baselineArrow(delta: Int?): BaselineArrow? =
-        when {
-            delta == null -> null
-            delta > 0 -> BaselineArrow.UP
-            delta < 0 -> BaselineArrow.DOWN
-            else -> BaselineArrow.EQUAL
-        }
 
     private fun baselineDeltaText(
         arrow: BaselineArrow?,

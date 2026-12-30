@@ -1,6 +1,7 @@
 package app.readylytics.health.core.model.domain.util
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import kotlin.test.assertFailsWith
 
@@ -83,5 +84,13 @@ class PercentileUtilsTest {
     fun `weightedPercentile handles zero total weight`() {
         assertEquals(42, weightedPercentile(intArrayOf(42, 50), intArrayOf(0, 0), 0.5))
     }
-}
 
+    @Test
+    fun `nearestRankPercentile rounds a tie between two ranks to the even one`() {
+        // 5% of 51 readings lies exactly between ranks 2 and 3.
+        assertEquals(2, (0..50).toList().nearestRankPercentile(5))
+        assertEquals(5, (0..100).toList().nearestRankPercentile(5))
+        assertEquals(42, listOf(42).nearestRankPercentile(5))
+        assertNull(emptyList<Int>().nearestRankPercentile(5))
+    }
+}

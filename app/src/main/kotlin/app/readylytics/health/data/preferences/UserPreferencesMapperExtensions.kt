@@ -10,6 +10,7 @@ import app.readylytics.health.core.model.data.preferences.UnitSystem
 import app.readylytics.health.core.model.data.preferences.UserPreferences
 import app.readylytics.health.core.model.data.preferences.normalizeHypersomniaOnsetPercent
 import app.readylytics.health.core.model.domain.dashboard.DashboardCardDisplayMode
+import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
 import app.readylytics.health.core.model.domain.scoring.LoadSourceMode
 import app.readylytics.health.core.model.domain.scoring.TrainingReadinessConfig
 import app.readylytics.health.core.model.domain.scoring.TrimpModel
@@ -68,6 +69,13 @@ internal fun UserPreferences.withThresholdsAndDisplay(proto: UserPreferencesProt
             } else {
                 proto.restingHrPercentile.coerceIn(1, 15)
             },
+        restingHrWindow =
+            RestingHrWindow.of(
+                beforeMinutes =
+                    if (proto.hasRestingHrWindowBeforeMinutes()) proto.restingHrWindowBeforeMinutes else null,
+                afterMinutes =
+                    if (proto.hasRestingHrWindowAfterMinutes()) proto.restingHrWindowAfterMinutes else null,
+            ),
         appTheme = AppTheme.valueOf(proto.appTheme.name.removePrefix("THEME_")),
         backupSchedule = BackupSchedule.valueOf(proto.backupSchedule.name.removePrefix("BACKUP_")),
         lastBackupTimestamp = proto.lastBackupTimestamp,

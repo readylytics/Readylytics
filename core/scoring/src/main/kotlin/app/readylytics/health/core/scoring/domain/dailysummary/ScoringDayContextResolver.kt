@@ -3,8 +3,10 @@ package app.readylytics.health.core.scoring.domain.dailysummary
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.preferences.scoringZone
+import app.readylytics.health.core.model.domain.repository.NightCacheScope
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
 import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
+import app.readylytics.health.core.model.domain.repository.scopedTo
 import app.readylytics.health.core.model.domain.sync.ScoringRunContext
 import app.readylytics.health.core.scoring.domain.scoring.ResolveDailyBaselinesUseCase
 import app.readylytics.health.core.scoring.domain.scoring.ScoringConfig
@@ -28,7 +30,11 @@ data class ScoringDayContext(
     val runContext: ScoringRunContext,
     /** The run's shared night cache; null outside a walk-forward. */
     val baselineContext: WalkForwardBaselineContext? = null,
-)
+) {
+    /** The run's night cache; null outside a walk-forward. */
+    val nightCache: NightCacheScope?
+        get() = baselineContext?.scopedTo(runContext)
+}
 
 /** Translates one immutable run context into the date-scoped inputs consumed by scoring loaders. */
 @Singleton
@@ -69,9 +75,7 @@ class ScoringDayContextResolver @Inject constructor(
                 dailySummary = dailySummary,
                 sleepDayPolicy = sleepDayPolicy,
                 prefetchedSessions = baselineContext?.sessions,
-                baselineContext = baselineContext,
-                sourceGen = runContext.sourceGeneration,
-                snapshotId = runContext.scoringSnapshotId,
+                nightCache = baselineContext?.scopedTo(runContext),
             )
         val scoringConfig =
             scoringConfigFactory.build(

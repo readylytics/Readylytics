@@ -27,7 +27,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Tests for N+1 query fix in BaselineComputer.computeAdaptiveBaselineRhrBpmBetween()
+ * Tests for N+1 query fix in BaselineComputer.computeSleepingHrBaselineBetween()
  *
  * Verifies:
  * 1. Output equivalence before/after refactoring
@@ -101,27 +101,7 @@ class BaselineComputerN1FixTest {
     }
 
     @Test
-    fun `computeAdaptiveBaselineRhrBpmBetween returns override when provided`() =
-        runTest {
-            val dayMidnight = Instant.now()
-            val override = 65f
-            val result =
-                baselineComputer.computeAdaptiveBaselineRhrBpmBetween(
-                    fromMs = dayMidnight.toEpochMilli(),
-                    toMs = dayMidnight.plus(1, ChronoUnit.DAYS).toEpochMilli(),
-                    percentile = SettingsDefaults.RESTING_HR_PERCENTILE,
-                    zoneId = zone,
-                    rhrBaselineOverride = override,
-                )
-            // Override path returns before DAO freeze check, so result is non-null
-            assertEquals(override, result)
-            // Verify no database queries made when override provided
-            coVerify(exactly = 0) { sleepSessionDao.getBetween(any(), any()) }
-            coVerify(exactly = 0) { heartRateDao.getVisibleSleepHrProjectionForSessions(any()) }
-        }
-
-    @Test
-    fun `computeAdaptiveBaselineRhrBpmBetween correctly computes nadir for 30-day window`() =
+    fun `computeSleepingHrBaselineBetween correctly computes nadir for 30-day window`() =
         runTest {
             val dayMidnight = Instant.now().truncatedTo(ChronoUnit.DAYS)
             val baselineFromMs = dayMidnight.minus(30, ChronoUnit.DAYS).toEpochMilli()
@@ -174,12 +154,11 @@ class BaselineComputerN1FixTest {
             coEvery { heartRateDao.getVisibleSleepHrProjectionForSessions(any()) } returns allHrSamples
 
             val result =
-                baselineComputer.computeAdaptiveBaselineRhrBpmBetween(
+                baselineComputer.computeSleepingHrBaselineBetween(
                     fromMs = dayMidnight.toEpochMilli(),
                     toMs = dayMidnight.plus(1, ChronoUnit.DAYS).toEpochMilli(),
                     percentile = SettingsDefaults.RESTING_HR_PERCENTILE,
                     zoneId = zone,
-                    rhrBaselineOverride = null,
                 )
 
             // Verify result is within expected range (non-frozen DAO returns null -> live recompute)
@@ -196,7 +175,7 @@ class BaselineComputerN1FixTest {
         }
 
     @Test
-    fun `computeAdaptiveBaselineRhrBpmBetween filters sessions with less than 10 samples`() =
+    fun `computeSleepingHrBaselineBetween filters sessions with less than 10 samples`() =
         runTest {
             val dayMidnight = Instant.now().truncatedTo(ChronoUnit.DAYS)
             val baselineFromMs = dayMidnight.minus(30, ChronoUnit.DAYS).toEpochMilli()
@@ -229,12 +208,11 @@ class BaselineComputerN1FixTest {
             coEvery { heartRateDao.getVisibleSleepHrProjectionForSessions(any()) } returns hrSamples
 
             val result =
-                baselineComputer.computeAdaptiveBaselineRhrBpmBetween(
+                baselineComputer.computeSleepingHrBaselineBetween(
                     fromMs = dayMidnight.toEpochMilli(),
                     toMs = dayMidnight.plus(1, ChronoUnit.DAYS).toEpochMilli(),
                     percentile = SettingsDefaults.RESTING_HR_PERCENTILE,
                     zoneId = zone,
-                    rhrBaselineOverride = null,
                 )
 
             // Result should be around session_1's nadir (non-frozen path -> non-null)
@@ -243,26 +221,25 @@ class BaselineComputerN1FixTest {
         }
 
     @Test
-    fun `computeAdaptiveBaselineRhrBpmBetween returns default when no valid sessions`() =
+    fun `computeSleepingHrBaselineBetween returns default when no valid sessions`() =
         runTest {
             val dayMidnight = Instant.now().truncatedTo(ChronoUnit.DAYS)
 
             coEvery { sleepSessionDao.getBetween(any(), any()) } returns emptyList()
 
             val result =
-                baselineComputer.computeAdaptiveBaselineRhrBpmBetween(
+                baselineComputer.computeSleepingHrBaselineBetween(
                     fromMs = dayMidnight.toEpochMilli(),
                     toMs = dayMidnight.plus(1, ChronoUnit.DAYS).toEpochMilli(),
                     percentile = SettingsDefaults.RESTING_HR_PERCENTILE,
                     zoneId = zone,
-                    rhrBaselineOverride = null,
                 )
 
             assertEquals(ScoringConstants.DEFAULT_RHR_BPM, result)
         }
 
     @Test
-    fun `computeAdaptiveBaselineRhrBpmBetween adapts percentile based on sample count`() =
+    fun `computeSleepingHrBaselineBetween adapts percentile based on sample count`() =
         runTest {
             val dayMidnight = Instant.now().truncatedTo(ChronoUnit.DAYS)
             val baselineFromMs = dayMidnight.minus(30, ChronoUnit.DAYS).toEpochMilli()
@@ -309,12 +286,11 @@ class BaselineComputerN1FixTest {
             coEvery { heartRateDao.getVisibleSleepHrProjectionForSessions(any()) } returns hrSamples
 
             val result =
-                baselineComputer.computeAdaptiveBaselineRhrBpmBetween(
+                baselineComputer.computeSleepingHrBaselineBetween(
                     fromMs = dayMidnight.toEpochMilli(),
                     toMs = dayMidnight.plus(1, ChronoUnit.DAYS).toEpochMilli(),
                     percentile = SettingsDefaults.RESTING_HR_PERCENTILE,
                     zoneId = zone,
-                    rhrBaselineOverride = null,
                 )
 
             assertNotNull(result)
@@ -371,10 +347,9 @@ class BaselineComputerN1FixTest {
             coEvery { heartRateDao.getVisibleSleepHrProjectionForSessions(any()) } returns allHrSamples
 
             val startTime = System.currentTimeMillis()
-            baselineComputer.computeAdaptiveBaselineRhrBpmBetween(
+            baselineComputer.computeSleepingHrBaselineBetween(
                 fromMs = dayMidnight.toEpochMilli(),
                 toMs = dayMidnight.plus(1, ChronoUnit.DAYS).toEpochMilli(),
-                rhrBaselineOverride = null,
                 percentile = SettingsDefaults.RESTING_HR_PERCENTILE,
                 zoneId = zone,
             )

@@ -47,6 +47,8 @@ data class UserPreferencesBackup(
     val hrrToleranceSeconds: Int? = null,
     val restingHrBeforeMinutes: Int? = null,
     val restingHrAfterMinutes: Int? = null,
+    val restingHrWindowBeforeMinutes: Int? = null,
+    val restingHrWindowAfterMinutes: Int? = null,
     val appTheme: String? = null,
     val backupSchedule: String? = null,
     val lastBackupTimestamp: Long? = null,

@@ -7,6 +7,7 @@ import app.readylytics.health.core.databaseschema.data.local.dao.HeartRateDao
 import app.readylytics.health.core.databaseschema.data.local.dao.HrvDao
 import app.readylytics.health.core.databaseschema.data.local.dao.MinuteBucketDao
 import app.readylytics.health.core.databaseschema.data.local.dao.SleepSessionDao
+import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryBaselines
 import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryEntity
 import app.readylytics.health.core.model.data.preferences.PhysiologyProfile
 import app.readylytics.health.core.model.data.preferences.UserPreferences
@@ -91,16 +92,16 @@ class BackfillBaselinesUseCaseTest {
         mu: List<Float>,
         sigma: List<Float> = mu,
         rhr: Float = 60f,
-        rhrHistory: List<Int> = emptyList(),
+        rhrHistory: List<Int> = listOf(rhr.toInt()),
     ) {
-        coEvery { computer.computeBackfillBaselines(any(), any(), any(), any()) } answers {
+        coEvery { computer.computeBackfillBaselines(any(), any(), any(), any(), any()) } answers {
             firstArg<List<DailySummary>>().associate {
-                it.date to BaselineComputer.BackfillBaseline(mu, sigma, rhr, rhrHistory)
-            }
-        }
-        coEvery { computer.computeBackfillBaselines(any(), any(), any(), null) } answers {
-            firstArg<List<DailySummary>>().associate {
-                it.date to BaselineComputer.BackfillBaseline(mu, sigma, rhr, rhrHistory)
+                it.date to
+                    BaselineComputer.BackfillBaseline(
+                        muHistory = mu,
+                        sigmaHistory = sigma,
+                        wakeRhrHistory = rhrHistory,
+                    )
             }
         }
     }
@@ -317,7 +318,7 @@ class BackfillBaselinesUseCaseTest {
     fun `computeHistoricalBaselines skips row absent from the batched result`() =
         runTest {
             // A day with no batched entry (e.g. no usable data) must be skipped.
-            coEvery { baselineComputer.computeBackfillBaselines(any(), any(), any(), any()) } returns emptyMap()
+            coEvery { baselineComputer.computeBackfillBaselines(any(), any(), any(), any(), any()) } returns emptyMap()
 
             val result = computeUseCase.computeHistoricalBaselines(listOf(makeSummary(daysAgo = 8)), UserPreferences())
 
@@ -455,19 +456,18 @@ class BackfillBaselinesUseCaseTest {
                 )
 
             val result =
-                freezeBaselineComputer.computeAdaptiveBaselineRhrBpmBetween(
+                freezeBaselineComputer.computeSleepingHrBaselineBetween(
                     fromMs = dayMidnight.toEpochMilli(),
                     toMs = dayMidnight.plus(1, ChronoUnit.DAYS).toEpochMilli(),
                     percentile = 5,
                     zoneId = testZone,
-                    rhrBaselineOverride = null,
                 )
 
-            assertNull(result, "computeAdaptiveBaselineRhrBpmBetween must return null for a frozen row")
+            assertNull(result, "computeSleepingHrBaselineBetween must return null for a frozen row")
         }
 
     @Test
-    fun `computeAdaptiveBaselineRhrBpmBetween returns DEFAULT_RHR_BPM for unfrozen row with no sessions`() =
+    fun `computeSleepingHrBaselineBetween returns DEFAULT_RHR_BPM for unfrozen row with no sessions`() =
         runTest {
             val dayMidnight = Instant.now().truncatedTo(ChronoUnit.DAYS)
             // No frozen summary — live recompute; no sleep sessions.
@@ -491,36 +491,15 @@ class BackfillBaselinesUseCaseTest {
             val computer = BaselineComputer(scoringHistoryRepository, scoringCalculator)
 
             val result =
-                computer.computeAdaptiveBaselineRhrBpmBetween(
+                computer.computeSleepingHrBaselineBetween(
                     fromMs = dayMidnight.toEpochMilli(),
                     toMs = dayMidnight.plus(1, ChronoUnit.DAYS).toEpochMilli(),
                     percentile = 5,
                     zoneId = testZone,
-                    rhrBaselineOverride = null,
                 )
 
             assertNotNull(result)
             assertEquals(ScoringConstants.DEFAULT_RHR_BPM, result)
-        }
-
-    @Test
-    fun `computeAdaptiveBaselineRhrBpmBetween returns override without any DAO call`() =
-        runTest {
-            val override = 55f
-            val dayMidnight = Instant.now().truncatedTo(ChronoUnit.DAYS)
-
-            val result =
-                freezeBaselineComputer.computeAdaptiveBaselineRhrBpmBetween(
-                    fromMs = dayMidnight.toEpochMilli(),
-                    toMs = dayMidnight.plus(1, ChronoUnit.DAYS).toEpochMilli(),
-                    percentile = 5,
-                    zoneId = testZone,
-                    rhrBaselineOverride = override,
-                )
-
-            assertEquals(override, result)
-            // Override short-circuits before the freeze-check DAO call.
-            coVerify(exactly = 0) { freezeDailySummaryDao.getByDate(any()) }
         }
 
     @Test
@@ -540,7 +519,7 @@ class BackfillBaselinesUseCaseTest {
         }
 
     @Test
-    fun `computeAdaptiveBaselineRhrBpmBetween freeze is consistent across multiple calls`() =
+    fun `computeSleepingHrBaselineBetween freeze is consistent across multiple calls`() =
         runTest {
             val dayMidnight = Instant.now().truncatedTo(ChronoUnit.DAYS)
             coEvery { freezeDailySummaryDao.getByDate(dayMidnight.toEpochMilli()) } returns
@@ -552,12 +531,11 @@ class BackfillBaselinesUseCaseTest {
 
             repeat(3) { i ->
                 val result =
-                    freezeBaselineComputer.computeAdaptiveBaselineRhrBpmBetween(
+                    freezeBaselineComputer.computeSleepingHrBaselineBetween(
                         fromMs = dayMidnight.toEpochMilli(),
                         toMs = dayMidnight.plus(1, ChronoUnit.DAYS).toEpochMilli(),
                         percentile = 5,
                         zoneId = testZone,
-                        rhrBaselineOverride = null,
                     )
                 assertNull(result, "Call $i: frozen baseline must consistently return null")
             }
@@ -576,12 +554,11 @@ class BackfillBaselinesUseCaseTest {
             val hrvResult: BaselineComputer.HrvWindows? =
                 freezeBaselineComputer.computeHrvWindows(dayMidnight, testZone, excludeSessionId = null)
             val rhrResult: Float? =
-                freezeBaselineComputer.computeAdaptiveBaselineRhrBpmBetween(
+                freezeBaselineComputer.computeSleepingHrBaselineBetween(
                     fromMs = dayMidnight.toEpochMilli(),
                     toMs = dayMidnight.plus(1, ChronoUnit.DAYS).toEpochMilli(),
                     percentile = 5,
                     zoneId = testZone,
-                    rhrBaselineOverride = null,
                 )
 
             assertNull(hrvResult)
@@ -615,20 +592,25 @@ class BackfillBaselinesUseCaseTest {
             dao.getAllSummaries().map { DailySummaryMapper.toDomain(it, testZone) }
         }
         coEvery {
-            history.updateBaselines(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            history.updateBaselines(any(), any())
         } coAnswers {
+            val summary = secondArg<DailySummary>()
             dao.updateBaselines(
-                firstArg(),
-                secondArg(),
-                thirdArg(),
-                arg(3),
-                arg(4),
-                arg(5),
-                arg(6),
-                arg(7),
-                arg(8),
-                arg(9),
-                arg(10),
+                DailySummaryBaselines(
+                    dateMidnightMs = firstArg(),
+                    hrvMuMssd = summary.hrvMuMssd,
+                    hrvSigmaMssd = summary.hrvSigmaMssd,
+                    rhrBpm = summary.rhrBpm,
+                    rhrSigma = summary.rhrSigma,
+                    sleepingHrBaselineBpm = summary.sleepingHrBaselineBpm,
+                    sleepingHrSigma = summary.sleepingHrSigma,
+                    baselineCalculatedAtDate = summary.baselineCalculatedAtDate,
+                    hrMax = summary.hrMax,
+                    snapshotProfile = summary.snapshotProfile,
+                    hrvSigmaPrior = summary.hrvSigmaPrior,
+                    rasScalingFactor = summary.rasScalingFactor,
+                    baselineObservationCount = summary.baselineObservationCount,
+                ),
             )
         }
         return BackfillHistoricalBaselinesUseCase(history, settingsRepo, compute, passthroughTransactionRunner)
@@ -660,7 +642,7 @@ class BackfillBaselinesUseCaseTest {
 
             assertEquals(2, count)
             coVerify(exactly = 2) {
-                dao.updateBaselines(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+                dao.updateBaselines(any())
             }
         }
 
@@ -680,9 +662,9 @@ class BackfillBaselinesUseCaseTest {
             val count = buildBackfill(dao, defaultSettingsRepo(), compute).execute()
 
             assertEquals(0, count, "Already-frozen rows must not be recomputed")
-            coVerify(exactly = 0) { bc.computeBackfillBaselines(any(), any(), any(), any()) }
+            coVerify(exactly = 0) { bc.computeBackfillBaselines(any(), any(), any(), any(), any()) }
             coVerify(exactly = 0) {
-                dao.updateBaselines(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+                dao.updateBaselines(any())
             }
         }
 
@@ -709,7 +691,7 @@ class BackfillBaselinesUseCaseTest {
             val secondCount = buildBackfill(dao, defaultSettingsRepo(), compute).execute()
             assertEquals(0, secondCount)
             coVerify(exactly = 1) {
-                dao.updateBaselines(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+                dao.updateBaselines(any())
             }
         }
 
@@ -723,9 +705,9 @@ class BackfillBaselinesUseCaseTest {
 
             val (bc, ls, compute) = buildComputeUseCase()
             val passedSummaries = slot<List<DailySummary>>()
-            coEvery { bc.computeBackfillBaselines(capture(passedSummaries), any(), any(), any()) } answers {
+            coEvery { bc.computeBackfillBaselines(capture(passedSummaries), any(), any(), any(), any()) } answers {
                 passedSummaries.captured.associate {
-                    it.date to BaselineComputer.BackfillBaseline(listOf(50f), listOf(50f), 60f, emptyList())
+                    it.date to BaselineComputer.BackfillBaseline(listOf(50f), listOf(50f))
                 }
             }
             coEvery { ls.hrvSigma(any(), any()) } returns 0.18f
@@ -774,26 +756,14 @@ class BackfillBaselinesUseCaseTest {
             stubBackfill(bc, listOf(50f), listOf(50f), 60f)
             coEvery { ls.hrvSigma(any(), any()) } returns 0.18f
 
-            val capturedMs = slot<Long>()
+            val written = slot<DailySummaryBaselines>()
             coEvery {
-                dao.updateBaselines(
-                    capture(capturedMs),
-                    any(),
-                    any(),
-                    any(),
-                    any(),
-                    any(),
-                    any(),
-                    any(),
-                    any(),
-                    any(),
-                    any(),
-                )
+                dao.updateBaselines(capture(written))
             } returns Unit
 
             buildBackfill(dao, defaultSettingsRepo(), compute).execute()
 
-            assertEquals(summary.dateMidnightMs, capturedMs.captured)
+            assertEquals(summary.dateMidnightMs, written.captured.dateMidnightMs)
         }
 
     @Test
@@ -808,41 +778,17 @@ class BackfillBaselinesUseCaseTest {
             stubBackfill(bc, listOf(50f), listOf(50f), 60f, rhrHistory)
             coEvery { ls.hrvSigma(any(), any()) } returns 0.18f
 
-            val capturedRhrSigma = slot<Float>()
+            val written = slot<DailySummaryBaselines>()
             coEvery {
-                dao.updateBaselines(
-                    any(),
-                    any(),
-                    any(),
-                    any(),
-                    capture(capturedRhrSigma),
-                    any(),
-                    any(),
-                    any(),
-                    any(),
-                    any(),
-                    any(),
-                )
+                dao.updateBaselines(capture(written))
             } returns Unit
 
             buildBackfill(dao, defaultSettingsRepo(), compute).execute()
 
             coVerify(exactly = 1) {
-                dao.updateBaselines(
-                    any(),
-                    any(),
-                    any(),
-                    any(),
-                    capture(capturedRhrSigma),
-                    any(),
-                    any(),
-                    any(),
-                    any(),
-                    any(),
-                    any(),
-                )
+                dao.updateBaselines(capture(written))
             }
-            assertFloatEquals(rhrHistory.stdev(), capturedRhrSigma.captured, msg = "rhrSigma")
+            assertFloatEquals(rhrHistory.stdev(), written.captured.rhrSigma, msg = "rhrSigma")
         }
 
     @Test
@@ -857,7 +803,7 @@ class BackfillBaselinesUseCaseTest {
 
             assertEquals(0, count)
             coVerify(exactly = 0) {
-                dao.updateBaselines(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+                dao.updateBaselines(any())
             }
         }
 

@@ -1,5 +1,6 @@
 package app.readylytics.health.core.database.data.repository
 
+import app.readylytics.health.core.database.testutil.nightHeartRateCalculatorsForTest
 import app.readylytics.health.core.database.data.mapper.DailySummaryMapper
 import app.readylytics.health.core.database.testutil.FIXED_TEST_CLOCK
 import app.readylytics.health.core.database.testutil.ScoringTestLoaders
@@ -99,6 +100,7 @@ class ScoringRepositoryConcurrencyTest {
                 computeSleepMetricsUseCase,
                 ResolveDailyBaselinesUseCase(baselineComputer),
                 AssembleDailySummaryUseCase(),
+                nightHeartRateCalculatorsForTest(scoringHistoryRepository),
             )
         return createScoringRepositoryForTest(
             loaders = ScoringTestLoaders(
@@ -124,6 +126,7 @@ class ScoringRepositoryConcurrencyTest {
     @Before
     fun setup() {
         every { settingsRepo.userPreferences } returns flowOf(UserPreferences())
+        baselineComputer.stubHeartRateBaselines(60f)
         coEvery { dailySummaryDao.getByDate(any()) } returns null
         coEvery { scoringHistoryRepository.getDailySummaryByDate(any(), any()) } returns null
         coEvery { sleepSessionDao.getOverlapping(any(), any()) } returns emptyList()

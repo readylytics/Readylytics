@@ -148,6 +148,6 @@ abstract class HealthDatabase : RoomDatabase() {
     abstract fun scanTypeStateDao(): ScanTypeStateDao
 
     companion object {
-        const val DATABASE_VERSION = 23
+        const val DATABASE_VERSION = 24
     }
 }
