@@ -310,7 +310,9 @@ class PlaintextDatabasePreparationInstrumentedTest {
     fun futurePlaintextVersionIsRejectedWithoutChangingOriginal() =
         runBlocking {
             val source = createPlaintext(23, pendingWalRow = false)
-            SQLiteDatabase.openDatabase(source.path, null, SQLiteDatabase.OPEN_READWRITE).use { it.version = 24 }
+            SQLiteDatabase.openDatabase(source.path, null, SQLiteDatabase.OPEN_READWRITE).use {
+                it.version = HealthDatabase.DATABASE_VERSION + 1
+            }
             val original = source.readBytes()
             val result = runner(source).first.run {} as V7MigrationResult.Failed
             assertEquals(DatabaseMigrationFailureKind.UNSUPPORTED_VERSION, result.kind)
