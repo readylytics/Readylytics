@@ -8,7 +8,6 @@ import app.readylytics.health.core.model.domain.backup.BackupService
 import app.readylytics.health.core.model.domain.backup.RestoreService
 import app.readylytics.health.core.model.domain.preferences.BackupSettings
 import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
-import app.readylytics.health.core.model.domain.security.EncryptionManager
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -38,7 +37,6 @@ class LocalBackupViewModelTest {
     private val backupSettings: BackupSettings = mockk(relaxed = true)
     private val backupService: BackupService = mockk(relaxed = true)
     private val restoreService: RestoreService = mockk(relaxed = true)
-    private val encryptionManager: EncryptionManager = mockk(relaxed = true)
     private val prefsFlow = MutableStateFlow(UserPreferences(backupDirectoryUri = "content://dirA"))
 
     private lateinit var viewModel: LocalBackupViewModel
@@ -59,7 +57,6 @@ class LocalBackupViewModelTest {
             backupSettings = backupSettings,
             backupService = backupService,
             restoreService = restoreService,
-            encryptionManager = encryptionManager,
             ioDispatcher = testDispatcher,
             clock = clock,
         )
@@ -174,6 +171,29 @@ class LocalBackupViewModelTest {
             testDispatcher.scheduler.advanceUntilIdle()
             assertEquals(emptyList<BackupFileRef>(), viewModel.uiState.value.availableBackups)
 
+            collectJob.cancel()
+        }
+
+    @Test
+    fun `password check shows the backup service's answer until it is cleared`() =
+        runTest(testDispatcher) {
+            coEvery { backupService.listBackups() } returns emptyList()
+            coEvery { backupService.verifyPassword("right") } returns true
+            coEvery { backupService.verifyPassword("wrong") } returns false
+            viewModel = createViewModel()
+            val collectJob = launch { viewModel.uiState.collect {} }
+
+            viewModel.onEvent(SettingsEvent.VerifyBackupPassword("right"))
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertEquals(true, viewModel.uiState.value.passwordVerificationResult)
+
+            viewModel.onEvent(SettingsEvent.VerifyBackupPassword("wrong"))
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertEquals(false, viewModel.uiState.value.passwordVerificationResult)
+
+            viewModel.onEvent(SettingsEvent.ClearPasswordVerificationResult)
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertEquals(null, viewModel.uiState.value.passwordVerificationResult)
             collectJob.cancel()
         }
 }

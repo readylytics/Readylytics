@@ -3,6 +3,7 @@ package app.readylytics.health.feature.dashboard
 import app.readylytics.health.core.model.domain.dashboard.CardId
 import app.readylytics.health.core.model.domain.model.DailyMetricsMapper
 import app.readylytics.health.core.model.domain.model.DailySummary
+import app.readylytics.health.core.model.domain.model.HeartRateDaySummary
 import app.readylytics.health.core.model.domain.model.SleepSessionSummary
 import app.readylytics.health.core.model.domain.model.getOrNull
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
@@ -15,7 +16,7 @@ import app.readylytics.health.core.scoring.domain.insights.InsightContext
 import app.readylytics.health.core.scoring.domain.insights.InsightEngine
 import app.readylytics.health.core.scoring.domain.scoring.CircadianConsistencyResult
 import app.readylytics.health.core.ui.common.UiText
-import app.readylytics.health.core.ui.model.HeartRateDaySummary
+import app.readylytics.health.feature.dashboard.presentation.DashboardCardsFactory
 import app.readylytics.health.feature.dashboard.usecase.LiveResidualFatigue
 import kotlinx.coroutines.CancellationException
 import java.time.Clock
@@ -26,6 +27,7 @@ class DashboardUiStateTransformer
     @Inject
     constructor(
         private val useCases: DashboardUseCases,
+        private val cardsFactory: DashboardCardsFactory,
         private val clock: Clock,
     ) {
         private var lastFatigueCacheKey: FatigueCacheKey? = null
@@ -44,7 +46,7 @@ class DashboardUiStateTransformer
             val sessionSummary = resolveDashboardSleepSessionSummary(cardState.lastSleepSession)
 
             val cardsResult =
-                useCases.getDashboardData.invoke(
+                cardsFactory.build(
                     summary = basicInputs.summary,
                     prefs = basicInputs.userPreferences,
                     date = selectedDate,

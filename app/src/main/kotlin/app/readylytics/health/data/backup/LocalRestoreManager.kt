@@ -5,15 +5,19 @@ import android.net.Uri
 import app.readylytics.health.core.model.di.IoDispatcher
 import app.readylytics.health.core.model.domain.audit.AuditEvent
 import app.readylytics.health.core.model.domain.audit.AuditTrailRepository
+import app.readylytics.health.core.model.domain.backup.BackupManifest
+import app.readylytics.health.core.model.domain.backup.HealthDataSnapshotInspector
+import app.readylytics.health.core.model.domain.backup.HealthDataSnapshotSink
 import app.readylytics.health.core.model.domain.backup.RestoreResult
 import app.readylytics.health.core.model.domain.backup.WrongBackupPasswordException
-import app.readylytics.health.data.preferences.SettingsRepository
+import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
 import app.readylytics.health.data.security.EncryptionManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.exception.ZipException
 import java.io.File
@@ -27,15 +31,17 @@ class LocalRestoreManager
     @Inject
     constructor(
         @param:ApplicationContext private val context: Context,
-        private val settingsRepository: SettingsRepository,
-        private val restoreDatabaseOperations: RestoreDatabaseOperations,
+        private val userPreferencesReader: UserPreferencesReader,
+        private val snapshotSink: HealthDataSnapshotSink,
         private val encryptionManager: EncryptionManager,
         private val auditTrailRepository: AuditTrailRepository,
-        private val inventoryValidator: RestoreInventoryValidator,
+        private val snapshotInspector: HealthDataSnapshotInspector,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
         private val restoreMaintenanceCoordinator: RestoreMaintenanceCoordinator,
         private val clock: Clock,
     ) {
+        private val json = Json { ignoreUnknownKeys = true }
+
         suspend fun validate(
             backupUri: Uri,
             providedPassword: String? = null,
@@ -50,7 +56,7 @@ class LocalRestoreManager
                         val password =
                             providedPassword
                                 ?.takeIf { it.isNotBlank() }
-                                ?: settingsRepository.userPreferences.first().backupPasswordHash?.let {
+                                ?: userPreferencesReader.userPreferences.first().backupPasswordHash?.let {
                                     encryptionManager.decrypt(it)
                                 }
 
@@ -65,7 +71,7 @@ class LocalRestoreManager
 
                         val validated =
                             zipFile.getInputStream(header).use { inputStream ->
-                                inventoryValidator.validate(inputStream)
+                                snapshotInspector.validate(inputStream)
                             }
                         validated.manifest
                     } finally {
@@ -111,7 +117,7 @@ class LocalRestoreManager
             val password =
                 providedPassword
                     ?.takeIf { it.isNotBlank() }
-                    ?: settingsRepository.userPreferences.first().backupPasswordHash?.let {
+                    ?: userPreferencesReader.userPreferences.first().backupPasswordHash?.let {
                         encryptionManager.decrypt(it)
                     }
 
@@ -127,10 +133,13 @@ class LocalRestoreManager
             // Read-only streaming validation pass before replacing any database data
             val validated =
                 zipFile.getInputStream(header).use { inputStream ->
-                    inventoryValidator.validate(inputStream)
+                    snapshotInspector.validate(inputStream)
                 }
 
-            val prefsBackup = restoreDatabaseOperations.extractPreferences(zipFile, header)
+            val prefsBackup =
+                snapshotInspector
+                    .readPreferencesJson(zipFile.getInputStream(header))
+                    ?.let { json.decodeFromString<UserPreferencesBackup>(it) }
             val result =
                 restoreMaintenanceCoordinator.restore(
                     archiveLocation = tempZipFile.absolutePath,
@@ -138,9 +147,8 @@ class LocalRestoreManager
                     prefsBackup = prefsBackup,
                     providedPassword = providedPassword,
                     executeDatabaseReplacement = { operationId ->
-                        restoreDatabaseOperations.executeDatabaseRestore(
-                            zipFile = zipFile,
-                            header = header,
+                        snapshotSink.replaceHealthData(
+                            openSnapshot = { zipFile.getInputStream(header) },
                             validated = validated,
                             operationId = operationId,
                         )

@@ -1,6 +1,6 @@
 package app.readylytics.health.core.database.data.local
 
-import app.readylytics.health.core.scoring.domain.util.weightedPercentileR7
+import app.readylytics.health.core.model.domain.util.weightedPercentileR7
 
 /**
  * Versioned integer-frequency encoding of the plausible BPM domain for one source's contribution

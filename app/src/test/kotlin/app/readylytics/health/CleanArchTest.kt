@@ -8,10 +8,7 @@ import org.junit.Test
 class CleanArchTest {
     private val domainPackageGlobs =
         listOf(
-            "app.readylytics.health.domain.migration..",
-            "app.readylytics.health.domain.security..",
-            "app.readylytics.health.domain.sync..",
-            "app.readylytics.health.domain.user..",
+            "app.readylytics.health.domain..",
             "app.readylytics.health.core.model.domain..",
             "app.readylytics.health.core.scoring.domain..",
             "app.readylytics.health.core.database.domain..",
@@ -28,6 +25,7 @@ class CleanArchTest {
             "app.readylytics.health.data.migration.",
             "app.readylytics.health.data.preferences.",
             "app.readylytics.health.data.security.",
+            "app.readylytics.health.data.sync.",
             "app.readylytics.health.data.util.",
             "app.readylytics.health.core.database.data.",
             "app.readylytics.health.core.healthconnect.data.",
@@ -294,15 +292,6 @@ class CleanArchTest {
 
     @Test
     fun `no DAO type is injected outside core-database`() {
-        val allowedFileNames =
-            setOf(
-                // R2-ARCH-002 follow-up: RestoreBatchLoader/BackupRecordDecoders inject the whole
-                // HealthDatabase and pull DAOs off it directly throughout backup/restore. Fixing this
-                // means refactoring the backup subsystem's data-access pattern, which is out of scope
-                // for this architecture plan -- tracked separately, not part of R2-ARCH-002/DI-001.
-                "RestoreBatchLoader.kt",
-                "BackupRecordDecoders.kt",
-            )
         val violations =
             Konsist
                 .scopeFromProject()
@@ -310,8 +299,7 @@ class CleanArchTest {
                 .filter { file ->
                     (file.path.contains("/src/main/") || file.path.contains("\\src\\main\\")) &&
                         !file.hasPackage("app.readylytics.health.core.database..") &&
-                        !file.hasPackage("app.readylytics.health.core.databaseschema..") &&
-                        file.nameWithExtension !in allowedFileNames
+                        !file.hasPackage("app.readylytics.health.core.databaseschema..")
                 }.flatMap { file ->
                     file.imports
                         .filter { it.name.contains(".data.local.dao.") }

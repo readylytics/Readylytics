@@ -101,13 +101,13 @@ Generated when:
 
 ---
 
-## Delayed Recovery with Elevated Resting Heart Rate
+## Delayed Recovery with Elevated Sleeping Heart Rate
 
 Identifier:
 LATE_NADIR_ELEVATED_RHR
 
 Description:
-Your heart rate nadir was delayed and your resting heart rate was %1$.1f bpm above baseline, suggesting your body is still working to recover.
+Your heart rate nadir was delayed and your sleeping heart rate was %1$.1f bpm above baseline, suggesting your body is still working to recover.
 
 Trigger:
 Generated when:
@@ -137,7 +137,7 @@ Identifier:
 STRONG_RECOVERY_SIGNAL
 
 Description:
-Your HRV and resting heart rate were unusually favorable compared with your baseline.
+Your HRV and sleeping heart rate were unusually favorable compared with your baseline.
 
 Trigger:
 Generated when:
@@ -184,7 +184,7 @@ Identifier:
 RECOVERY_HRV_MISSING
 
 Description:
-Today's readiness score is based on resting heart rate and sleep only because no HRV reading was recorded last night.
+Today's readiness score is based on sleeping heart rate and sleep only because no HRV reading was recorded last night.
 
 Trigger:
 Generated when:
@@ -249,7 +249,7 @@ Identifier:
 SICK_INDICATOR
 
 Description:
-Elevated resting heart rate and suppressed HRV indicate your body may be fighting something off.
+Elevated sleeping heart rate and suppressed HRV indicate your body may be fighting something off.
 
 Trigger:
 Generated when:
@@ -309,7 +309,7 @@ Generated when:
   - acute 7-day load / chronic 28-day load >= `1.5f` with enough history.
 - Recovery strain is also present through at least one recovery marker:
   - low HRV compared with baseline,
-  - elevated resting heart rate,
+  - elevated sleeping heart rate,
   - readiness score < `60.0f`, OR
   - short sleep compared with goal.
 - This replaces overreaching-style user-visible behavior. It does not diagnose overtraining.
@@ -322,7 +322,7 @@ Identifier:
 WORKOUT_IMPACT
 
 Description:
-Yesterday's high-strain workout appears to be carrying into today because both HRV and RHR are no longer in their optimal ranges.
+Yesterday's high-strain workout appears to be carrying into today because both HRV and sleeping heart rate are no longer in their optimal ranges.
 
 Trigger:
 Generated when:
@@ -330,5 +330,5 @@ Generated when:
 - Where `RecoveryFlag.WORKOUT_IMPACT` is triggered when:
   - `yesterdayTrimp` >= `120.0f`;
   - current HRV is no longer optimal;
-  - current RHR is no longer optimal;
+  - current sleeping heart rate is no longer optimal;
   - current HRV has dropped from yesterday by more than the configured HRV optimal-threshold percentage.

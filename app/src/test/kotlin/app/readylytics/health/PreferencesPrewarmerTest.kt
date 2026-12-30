@@ -1,7 +1,7 @@
 package app.readylytics.health
 
 import app.readylytics.health.core.model.data.preferences.UserPreferences
-import app.readylytics.health.data.preferences.SettingsRepository
+import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
 import dagger.Lazy
 import io.mockk.every
 import io.mockk.mockk
@@ -15,15 +15,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PreferencesPrewarmerTest {
-    private val settingsRepository = mockk<SettingsRepository>()
-    private val settingsRepositoryLazy = mockk<Lazy<SettingsRepository>>()
+    private val userPreferencesReader = mockk<UserPreferencesReader>()
+    private val userPreferencesReaderLazy = mockk<Lazy<UserPreferencesReader>>()
 
     @Test
     fun `prewarm resolves the lazy and collects exactly one value without hanging`() =
         runTest {
             var collections = 0
-            every { settingsRepositoryLazy.get() } returns settingsRepository
-            every { settingsRepository.userPreferences } returns
+            every { userPreferencesReaderLazy.get() } returns userPreferencesReader
+            every { userPreferencesReader.userPreferences } returns
                 flow {
                     collections += 1
                     emit(UserPreferences())
@@ -31,45 +31,45 @@ class PreferencesPrewarmerTest {
                     // prewarm(): first() short-circuits collection as soon as one value lands.
                     awaitCancellation()
                 }
-            val prewarmer = PreferencesPrewarmer(settingsRepositoryLazy)
+            val prewarmer = PreferencesPrewarmer(userPreferencesReaderLazy)
 
             prewarmer.prewarm()
 
-            verify(exactly = 1) { settingsRepositoryLazy.get() }
+            verify(exactly = 1) { userPreferencesReaderLazy.get() }
             assertEquals(1, collections)
         }
 
     @Test
     fun `failure from the user preferences flow is swallowed`() =
         runTest {
-            every { settingsRepositoryLazy.get() } returns settingsRepository
-            every { settingsRepository.userPreferences } returns
+            every { userPreferencesReaderLazy.get() } returns userPreferencesReader
+            every { userPreferencesReader.userPreferences } returns
                 flow { throw IllegalStateException("user preferences read failed") }
-            val prewarmer = PreferencesPrewarmer(settingsRepositoryLazy)
+            val prewarmer = PreferencesPrewarmer(userPreferencesReaderLazy)
 
             prewarmer.prewarm()
 
-            verify(exactly = 1) { settingsRepositoryLazy.get() }
+            verify(exactly = 1) { userPreferencesReaderLazy.get() }
         }
 
     @Test
-    fun `failure resolving the lazy settings repository is swallowed`() =
+    fun `failure resolving the lazy preferences reader is swallowed`() =
         runTest {
-            every { settingsRepositoryLazy.get() } throws IllegalStateException("lazy resolution failed")
-            val prewarmer = PreferencesPrewarmer(settingsRepositoryLazy)
+            every { userPreferencesReaderLazy.get() } throws IllegalStateException("lazy resolution failed")
+            val prewarmer = PreferencesPrewarmer(userPreferencesReaderLazy)
 
             prewarmer.prewarm()
 
-            verify(exactly = 1) { settingsRepositoryLazy.get() }
+            verify(exactly = 1) { userPreferencesReaderLazy.get() }
         }
 
     @Test
     fun `cancellation from the user preferences flow propagates instead of being swallowed`() =
         runTest {
-            every { settingsRepositoryLazy.get() } returns settingsRepository
-            every { settingsRepository.userPreferences } returns
+            every { userPreferencesReaderLazy.get() } returns userPreferencesReader
+            every { userPreferencesReader.userPreferences } returns
                 flow { throw CancellationException("user preferences collection cancelled") }
-            val prewarmer = PreferencesPrewarmer(settingsRepositoryLazy)
+            val prewarmer = PreferencesPrewarmer(userPreferencesReaderLazy)
 
             var caught: CancellationException? = null
             try {

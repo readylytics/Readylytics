@@ -9,8 +9,8 @@ import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
 import app.readylytics.health.core.scoring.domain.scoring.CircadianConsistencyResult
 import app.readylytics.health.core.ui.common.UiText
+import app.readylytics.health.feature.dashboard.presentation.DashboardCardsFactory
 import app.readylytics.health.feature.dashboard.usecase.GetCurrentResidualFatigueUseCase
-import app.readylytics.health.feature.dashboard.usecase.GetDashboardDataUseCase
 import app.readylytics.health.feature.dashboard.usecase.LiveResidualFatigue
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -29,11 +29,10 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 
 class DashboardUiStateTransformerTest {
-    private val getDashboardDataUseCase: GetDashboardDataUseCase = mockk()
+    private val dashboardCardsFactory: DashboardCardsFactory = mockk()
     private val getCurrentResidualFatigueUseCase: GetCurrentResidualFatigueUseCase = mockk()
     private val useCases: DashboardUseCases =
         DashboardUseCases(
-            getDashboardData = getDashboardDataUseCase,
             observeDashboardStrainIncrease = mockk(),
             observeDashboardRasIncrease = mockk(),
             getDailyPromptData = mockk(),
@@ -46,7 +45,7 @@ class DashboardUiStateTransformerTest {
 
     @Before
     fun setUp() {
-        transformer = DashboardUiStateTransformer(useCases, clock)
+        transformer = DashboardUiStateTransformer(useCases, dashboardCardsFactory, clock)
     }
 
     @Test
@@ -166,12 +165,12 @@ class DashboardUiStateTransformerTest {
                 )
 
             val mockCards =
-                GetDashboardDataUseCase.DashboardCards(
+                DashboardCardsFactory.DashboardCards(
                     cardDataMap = emptyMap(),
                     rasDailyBreakdown = emptyList(),
                 )
             every {
-                getDashboardDataUseCase.invoke(
+                dashboardCardsFactory.build(
                     summary = summary,
                     prefs = prefs,
                     date = selectedDate,
@@ -224,7 +223,7 @@ class DashboardUiStateTransformerTest {
                     pendingConfiguration = null,
                 )
             every {
-                getDashboardDataUseCase.invoke(
+                dashboardCardsFactory.build(
                     any(),
                     any(),
                     any(),

@@ -1,6 +1,5 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
-import app.readylytics.health.core.model.domain.util.logD
 import app.readylytics.health.core.model.domain.repository.ReadRetryScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -31,7 +30,7 @@ internal suspend fun <T> retryWithBackoff(
         } catch (e: Exception) {
             if (!policy.shouldRetry(e, attempt)) throw e
             val delayMs = policy.delayForAttempt(attempt)
-            logD("RetryWithBackoff") { "Health Connect read failed (attempt $attempt), backing off ${delayMs}ms" }
+            logReadRetry("RetryWithBackoff", e, attempt, delayMs)
             delayFn(delayMs)
             attempt++
         }

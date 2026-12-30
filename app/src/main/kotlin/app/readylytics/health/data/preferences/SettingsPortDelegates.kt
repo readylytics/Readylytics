@@ -5,9 +5,9 @@ import app.readylytics.health.core.model.data.preferences.PhysiologyProfile
 import app.readylytics.health.core.model.data.preferences.SyncPreference
 import app.readylytics.health.core.model.domain.preferences.AboutPreferences
 import app.readylytics.health.core.model.domain.preferences.BackupSettings
-import app.readylytics.health.core.model.domain.preferences.DeviceSettings
 import app.readylytics.health.core.model.domain.preferences.HeartRateZoneSettings
 import app.readylytics.health.core.model.domain.preferences.PhysiologySettings
+import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
 import app.readylytics.health.core.model.domain.preferences.SleepSettings
 import app.readylytics.health.core.model.domain.preferences.SyncSettings
 import app.readylytics.health.core.model.domain.preferences.ThresholdSettings
@@ -27,6 +27,8 @@ internal class PhysiologySettingsDelegate(
     private val physiology: PhysiologyPreferences,
 ) : PhysiologySettings {
     override suspend fun updateBirthday(date: LocalDate) = physiology.updateBirthday(date)
+
+    override suspend fun updateAge(age: Int) = physiology.updateAge(age)
 
     override suspend fun updateGender(gender: String?) = physiology.updateGender(gender)
 
@@ -90,6 +92,8 @@ internal interface SleepBaselineAndLoadSettings {
 
     suspend fun updateRestingHrPercentile(percentile: Int)
 
+    suspend fun updateRestingHrWindow(window: RestingHrWindow)
+
     suspend fun updateStrainLoadSourceMode(mode: LoadSourceMode)
 
     suspend fun updateRasSourceMode(mode: LoadSourceMode)
@@ -126,6 +130,8 @@ internal class SleepBaselineAndLoadSettingsDelegate(
     override suspend fun updateRhrBaselineOverride(bpm: Float?) = physiology.updateRhrBaselineOverride(bpm)
 
     override suspend fun updateRestingHrPercentile(percentile: Int) = physiology.updateRestingHrPercentile(percentile)
+
+    override suspend fun updateRestingHrWindow(window: RestingHrWindow) = physiology.updateRestingHrWindow(window)
 
     override suspend fun updateStrainLoadSourceMode(mode: LoadSourceMode) = sync.updateStrainLoadSourceMode(mode)
 
@@ -184,28 +190,6 @@ internal class SyncSettingsDelegate(
         sync.updateBackgroundSyncIntervalMinutes(minutes)
 }
 
-internal class DeviceSettingsDelegate(
-    private val ui: UIPreferences,
-) : DeviceSettings {
-    override suspend fun getAvailableDevices(): List<String> = ui.getAvailableDevices()
-
-    override suspend fun clearDeviceCache() = ui.clearDeviceCache()
-
-    override suspend fun migrateDeviceSelectionIfNeeded() = ui.migrateDeviceSelectionIfNeeded()
-
-    override suspend fun updatePrimaryDevice(deviceName: String?) = ui.updatePrimaryDevice(deviceName)
-
-    override suspend fun updateDeviceForDataType(
-        dataTypeKey: String,
-        deviceLabel: String?,
-    ) = ui.updateDeviceForDataType(dataTypeKey, deviceLabel)
-
-    override suspend fun applyDeviceOverrides(overrides: Map<String, String?>) = ui.applyDeviceOverrides(overrides)
-
-    override suspend fun updateDeviceChangeNoticeDismissed(dismissed: Boolean) =
-        ui.updateDeviceChangeNoticeDismissed(dismissed)
-}
-
 internal class BackupSettingsDelegate(
     private val backup: BackupPreferences,
 ) : BackupSettings {
@@ -219,8 +203,6 @@ internal class BackupSettingsDelegate(
 }
 
 internal interface LegacyPreferences {
-    suspend fun updateAge(age: Int)
-
     suspend fun updateInstallDate(date: LocalDate)
 
     suspend fun initializeInstallDateIfUnset()
@@ -231,11 +213,8 @@ internal interface LegacyPreferences {
 }
 
 internal class LegacyPreferencesDelegate(
-    private val physiology: PhysiologyPreferences,
     private val sync: SyncPreferences,
 ) : LegacyPreferences {
-    override suspend fun updateAge(age: Int) = physiology.updateAge(age)
-
     override suspend fun updateInstallDate(date: LocalDate) = sync.updateInstallDate(date)
 
     override suspend fun initializeInstallDateIfUnset() = sync.initializeInstallDateIfUnset()

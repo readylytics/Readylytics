@@ -94,7 +94,7 @@ class DatabasePreparationRunnerTest {
     fun unsupportedPlaintextVersionsNeverExport() =
         runTest {
             file.writeBytes("SQLite format 3\u0000".encodeToByteArray())
-            for (unsupported in listOf(4, 24)) {
+            for (unsupported in listOf(4, DatabaseReadinessGate.CURRENT_DATABASE_VERSION + 1)) {
                 version = unsupported
                 assertEquals(
                     DatabaseMigrationFailureKind.UNSUPPORTED_VERSION,

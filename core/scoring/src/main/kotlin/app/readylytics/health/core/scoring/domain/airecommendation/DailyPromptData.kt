@@ -39,6 +39,7 @@ data class TodayPromptData(
     val rhrSigma: Float?,
     val nocturnalHrv: Int?,
     val zLnHrv: Float?,
+    /** z-score of the sleeping HR, not of [restingHeartRate]. */
     val zRhr: Float?,
     val baselineCalculatedAtDate: LocalDate?,
     val todayCompletedWorkouts: Int = 0,
@@ -47,6 +48,8 @@ data class TodayPromptData(
     val dataCurrentUntil: String? = null,
     val permittedRecommendation: PermittedRecommendation = PermittedRecommendation.UNKNOWN,
     val recommendedAction: PermittedRecommendation? = null,
+    val sleepingHeartRate: Int? = null,
+    val sleepingHrBaselineBpm: Float? = null,
 )
 
 data class YesterdaySleepPromptData(

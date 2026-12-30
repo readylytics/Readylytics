@@ -10,6 +10,12 @@ enum class DiagnosticReason {
     BACKUP_FAILED,
     RESTORE_FAILED,
     LOG_WRITE_FAILED,
+
+    /** Routine progress, not a failure. */
+    INFO,
+
+    /** Something unexpected that the app handled, with no more specific reason. */
+    WARNING,
 }
 
 object SafeDiagnosticFormatter {
@@ -17,14 +23,25 @@ object SafeDiagnosticFormatter {
     private const val MAX_FRAMES_PER_THROWABLE = 32
     private const val MAX_SUPPRESSED_EXCEPTIONS = 8
 
+    // Component names are PascalCase class names, letters only. Anything else (digits, underscores,
+    // spaces, punctuation) could be a source id or payload text passed as a tag by mistake, so it
+    // is dropped rather than sanitized.
+    private val COMPONENT_NAME = Regex("[A-Z][A-Za-z]{0,63}")
+
     fun safeDiagnostic(
         reason: DiagnosticReason,
         failure: Throwable?,
         fields: DiagnosticFields? = null,
+        component: String? = null,
     ): String =
         buildString {
-            val renderedFields = fields?.render().orEmpty()
-            appendLine(if (renderedFields.isEmpty()) reason.name else "${reason.name} $renderedFields")
+            val reasonLine =
+                listOfNotNull(
+                    reason.name,
+                    component?.takeIf(COMPONENT_NAME::matches)?.let { "component=$it" },
+                    fields?.render()?.takeIf(String::isNotEmpty),
+                )
+            appendLine(reasonLine.joinToString(" "))
             val seen = Collections.newSetFromMap(IdentityHashMap<Throwable, Boolean>())
             val pending = ArrayDeque<Throwable>()
             failure?.let(pending::add)
@@ -46,5 +63,6 @@ fun safeDiagnostic(
     reason: DiagnosticReason,
     failure: Throwable?,
     fields: DiagnosticFields? = null,
-): String = SafeDiagnosticFormatter.safeDiagnostic(reason, failure, fields)
+    component: String? = null,
+): String = SafeDiagnosticFormatter.safeDiagnostic(reason, failure, fields, component)
 

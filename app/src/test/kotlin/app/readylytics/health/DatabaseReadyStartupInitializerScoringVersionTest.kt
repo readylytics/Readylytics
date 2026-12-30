@@ -4,6 +4,7 @@ import app.readylytics.health.core.model.data.preferences.BackupSchedule
 import app.readylytics.health.core.model.data.preferences.SettingsDefaults
 import app.readylytics.health.core.model.data.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
+import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
 import app.readylytics.health.core.model.domain.repository.WorkoutTrimpBackfillStatus
 import app.readylytics.health.core.model.domain.sync.DirtyRangeStore
 import app.readylytics.health.core.model.domain.sync.DirtyTicket
@@ -21,7 +22,6 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -42,8 +42,6 @@ class DatabaseReadyStartupInitializerScoringVersionTest {
             val settings = mockk<SettingsRepository>(relaxed = true)
             val userPrefsFlow = MutableStateFlow(UserPreferences(scoringVersion = 0))
             coEvery { settings.userPreferences } returns userPrefsFlow.asStateFlow()
-            coEvery { settings.backupSchedule } returns flowOf(BackupSchedule.DAILY)
-            coEvery { settings.backgroundSyncEnabled } returns flowOf(false)
 
             val initializer =
                 initializerWith(
@@ -400,9 +398,7 @@ class DatabaseReadyStartupInitializerScoringVersionTest {
 
         val userPrefsFlow = MutableStateFlow(userPreferences)
         coEvery { settings.userPreferences } returns userPrefsFlow.asStateFlow()
-        coEvery { settings.backupSchedule } returns flowOf(BackupSchedule.DAILY)
-        coEvery { settings.backgroundSyncEnabled } returns flowOf(false)
-        val settingsLazy = Lazy { settings }
+        val preferencesLazy = Lazy<UserPreferencesReader> { settings }
         val dirtyRangeLazy =
             Lazy {
                 dirtyRangeStore ?: object : DirtyRangeStore {
@@ -412,7 +408,7 @@ class DatabaseReadyStartupInitializerScoringVersionTest {
 
         return DatabaseReadyStartupInitializer(
             backfillHistoricalBaselines = backfillLazy,
-            settingsRepository = settingsLazy,
+            userPreferencesReader = preferencesLazy,
             physiologyPreferences = physiologyLazy,
             workerScheduler = scheduler,
             workoutTrimpBackfillStatus = Lazy { backfillStatus },

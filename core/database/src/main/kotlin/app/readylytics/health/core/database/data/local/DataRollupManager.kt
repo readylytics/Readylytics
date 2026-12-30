@@ -7,6 +7,7 @@ import app.readylytics.health.core.databaseschema.data.local.dao.MinuteCoverageD
 import app.readylytics.health.core.databaseschema.data.local.entity.HeartRateRecordEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.HrSourceMinuteContributionEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.MinuteCoverageEntity
+import app.readylytics.health.core.model.domain.maintenance.HotTierRollup
 import app.readylytics.health.core.model.domain.repository.TransactionRunner
 import app.readylytics.health.core.model.domain.sync.HealthMutationCoordinator
 import app.readylytics.health.core.model.domain.sync.ScoreInvalidation
@@ -81,7 +82,10 @@ class DataRollupManager
         private val coordinator: HealthMutationCoordinator,
         private val healthMutationStateDao: HealthMutationStateDao? = null,
         private val streamer: MinuteRollupStreamer = MinuteRollupStreamer(heartRateDao),
-    ) {
+    ) : HotTierRollup {
+        override suspend fun rollupExpiredHotTier(cutoffMs: Long): ScoreInvalidation.AffectedRange? =
+            rollupExpiredHotTier(cutoffMs, MinuteRollupStreamer.SAMPLE_PAGE_SIZE)
+
         /**
          * Aggregates and deletes raw heart-rate rows older than [cutoffMs]. R2-CACHE-001: returns
          * the [ScoreInvalidation.AffectedRange] the rollup actually published (the min/max dates of

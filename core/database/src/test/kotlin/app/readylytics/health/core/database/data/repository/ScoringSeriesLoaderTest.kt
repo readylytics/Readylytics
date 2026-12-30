@@ -2,6 +2,8 @@ package app.readylytics.health.core.database.data.repository
 
 import app.readylytics.health.core.databaseschema.data.local.dao.DailySummaryDao
 import app.readylytics.health.core.databaseschema.data.local.dao.WorkoutDao
+import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryEntity
+import app.readylytics.health.core.model.domain.repository.DailyRasValues
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -59,5 +61,19 @@ class ScoringSeriesLoaderTest {
             val result = loader.loadTrackingStartDate(zone, satisfiedBefore = target.minusDays(27))
 
             assertEquals(target.minusDays(90), result)
+        }
+
+    @Test
+    fun `previous days carry their scoring-zone date and keep missing values`() =
+        runTest {
+            val berlin = ZoneId.of("Europe/Berlin")
+            val midnightMs = target.atStartOfDay(berlin).toInstant().toEpochMilli()
+            coEvery { dailySummaryDao.getByDates(listOf(midnightMs)) } returns
+                listOf(DailySummaryEntity(dateMidnightMs = midnightMs, rasWorkoutOnly = 3f, rasEverydayHr = null))
+
+            assertEquals(
+                listOf(DailyRasValues(date = target, rasWorkoutOnly = 3f, rasEverydayHr = null)),
+                loader.loadPreviousDaysRas(listOf(midnightMs), berlin),
+            )
         }
 }

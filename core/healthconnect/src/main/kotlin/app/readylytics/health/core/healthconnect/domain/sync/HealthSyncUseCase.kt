@@ -1,12 +1,7 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
 import app.readylytics.health.core.model.domain.model.Result
-import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.domain.sync.*
-import app.readylytics.health.core.model.domain.util.logD
-import app.readylytics.health.core.model.domain.util.RetentionBounds
-import kotlinx.coroutines.flow.first
-import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -27,8 +22,6 @@ class HealthSyncUseCase
     constructor(
         private val dailySyncUseCase: DailySyncUseCase,
         private val resyncRangeUseCase: ResyncRangeUseCase,
-        private val settingsRepo: SettingsRepository,
-        private val clock: Clock,
         private val coordinator: HealthMutationCoordinator,
     ) {
         /**
@@ -51,26 +44,6 @@ class HealthSyncUseCase
         ): Result<Unit> =
             coordinator.withMutation {
                 dailySyncUseCase.run(windowDays, onProgress)
-            }
-
-        suspend fun catchUpSync(
-            onProgress: ((phase: ResyncPhase, current: Int, total: Int) -> Unit)? = null,
-        ): Result<Unit> =
-            coordinator.withMutation {
-                val prefs = settingsRepo.userPreferences.first()
-                if (prefs.lastSyncTimestamp > 0L) {
-                    logD("HealthSyncUseCase") {
-                        "Catch-up sync skipped: lastSyncTimestamp is already set (${prefs.lastSyncTimestamp})"
-                    }
-                    return@withMutation Result.success(Unit)
-                }
-                val historicalWindow = RetentionBounds.resolveHistoricalWindow(prefs, clock.instant())
-                resyncRangeUseCase.run(
-                    startDate = historicalWindow.startDate,
-                    endDate = historicalWindow.endDate,
-                    chunkDays = 30,
-                    onProgress = onProgress,
-                )
             }
 
         /**

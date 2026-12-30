@@ -10,4 +10,5 @@ enum class SleepMetricCardId {
     REM_SLEEP,
     NAP_DURATION,
     NAP_COUNT,
+    SLEEP_HR,
 }

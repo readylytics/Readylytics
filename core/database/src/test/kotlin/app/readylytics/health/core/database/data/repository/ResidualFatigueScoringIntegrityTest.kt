@@ -1,34 +1,28 @@
 package app.readylytics.health.core.database.data.repository
 
-import app.readylytics.health.core.database.testutil.ScoringTestLoaders
-import app.readylytics.health.core.database.testutil.ScoringTestUseCases
-import app.readylytics.health.core.database.testutil.createScoringRepositoryForTest
-import app.readylytics.health.core.database.testutil.FIXED_TEST_CLOCK
+import app.readylytics.health.core.database.testutil.nightHeartRateCalculatorsForTest
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.readylytics.health.core.database.data.local.HealthDatabase
 import app.readylytics.health.core.database.data.local.RoomTransactionRunner
-import app.readylytics.health.core.database.data.local.SessionLinkReconcilerImpl
-import app.readylytics.health.core.database.domain.scoring.golden.FakeEncryptionManager
-import app.readylytics.health.core.database.domain.sync.DailyRecomputeSupport
+import app.readylytics.health.core.database.testutil.FIXED_TEST_CLOCK
+import app.readylytics.health.core.database.testutil.ScoringTestLoaders
+import app.readylytics.health.core.database.testutil.ScoringTestUseCases
+import app.readylytics.health.core.database.testutil.createScoringHistoryRepositoryForTest
+import app.readylytics.health.core.database.testutil.createScoringRepositoryForTest
 import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryEntity
-import app.readylytics.health.core.databaseschema.data.local.entity.HealthSourceRecordEntity
-import app.readylytics.health.core.databaseschema.data.local.entity.HeartRateRecordEntity
-import app.readylytics.health.core.databaseschema.data.local.entity.SleepSessionEntity
-import app.readylytics.health.core.databaseschema.data.local.entity.WorkoutRecordEntity
 import app.readylytics.health.core.model.data.preferences.PhysiologyProfile
 import app.readylytics.health.core.model.data.preferences.SettingsDefaults
 import app.readylytics.health.core.model.data.preferences.UserPreferences
-import app.readylytics.health.core.model.data.preferences.appliedTrainingReadinessConfig
-import app.readylytics.health.core.model.domain.heartrate.ZoneThresholds
-import app.readylytics.health.core.model.domain.model.RecordType
 import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.domain.repository.WalkForwardContexts
-import app.readylytics.health.core.model.domain.sync.ScoringRunContext
 import app.readylytics.health.core.model.domain.scoring.LoadSourceMode
-import app.readylytics.health.core.model.domain.scoring.SleepScoreWeightProfile
 import app.readylytics.health.core.model.domain.scoring.TrimpModel
+import app.readylytics.health.core.model.domain.sync.ScoringRunContext
+import app.readylytics.health.core.scoring.domain.dailysummary.ReadinessSummaryCoordinator
+import app.readylytics.health.core.scoring.domain.dailysummary.ScoringRepositoryImpl
+import app.readylytics.health.core.scoring.domain.recompute.DailyRecomputeSupport
 import app.readylytics.health.core.scoring.domain.scoring.AssembleDailySummaryUseCase
 import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
 import app.readylytics.health.core.scoring.domain.scoring.BuildLoadSeriesUseCase
@@ -45,13 +39,13 @@ import app.readylytics.health.core.scoring.domain.scoring.sleep.CurrentNightHrvR
 import app.readylytics.health.core.scoring.domain.scoring.sleep.HrCoverageValidator
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepModifierResolver
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepNadirAnalyzer
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepPercentileRhrCalculator
+import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepingHrCalculator
 import app.readylytics.health.core.scoring.domain.scoring.strategies.LoadScoringStrategy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.RasScoringStrategy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.SleepScoringStrategy
+import app.readylytics.health.core.testing.FakeEncryptionManager
+import app.readylytics.health.core.testing.FakeSettingsRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -112,7 +106,7 @@ class ResidualFatigueScoringIntegrityTest {
                 currentDay = currentDay.plusDays(1)
             }
 
-            val scoringRepo = buildScoringRepo(db, MutableTestSettingsRepository(basePrefs))
+            val scoringRepo = buildScoringRepo(db, FakeSettingsRepository(basePrefs))
             val backfillMap = mutableMapOf<Long, Float?>()
             currentDay = evalStartDate
             while (!currentDay.isAfter(evalEndDate)) {
@@ -468,7 +462,7 @@ class ResidualFatigueScoringIntegrityTest {
         endDate: LocalDate,
         prefs: UserPreferences,
     ): List<DailySummaryEntity> {
-        val settingsRepo = MutableTestSettingsRepository(prefs)
+        val settingsRepo = FakeSettingsRepository(prefs)
         val scoringRepo = buildScoringRepo(database, settingsRepo)
         val support = DailyRecomputeSupport(
             scoringRepo,
@@ -516,7 +510,7 @@ class ResidualFatigueScoringIntegrityTest {
         database: HealthDatabase,
         settingsRepo: SettingsRepository,
     ): ScoringRepositoryImpl {
-        val scoringHistoryRepository = ScoringHistoryRepositoryImpl(
+        val scoringHistoryRepository = createScoringHistoryRepositoryForTest(
             database.heartRateDao(), database.hrvDao(), database.sleepSessionDao(),
             database.dailySummaryDao(), database.minuteBucketDao(),
         )
@@ -592,7 +586,7 @@ class ResidualFatigueScoringIntegrityTest {
                 scoringConfigFactory = components.scoringConfigFactory,
                 encryptionManager = FakeEncryptionManager(),
                 hrvResolver = CurrentNightHrvResolver(components.scoringHistoryRepository),
-                sleepPercentileRhrCalculator = SleepPercentileRhrCalculator(components.scoringHistoryRepository),
+                sleepingHrCalculator = SleepingHrCalculator(components.scoringHistoryRepository),
                 nadirAnalyzer = SleepNadirAnalyzer(components.scoringCalculator),
                 coverageValidator = HrCoverageValidator(),
                 sleepModifierResolver = sleepModifierResolver,
@@ -607,30 +601,8 @@ class ResidualFatigueScoringIntegrityTest {
             computeSleepMetricsUseCase = computeSleepMetricsUseCase,
             resolveDailyBaselinesUseCase = ResolveDailyBaselinesUseCase(components.baselineComputer),
             assembleDailySummaryUseCase = AssembleDailySummaryUseCase(),
+            nightHeartRates = nightHeartRateCalculatorsForTest(components.scoringHistoryRepository),
         )
-    }
-
-    private class MutableTestSettingsRepository(initial: UserPreferences) : SettingsRepository {
-        private val state = MutableStateFlow(initial)
-        override val userPreferences: Flow<UserPreferences> = state
-
-        override suspend fun bootstrapRasSourceModeIfUnset(hasWorkoutOnlyHistory: Boolean) = Unit
-        override suspend fun updateMaxHeartRate(bpm: Int) {
-            state.value = state.value.copy(maxHeartRate = bpm)
-        }
-        override suspend fun migrateDeviceSelectionIfNeeded() = Unit
-        override suspend fun updateLastSyncTimestamp(timestamp: Long) = Unit
-        override suspend fun updateBirthday(date: LocalDate) = Unit
-        override suspend fun updateScoringVersion(version: Int) = Unit
-        override suspend fun updateSelectedWorkoutRepairCompleted(completed: Boolean) = Unit
-        override suspend fun updateSleepScoreRecalcBaseline(
-            weightProfile: SleepScoreWeightProfile,
-            goalSleepHours: Float,
-            hypersomniaOnsetPercent: Int,
-        ) = Unit
-        override suspend fun updateTrainingReadinessConfig(
-            config: app.readylytics.health.core.model.domain.scoring.TrainingReadinessConfig
-        ) = Unit
     }
 
     private companion object {

@@ -5,16 +5,20 @@ import app.readylytics.health.core.model.domain.model.ReadinessResult
 import app.readylytics.health.core.model.domain.model.RecoveryFlag
 import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.repository.NightCacheScope
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
+import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
+import app.readylytics.health.core.model.domain.repository.scopedTo
 import app.readylytics.health.core.model.domain.security.EncryptionManager
+import app.readylytics.health.core.model.domain.sync.ScoringRunContext
 import app.readylytics.health.core.scoring.domain.scoring.sleep.CoreRecoveryInput
 import app.readylytics.health.core.scoring.domain.scoring.sleep.CurrentNightHrvResolver
 import app.readylytics.health.core.scoring.domain.scoring.sleep.HrCoverageValidator
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepModifierResolver
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepModifiers
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepNadirAnalyzer
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepPercentileRhrCalculator
+import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepingHrCalculator
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -29,7 +33,7 @@ data class SleepMetricsCollaborators
         val scoringConfigFactory: ScoringConfigFactory,
         val encryptionManager: EncryptionManager,
         val hrvResolver: CurrentNightHrvResolver,
-        val sleepPercentileRhrCalculator: SleepPercentileRhrCalculator,
+        val sleepingHrCalculator: SleepingHrCalculator,
         val nadirAnalyzer: SleepNadirAnalyzer,
         val coverageValidator: HrCoverageValidator,
         val sleepModifierResolver: SleepModifierResolver,
@@ -47,7 +51,7 @@ data class SleepMetricsCollaborators
  * A *morning-anchored* caller — the workout recommendation — narrows the same three fields instead
  * of taking a second code path: [dayEndMs] becomes the selected session's wake time, so the RHR and
  * HRV baseline windows in `SleepBaselineWindowResolver.resolve` stop there; [currentSessionIds] is the single
- * selected record, so nightly HRV and nocturnal RHR come from that record alone; and
+ * selected record, so nightly HRV and sleeping HR come from that record alone; and
  * [prefetchedSessions] is pre-truncated at the same wake time, so the regularity modifier's
  * circadian score cannot see a nap recorded later the same day. A sleep record appended after the
  * anchor therefore cannot move the resulting `zLnHrv`, sleep score, or illness flag.
@@ -75,13 +79,21 @@ data class SleepMetricsRequest(
     val loadScore: Float,
     val loadScoreEverydayHr: Float?,
     val zoneId: ZoneId,
-    val rhrBaselineValue: Float,
+    /** Baseline of the *sleeping* HR. The wake-up RHR never enters sleep or recovery scoring. */
+    val sleepingHrBaselineValue: Float,
     val dayEndMs: Long,
     val currentSessionIds: Set<String>,
     val prefetchedSessions: List<SleepSession>?,
     val forceLiveBaselines: Boolean = false,
     val architectureDurationMinutes: Int,
-)
+    /** The run's shared night cache and its identity; both null outside a walk-forward. */
+    val baselineContext: WalkForwardBaselineContext? = null,
+    val runContext: ScoringRunContext? = null,
+) {
+    /** The run's night cache; null outside a walk-forward. */
+    val nightCache: NightCacheScope?
+        get() = runContext?.let { baselineContext?.scopedTo(it) }
+}
 
 internal data class NocturnalScoringInput(
     val session: SleepSession,
@@ -98,7 +110,7 @@ internal data class NocturnalScoringInput(
     val rhrValues: List<Int>,
     val frozenRhr: Float?,
     val effectiveRhrSigma: Float?,
-    val baselineRhrValue: Int,
+    val baselineSleepingHr: Int,
     val liveBaselineRhr: Float?,
     val prefs: UserPreferences,
     val scoringConfig: ScoringConfig,
@@ -143,8 +155,8 @@ internal data class NocturnalScoringResult(
 /** Per-night evidence collected from the current session before baseline/scoring stages. */
 internal data class NightEvidence(
     val hrv: CurrentNightHrvResolver.HrvResult,
-    val wakeHr: SleepPercentileRhrCalculator.SleepPercentileRhrResult,
-    val baselineRhrValue: Int,
+    val sleepingHr: Int?,
+    val baselineSleepingHr: Int,
     val minHrTimestamp: Long?,
     val validation: ScoringCalculator.NightValidationResult,
 )

@@ -1,7 +1,7 @@
 package app.readylytics.health.data.backup
 
 import android.net.Uri
-import android.util.JsonReader
+import app.readylytics.health.core.database.data.backup.BackupSchemaPolicy
 import app.readylytics.health.core.database.data.local.HealthDatabase
 import app.readylytics.health.core.model.domain.backup.RestoreResult
 import app.readylytics.health.core.model.domain.dashboard.CardConfiguration
@@ -23,7 +23,6 @@ import org.json.JSONObject
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import java.io.StringReader
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -342,17 +341,6 @@ class LocalRestoreValidationTest : LocalRestoreManagerTestBase() {
             )
             zipFile.delete()
         }
-
-    @Test
-    fun streamingParser_reemitsStringsWithoutRawJsonControlCharacters() {
-        val controlCharacters = (0x00..0x1f).map { it.toChar() }.joinToString("")
-        val source = JSONObject().put("value", controlCharacters).toString()
-        val reader = JsonReader(StringReader(source))
-        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
-        val reemitted = readNextObjectAsString(json, reader)
-
-        assertTrue(reemitted.none { it.code in 0x00..0x1f })
-    }
 
     @Test
     fun applyRestore_updatesPreferences() =

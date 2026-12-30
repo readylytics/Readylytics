@@ -4,6 +4,10 @@ import android.content.Context
 import android.net.Uri
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import app.readylytics.health.core.database.data.backup.BackupStreamWriter
+import app.readylytics.health.core.database.data.backup.CoverageBackupWriter
+import app.readylytics.health.core.database.data.backup.RestoreInventoryValidator
+import app.readylytics.health.core.database.data.backup.RoomMaintenanceMarkerStore
 import app.readylytics.health.core.database.data.local.HealthDatabase
 import app.readylytics.health.core.database.data.local.HealthMutationCoordinatorImpl
 import app.readylytics.health.core.databaseschema.data.local.entity.HealthMutationStateEntity
@@ -11,7 +15,6 @@ import app.readylytics.health.core.model.data.preferences.AppTheme
 import app.readylytics.health.core.model.data.preferences.BackupSchedule
 import app.readylytics.health.core.model.data.preferences.SyncPreference
 import app.readylytics.health.core.model.domain.audit.AuditEvent
-import app.readylytics.health.core.model.domain.audit.AuditTrailRepository
 import app.readylytics.health.core.model.domain.backup.ArchiveRotationEntry
 import app.readylytics.health.core.model.domain.backup.BackupFileInfo
 import app.readylytics.health.core.model.domain.backup.BackupInventoryPolicy
@@ -23,6 +26,7 @@ import app.readylytics.health.core.model.domain.sleep.SleepLayoutRepository
 import app.readylytics.health.core.model.domain.vitals.VitalsLayoutRepository
 import app.readylytics.health.core.model.domain.workouts.WorkoutDetailLayoutRepository
 import app.readylytics.health.core.model.domain.workouts.WorkoutsLayoutRepository
+import app.readylytics.health.core.testing.FakeAuditTrailRepository
 import app.readylytics.health.data.preferences.SettingsRepository
 import app.readylytics.health.data.security.EncryptionManager
 import app.readylytics.health.testutil.FIXED_TEST_CLOCK
@@ -32,7 +36,6 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -175,11 +178,11 @@ class LocalBackupManagerReencryptTest {
             )
         val exporter =
             BackupSnapshotExporter(
-                db,
+                BackupStreamWriter(db, CoverageBackupWriter(db)),
                 coordinator,
+                RoomMaintenanceMarkerStore(db.healthMutationStateDao()),
                 customSettingsRepo,
                 layoutRepos,
-                BackupStreamWriter(db, CoverageBackupWriter(db)),
                 Clock.systemDefaultZone(),
             )
         val rotService =
@@ -662,18 +665,5 @@ class LocalBackupManagerReencryptTest {
         override suspend fun prune(retentionPeriodMs: Long) {
             // No-op for test fake
         }
-    }
-
-    private class FakeAuditTrailRepository : AuditTrailRepository {
-        val events = mutableListOf<AuditEvent>()
-        var appendFailure: (AuditEvent) -> Throwable? = { null }
-
-        override suspend fun append(event: AuditEvent) {
-            appendFailure(event)?.let { throw it }
-            events += event
-        }
-
-        override fun observeRecent(limit: Int): Flow<List<AuditEvent>> =
-            flowOf(events.sortedByDescending { it.occurredAt }.take(limit))
     }
 }

@@ -1,5 +1,6 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
+import app.readylytics.health.core.model.domain.repository.HealthConnectReadBlockedException
 import app.readylytics.health.core.scoring.domain.scoring.components.Phase
 
 import app.readylytics.health.core.model.domain.model.Result
@@ -9,6 +10,8 @@ import app.readylytics.health.core.model.domain.preferences.SyncPreference
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.preferences.scoringZone
 import app.readylytics.health.core.model.domain.sync.*
+import app.readylytics.health.core.model.domain.util.DiagnosticFields
+import app.readylytics.health.core.model.domain.util.SyncStatus
 import app.readylytics.health.core.model.domain.util.logD
 import app.readylytics.health.core.model.domain.util.logE
 import app.readylytics.health.core.model.domain.util.logI
@@ -21,7 +24,11 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.sync.Mutex
 import java.time.Clock
 import java.time.Instant
@@ -29,6 +36,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
+import javax.inject.Provider
 import javax.inject.Singleton
 
 @Singleton
@@ -37,7 +45,7 @@ class ForegroundSyncController
     constructor(
         private val settingsRepo: SettingsRepository,
         private val syncUseCase: HealthSyncUseCase,
-        private val workerScheduler: dagger.Lazy<WorkerScheduler>,
+        private val workerScheduler: Provider<WorkerScheduler>,
         private val clock: Clock,
     ) : ForegroundSyncGateway {
         private val syncMutex = Mutex()
@@ -48,6 +56,12 @@ class ForegroundSyncController
                 onBufferOverflow = BufferOverflow.DROP_OLDEST,
             )
         override val syncCompletedEvent: SharedFlow<Unit> = _syncCompletedEvent.asSharedFlow()
+
+        private val backgroundRunFailed =
+            MutableSharedFlow<Unit>(
+                extraBufferCapacity = 1,
+                onBufferOverflow = BufferOverflow.DROP_OLDEST,
+            )
 
         private val _isSyncing = MutableStateFlow(false)
         override val isSyncing: StateFlow<Boolean> = _isSyncing.asStateFlow()
@@ -63,6 +77,7 @@ class ForegroundSyncController
                 SyncPreference.NEVER -> {
                     logI(
                         "ForegroundSyncController",
+                        DiagnosticFields(status = SyncStatus.SKIPPED),
                     ) { "Sync disabled by user preference" }
                     return
                 }
@@ -100,16 +115,19 @@ class ForegroundSyncController
         private suspend fun runCappedCatchUpSync(prefs: UserPreferences) {
             val isFirst = prefs.lastSyncTimestamp == 0L
             if (isFirst) {
-                executeSync(isFirstSync = true, windowDays = null)
+                workerScheduler.get().scheduleFirstSync()
                 return
             }
             val startTimestamp = prefs.lastSyncTimestamp
             val zoneId = prefs.scoringZone()
             val uncappedWindowDays = computeWindowDays(startTimestamp, zoneId)
             val windowDays = uncappedWindowDays.coerceAtMost(MAX_INLINE_RECOMPUTE_DAYS)
-            executeSync(isFirstSync = false, windowDays = windowDays)
+            executeSync(windowDays = windowDays)
             if (uncappedWindowDays > MAX_INLINE_RECOMPUTE_DAYS) {
-                logI("ForegroundSyncController") {
+                logI(
+                    "ForegroundSyncController",
+                    DiagnosticFields(status = SyncStatus.HISTORICAL_RESYNC_REQUIRED),
+                ) {
                     "Catch-up window ($uncappedWindowDays days) exceeds the inline cap " +
                         "($MAX_INLINE_RECOMPUTE_DAYS); ran the capped window and enqueued the resync worker"
                 }
@@ -120,11 +138,27 @@ class ForegroundSyncController
             }
         }
 
+        /**
+         * First-launch load of the whole retained history. It runs in the durable resync worker, not
+         * in the caller's scope: Health Connect refuses reads once the screen turns off, unless a
+         * foreground service keeps the app in the foreground.
+         *
+         * Suspends until the history is loaded and throws if the attempt fails; WorkManager retries
+         * it either way. Cancelling the caller does not stop the worker.
+         */
         override suspend fun triggerImmediateSync() {
-            logD(
-                "ForegroundSyncController",
-            ) { "triggerImmediateSync called" }
-            executeSync(isFirstSync = true)
+            logD("ForegroundSyncController") { "triggerImmediateSync called" }
+            if (settingsRepo.userPreferences.first().lastSyncTimestamp > 0L) {
+                logD("ForegroundSyncController") { "First sync skipped: history is already loaded" }
+                return
+            }
+            val historyLoaded =
+                merge(
+                    settingsRepo.userPreferences.filter { it.lastSyncTimestamp > 0L }.map { true },
+                    // Scheduled only once failures are observed, so a fast one is not missed.
+                    backgroundRunFailed.onSubscription { workerScheduler.get().scheduleFirstSync() }.map { false },
+                ).first()
+            check(historyLoaded) { "First sync did not finish; it will be retried" }
         }
 
         /**
@@ -136,7 +170,7 @@ class ForegroundSyncController
             logD(
                 "ForegroundSyncController",
             ) { "triggerDailySync called (current day only)" }
-            executeSync(isFirstSync = false, windowDays = 1)
+            executeSync(windowDays = 1)
         }
 
         // --- Background (WorkManager) recalculation publishing -------------------------------------
@@ -159,7 +193,7 @@ class ForegroundSyncController
         fun onBackgroundRecalcFinished(success: Boolean) {
             _isSyncing.value = false
             _recalcProgress.value = null
-            if (success) _syncCompletedEvent.tryEmit(Unit)
+            if (success) _syncCompletedEvent.tryEmit(Unit) else backgroundRunFailed.tryEmit(Unit)
         }
 
         private fun computeWindowDays(
@@ -173,7 +207,10 @@ class ForegroundSyncController
         }
 
         private suspend fun escalateToHistoricalResync(reason: String) {
-            logI("ForegroundSyncController") {
+            logI(
+                "ForegroundSyncController",
+                DiagnosticFields(status = SyncStatus.HISTORICAL_RESYNC_REQUIRED),
+            ) {
                 "Sync requires historical resync, enqueuing worker: $reason"
             }
             workerScheduler.get().scheduleResyncWorker(
@@ -182,12 +219,9 @@ class ForegroundSyncController
             )
         }
 
-        private suspend fun executeSync(
-            isFirstSync: Boolean,
-            windowDays: Int? = null,
-        ) {
+        private suspend fun executeSync(windowDays: Int) {
             if (!syncMutex.tryLock()) {
-                logD("ForegroundSyncController") {
+                logI("ForegroundSyncController", DiagnosticFields(status = SyncStatus.SKIPPED)) {
                     "Sync already in progress, skipping redundant request"
                 }
                 return
@@ -197,43 +231,30 @@ class ForegroundSyncController
             }
             try {
                 _isSyncing.value = true
-                val result =
-                    if (isFirstSync) {
-                        logD(
-                            "ForegroundSyncController",
-                        ) { "Running catch-up sync..." }
-                        syncUseCase.catchUpSync(onProgress)
-                    } else {
-                        // Every non-first-sync call site (runCappedCatchUpSync, triggerDailySync)
-                        // always supplies windowDays -- HC-009's dead fallback branch removed.
-                        val requiredWindowDays =
-                            requireNotNull(windowDays) { "windowDays is required when isFirstSync is false" }
-                        syncUseCase.sync(windowDays = requiredWindowDays, onProgress = onProgress)
-                    }
+                val result = syncUseCase.sync(windowDays = windowDays, onProgress = onProgress)
 
                 if (result is Result.Failure &&
                     result.code == "REQUIRES_HISTORICAL_RESYNC"
                 ) {
                     escalateToHistoricalResync(result.reason)
-                } else if (result is Result.Failure &&
-                    result.code == "DEFERRED_DAILY_SYNC"
-                ) {
-                    // B: a dense daily window that timed out even after its extended-budget retry
-                    // is deferred, not escalated. No historical-worker handoff (the two-flow
-                    // contract), no completion snackbar, no crash -- the next foreground/periodic
-                    // sync retries the same idempotent range.
-                    logI("ForegroundSyncController") {
-                        "Daily sync deferred (data too dense); will retry on next sync"
+                } else if (result is Result.Failure && result.code in DEFERRED_CODES) {
+                    // B: a dense daily window that timed out even after its extended-budget retry,
+                    // or a read refused because the app left the foreground, is deferred, not
+                    // escalated. No historical-worker handoff (the two-flow contract), no completion
+                    // snackbar, no crash -- the next foreground/periodic sync retries the same
+                    // idempotent range.
+                    logI("ForegroundSyncController", DiagnosticFields(status = SyncStatus.DEFERRED)) {
+                        "Daily sync deferred: ${result.reason}; will retry on next sync"
                     }
                 } else {
                     result.getOrThrow()
-                    logI("ForegroundSyncController") { "Sync success" }
+                    logI("ForegroundSyncController", DiagnosticFields(status = SyncStatus.COMPLETED)) { "Sync success" }
                     _syncCompletedEvent.emit(Unit)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                logE("ForegroundSyncController", e) { "Sync failed" }
+                logE("ForegroundSyncController", e, DiagnosticFields(status = SyncStatus.FAILED)) { "Sync failed" }
                 throw e
             } finally {
                 _isSyncing.value = false
@@ -241,5 +262,10 @@ class ForegroundSyncController
                 syncMutex.unlock()
             }
         }
+
+        private companion object {
+            val DEFERRED_CODES = setOf("DEFERRED_DAILY_SYNC", HealthConnectReadBlockedException.RESULT_CODE)
+        }
     }
 
+private suspend fun WorkerScheduler.scheduleFirstSync() = scheduleResyncWorker(trigger = RecalcTrigger.FIRST_SYNC)

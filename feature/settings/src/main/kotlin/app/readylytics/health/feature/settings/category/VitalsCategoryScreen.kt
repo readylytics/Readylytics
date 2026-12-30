@@ -9,8 +9,10 @@ import app.readylytics.health.feature.settings.HrvOptimalThresholdItem
 import app.readylytics.health.feature.settings.HrvWarningThresholdItem
 import app.readylytics.health.feature.settings.RecoveryToleranceSubsection
 import app.readylytics.health.feature.settings.RestingHrPercentileSubsection
+import app.readylytics.health.feature.settings.RestingHrWindowSubsection
 import app.readylytics.health.feature.settings.RhrOptimalThresholdItem
 import app.readylytics.health.feature.settings.RhrWarningThresholdItem
+import app.readylytics.health.feature.settings.SettingsEvent
 import app.readylytics.health.feature.settings.SettingsIntents
 import app.readylytics.health.feature.settings.SettingsStates
 import app.readylytics.health.feature.settings.nav.SettingsCategoryId
@@ -38,7 +40,7 @@ internal fun VitalsCategoryScreen(
 
 /**
  * First half of the vitals list, in brief order: baseline overrides, resting HR
- * percentile, HRV optimal, HRV warning, RHR optimal, RHR warning. Contiguous with
+ * window, sleeping HR percentile, HRV optimal, HRV warning, RHR optimal, RHR warning. Contiguous with
  * [vitalsItemsPartTwo] — concatenating the two reproduces the brief's exact order.
  */
 private fun vitalsItemsPartOne(
@@ -54,6 +56,13 @@ private fun vitalsItemsPartOne(
                 sleepState = sleepState,
                 controlsEnabled = controlsEnabled,
                 onEvent = intents.onSleepEvent,
+            )
+        },
+        SettingsCategoryListItem(SettingsItemIds.VITALS_RESTING_HR_WINDOW) {
+            RestingHrWindowSubsection(
+                window = sleepState.restingHrWindow,
+                controlsEnabled = controlsEnabled,
+                onWindowChanged = { intents.onSleepEvent(SettingsEvent.RestingHrWindowChanged(it)) },
             )
         },
         SettingsCategoryListItem(SettingsItemIds.VITALS_RESTING_HR_PERCENTILE) {

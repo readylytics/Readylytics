@@ -40,6 +40,7 @@ class SleepDomainModelTest {
             "REM_SLEEP",
             "NAP_DURATION",
             "NAP_COUNT",
+            "SLEEP_HR",
         )
         val actual = SleepMetricCardId.entries.map { it.name }.toSet()
         assertEquals(expected, actual)

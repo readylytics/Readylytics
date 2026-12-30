@@ -2,7 +2,9 @@ package app.readylytics.health.core.databaseschema.data.local.dao
 
 import androidx.room.Dao
 import androidx.room.Query
+import androidx.room.Update
 import androidx.room.Upsert
+import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryBaselines
 import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryEntity
 import app.readylytics.health.core.model.domain.model.TimestampedTrimp
 import kotlinx.coroutines.flow.Flow
@@ -80,29 +82,9 @@ interface DailySummaryDao {
     @Query("SELECT * FROM daily_summaries WHERE dateMidnightMs IN (:dates)")
     suspend fun getByDates(dates: List<Long>): List<DailySummaryEntity>
 
-    @Query(
-        "UPDATE daily_summaries SET hrv_mu_mssd = :hrvMuMssd, " +
-            "hrv_sigma_mssd = :hrvSigmaMssd, rhr_bpm = :rhrBpm, " +
-            "rhr_sigma = :rhrSigma, " +
-            "baseline_calculated_at_date = :baselineCalculatedAtDate, " +
-            "hr_max = :hrMax, snapshot_profile = :snapshotProfile, " +
-            "hrv_sigma_prior = :hrvSigmaPrior, ras_scaling_factor = :rasScalingFactor, " +
-            "baseline_observation_count = :baselineObservationCount " +
-            "WHERE dateMidnightMs = :dateMidnightMs",
-    )
-    suspend fun updateBaselines(
-        dateMidnightMs: Long,
-        hrvMuMssd: Float?,
-        hrvSigmaMssd: Float?,
-        rhrBpm: Float?,
-        rhrSigma: Float?,
-        baselineCalculatedAtDate: java.time.LocalDate?,
-        hrMax: Float? = null,
-        snapshotProfile: String? = null,
-        hrvSigmaPrior: Float? = null,
-        rasScalingFactor: Float? = null,
-        baselineObservationCount: Int? = null,
-    )
+    /** Partial update: writes the frozen baseline columns of one existing row, no-op if it is missing. */
+    @Update(entity = DailySummaryEntity::class)
+    suspend fun updateBaselines(baselines: DailySummaryBaselines)
 
     @Query(
         "UPDATE daily_summaries SET " +
@@ -110,6 +92,8 @@ interface DailySummaryDao {
             "hrv_sigma_mssd = NULL, " +
             "rhr_bpm = NULL, " +
             "rhr_sigma = NULL, " +
+            "sleeping_hr_baseline_bpm = NULL, " +
+            "sleeping_hr_sigma = NULL, " +
             "baseline_calculated_at_date = NULL, " +
             "hr_max = NULL, " +
             "snapshot_profile = NULL, " +

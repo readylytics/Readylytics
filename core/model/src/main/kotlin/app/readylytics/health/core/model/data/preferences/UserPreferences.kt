@@ -1,16 +1,13 @@
 package app.readylytics.health.core.model.data.preferences
 
+import app.readylytics.health.core.model.domain.dashboard.DashboardCardDisplayMode
+import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
 import app.readylytics.health.core.model.domain.preferences.Vo2MaxEstimationMethod
 import app.readylytics.health.core.model.domain.preferences.Vo2MaxSourceMode
-
-import app.readylytics.health.core.model.domain.dashboard.DashboardCardDisplayMode
 import app.readylytics.health.core.model.domain.scoring.LoadSourceMode
 import app.readylytics.health.core.model.domain.scoring.SleepScoreWeightProfile
-import app.readylytics.health.core.model.domain.scoring.TrainingReadinessConfig
 import app.readylytics.health.core.model.domain.scoring.TrimpModel
 import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.YearMonth
 import java.time.ZoneId
 
 enum class BackupSchedule { MANUAL, DAILY, WEEKLY }
@@ -43,7 +40,9 @@ data class UserPreferences(
     val hrvWarningThreshold: Float = SettingsDefaults.HRV_WARNING_THRESHOLD,
     val rhrOptimalThreshold: Float = SettingsDefaults.RHR_OPTIMAL_THRESHOLD,
     val rhrWarningThreshold: Float = SettingsDefaults.RHR_WARNING_THRESHOLD,
+    /** Percentile of the HR during sleep reported as *sleeping* HR (the name predates the split). */
     val restingHrPercentile: Int = SettingsDefaults.RESTING_HR_PERCENTILE,
+    val restingHrWindow: RestingHrWindow = RestingHrWindow.DEFAULT,
     val appTheme: AppTheme = SettingsDefaults.APP_THEME,
     val backupSchedule: BackupSchedule = SettingsDefaults.BACKUP_SCHEDULE,
     val lastBackupTimestamp: Long = SettingsDefaults.LAST_BACKUP_TIMESTAMP,
@@ -138,17 +137,3 @@ fun UserPreferences.scoringZone(): ZoneId =
         .takeIf { it.isNotBlank() }
         ?.let { runCatching { ZoneId.of(it) }.getOrNull() }
         ?: ZoneId.systemDefault()
-
-/** Returns the last successfully applied configuration, or the default until one exists. */
-fun UserPreferences.appliedTrainingReadinessConfig(): TrainingReadinessConfig {
-    val scale = lastAppliedTrainingReadinessResidualFatigueScale
-    val weight = lastAppliedTrainingReadinessLoadBalanceWeight
-    return if (scale == null || weight == null) {
-        TrainingReadinessConfig.fromStored(
-            SettingsDefaults.TRAINING_READINESS_RESIDUAL_FATIGUE_SCALE,
-            SettingsDefaults.TRAINING_READINESS_LOAD_BALANCE_WEIGHT,
-        )
-    } else {
-        TrainingReadinessConfig.fromStored(scale, weight)
-    }
-}

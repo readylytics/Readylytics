@@ -1,7 +1,6 @@
 package app.readylytics.health.core.healthconnect.data.healthconnect
 
 import app.readylytics.health.core.model.domain.repository.ReadRetryScope
-import app.readylytics.health.core.healthconnect.domain.sync.retryWithBackoff
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.StepsRecord
@@ -11,7 +10,6 @@ import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import app.readylytics.health.core.model.di.IoDispatcher
 import app.readylytics.health.core.model.domain.model.DomainStepsRecord
-import app.readylytics.health.core.model.domain.repository.HealthConnectPermissionRevokedException
 import app.readylytics.health.core.model.domain.util.logD
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -25,7 +23,6 @@ import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
 
-import androidx.health.connect.client.permission.HealthPermission
 import app.readylytics.health.core.model.domain.repository.ReadOutcome
 
 /**
@@ -42,27 +39,12 @@ class StepRecordReader
         private fun isSdkAvailable(): Boolean =
             HealthConnectClient.getSdkStatus(context) == HealthConnectClient.SDK_AVAILABLE
 
-        private suspend fun hasStepsPermission(): Boolean =
-            if (!isSdkAvailable()) {
-                false
-            } else {
-                try {
-                    client.permissionController
-                        .getGrantedPermissions()
-                        .contains(HealthPermission.getReadPermission(StepsRecord::class))
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    false
-                }
-            }
-
         suspend fun readStepsRecords(
             from: Instant,
             to: Instant,
             retryScope: ReadRetryScope? = null,
         ): ReadOutcome<List<DomainStepsRecord>> =
-            readStepsOutcome {
+            readStepsOutcome("Steps records") {
                 val all = mutableListOf<StepsRecord>()
                 readStepsRecordsPagesStreaming(from, to, retryScope) { all.addAll(it) }
                 all.map { it.toDomain() }
@@ -74,33 +56,22 @@ class StepRecordReader
             to: Instant,
             retryScope: ReadRetryScope? = null,
             onPage: suspend (List<DomainStepsRecord>) -> Unit,
-        ): ReadOutcome<Unit> = readStepsOutcome {
+        ): ReadOutcome<Unit> = readStepsOutcome("Steps records") {
             readStepsRecordsPagesStreaming(from, to, retryScope) { onPage(it.map { record -> record.toDomain() }) }
         }
 
-        private suspend fun <T> readStepsOutcome(read: suspend () -> T): ReadOutcome<T> =
+        private suspend fun <T> readStepsOutcome(
+            what: String,
+            read: suspend () -> T,
+        ): ReadOutcome<T> =
             withContext(ioDispatcher) {
                 if (!isSdkAvailable()) return@withContext ReadOutcome.Unsupported
-                if (!hasStepsPermission()) return@withContext ReadOutcome.Denied
-                try {
-                    ReadOutcome.Available(read())
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: HealthConnectPermissionRevokedException) {
-                    logD("StepRecordReader") { "Steps records permission revoked: ${e.message}" }
-                    ReadOutcome.Denied
-                } catch (e: SecurityException) {
-                    logD("StepRecordReader") { "Steps records permission denied: ${e.message}" }
-                    ReadOutcome.Denied
-                } catch (e: Exception) {
-                    val securityCause = e.asHealthConnectSecurityCause()
-                    if (securityCause != null) {
-                        logD("StepRecordReader") { "Steps records permission denied: ${securityCause.message}" }
-                        ReadOutcome.Denied
-                    } else {
-                        throw e
-                    }
-                }
+                if (!client.isReadGranted(StepsRecord::class)) return@withContext ReadOutcome.Denied
+                translatingDenials(
+                    isStillGranted = { client.isReadGranted(StepsRecord::class) },
+                    onDenied = { logD("StepRecordReader") { "$what permission denied: ${it.message}" } },
+                    read = read,
+                )
             }
 
         suspend fun readSteps(
@@ -108,37 +79,17 @@ class StepRecordReader
             to: Instant,
             retryScope: ReadRetryScope? = null,
         ): ReadOutcome<Long> =
-            withContext(ioDispatcher) {
-                if (!isSdkAvailable()) return@withContext ReadOutcome.Unsupported
-                if (!hasStepsPermission()) return@withContext ReadOutcome.Denied
-                try {
-                    val result =
-                        retryWithBackoff(budget = retryScope) {
-                            client.aggregate(
-                                AggregateRequest(
-                                    metrics = setOf(StepsRecord.COUNT_TOTAL),
-                                    timeRangeFilter = TimeRangeFilter.between(from, to),
-                                ),
-                            )
-                        }
-                    ReadOutcome.Available(result[StepsRecord.COUNT_TOTAL] ?: 0L)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: HealthConnectPermissionRevokedException) {
-                    logD("StepRecordReader") { "Steps aggregate permission revoked: ${e.message}" }
-                    ReadOutcome.Denied
-                } catch (e: SecurityException) {
-                    logD("StepRecordReader") { "Steps aggregate permission denied: ${e.message}" }
-                    ReadOutcome.Denied
-                } catch (e: Exception) {
-                    val securityCause = e.asHealthConnectSecurityCause()
-                    if (securityCause != null) {
-                        logD("StepRecordReader") { "Steps aggregate permission denied: ${securityCause.message}" }
-                        ReadOutcome.Denied
-                    } else {
-                        throw e
+            readStepsOutcome("Steps aggregate") {
+                val result =
+                    retryingRead(retryScope) {
+                        client.aggregate(
+                            AggregateRequest(
+                                metrics = setOf(StepsRecord.COUNT_TOTAL),
+                                timeRangeFilter = TimeRangeFilter.between(from, to),
+                            ),
+                        )
                     }
-                }
+                result[StepsRecord.COUNT_TOTAL] ?: 0L
             }
 
         suspend fun readDailyStepTotals(
@@ -147,56 +98,39 @@ class StepRecordReader
             zoneId: ZoneId,
             retryScope: ReadRetryScope? = null,
         ): ReadOutcome<Map<LocalDate, Long>> =
-            withContext(ioDispatcher) {
-                if (!isSdkAvailable()) return@withContext ReadOutcome.Unsupported
-                if (!hasStepsPermission()) return@withContext ReadOutcome.Denied
-                try {
-                    val response =
-                        retryWithBackoff(budget = retryScope) {
-                            client.aggregateGroupByPeriod(
-                                AggregateGroupByPeriodRequest(
-                                    metrics = setOf(StepsRecord.COUNT_TOTAL),
-                                    timeRangeFilter =
-                                        TimeRangeFilter.between(
-                                            LocalDateTime.ofInstant(from, zoneId),
-                                            LocalDateTime.ofInstant(to, zoneId),
-                                        ),
-                                    timeRangeSlicer = Period.ofDays(1),
-                                ),
-                            )
-                        }
-                    val mapped =
-                        response
-                            .mapNotNull { group ->
-                                val total = group.result[StepsRecord.COUNT_TOTAL] ?: return@mapNotNull null
-                                group.startTime.toLocalDate() to total
-                            }.toMap()
-                    ReadOutcome.Available(mapped)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: UnsupportedOperationException) {
-                    // HC-003: defensive fallback -- if a provider doesn't support grouped-by-period
-                    // aggregation, fall back to one per-day aggregate call. Slower, but correct.
-                    logD("StepRecordReader") {
-                        "aggregateGroupByPeriod unsupported; falling back to per-day step aggregate (${e.message})"
-                    }
-                    readDailyStepTotalsPerDay(from, to, zoneId, retryScope)
-                } catch (e: HealthConnectPermissionRevokedException) {
-                    logD("StepRecordReader") { "Daily step totals permission revoked: ${e.message}" }
-                    ReadOutcome.Denied
-                } catch (e: SecurityException) {
-                    logD("StepRecordReader") { "Daily step totals permission denied: ${e.message}" }
-                    ReadOutcome.Denied
-                } catch (e: Exception) {
-                    val securityCause = e.asHealthConnectSecurityCause()
-                    if (securityCause != null) {
-                        logD("StepRecordReader") { "Daily step totals permission denied: ${securityCause.message}" }
-                        ReadOutcome.Denied
-                    } else {
-                        throw e
-                    }
+            try {
+                readStepsOutcome("Daily step totals") { aggregateStepsByDay(from, to, zoneId, retryScope) }
+            } catch (e: UnsupportedOperationException) {
+                // HC-003: defensive fallback -- if a provider doesn't support grouped-by-period
+                // aggregation, fall back to one per-day aggregate call. Slower, but correct.
+                logD("StepRecordReader") {
+                    "aggregateGroupByPeriod unsupported; falling back to per-day step aggregate (${e.message})"
                 }
+                readDailyStepTotalsPerDay(from, to, zoneId, retryScope)
             }
+
+        private suspend fun aggregateStepsByDay(
+            from: Instant,
+            to: Instant,
+            zoneId: ZoneId,
+            retryScope: ReadRetryScope?,
+        ): Map<LocalDate, Long> =
+            retryingRead(retryScope) {
+                client.aggregateGroupByPeriod(
+                    AggregateGroupByPeriodRequest(
+                        metrics = setOf(StepsRecord.COUNT_TOTAL),
+                        timeRangeFilter =
+                            TimeRangeFilter.between(
+                                LocalDateTime.ofInstant(from, zoneId),
+                                LocalDateTime.ofInstant(to, zoneId),
+                            ),
+                        timeRangeSlicer = Period.ofDays(1),
+                    ),
+                )
+            }.mapNotNull { group ->
+                val total = group.result[StepsRecord.COUNT_TOTAL] ?: return@mapNotNull null
+                group.startTime.toLocalDate() to total
+            }.toMap()
 
         private suspend fun readDailyStepTotalsPerDay(
             from: Instant,
@@ -240,7 +174,7 @@ class StepRecordReader
             try {
                 do {
                     val response =
-                        retryWithBackoff(budget = retryScope) {
+                        retryingRead(retryScope) {
                             client.readRecords(
                                 ReadRecordsRequest(
                                     recordType = StepsRecord::class,

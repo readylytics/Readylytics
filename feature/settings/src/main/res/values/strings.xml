@@ -29,10 +29,20 @@
 <string name="advanced_ras_scaling_label">RAS Scaling Factor</string>
 <string name="advanced_ras_scaling_tooltip">Adjusts how quickly you earn RAS points. Default:
         0.20.</string>
-<string name="advanced_resting_hr_percentile_label">Resting HR: Percentile</string>
+<string name="advanced_resting_hr_percentile_label">Sleeping HR: Percentile</string>
 <string name="advanced_resting_hr_percentile_tooltip">Use the Nth percentile lowest heart rate
         reading of the entire sleep period (e.g., 5%% = lowest 5%% threshold). Lower values = lower
-        RHR estimate. Default: 5%%.</string>
+        sleeping heart rate. Used for the Sleep HR card and for recovery scoring, not for your resting HR. Default: 5%%.</string>
+<string name="resting_hr_window_title">Resting HR: Time Around Waking</string>
+<string name="resting_hr_window_description">Your resting heart rate is the median heart rate around the end of your main sleep. Exercise and naps are ignored.</string>
+<string name="resting_hr_window_before_label">Before waking</string>
+<string name="resting_hr_window_after_label">After waking</string>
+<string name="resting_hr_window_minutes">%1$d min</string>
+<string name="resting_hr_window_too_short">Choose at least %1$d minutes in total.</string>
+<string name="resting_hr_window_apply">Apply</string>
+<string name="resting_hr_window_dialog_title">Change Resting HR Window</string>
+<string name="resting_hr_window_dialog_body">Your resting heart rate, its baseline, training load, RAS and estimated VO2 Max will be recalculated for your whole history. This can take a few minutes.</string>
+<string name="resting_hr_window_dialog_confirm">Change &amp; Recompute</string>
 <string name="advanced_rhr_baseline_label">RHR Baseline (bpm)</string>
 <string name="advanced_residual_fatigue_title">Residual Fatigue</string>
 <string name="advanced_residual_fatigue_info_tooltip">Residual Fatigue is a raw, unbounded, non-normalized, provisional, workout-only derived input. It feeds Training Readiness when available but does not modify legacy Readiness or Load Score. It accumulates from workouts and decays exponentially. Configured half-life (24 h default, range 6–96 h) and gain (default 1.0, range 0.1–5.0) are provisional product guardrails, not scientifically validated ranges.</string>
@@ -209,7 +219,7 @@
 <string name="settings_sleep_profile_duration_focused">Duration Focused</string>
 <string name="settings_sleep_profile_duration_focused_description">Total sleep time dominates the score.</string>
 <string name="settings_sleep_profile_recovery_focused">Recovery Focused</string>
-<string name="settings_sleep_profile_recovery_focused_description">Restoration (HRV and RHR recovery) leads the score.</string>
+<string name="settings_sleep_profile_recovery_focused_description">Restoration (HRV and sleeping heart rate) leads the score.</string>
 <string name="settings_sleep_profile_architecture_focused">Architecture Focused</string>
 <string name="settings_sleep_profile_architecture_focused_description">Prioritizes deep and REM stage composition.</string>
 <string name="settings_sleep_profile_continuity_focused">Continuity Focused</string>

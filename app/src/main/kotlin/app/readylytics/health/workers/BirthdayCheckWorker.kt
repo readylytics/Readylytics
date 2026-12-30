@@ -4,15 +4,16 @@ import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import app.readylytics.health.core.model.domain.preferences.PhysiologySettings
+import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
+import app.readylytics.health.core.model.domain.util.ageInYears
 import app.readylytics.health.core.model.domain.util.logE
-import app.readylytics.health.data.preferences.SettingsRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import java.time.Clock
 import java.time.LocalDate
-import java.time.Period
 
 @HiltWorker
 class BirthdayCheckWorker
@@ -20,11 +21,12 @@ class BirthdayCheckWorker
     constructor(
         @Assisted context: Context,
         @Assisted params: WorkerParameters,
-        private val settingsRepo: SettingsRepository,
+        private val userPreferencesReader: UserPreferencesReader,
+        private val physiologySettings: PhysiologySettings,
         private val clock: Clock,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
-            val prefs = settingsRepo.userPreferences.first()
+            val prefs = userPreferencesReader.userPreferences.first()
             // Skip if birthday was never configured
             if (!prefs.isBirthdayConfigured || prefs.birthDate == null) {
                 return Result.success()
@@ -32,9 +34,9 @@ class BirthdayCheckWorker
 
             return try {
                 val birthDate = LocalDate.parse(prefs.birthDate)
-                val newAge = Period.between(birthDate, LocalDate.now(clock)).years
+                val newAge = ageInYears(birthDate, LocalDate.now(clock))
                 if (newAge != prefs.age) {
-                    settingsRepo.updateAge(newAge)
+                    physiologySettings.updateAge(newAge)
                 }
                 Result.success()
             } catch (e: CancellationException) {

@@ -24,6 +24,7 @@ object SettingsItemIds {
     const val TRAINING_READINESS_ADVANCED = "training_readiness_advanced"
 
     const val VITALS_BASELINE_OVERRIDES = "vitals_baseline_overrides"
+    const val VITALS_RESTING_HR_WINDOW = "vitals_resting_hr_window"
     const val VITALS_RESTING_HR_PERCENTILE = "vitals_resting_hr_percentile"
     const val VITALS_HRV_OPTIMAL_THRESHOLD = "vitals_hrv_optimal_threshold"
     const val VITALS_HRV_WARNING_THRESHOLD = "vitals_hrv_warning_threshold"

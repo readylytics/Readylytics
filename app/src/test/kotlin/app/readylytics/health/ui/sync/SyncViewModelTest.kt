@@ -1,14 +1,14 @@
 package app.readylytics.health.ui.sync
 
-import app.readylytics.health.core.database.data.repository.SelectedDateRepository
-import app.readylytics.health.core.healthconnect.domain.sync.ForegroundSyncController
 import app.readylytics.health.core.model.data.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.date.SelectedDateStore
+import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.domain.repository.HealthConnectPermissionRevokedException
 import app.readylytics.health.core.model.domain.repository.HealthConnectRepository
 import app.readylytics.health.core.model.domain.repository.PermissionStatus
+import app.readylytics.health.core.model.domain.sync.ForegroundSyncGateway
 import app.readylytics.health.core.model.domain.sync.HistoricalResyncController
 import app.readylytics.health.core.model.domain.sync.HistoricalResyncState
-import app.readylytics.health.data.preferences.SettingsRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
@@ -35,10 +35,10 @@ import kotlin.test.assertTrue
 class SyncViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var hcRepo: HealthConnectRepository
-    private lateinit var foregroundSyncController: ForegroundSyncController
+    private lateinit var foregroundSyncGateway: ForegroundSyncGateway
     private lateinit var historicalResyncController: HistoricalResyncController
     private lateinit var settingsRepo: SettingsRepository
-    private lateinit var selectedDateRepository: SelectedDateRepository
+    private lateinit var selectedDateStore: SelectedDateStore
     private lateinit var viewModel: SyncViewModel
 
     @Before
@@ -49,9 +49,9 @@ class SyncViewModelTest {
         every { hcRepo.allPermissions } returns emptySet()
         coEvery { hcRepo.checkPermissions() } returns PermissionStatus.Unavailable
 
-        foregroundSyncController = mockk(relaxed = true)
-        every { foregroundSyncController.syncCompletedEvent } returns MutableSharedFlow()
-        every { foregroundSyncController.isSyncing } returns MutableStateFlow(false)
+        foregroundSyncGateway = mockk(relaxed = true)
+        every { foregroundSyncGateway.syncCompletedEvent } returns MutableSharedFlow()
+        every { foregroundSyncGateway.isSyncing } returns MutableStateFlow(false)
 
         historicalResyncController = mockk(relaxed = true)
         every { historicalResyncController.state } returns MutableStateFlow(HistoricalResyncState(false, 0, 0))
@@ -59,14 +59,14 @@ class SyncViewModelTest {
         settingsRepo = mockk(relaxed = true)
         every { settingsRepo.userPreferences } returns MutableStateFlow(UserPreferences())
 
-        selectedDateRepository = mockk(relaxed = true)
+        selectedDateStore = mockk(relaxed = true)
         viewModel =
             SyncViewModel(
                 hcRepo = hcRepo,
-                foregroundSyncController = foregroundSyncController,
+                foregroundSyncGateway = foregroundSyncGateway,
                 historicalResyncController = historicalResyncController,
                 settingsRepo = settingsRepo,
-                selectedDateRepository = selectedDateRepository,
+                selectedDateStore = selectedDateStore,
                 clock = Clock.fixed(Instant.parse("2026-01-15T10:00:00Z"), ZoneOffset.UTC),
             )
     }
@@ -97,14 +97,14 @@ class SyncViewModelTest {
     fun onAppForeground_delegatesToAdvanceTodayIfNeeded() {
         viewModel.onAppForeground()
         testDispatcher.scheduler.advanceUntilIdle()
-        coVerify { selectedDateRepository.advanceTodayIfNeeded() }
+        coVerify { selectedDateStore.advanceTodayIfNeeded() }
     }
 
     @Test
     fun onAppForeground_doesNotResetToTodayUnconditionally() {
         viewModel.onAppForeground()
         testDispatcher.scheduler.advanceUntilIdle()
-        coVerify(exactly = 0) { selectedDateRepository.resetToToday() }
+        coVerify(exactly = 0) { selectedDateStore.resetToToday() }
     }
 
     @Test
@@ -112,7 +112,7 @@ class SyncViewModelTest {
         viewModel.onPermissionsGranted()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        coVerify { foregroundSyncController.triggerImmediateSync() }
+        coVerify { foregroundSyncGateway.triggerImmediateSync() }
         assertIs<SyncUiState.PermissionsGranted>(viewModel.uiState.value)
     }
 
@@ -126,7 +126,7 @@ class SyncViewModelTest {
     @Test
     fun onPermissionsGranted_whenPermissionFailureRecheckIsMissing_returnsNeedsPermissions() {
         coEvery {
-            foregroundSyncController.triggerImmediateSync()
+            foregroundSyncGateway.triggerImmediateSync()
         } throws HealthConnectPermissionRevokedException(SecurityException("revoked"))
         coEvery { hcRepo.checkPermissions() } returns PermissionStatus.Missing(setOf("sleep"))
 
@@ -139,7 +139,7 @@ class SyncViewModelTest {
     @Test
     fun onPermissionsGranted_whenPermissionFailureRecheckIsUnavailable_returnsUnavailable() {
         coEvery {
-            foregroundSyncController.triggerImmediateSync()
+            foregroundSyncGateway.triggerImmediateSync()
         } throws HealthConnectPermissionRevokedException(SecurityException("provider unavailable"))
         coEvery { hcRepo.checkPermissions() } returns PermissionStatus.Unavailable
 
@@ -152,7 +152,7 @@ class SyncViewModelTest {
     @Test
     fun onPermissionsGranted_whenPermissionFailureRecheckIsGranted_returnsError() {
         coEvery {
-            foregroundSyncController.triggerImmediateSync()
+            foregroundSyncGateway.triggerImmediateSync()
         } throws HealthConnectPermissionRevokedException(SecurityException("record read rejected"))
         coEvery { hcRepo.checkPermissions() } returns PermissionStatus.Granted
 
@@ -165,7 +165,7 @@ class SyncViewModelTest {
     @Test
     fun onPermissionsGranted_whenPermissionRecheckThrows_returnsError() {
         coEvery {
-            foregroundSyncController.triggerImmediateSync()
+            foregroundSyncGateway.triggerImmediateSync()
         } throws HealthConnectPermissionRevokedException(SecurityException("record read rejected"))
         coEvery { hcRepo.checkPermissions() } throws IllegalStateException("provider unavailable")
 
@@ -192,7 +192,7 @@ class SyncViewModelTest {
         viewModel.onAppForeground()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        coVerify { foregroundSyncController.evaluateAndSync() }
+        coVerify { foregroundSyncGateway.evaluateAndSync() }
         assertIs<SyncUiState.PermissionsGranted>(viewModel.uiState.value)
     }
 
@@ -205,22 +205,22 @@ class SyncViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         coVerifyOrder {
-            selectedDateRepository.advanceTodayIfNeeded()
-            foregroundSyncController.evaluateAndSync()
+            selectedDateStore.advanceTodayIfNeeded()
+            foregroundSyncGateway.evaluateAndSync()
         }
     }
 
     @Test
     fun onAppForeground_whileCheckIsActive_reusesExistingJob() {
         coEvery { hcRepo.checkPermissions() } returns PermissionStatus.Granted
-        coEvery { foregroundSyncController.evaluateAndSync() } coAnswers { awaitCancellation() }
+        coEvery { foregroundSyncGateway.evaluateAndSync() } coAnswers { awaitCancellation() }
 
         viewModel.onAppForeground()
         testDispatcher.scheduler.runCurrent()
         viewModel.onAppForeground()
         testDispatcher.scheduler.runCurrent()
 
-        coVerify(exactly = 1) { foregroundSyncController.evaluateAndSync() }
+        coVerify(exactly = 1) { foregroundSyncGateway.evaluateAndSync() }
     }
 
     @Test
@@ -232,7 +232,7 @@ class SyncViewModelTest {
         viewModel.onAppForeground()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        coVerify(exactly = 2) { foregroundSyncController.evaluateAndSync() }
+        coVerify(exactly = 2) { foregroundSyncGateway.evaluateAndSync() }
     }
 
     @Test

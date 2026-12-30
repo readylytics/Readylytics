@@ -3,23 +3,19 @@ package app.readylytics.health.feature.settings
 import app.readylytics.health.core.model.data.preferences.Gender
 import app.readylytics.health.core.model.data.preferences.PhysiologyProfile
 import app.readylytics.health.core.model.data.preferences.UnitSystem
-import app.readylytics.health.core.model.data.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.dashboard.DashboardCardDisplayMode
 import app.readylytics.health.core.model.domain.model.Result
 import app.readylytics.health.core.model.domain.preferences.DisplaySettings
 import app.readylytics.health.core.model.domain.preferences.PhysiologySettings
-import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
 import app.readylytics.health.core.model.domain.preferences.Vo2MaxEstimationMethod
 import app.readylytics.health.core.model.domain.preferences.Vo2MaxSourceMode
 import app.readylytics.health.core.model.domain.scoring.TrainingReadinessConfig
 import app.readylytics.health.core.model.domain.scoring.TrimpModel
 import app.readylytics.health.core.model.domain.sync.HealthDataRefresh
 import app.readylytics.health.core.model.domain.user.UserProfileActions
+import app.readylytics.health.core.testing.FakeUserPreferencesReader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -71,12 +67,7 @@ class SettingsReopenAfterSetupFlowTest {
         }
 
     private class LocalSettingsSetupHarness {
-        private val preferences = MutableStateFlow(UserPreferences())
-
-        private val reader =
-            object : UserPreferencesReader {
-                override val userPreferences: StateFlow<UserPreferences> = preferences
-            }
+        private val preferences = FakeUserPreferencesReader()
 
         private val physiologySettings =
             object : PhysiologySettings {
@@ -88,6 +79,8 @@ class SettingsReopenAfterSetupFlowTest {
                         )
                     }
                 }
+
+                override suspend fun updateAge(age: Int) = Unit
 
                 override suspend fun updateGender(gender: String?) {
                     preferences.update { it.copy(gender = Gender.fromStringOrNull(gender)) }
@@ -235,7 +228,7 @@ class SettingsReopenAfterSetupFlowTest {
 
         fun buildPhysiologySettingsViewModel(): PhysiologySettingsViewModel =
             PhysiologySettingsViewModel(
-                settingsRepo = reader,
+                settingsRepo = preferences,
                 physiologySettings = physiologySettings,
                 displaySettings = displaySettings,
                 userUseCase = userProfileActions,

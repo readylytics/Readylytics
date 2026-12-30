@@ -3,7 +3,6 @@ package app.readylytics.health.core.healthconnect.data.healthconnect
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.ExerciseRouteResult
 import androidx.health.connect.client.records.ExerciseSessionRecord
-import app.readylytics.health.core.healthconnect.domain.sync.retryWithBackoff
 import app.readylytics.health.core.model.di.IoDispatcher
 import app.readylytics.health.core.model.domain.model.DomainExerciseSessionRecord
 import app.readylytics.health.core.model.domain.repository.ExerciseSessionRead
@@ -97,7 +96,7 @@ class HealthConnectExerciseReader
                 ExerciseRouteResult.ConsentRequired()
             } else try {
                 val record =
-                    retryWithBackoff(budget = retryScope) {
+                    retryingRead(retryScope) {
                         client.readRecord(ExerciseSessionRecord::class, session.metadata.id).record
                     }
                 record.exerciseRouteResult

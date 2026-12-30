@@ -1,7 +1,8 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
+import app.readylytics.health.core.model.domain.repository.HealthConnectReadBlockedException
 import app.readylytics.health.core.model.domain.sync.*
-import app.readylytics.health.core.database.domain.sync.DailyRecomputeSupport
+import app.readylytics.health.core.scoring.domain.recompute.DailyRecomputeSupport
 import app.readylytics.health.core.model.domain.model.DomainHeartRateRecord
 import app.readylytics.health.core.model.domain.model.DomainHrvRecord
 import app.readylytics.health.core.model.domain.model.HealthDataType
@@ -488,6 +489,25 @@ class DailySyncUseCaseTest : DailySyncUseCaseTestFixture() {
         }
 
     @Test
+    fun `sync commits nothing when Health Connect refuses a read while the permission is held`() =
+        runTest {
+            coEvery { hcRepo.readSleepSessions(any(), any(), any()) } throws
+                HealthConnectReadBlockedException(SecurityException("refused"))
+
+            val result = useCase.run(windowDays = 1, onProgress = null)
+
+            assertEquals(
+                HealthConnectReadBlockedException.RESULT_CODE,
+                (result as app.readylytics.health.core.model.domain.model.Result.Failure).code,
+            )
+            coVerify(exactly = 0) {
+                scoringRepository.computeAndPersistDailySummary(any(), any(), any(), any(), any())
+            }
+            coVerify(exactly = 0) { changeSynchronizer.commitTokens(any(), any()) }
+            coVerify(exactly = 0) { settingsRepo.updateLastSyncTimestamp(any()) }
+        }
+
+    @Test
     fun `sync continues and scores today when the back-day reach-back times out`() =
         runTest {
             val zoneId = ZoneId.systemDefault()
@@ -632,7 +652,7 @@ class DailySyncUseCaseTest : DailySyncUseCaseTestFixture() {
      * In-memory [DirtyRangeStore] that actually records [journalDirtyRange] calls (unlike the
      * fixture's relaxed mockk, which would silently accept the call without proving a later read
      * sees it) -- so this test can read [pending] back afterward to prove durability, the same way
-     * production code (e.g. `HealthResyncWorker.runNormalRecompute`'s drain) would.
+     * production code (e.g. `HistoricalRecomputeOrchestrator.runNormalRecompute`'s drain) would.
      */
     private class RecordingDirtyRangeStore : DirtyRangeStore {
         private val tickets = mutableListOf<DirtyTicket>()

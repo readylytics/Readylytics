@@ -30,7 +30,6 @@ import app.readylytics.health.core.ui.common.bucketStartForDate
 import app.readylytics.health.feature.vitals.cardio.Vo2MaxAssessment
 import app.readylytics.health.feature.vitals.cardio.assessVo2Max
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
@@ -53,28 +52,6 @@ data class VitalsChartSeries(
     val historicalRhrBucketZoneBands: List<BucketZoneBands> = emptyList(),
     val historicalHrvBucketZoneBands: List<BucketZoneBands> = emptyList(),
 )
-
-internal data class VitalsRangeWindow(
-    val fromMs: Long,
-    val startDate: LocalDate,
-    val selectedMidnightMs: Long,
-    val isToday: Boolean,
-)
-
-internal fun resolveVitalsRangeWindow(
-    range: TimeRange,
-    selectedDate: LocalDate,
-    scoringZone: ZoneId,
-    today: LocalDate = LocalDate.now(scoringZone),
-): VitalsRangeWindow {
-    val startDate = selectedDate.minusDays(range.days.toLong() - 1)
-    return VitalsRangeWindow(
-        fromMs = startDate.atStartOfDay(scoringZone).toInstant().toEpochMilli(),
-        startDate = startDate,
-        selectedMidnightMs = selectedDate.atStartOfDay(scoringZone).toInstant().toEpochMilli(),
-        isToday = selectedDate == today,
-    )
-}
 
 @Immutable
 data class VitalsPresentationState(
@@ -344,7 +321,7 @@ internal fun buildVitalsPresentationState(
         )
     val rhrAssessment =
         assessRhr(
-            value = selectedMetrics?.nocturnalRhrRounded ?: summary?.restingHeartRate,
+            value = selectedMetrics?.restingHeartRateRounded ?: summary?.restingHeartRate,
             baseline = selectedMetrics?.rhrBaselineRounded,
             optimalRatio = prefs.rhrOptimalThreshold,
             warningRatio = prefs.rhrWarningThreshold,

@@ -4,6 +4,7 @@ import android.content.Context
 import app.readylytics.health.core.model.data.preferences.SettingsDefaults
 import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
 import app.readylytics.health.core.model.domain.repository.WorkoutTrimpBackfillStatus
 import app.readylytics.health.core.model.domain.sync.DirtyRangeStore
 import app.readylytics.health.core.model.domain.sync.DirtyTicket
@@ -18,7 +19,6 @@ import app.readylytics.health.core.scoring.domain.scoring.BackfillHistoricalBase
 import app.readylytics.health.crashreport.CachePrune
 import app.readylytics.health.data.backup.RestoreMaintenanceCoordinator
 import app.readylytics.health.data.preferences.PhysiologyPreferences
-import app.readylytics.health.data.preferences.SettingsRepository
 import app.readylytics.health.domain.migration.DatabaseMigrationUiState
 import dagger.Lazy
 import kotlinx.coroutines.CancellationException
@@ -31,7 +31,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 internal class DatabaseReadyStartupInitializer(
     private val backfillHistoricalBaselines: Lazy<BackfillHistoricalBaselinesUseCase>,
-    private val settingsRepository: Lazy<SettingsRepository>,
+    private val userPreferencesReader: Lazy<UserPreferencesReader>,
     private val physiologyPreferences: Lazy<PhysiologyPreferences>,
     private val workerScheduler: WorkerScheduler,
     private val workoutTrimpBackfillStatus: Lazy<WorkoutTrimpBackfillStatus>,
@@ -86,18 +86,18 @@ internal class DatabaseReadyStartupInitializer(
                     physiologyPreferences.get().migrateTrimpDefaultsIfNeeded()
                 }
 
-            val settings = settingsRepository.get()
+            val preferences = userPreferencesReader.get().userPreferences
             if (!trimpDefaultsMigrationSucceeded) {
                 logI(TAG) { "Checking recompute gates after TRIMP normalization migration failure" }
             }
             runNonFatal("Recompute-only resync check") {
-                scheduleRecomputeResyncIfNeeded(settings.userPreferences.first())
+                scheduleRecomputeResyncIfNeeded(preferences.first())
             }
             runNonFatal("Selected workout repair check") {
-                scheduleSelectedWorkoutRepairIfNeeded(settings.userPreferences.first())
+                scheduleSelectedWorkoutRepairIfNeeded(preferences.first())
             }
 
-            scheduleStartupWorkers(settings)
+            scheduleStartupWorkers(preferences.first())
             StartupInitializationResult.COMPLETE
         } catch (e: CancellationException) {
             initialized.set(false)
@@ -109,21 +109,13 @@ internal class DatabaseReadyStartupInitializer(
         }
     }
 
-    private suspend fun scheduleStartupWorkers(settings: SettingsRepository) {
-        val backupSchedule = settings.backupSchedule.first()
-        val backgroundSyncEnabled = settings.backgroundSyncEnabled.first()
-        val periodicSyncMinutes =
-            if (backgroundSyncEnabled) {
-                settings.backgroundSyncIntervalMinutes.first()
-            } else {
-                null
-            }
-        workerScheduler.scheduleBackupWorker(backupSchedule)
+    private fun scheduleStartupWorkers(prefs: UserPreferences) {
+        workerScheduler.scheduleBackupWorker(prefs.backupSchedule)
         workerScheduler.scheduleBirthdayWorker()
         workerScheduler.scheduleDataCleanupWorker()
         workerScheduler.scheduleDataRollupWorker()
-        if (periodicSyncMinutes != null) {
-            workerScheduler.schedulePeriodicSync(periodicSyncMinutes.toLong())
+        if (prefs.backgroundSyncEnabled) {
+            workerScheduler.schedulePeriodicSync(prefs.backgroundSyncIntervalMinutes.toLong())
         } else {
             workerScheduler.cancelPeriodicSync()
         }
@@ -139,9 +131,9 @@ internal class DatabaseReadyStartupInitializer(
      * Task 4 wired `MorningRecommendationAssembler` into every `computeDailySummary` call -- now
      * also backfills `workoutRecommendationJson` for every retained day. A user stored at any
      * version below 5 (including 4) needs exactly this same enqueue; only
-     * [HealthResyncWorker.persistPostRecomputeState] is allowed to advance the stored version, and
+     * `HistoricalRecomputeOrchestrator.persistPostRecomputeState` is allowed to advance the stored version, and
      * only once its recompute range provably covered full retained history (see
-     * [HealthResyncWorker.coversRetainedHistory]) -- never here, and never for a bounded pass.
+     * `coversRetainedHistory`) -- never here, and never for a bounded pass.
      */
     private suspend fun scheduleRecomputeResyncIfNeeded(prefs: UserPreferences) {
         val storedScoringVersion = prefs.scoringVersion
@@ -165,7 +157,7 @@ internal class DatabaseReadyStartupInitializer(
                 needsBackfillRecompute -> RecalcTrigger.STARTUP_TRIMP_BACKFILL
                 else -> RecalcTrigger.STARTUP_PENDING_DIRTY
             }
-        // The worker owns the version bump (HealthResyncWorker.persistPostRecomputeState, on
+        // The recompute owns the version bump (HistoricalRecomputeOrchestrator.persistPostRecomputeState, on
         // success only). Never bump here: a killed worker must leave the stale version in
         // place so the next launch re-enqueues idempotently. The backfill gate converges the same
         // way: a recompute writes modelTrimp for every workout it touches, so the count drops to
@@ -180,7 +172,7 @@ internal class DatabaseReadyStartupInitializer(
      * only ever runs forward from a new sync window, never retroactively. Gated on the persisted
      * flag so it is enqueued at most once: [workerScheduler.scheduleSelectedWorkoutRepair]'s
      * `ExistingWorkPolicy.KEEP` additionally guards a second cold start racing the first repair's
-     * completion. Only [HealthResyncWorker]'s repair-only pass, after a successful prune +
+     * completion. Only `HistoricalRecomputeOrchestrator`'s repair-only pass, after a successful prune +
      * recompute, writes the flag true -- a killed/failed pass leaves it false so this re-fires.
      */
     private fun scheduleSelectedWorkoutRepairIfNeeded(prefs: UserPreferences) {

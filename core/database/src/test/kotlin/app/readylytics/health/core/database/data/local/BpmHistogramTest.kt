@@ -1,6 +1,6 @@
 package app.readylytics.health.core.database.data.local
 
-import app.readylytics.health.core.scoring.domain.util.percentile
+import app.readylytics.health.core.model.domain.util.percentile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows

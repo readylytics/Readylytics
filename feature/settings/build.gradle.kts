@@ -17,6 +17,7 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.material.color.utilities)
     implementation(libs.play.services.oss.licenses)
+    testImplementation(project(":core:testing"))
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.kotlinx.serialization.json)
     testImplementation(libs.androidx.compose.ui.test)

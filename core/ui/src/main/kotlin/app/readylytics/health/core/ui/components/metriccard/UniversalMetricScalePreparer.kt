@@ -1,5 +1,6 @@
 package app.readylytics.health.core.ui.components.metriccard
 
+import app.readylytics.health.core.model.domain.model.PersonalBaselineAssessment
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricUnavailableReason
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricVisual
 
@@ -73,6 +74,22 @@ object UniversalMetricScalePreparer {
             isAboveTarget = if (isValidTarget && value != null) value > target else false,
             selectionAvailable = isValidTarget,
             unavailableReason = unavailableReason,
+        )
+    }
+
+    /** Personal-baseline scale for a heart rate, where lower is better and [warningRatio] sets the axis. */
+    fun heartRateBaseline(
+        assessment: PersonalBaselineAssessment,
+        warningRatio: Float,
+    ): UniversalMetricVisual.PersonalBaseline {
+        val baseline = assessment.baseline?.toFloat()
+        val axisHalfWidth = 2 * (warningRatio - 1f)
+        return personalBaseline(
+            value = assessment.value?.toFloat(),
+            baseline = baseline,
+            axisMinimumRatio = 1f - axisHalfWidth,
+            axisMaximumRatio = 1f + axisHalfWidth,
+            baselineReady = baseline != null && baseline > 0f,
         )
     }
 

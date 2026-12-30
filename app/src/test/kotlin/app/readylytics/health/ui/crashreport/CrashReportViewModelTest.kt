@@ -1,7 +1,7 @@
 package app.readylytics.health.ui.crashreport
 
-import app.readylytics.health.core.model.domain.crashreport.CrashReportStore
 import app.readylytics.health.core.model.domain.crashreport.RecalcDiagnosticStore
+import app.readylytics.health.core.testing.FakeCrashReportStore
 import app.readylytics.health.testutil.FIXED_TEST_CLOCK
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -128,27 +128,5 @@ class CrashReportViewModelTest {
         }
 
         override fun reportFile(): File = File("recalc")
-    }
-
-    private class FakeCrashReportStore(
-        private var hasReport: Boolean,
-    ) : CrashReportStore {
-        var deleteCallCount = 0
-            private set
-
-        override fun hasReport(): Boolean = hasReport
-
-        override fun write(report: String) {
-            hasReport = true
-        }
-
-        override fun read(): String? = null
-
-        override fun delete() {
-            deleteCallCount++
-            hasReport = false
-        }
-
-        override fun reportFile(): File = File("dummy")
     }
 }

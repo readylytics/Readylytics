@@ -95,11 +95,24 @@ The app learns your personal HRV and RHR baselines from your data over time (60+
 - If you reset this, the app will recalculate based on your most recent nights.
 
 **RHR baseline override** (30–100 bpm):
-- Your personal resting heart rate, measured as a low percentile of overnight samples.
+- Your personal resting heart rate around waking. It is used for training load, RAS and estimated VO2 Max. Recovery scores keep using your measured sleeping heart rate.
 
-**Resting HR percentile** (1–15, default 5):
-- The app takes the lowest 5% of your nighttime heart rate samples to compute RHR (avoiding temporary arousals).
-- Adjust this if you want a more sensitive (lower percentile) or conservative (higher percentile) resting baseline.
+---
+
+## Resting and sleeping heart rate
+
+The app measures two different values. **Resting HR** is the median heart rate around the end of your main sleep, and feeds training load, RAS and estimated VO2 Max. **Sleep HR** is how low your heart rate settles overnight, and feeds the Sleep Score, Readiness and recovery flags.
+
+**Find it:** Settings → Vitals
+
+**Resting HR: time around waking** (before: 0–60 minutes, default 30; after: 0–30 minutes, default 10):
+- Choose at least 10 minutes in total. Exercise and naps are ignored.
+- A shorter window after waking helps if you get up right away and your heart rate climbs quickly.
+- **Apply** recalculates your whole history, so that old and new values stay comparable.
+
+**Sleeping HR: percentile** (1–15, default 5):
+- The app takes the 5th percentile of the heart rate readings from your main sleep (avoiding temporary arousals).
+- Adjust this if you want a more sensitive (lower percentile) or conservative (higher percentile) value.
 
 ---
 

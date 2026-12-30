@@ -11,10 +11,15 @@ data class DailySummary(
     val deepSleepPercent: Float? = null,
     val remSleepPercent: Float? = null,
     val hrvBaseline: Int? = null,
+    /** Wake-up resting HR: median HR around the end of the core sleep. Never the sleeping HR. */
     val restingHeartRate: Int? = null,
+    /** [restingHeartRate] divided by its own baseline [rhrBpm]; null without a personal baseline. */
     val restingHrRatio: Float? = null,
+    /** Low percentile of the HR during core sleep. Drives [zRhr], restoration and recovery flags. */
+    val sleepingHeartRate: Int? = null,
     val stepCount: Int? = null,
     val zLnHrv: Float? = null,
+    /** Z-score of [sleepingHeartRate] against [sleepingHrBaselineBpm] (the name predates the wake-up RHR). */
     val zRhr: Float? = null,
     val recoveryFlags: Set<RecoveryFlag> = emptySet(),
     val hrvSigma: Float? = null,
@@ -29,8 +34,12 @@ data class DailySummary(
     val avgSleepingBodyTemp: Float? = null,
     val hrvMuMssd: Float? = null,
     val hrvSigmaMssd: Float? = null,
+    /** Frozen baseline and spread of [restingHeartRate] (wake-up RHR). */
     val rhrBpm: Float? = null,
     val rhrSigma: Float? = null,
+    /** Frozen baseline and spread of [sleepingHeartRate]. */
+    val sleepingHrBaselineBpm: Float? = null,
+    val sleepingHrSigma: Float? = null,
     val baselineCalculatedAtDate: LocalDate? = null,
     val hrMax: Float? = null,
     val snapshotProfile: String? = null,

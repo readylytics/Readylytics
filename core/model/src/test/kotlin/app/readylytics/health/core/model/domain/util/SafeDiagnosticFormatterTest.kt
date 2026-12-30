@@ -89,4 +89,42 @@ class SafeDiagnosticFormatterTest {
         assertEquals(legacy, safeDiagnostic(DiagnosticReason.OPERATION_FAILED, failure, DiagnosticFields()))
         assertEquals("OPERATION_FAILED", legacy.lines().first())
     }
+
+    @Test
+    fun `component renders before the fields`() {
+        val text =
+            safeDiagnostic(
+                DiagnosticReason.OPERATION_FAILED,
+                null,
+                DiagnosticFields(phase = ResyncPhase.RECOMPUTE),
+                component = "DailyRecomputeSupport",
+            )
+        assertEquals("OPERATION_FAILED component=DailyRecomputeSupport phase=RECOMPUTE", text.lines().first())
+    }
+
+    @Test
+    fun `component that is not a PascalCase name is omitted`() {
+        val rejected =
+            listOf(
+                "",
+                "bpm=187",
+                "source_private_123",
+                "Pixel Watch",
+                "52.5200",
+                "content://private",
+                "9f3c",
+                "Sensor9",
+                "A\nB",
+                "A".repeat(65),
+            )
+        rejected.forEach { component ->
+            assertEquals("INFO\n", safeDiagnostic(DiagnosticReason.INFO, null, component = component))
+        }
+    }
+
+    @Test
+    fun `component length limit is inclusive`() {
+        val longest = "A".repeat(64)
+        assertEquals("INFO component=$longest\n", safeDiagnostic(DiagnosticReason.INFO, null, component = longest))
+    }
 }

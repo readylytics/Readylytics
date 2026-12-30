@@ -1,9 +1,11 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
 import app.readylytics.health.core.healthconnect.testutil.FIXED_TEST_CLOCK
+import app.readylytics.health.core.model.domain.model.Result
+import app.readylytics.health.core.model.domain.repository.HealthConnectReadBlockedException
 import app.readylytics.health.core.model.domain.sync.*
 import app.readylytics.health.core.model.domain.util.RetentionBounds
-import app.readylytics.health.core.database.domain.sync.DailyRecomputeSupport
+import app.readylytics.health.core.scoring.domain.recompute.DailyRecomputeSupport
 import app.readylytics.health.core.model.domain.model.HealthDataType
 import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
@@ -29,6 +31,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.Clock
@@ -178,4 +181,32 @@ class ResyncIntervalCheckpointTest {
         assertEquals(true, result.isSuccess)
         coVerify(exactly = 1) { changeSynchronizer.commitTokens(any(), intervals) }
     }
+
+    @Test
+    fun `resyncRange stops at a refused chunk without finishing the run and resumes there`() =
+        runTest {
+            val zoneId = ZoneId.systemDefault()
+            val startDate = LocalDate.of(2024, 6, 1)
+            val endDate = LocalDate.of(2024, 7, 30)
+            val secondChunk = LocalDate.of(2024, 7, 1)
+            val sleepFrom = mutableListOf<Instant>()
+            var refused = true
+            coEvery { hcRepo.readSleepSessions(capture(sleepFrom), any(), any()) } coAnswers {
+                if (refused && sleepFrom.size == 2) throw HealthConnectReadBlockedException(SecurityException())
+                ReadOutcome.Available(emptyList())
+            }
+
+            val result = useCase.run(startDate, endDate, chunkDays = 30, onProgress = null)
+
+            assertEquals(HealthConnectReadBlockedException.RESULT_CODE, (result as Result.Failure).code)
+            assertEquals(2, sleepFrom.size)
+            assertEquals(secondChunk, checkpointStore.value?.nextDate)
+            coVerify(exactly = 0) { settingsRepo.updateLastSyncTimestamp(any()) }
+            coVerify(exactly = 0) { changeSynchronizer.commitTokens(any(), any()) }
+
+            refused = false
+            assertTrue(useCase.run(startDate, endDate, chunkDays = 30, onProgress = null).isSuccess)
+            assertEquals(secondChunk.minusDays(1).atStartOfDay(zoneId).toInstant(), sleepFrom[2])
+            coVerify(exactly = 1) { settingsRepo.updateLastSyncTimestamp(any()) }
+        }
 }

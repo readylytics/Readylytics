@@ -1,8 +1,8 @@
 package app.readylytics.health.core.database.data.mapper
 
-import app.readylytics.health.core.database.data.repository.recommendation.EXAMPLE_STATES
-import app.readylytics.health.core.database.data.repository.recommendation.RULE_VERSION
 import app.readylytics.health.core.model.domain.recommendation.WorkoutRecommendationSnapshot
+import app.readylytics.health.core.scoring.domain.dailysummary.recommendation.EXAMPLE_STATES
+import app.readylytics.health.core.scoring.domain.dailysummary.recommendation.RULE_VERSION
 import app.readylytics.health.core.scoring.domain.recommendation.SelectWorkoutRecommendationExamples
 import kotlinx.serialization.json.Json
 

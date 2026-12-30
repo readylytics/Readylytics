@@ -1,5 +1,6 @@
 package app.readylytics.health.core.database.data.repository
 
+import app.readylytics.health.core.database.testutil.createScoringHistoryRepositoryForTest
 import app.readylytics.health.core.databaseschema.data.local.dao.DailySummaryDao
 import app.readylytics.health.core.databaseschema.data.local.dao.HeartRateDao
 import app.readylytics.health.core.databaseschema.data.local.dao.HrvDao
@@ -14,9 +15,9 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.lang.reflect.Proxy
 import java.time.LocalDate
 import java.time.ZoneOffset
-import java.lang.reflect.Proxy
 
 class ScoringHistoryRepositoryImplTest {
     private val heartRateResults = mutableMapOf<String, Any?>()
@@ -35,7 +36,7 @@ class ScoringHistoryRepositoryImplTest {
         )
     private val minuteBucketDao = fakeDao<MinuteBucketDao>(minuteBucketResults)
     private val repository =
-        ScoringHistoryRepositoryImpl(
+        createScoringHistoryRepositoryForTest(
             heartRateDao = heartRateDao,
             hrvDao = hrvDao,
             sleepSessionDao = sleepSessionDao,
@@ -125,7 +126,13 @@ class ScoringHistoryRepositoryImplTest {
         coEvery { hrvDao.getSleepRmssdForSessionsMap(any()) } returns rmssdBySession
         coEvery { heartRateDao.getVisibleSleepHrProjectionForSessions(any()) } returns emptyList()
         coEvery { heartRateDao.getVisibleSleepHrSummaryForSessions(any()) } returns emptyList()
-        return ScoringHistoryRepositoryImpl(heartRateDao, hrvDao, sleepSessionDao, dailySummaryDao, minuteBucketDao)
+        return createScoringHistoryRepositoryForTest(
+            heartRateDao,
+            hrvDao,
+            sleepSessionDao,
+            dailySummaryDao,
+            minuteBucketDao,
+        )
     }
 
     @Test
@@ -204,7 +211,7 @@ class ScoringHistoryRepositoryImplTest {
             coEvery { heartRateDao.getVisibleSleepHrSummaryForSessions(any()) } returns emptyList()
 
             val repo =
-                ScoringHistoryRepositoryImpl(
+                createScoringHistoryRepositoryForTest(
                     heartRateDao = heartRateDao,
                     hrvDao = hrvDao,
                     sleepSessionDao = sleepSessionDao,

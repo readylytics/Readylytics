@@ -3,7 +3,7 @@ package app.readylytics.health.core.scoring.domain.scoring
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDayPolicy
 
 /**
- * Resolves the HRV/RHR baseline window for one night: the persisted frozen snapshot when
+ * Resolves the HRV/sleeping-HR baseline window for one night: the persisted frozen snapshot when
  * [frozenBaseline] is set, otherwise the live history queried from [BaselineComputer].
  *
  * Extracted verbatim from `ComputeSleepMetricsUseCase` (structural move only).
@@ -26,17 +26,18 @@ internal class SleepBaselineWindowResolver(
                 validHistoricalDayCount = 0,
                 frozenHrvMu = summary.hrvMuMssd,
                 frozenHrvSigma = summary.hrvSigmaMssd,
-                frozenRhr = summary.rhrBpm,
-                frozenRhrSigma = summary.rhrSigma,
+                frozenRhr = summary.sleepingHrBaselineBpm,
+                frozenRhrSigma = summary.sleepingHrSigma,
             )
         } else {
             val rhrValues =
-                baselineComputer.rhrHistoryBetween(
+                baselineComputer.sleepingHrHistoryBetween(
                     fromMs = request.dayMidnight.toEpochMilli(),
                     toMs = request.dayEndMs,
                     percentile = request.prefs.restingHrPercentile,
                     zoneId = sleepDayPolicy.scoringZoneId,
                     sleepDayPolicy = sleepDayPolicy,
+                    nightCache = request.nightCache,
                 )
             val hrvWindows =
                 baselineComputer.computeHrvWindowsBetween(
@@ -46,6 +47,7 @@ internal class SleepBaselineWindowResolver(
                     excludeSessionIds = request.currentSessionIds,
                     sleepDayPolicy = sleepDayPolicy,
                     ignoreFrozenSnapshot = request.forceLiveBaselines,
+                    nightCache = request.nightCache,
                 ) ?: BaselineComputer.HrvWindows(
                     muHistory = emptyList(),
                     sigmaHistory = emptyList(),

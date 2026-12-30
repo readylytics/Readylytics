@@ -1,7 +1,6 @@
 package app.readylytics.health.core.healthconnect.data.healthconnect
 
 import app.readylytics.health.core.model.domain.repository.ReadRetryScope
-import app.readylytics.health.core.healthconnect.domain.sync.retryWithBackoff
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.DistanceRecord
@@ -12,11 +11,11 @@ import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import app.readylytics.health.core.model.di.IoDispatcher
 import app.readylytics.health.core.model.domain.model.DomainIntervalTotal
-import app.readylytics.health.core.model.domain.repository.HealthConnectPermissionRevokedException
 import app.readylytics.health.core.model.domain.repository.ReadOutcome
 import app.readylytics.health.core.model.domain.util.SessionTotalsResolver
 import app.readylytics.health.core.model.domain.util.logD
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlin.reflect.KClass
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -118,47 +117,32 @@ class IntervalTotalsReader
             retryScope: ReadRetryScope?,
             noinline map: (T) -> DomainIntervalTotal,
         ): ReadOutcome<List<DomainIntervalTotal>> =
-            readIntervalOutcome(T::class.simpleName) {
+            readIntervalOutcome(T::class) {
                 val all = mutableListOf<DomainIntervalTotal>()
                 readAllPagesStreaming<T>(from, to, retryScope) { page -> all.addAll(page.map(map)) }
                 all
             }
 
-        private suspend fun <R> readIntervalOutcome(recordName: String?, read: suspend () -> R): ReadOutcome<R> =
+        private suspend fun <R> readIntervalOutcome(
+            recordType: KClass<out Record>,
+            read: suspend () -> R,
+        ): ReadOutcome<R> =
             withContext(ioDispatcher) {
                 val isSdkAvailable =
                     HealthConnectClient.getSdkStatus(context) == HealthConnectClient.SDK_AVAILABLE
                 if (!isSdkAvailable) {
                     return@withContext ReadOutcome.Unsupported
                 }
-                try {
-                    ReadOutcome.Available(read())
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: HealthConnectPermissionRevokedException) {
-                    logD("IntervalTotalsReader") {
-                        "$recordName permission not granted; " +
-                            "falling back to route-derived totals (${e.message})"
-                    }
-                    ReadOutcome.Denied
-                } catch (e: SecurityException) {
-                    logD("IntervalTotalsReader") {
-                        "$recordName permission not granted; " +
-                            "falling back to route-derived totals (${e.message})"
-                    }
-                    ReadOutcome.Denied
-                } catch (e: Exception) {
-                    val securityCause = e.asHealthConnectSecurityCause()
-                    if (securityCause != null) {
+                translatingDenials(
+                    isStillGranted = { client.isReadGranted(recordType) },
+                    onDenied = {
                         logD("IntervalTotalsReader") {
-                            "$recordName permission not granted; " +
-                                "falling back to route-derived totals (${securityCause.message})"
+                            "${recordType.simpleName} permission not granted; " +
+                                "falling back to route-derived totals (${it.message})"
                         }
-                        ReadOutcome.Denied
-                    } else {
-                        throw e
-                    }
-                }
+                    },
+                    read = read,
+                )
             }
 
         /**
@@ -175,7 +159,7 @@ class IntervalTotalsReader
             try {
                 do {
                     val response =
-                        retryWithBackoff(budget = retryScope) {
+                        retryingRead(retryScope) {
                             client.readRecords(
                                 ReadRecordsRequest(
                                     recordType = T::class,
@@ -205,7 +189,7 @@ class IntervalTotalsReader
             noinline onPage: suspend (List<DomainIntervalTotal>) -> Unit,
             noinline map: (T) -> DomainIntervalTotal,
         ): ReadOutcome<Unit> =
-            readIntervalOutcome(T::class.simpleName) {
+            readIntervalOutcome(T::class) {
                 readAllPagesStreaming<T>(from, to, retryScope) { page -> onPage(page.map(map)) }
             }
     }

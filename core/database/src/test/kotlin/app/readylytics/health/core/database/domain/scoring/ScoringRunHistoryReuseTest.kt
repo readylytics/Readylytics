@@ -10,6 +10,7 @@ import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineCo
 import app.readylytics.health.core.model.domain.repository.WalkForwardFatigueContext
 import app.readylytics.health.core.model.domain.repository.WalkForwardRasWindow
 import app.readylytics.health.core.model.domain.scoring.ResidualFatigueConfig
+import app.readylytics.health.core.model.domain.util.nearestRankPercentile
 import app.readylytics.health.core.scoring.domain.scoring.ComputeResidualFatigueUseCase
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -45,8 +46,6 @@ class ScoringRunHistoryReuseTest {
                 WalkForwardBaselineContext(
                     sessions = sessions,
                     scoringHistoryRepository = repository,
-                    sourceGeneration = sourceGen,
-                    scoringSnapshotId = snapshotId,
                 )
 
             // Replay 120 days with a 56-day baseline lookback window
@@ -56,8 +55,8 @@ class ScoringRunHistoryReuseTest {
                 val nightValuesMap =
                     baselineContext.nightValuesForSessions(
                         targetSessions = windowSessions,
-                        sourceGen = sourceGen,
-                        snapshotId = snapshotId,
+                        sourceGeneration = sourceGen,
+                        scoringSnapshotId = snapshotId,
                     )
 
                 assertEquals(windowSessions.size, nightValuesMap.size)
@@ -65,7 +64,7 @@ class ScoringRunHistoryReuseTest {
                     val nv = nightValuesMap[session.id]
                     assertNotNull(nv)
                     assertEquals(60, nv.averageBpm)
-                    assertEquals(51, nv.getPercentileValue(5))
+                    assertEquals(51, nv.orderedBpm.nearestRankPercentile(5))
                 }
             }
 
@@ -77,8 +76,8 @@ class ScoringRunHistoryReuseTest {
             val newValues =
                 baselineContext.nightValuesForSessions(
                     targetSessions = sessions.take(5),
-                    sourceGen = newGen,
-                    snapshotId = snapshotId,
+                    sourceGeneration = newGen,
+                    scoringSnapshotId = snapshotId,
                 )
             assertEquals(5, newValues.size)
             assertEquals(totalDays + 5, projectedSessionIds.size)

@@ -19,6 +19,7 @@ import app.readylytics.health.core.model.domain.sync.ForegroundSyncGateway
 import app.readylytics.health.core.scoring.domain.scoring.CircadianConsistencyRepository
 import app.readylytics.health.core.scoring.domain.scoring.CircadianConsistencyResult
 import app.readylytics.health.core.ui.common.TimeRange
+import app.readylytics.health.feature.sleep.usecase.ObserveSleepDayUseCase
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -122,20 +123,21 @@ class SleepViewModelTest {
 
     private fun createViewModel() =
         SleepViewModel(
-            repositories =
-                SleepRepositories(
-                    dailySummary = dailySummaryRepository,
-                    dailyMetrics = dailyMetricsRepository,
-                    sleepSession = sleepSessionRepository,
-                    heartRate = heartRateRepository,
-                    circadian = circadianRepo,
-                    sleepLayout = sleepLayoutRepository,
+            observeSleepDay =
+                ObserveSleepDayUseCase(
+                    dailySummaryRepository = dailySummaryRepository,
+                    dailyMetricsRepository = dailyMetricsRepository,
+                    sleepSessionRepository = sleepSessionRepository,
+                    heartRateRepository = heartRateRepository,
+                    clock = clock,
+                    ioDispatcher = testDispatcher,
                 ),
+            circadianRepository = circadianRepo,
+            sleepLayoutRepository = sleepLayoutRepository,
             settingsRepo = settingsRepo,
             selectedDateRepository = selectedDateRepository,
             foregroundSyncController = foregroundSyncController,
-            dispatchers = SleepDispatchers(testDispatcher, testDispatcher),
-            clock = clock,
+            defaultDispatcher = testDispatcher,
         )
 
     @Test

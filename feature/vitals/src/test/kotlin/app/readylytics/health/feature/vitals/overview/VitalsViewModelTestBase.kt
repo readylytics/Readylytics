@@ -2,15 +2,12 @@ package app.readylytics.health.feature.vitals.overview
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import app.readylytics.health.core.model.data.preferences.AppTheme
 import app.readylytics.health.core.model.data.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.dashboard.CardConfiguration
 import app.readylytics.health.core.model.domain.dashboard.CardId
 import app.readylytics.health.core.model.domain.date.SelectedDateStore
 import app.readylytics.health.core.model.domain.model.DailyMetrics
 import app.readylytics.health.core.model.domain.model.DailySummary
-import app.readylytics.health.core.model.domain.preferences.UnitSystem
-import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
 import app.readylytics.health.core.model.domain.repository.DailyMetricsRepository
 import app.readylytics.health.core.model.domain.repository.DailySummaryRepository
 import app.readylytics.health.core.model.domain.repository.HealthConnectPermissionChecker
@@ -19,6 +16,8 @@ import app.readylytics.health.core.model.domain.sync.ForegroundSyncGateway
 import app.readylytics.health.core.model.domain.vitals.VitalsChartConfiguration
 import app.readylytics.health.core.model.domain.vitals.VitalsChartId
 import app.readylytics.health.core.model.domain.vitals.VitalsLayoutRepository
+import app.readylytics.health.core.testing.FakeUserPreferencesReader
+import app.readylytics.health.feature.vitals.usecase.ObserveVitalsOverviewUseCase
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -33,6 +32,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
+import java.time.Clock
 import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -126,13 +126,18 @@ abstract class VitalsViewModelTestBase {
 
     protected fun createViewModel() =
         VitalsViewModel(
-            dailySummaryRepository = dailySummaryRepository,
-            dailyMetricsRepository = dailyMetricsRepository,
-            settingsRepo = settingsRepo,
+            observeVitalsOverview =
+                ObserveVitalsOverviewUseCase(
+                    dailySummaryRepository = dailySummaryRepository,
+                    dailyMetricsRepository = dailyMetricsRepository,
+                    bodyTemperatureBaselineProvider = bodyTemperatureBaselineProvider,
+                    settingsRepo = settingsRepo,
+                    clock = Clock.systemDefaultZone(),
+                    ioDispatcher = testDispatcher,
+                ),
             selectedDateRepository = selectedDateStore,
             foregroundSyncController = foregroundSyncGateway,
             savedStateHandle = SavedStateHandle(),
-            bodyTemperatureBaselineProvider = bodyTemperatureBaselineProvider,
             vitalsLayoutRepository = vitalsLayoutRepository,
             permissionChecker = permissionChecker,
             ioDispatcher = testDispatcher,
@@ -141,7 +146,7 @@ abstract class VitalsViewModelTestBase {
     @Before
     open fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        settingsRepo.reset()
+        settingsRepo.update { UserPreferences() }
         summaries.value =
             listOf(
                 summary(date = LocalDate.now(), hrv = 42, rhr = 51, spo2 = 96f),
@@ -198,7 +203,7 @@ abstract class VitalsViewModelTestBase {
         DailyMetrics(
             date = date,
             nocturnalHrvRounded = hrv,
-            nocturnalRhrRounded = rhr,
+            restingHeartRateRounded = rhr,
             hrvBaselineRounded = hrvBaselineRounded,
             rhrBaselineRounded = rhrBaselineRounded,
             rhrSnapshotRaw = rhrSnapshotRaw,
@@ -206,32 +211,4 @@ abstract class VitalsViewModelTestBase {
 
     protected fun metricsFlow(date: LocalDate): MutableStateFlow<DailyMetrics?> =
         metricsByDate.getOrPut(date) { MutableStateFlow(null) }
-
-    protected class FakeUserPreferencesReader : UserPreferencesReader {
-        private val preferences = MutableStateFlow(UserPreferences())
-        override val userPreferences: Flow<UserPreferences> = preferences
-
-        fun reset() {
-            preferences.value = UserPreferences()
-        }
-
-        fun emitHrvThresholds(
-            optimal: Float,
-            warning: Float,
-        ) {
-            preferences.value =
-                preferences.value.copy(
-                    hrvOptimalThreshold = optimal,
-                    hrvWarningThreshold = warning,
-                )
-        }
-
-        fun emitAppTheme(appTheme: AppTheme) {
-            preferences.value = preferences.value.copy(appTheme = appTheme)
-        }
-
-        fun emitUnitSystem(unitSystem: UnitSystem) {
-            preferences.value = preferences.value.copy(unitSystem = unitSystem)
-        }
-    }
 }

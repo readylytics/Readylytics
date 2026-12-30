@@ -28,12 +28,12 @@ class VitalsViewModelLayoutManagementTest : VitalsViewModelTestBase() {
                 assertFalse(viewModel.uiState.value.isManagingVitalsCards)
                 assertEquals(2, viewModel.uiState.value.vitalsCardConfigurations.size)
 
-                viewModel.toggleVitalsCardManagement()
+                viewModel.layout.toggleVitalsCardManagement()
                 advanceUntilIdle()
                 assertTrue(viewModel.uiState.value.isManagingVitalsCards)
                 assertTrue(viewModel.uiState.value.isManagingVitalsLayout)
 
-                viewModel.onToggleVitalsCardVisibility(CardId.HRV, visible = false)
+                viewModel.layout.onToggleVitalsCardVisibility(CardId.HRV, visible = false)
                 advanceUntilIdle()
                 assertEquals(
                     false,
@@ -42,7 +42,7 @@ class VitalsViewModelLayoutManagementTest : VitalsViewModelTestBase() {
                         .isVisible,
                 )
 
-                viewModel.toggleVitalsCardManagement()
+                viewModel.layout.toggleVitalsCardManagement()
                 advanceUntilIdle()
                 assertFalse(viewModel.uiState.value.isManagingVitalsCards)
                 assertFalse(viewModel.uiState.value.isManagingVitalsLayout)
@@ -68,12 +68,12 @@ class VitalsViewModelLayoutManagementTest : VitalsViewModelTestBase() {
                 assertFalse(viewModel.uiState.value.isManagingVitalsCharts)
                 assertEquals(4, viewModel.uiState.value.vitalsChartConfigurations.size)
 
-                viewModel.toggleVitalsChartManagement()
+                viewModel.layout.toggleVitalsChartManagement()
                 advanceUntilIdle()
                 assertTrue(viewModel.uiState.value.isManagingVitalsCharts)
                 assertTrue(viewModel.uiState.value.isManagingVitalsLayout)
 
-                viewModel.onToggleVitalsChartVisibility(VitalsChartId.HRV_TREND, visible = false)
+                viewModel.layout.onToggleVitalsChartVisibility(VitalsChartId.HRV_TREND, visible = false)
                 advanceUntilIdle()
                 assertEquals(
                     false,
@@ -82,7 +82,7 @@ class VitalsViewModelLayoutManagementTest : VitalsViewModelTestBase() {
                         .isVisible,
                 )
 
-                viewModel.toggleVitalsChartManagement()
+                viewModel.layout.toggleVitalsChartManagement()
                 advanceUntilIdle()
                 assertFalse(viewModel.uiState.value.isManagingVitalsCharts)
                 assertFalse(viewModel.uiState.value.isManagingVitalsLayout)
@@ -105,13 +105,13 @@ class VitalsViewModelLayoutManagementTest : VitalsViewModelTestBase() {
             val collector = backgroundScope.launch { viewModel.uiState.collect() }
             try {
                 advanceUntilIdle()
-                viewModel.toggleVitalsCardManagement()
+                viewModel.layout.toggleVitalsCardManagement()
                 advanceUntilIdle()
                 assertTrue(viewModel.uiState.value.isManagingVitalsLayout)
 
-                viewModel.onToggleVitalsCardVisibility(CardId.HRV, visible = false)
+                viewModel.layout.onToggleVitalsCardVisibility(CardId.HRV, visible = false)
                 advanceUntilIdle()
-                viewModel.onCancelVitalsCardManagement()
+                viewModel.layout.onCancelVitalsCardManagement()
                 advanceUntilIdle()
 
                 assertFalse(viewModel.uiState.value.isManagingVitalsCards)
@@ -136,13 +136,13 @@ class VitalsViewModelLayoutManagementTest : VitalsViewModelTestBase() {
             val collector = backgroundScope.launch { viewModel.uiState.collect() }
             try {
                 advanceUntilIdle()
-                viewModel.toggleVitalsChartManagement()
+                viewModel.layout.toggleVitalsChartManagement()
                 advanceUntilIdle()
                 assertTrue(viewModel.uiState.value.isManagingVitalsLayout)
 
-                viewModel.onToggleVitalsChartVisibility(VitalsChartId.HRV_TREND, visible = false)
+                viewModel.layout.onToggleVitalsChartVisibility(VitalsChartId.HRV_TREND, visible = false)
                 advanceUntilIdle()
-                viewModel.onCancelVitalsChartManagement()
+                viewModel.layout.onCancelVitalsChartManagement()
                 advanceUntilIdle()
 
                 assertFalse(viewModel.uiState.value.isManagingVitalsCharts)
@@ -167,11 +167,11 @@ class VitalsViewModelLayoutManagementTest : VitalsViewModelTestBase() {
             val collector = backgroundScope.launch { viewModel.uiState.collect() }
             try {
                 advanceUntilIdle()
-                viewModel.toggleVitalsCardManagement()
-                viewModel.toggleVitalsChartManagement()
+                viewModel.layout.toggleVitalsCardManagement()
+                viewModel.layout.toggleVitalsChartManagement()
                 advanceUntilIdle()
 
-                viewModel.onResetVitalsToDefaults()
+                viewModel.layout.onResetVitalsToDefaults()
                 advanceUntilIdle()
 
                 assertEquals(
@@ -183,8 +183,8 @@ class VitalsViewModelLayoutManagementTest : VitalsViewModelTestBase() {
                     viewModel.uiState.value.vitalsChartConfigurations,
                 )
 
-                viewModel.toggleVitalsCardManagement()
-                viewModel.toggleVitalsChartManagement()
+                viewModel.layout.toggleVitalsCardManagement()
+                viewModel.layout.toggleVitalsChartManagement()
                 advanceUntilIdle()
 
                 coVerify {
@@ -209,7 +209,7 @@ class VitalsViewModelLayoutManagementTest : VitalsViewModelTestBase() {
             val collector = backgroundScope.launch { viewModel.uiState.collect() }
             try {
                 advanceUntilIdle()
-                viewModel.toggleVitalsCardManagement()
+                viewModel.layout.toggleVitalsCardManagement()
                 advanceUntilIdle()
                 assertTrue(viewModel.uiState.value.isManagingVitalsLayout)
 
@@ -218,14 +218,14 @@ class VitalsViewModelLayoutManagementTest : VitalsViewModelTestBase() {
                         viewModel.uiState.value.vitalsCardConfigurations[1],
                         viewModel.uiState.value.vitalsCardConfigurations[0],
                     )
-                viewModel.onReorderVitalsCards(newOrder)
+                viewModel.layout.onReorderVitalsCards(newOrder)
                 advanceUntilIdle()
 
                 val reordered = viewModel.uiState.value.vitalsCardConfigurations
                 assertEquals(listOf(CardId.HRV, CardId.RESTING_HR), reordered.map { it.cardId })
                 assertEquals(listOf(0, 1), reordered.map { it.position })
 
-                viewModel.toggleVitalsCardManagement()
+                viewModel.layout.toggleVitalsCardManagement()
                 advanceUntilIdle()
                 assertFalse(viewModel.uiState.value.isManagingVitalsLayout)
                 coVerify {
@@ -245,11 +245,11 @@ class VitalsViewModelLayoutManagementTest : VitalsViewModelTestBase() {
             val collector = backgroundScope.launch { viewModel.uiState.collect() }
             try {
                 advanceUntilIdle()
-                viewModel.toggleVitalsCardManagement()
+                viewModel.layout.toggleVitalsCardManagement()
                 advanceUntilIdle()
                 assertTrue(viewModel.uiState.value.isManagingVitalsLayout)
 
-                viewModel.onVitalsCardDisplayModeChanged(CardId.HRV, DashboardCardDisplayMode.BAR)
+                viewModel.layout.onVitalsCardDisplayModeChanged(CardId.HRV, DashboardCardDisplayMode.BAR)
                 advanceUntilIdle()
                 assertEquals(
                     DashboardCardDisplayMode.BAR,
@@ -258,7 +258,7 @@ class VitalsViewModelLayoutManagementTest : VitalsViewModelTestBase() {
                         .requestedDisplayMode,
                 )
 
-                viewModel.toggleVitalsCardManagement()
+                viewModel.layout.toggleVitalsCardManagement()
                 advanceUntilIdle()
                 assertFalse(viewModel.uiState.value.isManagingVitalsLayout)
                 coVerify {
@@ -283,7 +283,7 @@ class VitalsViewModelLayoutManagementTest : VitalsViewModelTestBase() {
             val collector = backgroundScope.launch { viewModel.uiState.collect() }
             try {
                 advanceUntilIdle()
-                viewModel.toggleVitalsChartManagement()
+                viewModel.layout.toggleVitalsChartManagement()
                 advanceUntilIdle()
                 assertTrue(viewModel.uiState.value.isManagingVitalsLayout)
 
@@ -295,7 +295,7 @@ class VitalsViewModelLayoutManagementTest : VitalsViewModelTestBase() {
                         current.first { it.chartId == VitalsChartId.RHR_TREND },
                         current.first { it.chartId == VitalsChartId.SPO2_TREND },
                     )
-                viewModel.onReorderVitalsCharts(newOrder)
+                viewModel.layout.onReorderVitalsCharts(newOrder)
                 advanceUntilIdle()
 
                 val reordered = viewModel.uiState.value.vitalsChartConfigurations
@@ -310,7 +310,7 @@ class VitalsViewModelLayoutManagementTest : VitalsViewModelTestBase() {
                 )
                 assertEquals(listOf(0, 1, 2, 3), reordered.map { it.position })
 
-                viewModel.toggleVitalsChartManagement()
+                viewModel.layout.toggleVitalsChartManagement()
                 advanceUntilIdle()
                 assertFalse(viewModel.uiState.value.isManagingVitalsLayout)
                 coVerify {

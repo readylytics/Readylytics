@@ -309,7 +309,7 @@ detekt {
     allRules = false
     parallel = true
     config.setFrom(rootProject.layout.projectDirectory.file("config/detekt/detekt.yml"))
-    // Per-module baseline — see the comment in readylytics.kotlin-android-conventions.gradle.kts.
+    // Per-module baseline — see the comment in readylytics.kotlin-quality-conventions.gradle.kts.
     baseline = layout.projectDirectory.file("detekt-baseline.xml").asFile
 }
 
@@ -360,7 +360,6 @@ dependencies {
     implementation(project(":feature:vitals"))
     implementation(project(":feature:workouts"))
     implementation(project(":core:model"))
-    implementation(project(":core:database-schema"))
     implementation(project(":core:designsystem"))
     implementation(project(":core:ui"))
     implementation(project(":core:scoring"))
@@ -442,6 +441,13 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     baselineProfile(project(":benchmark"))
 
+    // Storage is reached through core:model ports; only tests and the profile data seeder touch entities.
+    testImplementation(project(":core:database-schema"))
+    androidTestImplementation(project(":core:database-schema"))
+    "benchmarkImplementation"(project(":core:database-schema"))
+    "nonMinifiedReleaseImplementation"(project(":core:database-schema"))
+
+    testImplementation(project(":core:testing"))
     testImplementation(libs.junit)
     testImplementation(kotlin("test"))
     testImplementation(libs.konsist)
@@ -480,7 +486,21 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
+// The architecture tests read these files directly. Without declaring them, Gradle would treat the
+// tests as up to date, or reuse a cached result, when only a workflow or build file changed.
+val architectureTestInputs =
+    files(
+        rootProject.fileTree(".github/workflows"),
+        rootProject.file("settings.gradle.kts"),
+        rootProject.allprojects.map { it.buildFile },
+    )
+
 tasks.withType<Test>().configureEach {
+    inputs
+        .files(
+            architectureTestInputs,
+        ).withPropertyName("architectureTestInputs")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     jvmArgs("-Xshare:off", "-Djdk.attach.allowAttachSelf=true")
     systemProperty("robolectric.coverage.enabled", "true")
     systemProperty("update.golden", providers.systemProperty("update.golden").getOrElse("false"))

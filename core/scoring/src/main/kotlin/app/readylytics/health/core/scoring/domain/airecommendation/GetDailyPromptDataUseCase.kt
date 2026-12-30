@@ -224,6 +224,8 @@ class GetDailyPromptDataUseCase
                 dataCurrentUntil = dataCurrentUntil,
                 permittedRecommendation = permittedRecommendation,
                 recommendedAction = recommendedAction,
+                sleepingHeartRate = summary.sleepingHeartRate,
+                sleepingHrBaselineBpm = summary.sleepingHrBaselineBpm,
             )
         }
 

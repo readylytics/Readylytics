@@ -5,8 +5,6 @@ import app.readylytics.health.core.scoring.domain.scoring.ComputeSleepMetricsUse
 import app.readylytics.health.core.scoring.domain.scoring.ScoringCalculator
 import app.readylytics.health.core.scoring.domain.scoring.ScoringConfigFactory
 
-import app.readylytics.health.core.databaseschema.data.local.entity.DailySummaryEntity
-import app.readylytics.health.core.databaseschema.data.local.entity.SleepSessionEntity
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.model.getOrThrow
@@ -19,7 +17,7 @@ import app.readylytics.health.core.scoring.domain.scoring.sleep.CoreRecoveryInpu
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepModifierResolver
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepModifiers
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepNadirAnalyzer
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepPercentileRhrCalculator
+import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepingHrCalculator
 import app.readylytics.health.core.model.domain.security.EncryptionManager
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -53,15 +51,15 @@ import kotlin.test.assertNull
  */
 
 fun testDailySummary(
-    dateMidnightMs: Long = LocalDate.of(2026, 5, 31).toEpochDay() * 86400000,
+    date: LocalDate = LocalDate.of(2026, 5, 31),
     baselineCalculatedAtDate: LocalDate? = null,
     hrvMuMssd: Float? = null,
     hrvSigmaMssd: Float? = null,
     rhrBpm: Float? = null,
-    isCalibrating: Boolean? = null,
-): DailySummaryEntity =
-    DailySummaryEntity(
-        dateMidnightMs = dateMidnightMs,
+    isCalibrating: Boolean = false,
+): DailySummary =
+    DailySummary(
+        date = date,
         sleepScore = 0f,
         baselineCalculatedAtDate = baselineCalculatedAtDate,
         hrvMuMssd = hrvMuMssd,
@@ -70,8 +68,8 @@ fun testDailySummary(
         isCalibrating = isCalibrating,
     )
 
-fun testSleepSession(durationMinutes: Int = 480): SleepSessionEntity =
-    SleepSessionEntity(
+fun testSleepSession(durationMinutes: Int = 480): SleepSession =
+    SleepSession(
         id = "sleep_${System.currentTimeMillis()}",
         startTime = System.currentTimeMillis() - (8 * 3600 * 1000),
         endTime = System.currentTimeMillis() + (8 * 3600 * 1000),
@@ -422,13 +420,8 @@ private fun calibrationUseCase(
     val hrvResolver = mockk<CurrentNightHrvResolver>()
     coEvery { hrvResolver.resolve(any(), any()) } returns
         CurrentNightHrvResolver.HrvResult(samples = listOf(40f, 42f), mean = 41f)
-    val sleepPercentileRhrCalculator = mockk<SleepPercentileRhrCalculator>()
-    coEvery { sleepPercentileRhrCalculator.collect(any(), any(), any(), any()) } returns
-        SleepPercentileRhrCalculator.SleepPercentileRhrResult(
-            currentRestingHr = 55,
-            restingHrBaseline = 58,
-            restingHrRatio = 0.95f,
-        )
+    val sleepingHrCalculator = mockk<SleepingHrCalculator>()
+    coEvery { sleepingHrCalculator.calculate(any(), any()) } returns 55
     val sleepModifierResolver = mockk<SleepModifierResolver>()
     coEvery {
         sleepModifierResolver.resolve(any(), any(), any(), any(), any())
@@ -443,7 +436,7 @@ private fun calibrationUseCase(
                 scoringConfigFactory = ScoringConfigFactory(),
                 encryptionManager = mockk(relaxed = true),
                 hrvResolver = hrvResolver,
-                sleepPercentileRhrCalculator = sleepPercentileRhrCalculator,
+                sleepingHrCalculator = sleepingHrCalculator,
                 nadirAnalyzer = SleepNadirAnalyzer(scoringCalculator),
                 coverageValidator = HrCoverageValidator(),
                 sleepModifierResolver = sleepModifierResolver,
@@ -467,7 +460,7 @@ private fun calibrationRequest(
         loadScore = 50f,
         loadScoreEverydayHr = null,
         zoneId = zoneId,
-        rhrBaselineValue = 55f,
+        sleepingHrBaselineValue = 55f,
         dayEndMs = dayMidnight.toEpochMilli() + 86_400_000L,
         currentSessionIds = setOf("calibration-session"),
         prefetchedSessions = null,
@@ -501,7 +494,7 @@ private fun testComputeSleepMetricsUseCase(
                 scoringConfigFactory = mockk<ScoringConfigFactory>(relaxed = true),
                 encryptionManager = mockk<EncryptionManager>(relaxed = true),
                 hrvResolver = mockk<CurrentNightHrvResolver>(relaxed = true),
-                sleepPercentileRhrCalculator = mockk<SleepPercentileRhrCalculator>(relaxed = true),
+                sleepingHrCalculator = mockk<SleepingHrCalculator>(relaxed = true),
                 nadirAnalyzer = mockk<SleepNadirAnalyzer>(relaxed = true),
                 coverageValidator = mockk<HrCoverageValidator>(relaxed = true),
                 sleepModifierResolver = sleepModifierResolver,
@@ -519,7 +512,7 @@ private fun cancellationTestRequest(): SleepMetricsRequest =
         loadScore = 50f,
         loadScoreEverydayHr = null,
         zoneId = ZoneId.systemDefault(),
-        rhrBaselineValue = 60f,
+        sleepingHrBaselineValue = 60f,
         dayEndMs = 86400000L,
         currentSessionIds = emptySet(),
         prefetchedSessions = null,

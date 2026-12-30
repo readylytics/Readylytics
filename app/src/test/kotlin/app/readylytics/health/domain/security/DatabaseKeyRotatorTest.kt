@@ -1,9 +1,7 @@
 package app.readylytics.health.domain.security
 
 import app.readylytics.health.core.model.domain.audit.AuditEvent
-import app.readylytics.health.core.model.domain.audit.AuditTrailRepository
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import app.readylytics.health.core.testing.FakeAuditTrailRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -82,14 +80,4 @@ class DatabaseKeyRotatorTest {
 
             assertEquals(listOf(clock.instant()), audit.events.map { it.occurredAt })
         }
-
-    private class FakeAuditTrailRepository : AuditTrailRepository {
-        val events = mutableListOf<AuditEvent>()
-
-        override suspend fun append(event: AuditEvent) {
-            events += event
-        }
-
-        override fun observeRecent(limit: Int): Flow<List<AuditEvent>> = flowOf(events)
-    }
 }

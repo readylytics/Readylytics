@@ -77,6 +77,8 @@ internal fun UserPreferencesProto.Builder.applyThresholdAndDisplayFields(
         setRhrOptimalThreshold(domain.rhrOptimalThreshold)
         setRhrWarningThreshold(domain.rhrWarningThreshold)
         setRestingHrPercentile(domain.restingHrPercentile)
+        setRestingHrWindowBeforeMinutes(domain.restingHrWindow.beforeMinutes)
+        setRestingHrWindowAfterMinutes(domain.restingHrWindow.afterMinutes)
         setAppTheme(AppThemeProto.valueOf("THEME_${domain.appTheme.name}"))
         setDynamicColorEnabled(domain.dynamicColorEnabled)
         setFallbackThemeColor(domain.fallbackThemeColor.toProto())

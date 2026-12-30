@@ -1,46 +1,38 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
 import app.readylytics.health.core.healthconnect.testutil.FIXED_TEST_CLOCK
-import app.readylytics.health.core.model.domain.repository.ReadRetryScope
-import app.readylytics.health.core.model.domain.sync.*
-import app.readylytics.health.core.database.domain.sync.DailyRecomputeSupport
 import app.readylytics.health.core.model.data.preferences.UserPreferences
-import app.readylytics.health.core.model.domain.model.DomainBloodPressureRecord
-import app.readylytics.health.core.model.domain.model.DomainBodyFatRecord
-import app.readylytics.health.core.model.domain.model.DomainBodyTemperatureRecord
 import app.readylytics.health.core.model.domain.model.DomainExerciseSessionRecord
 import app.readylytics.health.core.model.domain.model.DomainHeartRateRecord
 import app.readylytics.health.core.model.domain.model.DomainHeartRateSample
 import app.readylytics.health.core.model.domain.model.DomainHrvRecord
-import app.readylytics.health.core.model.domain.model.DomainOxygenSaturationRecord
 import app.readylytics.health.core.model.domain.model.DomainSleepSessionRecord
 import app.readylytics.health.core.model.domain.model.DomainSleepStage
 import app.readylytics.health.core.model.domain.model.DomainSleepStageType
-import app.readylytics.health.core.model.domain.model.DomainStepsRecord
-import app.readylytics.health.core.model.domain.model.DomainVo2MaxRecord
-import app.readylytics.health.core.model.domain.model.DomainWeightRecord
 import app.readylytics.health.core.model.domain.model.HealthDataType
 import app.readylytics.health.core.model.domain.model.WorkoutRoutePoint
 import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.domain.repository.HealthConnectRepository
-import app.readylytics.health.core.model.domain.repository.PermissionStatus
+import app.readylytics.health.core.model.domain.repository.ReadRetryScope
 import app.readylytics.health.core.model.domain.repository.ScoringRepository
 import app.readylytics.health.core.model.domain.repository.WalDiagnostics
-import app.readylytics.health.core.scoring.domain.scoring.RasSourceModeBootstrapUseCase
+import app.readylytics.health.core.model.domain.sync.*
 import app.readylytics.health.core.model.domain.sync.link.SessionLinkReconciler
+import app.readylytics.health.core.scoring.domain.recompute.DailyRecomputeSupport
+import app.readylytics.health.core.scoring.domain.scoring.RasSourceModeBootstrapUseCase
 import io.mockk.coEvery
 import io.mockk.coJustRun
 import io.mockk.every
 import io.mockk.mockk
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.Clock
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 
 class FirstSetupDummyIngestionFlowTest {
     @Test
@@ -313,17 +305,7 @@ class FirstSetupDummyIngestionFlowTest {
         ): ScoreInvalidation.AffectedRange? = null
     }
 
-    private class FakeFirstSetupHealthConnectRepository : HealthConnectRepository {
-        override val criticalPermissions: Set<String> = emptySet()
-        override val requiredPermissions: Set<String> = emptySet()
-        override val optionalPermissions: Set<String> = emptySet()
-        override val allPermissions: Set<String> = emptySet()
-        override val backgroundReadPermission: String = ""
-
-        override fun isAvailable(): Boolean = true
-
-        override suspend fun checkPermissions(): PermissionStatus = PermissionStatus.Granted
-
+    private class FakeFirstSetupHealthConnectRepository : EmptyHealthConnectRepository() {
         override suspend fun readSleepSessions(
             from: Instant,
             to: Instant,
@@ -375,21 +357,6 @@ class FirstSetupDummyIngestionFlowTest {
         ): app.readylytics.health.core.model.domain.repository.ReadOutcome<List<DomainExerciseSessionRecord>> =
             app.readylytics.health.core.model.domain.repository.ReadOutcome.Available(listOf(workoutSession))
 
-        override suspend fun readStepsRecords(
-            from: Instant,
-            to: Instant,
-        retryScope: ReadRetryScope?,
-        ): app.readylytics.health.core.model.domain.repository.ReadOutcome<List<DomainStepsRecord>> =
-            app.readylytics.health.core.model.domain.repository.ReadOutcome.Available(emptyList())
-
-        override suspend fun readStepsRecordsPaged(
-            from: Instant,
-            to: Instant,
-            retryScope: ReadRetryScope?,
-            onPage: suspend (records: List<DomainStepsRecord>) -> Unit,
-        ): app.readylytics.health.core.model.domain.repository.ReadOutcome<Unit> =
-            app.readylytics.health.core.model.domain.repository.ReadOutcome.Available(Unit)
-
         override suspend fun readSteps(
             from: Instant,
             to: Instant,
@@ -397,54 +364,9 @@ class FirstSetupDummyIngestionFlowTest {
         ): app.readylytics.health.core.model.domain.repository.ReadOutcome<Long> =
             app.readylytics.health.core.model.domain.repository.ReadOutcome.Available(4200L)
 
-        override suspend fun readDailyStepTotals(
-            from: Instant,
-            to: Instant,
-            zoneId: ZoneId,
-        retryScope: ReadRetryScope?,
-        ): app.readylytics.health.core.model.domain.repository.ReadOutcome<Map<LocalDate, Long>> =
-            app.readylytics.health.core.model.domain.repository.ReadOutcome.Available(emptyMap())
-
         override suspend fun discoverDevices(windowDays: Int): List<String> = listOf("Pixel Watch")
 
-        override suspend fun readWeightRecords(
-            from: Instant,
-            to: Instant,
-        retryScope: ReadRetryScope?,
-        ): app.readylytics.health.core.model.domain.repository.ReadOutcome<List<DomainWeightRecord>> =
-            app.readylytics.health.core.model.domain.repository.ReadOutcome.Available(emptyList())
-
-        override suspend fun readBodyFatRecords(
-            from: Instant,
-            to: Instant,
-        retryScope: ReadRetryScope?,
-        ): app.readylytics.health.core.model.domain.repository.ReadOutcome<List<DomainBodyFatRecord>> =
-            app.readylytics.health.core.model.domain.repository.ReadOutcome.Available(emptyList())
-
-        override suspend fun readBloodPressureRecords(
-            from: Instant,
-            to: Instant,
-        retryScope: ReadRetryScope?,
-        ): app.readylytics.health.core.model.domain.repository.ReadOutcome<List<DomainBloodPressureRecord>> =
-            app.readylytics.health.core.model.domain.repository.ReadOutcome.Available(emptyList())
-
-        override suspend fun readOxygenSaturationRecords(
-            from: Instant,
-            to: Instant,
-        retryScope: ReadRetryScope?,
-        ): app.readylytics.health.core.model.domain.repository.ReadOutcome<List<DomainOxygenSaturationRecord>> =
-            app.readylytics.health.core.model.domain.repository.ReadOutcome.Available(emptyList())
-
-        override suspend fun readBodyTemperatureRecords(
-            from: Instant,
-            to: Instant,
-        retryScope: ReadRetryScope?,
-        ): app.readylytics.health.core.model.domain.repository.ReadOutcome<List<DomainBodyTemperatureRecord>> =
-            app.readylytics.health.core.model.domain.repository.ReadOutcome.Available(emptyList())
-
         override suspend fun hasBodyTemperaturePermission(): Boolean = false
-
-        override suspend fun hasStepsPermission(): Boolean = true
 
         override suspend fun hasWeightPermission(): Boolean = false
 
@@ -462,16 +384,7 @@ class FirstSetupDummyIngestionFlowTest {
                     id
             }
 
-        override suspend fun hasExerciseRoutesPermission(): Boolean = true
-
         override suspend fun hasVo2MaxPermission(): Boolean = false
-
-        override suspend fun readVo2MaxRecords(
-            startTime: Instant,
-            endTime: Instant,
-        retryScope: ReadRetryScope?,
-        ): app.readylytics.health.core.model.domain.repository.ReadOutcome<List<DomainVo2MaxRecord>> =
-            app.readylytics.health.core.model.domain.repository.ReadOutcome.Available(emptyList())
 
         private companion object {
             val sleepStart: Instant = Instant.parse("2026-06-28T22:00:00Z")

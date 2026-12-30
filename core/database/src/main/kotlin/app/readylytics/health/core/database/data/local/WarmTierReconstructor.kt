@@ -23,7 +23,7 @@ import kotlin.math.roundToInt
  * ascending in value too, matching what a real raw stream over a monotonic HR trend would look
  * like -- existing callers rely on this ordering.
  *
- * Note: this deliberately does not reuse `core.scoring.domain.util.percentile(p)` (also used by
+ * Note: this deliberately does not reuse `core.model.domain.util.percentile(p)` (also used by
  * [MinuteBucketAggregator] to build the sketch). That function assumes its input points are
  * evenly spaced across `[0, 1]` (`index = p * (size - 1)`), which holds for a plain sorted
  * sample list but not for these 7 anchors -- p5/p25/p75/p95 sit at their true quantiles
@@ -178,7 +178,7 @@ internal fun HrMinuteBucketEntity.sampleValueAtIndex(): (Int) -> Int {
 
 /**
  * Piecewise-linear interpolation over a small set of `(quantile, value)` anchors sorted ascending
- * by quantile, e.g. the 7-point warm-tier sketch. Unlike `core.scoring.domain.util.percentile(p)`
+ * by quantile, e.g. the 7-point warm-tier sketch. Unlike `core.model.domain.util.percentile(p)`
  * -- which assumes its inputs are evenly spaced across `[0, 1]` -- this walks the actual anchor
  * quantiles, so unevenly spaced anchors (p5/p25/p75/p95 vs. the evenly spaced min/median/max of a
  * plain sorted list) interpolate correctly.

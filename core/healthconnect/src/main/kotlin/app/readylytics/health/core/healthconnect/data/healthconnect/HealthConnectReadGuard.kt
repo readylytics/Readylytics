@@ -2,7 +2,6 @@ package app.readylytics.health.core.healthconnect.data.healthconnect
 
 import androidx.health.connect.client.records.Record
 import app.readylytics.health.core.model.di.IoDispatcher
-import app.readylytics.health.core.model.domain.repository.HealthConnectPermissionRevokedException
 import app.readylytics.health.core.model.domain.repository.ReadOutcome
 import app.readylytics.health.core.model.domain.util.logD
 import app.readylytics.health.core.model.domain.util.logE
@@ -27,8 +26,9 @@ class HealthConnectReadGuard
     ) {
         /**
          * Runs [block] on the IO dispatcher. Unavailable SDK -> [ReadOutcome.Unsupported]; missing
-         * read permission or any permission-revoked/security failure -> [ReadOutcome.Denied];
-         * any other failure is rethrown (logged first iff [logUnexpected]).
+         * or revoked read permission -> [ReadOutcome.Denied]; a read refused although the permission
+         * is held -> `HealthConnectReadBlockedException` (see [translatingDenials]); any other
+         * failure is rethrown (logged first iff [logUnexpected]).
          */
         suspend fun <R> guardedRead(
             recordType: KClass<out Record>,
@@ -39,22 +39,16 @@ class HealthConnectReadGuard
             withContext(ioDispatcher) {
                 if (!availability.isAvailable()) return@withContext ReadOutcome.Unsupported
                 if (!permissions.hasReadPermission(recordType, label)) return@withContext ReadOutcome.Denied
-                try {
-                    ReadOutcome.Available(block())
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: HealthConnectPermissionRevokedException) {
-                    logDenied(label, e)
-                    ReadOutcome.Denied
-                } catch (e: SecurityException) {
-                    logDenied(label, e)
-                    ReadOutcome.Denied
-                } catch (e: Exception) {
-                    if (e.asHealthConnectSecurityCause() != null) {
-                        logDenied(label, e)
-                        ReadOutcome.Denied
-                    } else {
-                        if (logUnexpected) {
+                translatingDenials(
+                    isStillGranted = { permissions.hasReadPermission(recordType, label) },
+                    onDenied = { logDenied(label, it) },
+                ) {
+                    try {
+                        block()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        if (logUnexpected && e.asHealthConnectSecurityCause() == null) {
                             logE("HealthConnectRepository", e) { "Error reading $label records" }
                         }
                         throw e

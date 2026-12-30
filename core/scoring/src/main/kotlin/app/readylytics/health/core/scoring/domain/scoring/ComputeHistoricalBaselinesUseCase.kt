@@ -7,7 +7,6 @@ import app.readylytics.health.core.model.domain.repository.ScoringHistoryReposit
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDayPolicy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.LoadScoringStrategy
 import app.readylytics.health.core.scoring.domain.util.HeartRateFormulas
-import app.readylytics.health.core.scoring.domain.util.stdevOrNull
 import javax.inject.Inject
 import kotlin.math.ln
 
@@ -48,6 +47,7 @@ class ComputeHistoricalBaselinesUseCase
                 prefs.restingHrPercentile,
                 zoneId = sleepDayPolicy.scoringZoneId,
                 sleepDayPolicy = sleepDayPolicy,
+                restingHrWindow = prefs.restingHrWindow,
             )
 
         // Task C2 (WP-12, OD-2 gate): the persisted baselineObservationCount is the cumulative,
@@ -69,17 +69,14 @@ class ComputeHistoricalBaselinesUseCase
 
             val hrvMu = lnMuHistory.average().toFloat()
             val hrvSigma = loadScoringStrategy.hrvSigma(lnSigmaHistory, sigmaPrior)
-            val rhrSigma =
-                windows.rhrHistory
-                    .takeIf { it.size > 1 }
-                    ?.stdevOrNull()
-                    ?.flooredRhrSigma()
 
             summary.copy(
                 hrvMuMssd = hrvMu,
                 hrvSigmaMssd = hrvSigma,
                 rhrBpm = windows.rhrBpm,
-                rhrSigma = rhrSigma,
+                rhrSigma = windows.wakeRhrHistory.flooredRhrSigma(),
+                sleepingHrBaselineBpm = windows.sleepingHrBpm,
+                sleepingHrSigma = windows.sleepingHrHistory.flooredRhrSigma(),
                 hrMax = hrMax,
                 snapshotProfile = profile.name,
                 rasScalingFactor = rasScalingFactor,

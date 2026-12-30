@@ -81,9 +81,10 @@ inline fun logD(
 
 inline fun logI(
     tag: String,
+    fields: DiagnosticFields? = null,
     msg: () -> String,
 ) {
-    DomainLogger.log(LogLevel.INFO, tag, throwable = null, context = LogContext(), msg = msg)
+    DomainLogger.log(LogLevel.INFO, tag, throwable = null, context = LogContext(fields = fields), msg = msg)
 }
 
 inline fun logW(

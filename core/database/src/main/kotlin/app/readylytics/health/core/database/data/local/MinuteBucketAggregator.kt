@@ -3,7 +3,7 @@ package app.readylytics.health.core.database.data.local
 import app.readylytics.health.core.databaseschema.data.local.entity.HeartRateRecordEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.HrMinuteBucketEntity
 import app.readylytics.health.core.model.domain.sync.completeMinuteCutoff
-import app.readylytics.health.core.scoring.domain.util.percentile
+import app.readylytics.health.core.model.domain.util.percentile
 
 /**
  * Groups plausibility-filtered raw heart-rate samples (already ordered by recordType, sessionId,

@@ -1,8 +1,6 @@
 package app.readylytics.health.core.database.domain.scoring
 
-import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
-import app.readylytics.health.core.scoring.domain.scoring.ScoringCalculator
-
+import app.readylytics.health.core.database.testutil.createScoringHistoryRepositoryForTest
 import app.readylytics.health.core.databaseschema.data.local.dao.DailySummaryDao
 import app.readylytics.health.core.databaseschema.data.local.dao.HeartRateDao
 import app.readylytics.health.core.databaseschema.data.local.dao.HrvDao
@@ -10,7 +8,8 @@ import app.readylytics.health.core.databaseschema.data.local.dao.MinuteBucketDao
 import app.readylytics.health.core.databaseschema.data.local.dao.SleepHrSample
 import app.readylytics.health.core.databaseschema.data.local.dao.SleepSessionDao
 import app.readylytics.health.core.databaseschema.data.local.entity.SleepSessionEntity
-import app.readylytics.health.core.database.data.repository.ScoringHistoryRepositoryImpl
+import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
+import app.readylytics.health.core.scoring.domain.scoring.ScoringCalculator
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -23,7 +22,7 @@ import kotlin.test.assertEquals
 
 /**
  * PERF-002/WP-22 equivalence oracle: proves the walk-forward's shared-in-memory-slice overloads
- * (`prefetchedSessions` parameter on [BaselineComputer.computeAdaptiveBaselineRhrBpmBetween]/
+ * (`prefetchedSessions` parameter on [BaselineComputer.computeSleepingHrBaselineBetween]/
  * [BaselineComputer.computeHrvBaselineBetween]/[BaselineComputer.computeHrvWindowsBetween]) return
  * byte-identical results to the DB-querying overloads they replace in a walk-forward, over the same
  * varied dataset used by [BaselineComputerBackfillEquivalenceTest].
@@ -37,7 +36,7 @@ class BaselineComputerWalkForwardEquivalenceTest {
     private val minuteBucketDao = mockk<MinuteBucketDao>(relaxed = true)
 
     private val scoringHistoryRepository =
-        ScoringHistoryRepositoryImpl(heartRateDao, hrvDao, sleepSessionDao, dailySummaryDao, minuteBucketDao)
+        createScoringHistoryRepositoryForTest(heartRateDao, hrvDao, sleepSessionDao, dailySummaryDao, minuteBucketDao)
     private val baselineComputer = BaselineComputer(scoringHistoryRepository, scoringCalculator)
 
     private val zone: ZoneId = ZoneId.systemDefault()
@@ -173,14 +172,14 @@ class BaselineComputerWalkForwardEquivalenceTest {
                 val nextDayMidnightMs = dayStartMs(dayOffset + 1)
 
                 val expected =
-                    baselineComputer.computeAdaptiveBaselineRhrBpmBetween(
+                    baselineComputer.computeSleepingHrBaselineBetween(
                         dayMidnightMs,
                         nextDayMidnightMs,
                         percentile,
                         zoneId = zone,
                     )
                 val actual =
-                    baselineComputer.computeAdaptiveBaselineRhrBpmBetween(
+                    baselineComputer.computeSleepingHrBaselineBetween(
                         fromMs = dayMidnightMs,
                         toMs = nextDayMidnightMs,
                         percentile = percentile,

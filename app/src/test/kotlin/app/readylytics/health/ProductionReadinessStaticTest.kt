@@ -363,8 +363,8 @@ class ProductionReadinessStaticTest {
                 "app/src/main/kotlin/app/readylytics/health/HealthDashboardApplication.kt",
             ).readText()
 
-        assertTrue(content.contains("lateinit var settingsRepo: Lazy<SettingsRepository>"))
-        assertFalse(content.contains("lateinit var settingsRepo: SettingsRepository"))
+        assertTrue(content.contains("lateinit var userPreferencesReader: Lazy<UserPreferencesReader>"))
+        assertFalse(content.contains("lateinit var userPreferencesReader: UserPreferencesReader"))
     }
 
     @Test
