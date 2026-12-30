@@ -1,4 +1,5 @@
 package app.readylytics.health.core.database.domain.scoring.golden
+import app.readylytics.health.core.database.testutil.nightHeartRateCalculatorsForTest
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -181,6 +182,7 @@ class WalkForwardTransactionEquivalenceTest {
                     computeSleepMetricsUseCase = computeSleepMetricsUseCase,
                     resolveDailyBaselinesUseCase = resolveDailyBaselinesUseCase,
                     assembleDailySummaryUseCase = assembleDailySummaryUseCase,
+                    nightHeartRates = nightHeartRateCalculatorsForTest(scoringHistoryRepository),
                 )
 
             val scoringRepository =

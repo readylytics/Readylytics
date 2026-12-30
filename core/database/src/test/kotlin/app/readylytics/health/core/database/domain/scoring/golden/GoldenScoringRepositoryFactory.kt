@@ -1,5 +1,6 @@
 package app.readylytics.health.core.database.domain.scoring.golden
 
+import app.readylytics.health.core.database.testutil.nightHeartRateCalculatorsForTest
 import app.readylytics.health.core.database.data.local.HealthDatabase
 import app.readylytics.health.core.database.data.repository.BodyMetricsDataLoader
 import app.readylytics.health.core.database.data.repository.ScoringDayDataLoader
@@ -84,6 +85,7 @@ internal class GoldenScoringRepositoryFactory(
                 computeSleepMetricsUseCase = sleepMetrics,
                 resolveDailyBaselinesUseCase = resolveBaselines,
                 assembleDailySummaryUseCase = AssembleDailySummaryUseCase(),
+                nightHeartRates = nightHeartRateCalculatorsForTest(history),
             )
         return createScoringRepositoryForTest(
             loaders = loaders,

@@ -215,14 +215,7 @@ object DailyMetricsMapper {
     private fun arrow(
         current: Int?,
         baseline: Int?,
-    ): BaselineArrow? {
-        if (current == null || baseline == null) return null
-        return when {
-            current > baseline -> BaselineArrow.UP
-            current < baseline -> BaselineArrow.DOWN
-            else -> BaselineArrow.EQUAL
-        }
-    }
+    ): BaselineArrow? = BaselineArrow.of(if (current != null && baseline != null) current - baseline else null)
 
     fun formatSleepDuration(minutes: Int?): String? {
         if (minutes == null) return null

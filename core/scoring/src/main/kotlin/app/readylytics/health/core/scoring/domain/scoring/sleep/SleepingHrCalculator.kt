@@ -1,7 +1,7 @@
 package app.readylytics.health.core.scoring.domain.scoring.sleep
 
+import app.readylytics.health.core.model.domain.repository.NightCacheScope
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
-import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,23 +20,18 @@ class SleepingHrCalculator
         /**
          * Null when none of [sessionIds] has a heart-rate sample.
          *
-         * Pass [baselineContext] with the run's [sourceGen] and [snapshotId] during a walk-forward:
-         * the night is then served from the run's night cache instead of re-read per call.
+         * Pass the run's [nightCache] during a walk-forward: the night is then served from it
+         * instead of re-read per call.
          */
         suspend fun calculate(
             sessionIds: Set<String>,
             percentile: Int,
-            baselineContext: WalkForwardBaselineContext? = null,
-            sourceGen: Long = 0L,
-            snapshotId: String = "",
+            nightCache: NightCacheScope? = null,
         ): Int? {
             val cached =
-                baselineContext
-                    ?.nightValuesForSessions(
-                        baselineContext.sessions.filter { it.id in sessionIds },
-                        sourceGen,
-                        snapshotId,
-                    )?.mapValues { it.value.orderedBpm }
+                nightCache
+                    ?.nightValues(nightCache.sessions.filter { it.id in sessionIds })
+                    ?.mapValues { it.value.orderedBpm }
                     .orEmpty()
             // A session outside the run's sessions has no cached night.
             val samples = (cached.values.flatten() + loadBpm(sessionIds - cached.keys)).sorted()

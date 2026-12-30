@@ -75,4 +75,16 @@ enum class BaselineArrow(
     UP("↑"),
     DOWN("↓"),
     EQUAL("="),
+    ;
+
+    companion object {
+        /** Direction of a difference to the baseline; null when there is nothing to compare. */
+        fun of(delta: Int?): BaselineArrow? =
+            when {
+                delta == null -> null
+                delta > 0 -> UP
+                delta < 0 -> DOWN
+                else -> EQUAL
+            }
+    }
 }

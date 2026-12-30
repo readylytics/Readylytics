@@ -236,15 +236,30 @@ class BaselineComputerBackfillEquivalenceTest {
             actual.sleepingHrHistory,
             "sleepingHrHistory mismatch for day $dayMidnightMs",
         )
-        val expectedWakeRhr =
-            baselineComputer.computeWakeRhrBaselineBetween(
+        assertBackfillMatchesLiveBaselines(actual, dayMidnightMs, percentile, zone)
+    }
+
+    /** The combined daily-scoring call must agree with the backfill on both baselines. */
+    private suspend fun assertBackfillMatchesLiveBaselines(
+        actual: BaselineComputer.BackfillBaseline,
+        dayMidnightMs: Long,
+        percentile: Int,
+        zone: ZoneId,
+    ) {
+        val expectedBaselines =
+            baselineComputer.computeHeartRateBaselinesBetween(
                 fromMs = dayMidnightMs,
-                toMs = nextDayMidnightMs,
+                toMs = Instant.ofEpochMilli(dayMidnightMs).plus(1, ChronoUnit.DAYS).toEpochMilli(),
                 percentile = percentile,
                 restingHrWindow = RestingHrWindow.DEFAULT,
                 zoneId = zone,
             )
-        assertEquals(expectedWakeRhr.bpm, actual.rhrBpm, "rhrBpm mismatch for day $dayMidnightMs")
+        assertEquals(expectedBaselines.wakeRhr.bpm, actual.rhrBpm, "rhrBpm mismatch for day $dayMidnightMs")
+        assertEquals(
+            expectedBaselines.sleepingHrBpm,
+            actual.sleepingHrBpm,
+            "live sleepingHrBpm mismatch for day $dayMidnightMs",
+        )
     }
 
     @Test

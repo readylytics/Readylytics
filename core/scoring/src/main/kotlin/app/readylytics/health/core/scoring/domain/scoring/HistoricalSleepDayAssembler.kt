@@ -3,7 +3,7 @@ package app.readylytics.health.core.scoring.domain.scoring
 import app.readylytics.health.core.model.domain.model.SleepHrSample
 import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
-import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
+import app.readylytics.health.core.model.domain.repository.NightCacheScope
 import app.readylytics.health.core.model.domain.util.weightedPercentile
 import app.readylytics.health.core.scoring.domain.scoring.sleep.CoreSleepSpan
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDayAggregator
@@ -50,16 +50,14 @@ internal class HistoricalSleepDayAssembler(
     suspend fun filterValidBaselineSessions(
         sessions: List<SleepSession>,
         assumeCoverageValid: Boolean = false,
-        baselineContext: WalkForwardBaselineContext? = null,
-        sourceGen: Long = 0L,
-        snapshotId: String = "",
+        nightCache: NightCacheScope? = null,
     ): List<String> {
         if (sessions.isEmpty()) return emptyList()
 
         val hrvMap: Map<String, List<Float>>
         val hrMap: Map<String, Int?>
-        if (baselineContext != null) {
-            val nightValues = baselineContext.nightValuesForSessions(sessions, sourceGen, snapshotId)
+        if (nightCache != null) {
+            val nightValues = nightCache.nightValues(sessions)
             hrvMap = nightValues.mapValues { it.value.rmssdSamples }
             hrMap = nightValues.mapValues { it.value.averageBpm }
         } else {
@@ -103,16 +101,14 @@ internal class HistoricalSleepDayAssembler(
         zoneId: ZoneId,
         sleepDayPolicy: SleepDayPolicy? = null,
         assumeCoverageValid: Boolean = false,
-        baselineContext: WalkForwardBaselineContext? = null,
-        sourceGen: Long = 0L,
-        snapshotId: String = "",
+        nightCache: NightCacheScope? = null,
     ): List<HistoricalSleepDay> {
         if (sessions.isEmpty()) return emptyList()
 
         val rmssdBySession: Map<String, List<Float>>
         val hrSamplesBySession: Map<String, List<Int>>
-        if (baselineContext != null) {
-            val nightValues = baselineContext.nightValuesForSessions(sessions, sourceGen, snapshotId)
+        if (nightCache != null) {
+            val nightValues = nightCache.nightValues(sessions)
             rmssdBySession = nightValues.mapValues { it.value.rmssdSamples }
             hrSamplesBySession = nightValues.mapValues { it.value.orderedBpm }
         } else {

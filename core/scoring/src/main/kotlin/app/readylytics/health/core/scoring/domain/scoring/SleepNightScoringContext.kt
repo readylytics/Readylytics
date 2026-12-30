@@ -47,7 +47,7 @@ internal fun SleepNightScoringContext.toNocturnalScoringInput(currentNocturnalRh
         rhrValues = baselineWindow.rhrValues,
         frozenRhr = baselineWindow.frozenRhr,
         effectiveRhrSigma = baselineMetrics.effectiveRhrSigma,
-        baselineRhrValue = evidence.baselineSleepingHr,
+        baselineSleepingHr = evidence.baselineSleepingHr,
         liveBaselineRhr = liveBaselineRhr,
         prefs = request.prefs,
         scoringConfig = scoringConfig,

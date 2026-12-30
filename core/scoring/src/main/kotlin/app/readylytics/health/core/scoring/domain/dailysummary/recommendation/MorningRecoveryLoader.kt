@@ -274,7 +274,7 @@ class MorningRecoveryLoader
          * `ScoringDayContext.initialBaselines.sleepingHrBaselineValue` cannot be reused: for an unfrozen
          * day it comes from `computeSleepingHrBaselineBetween(dayMidnight, nextDayMidnight)`,
          * a window that explicitly includes the day's own later sessions — so an afternoon nap
-         * would move `baselineRhrValue`, `zRhr`, and with it `ILLNESS_ONSET`. Precedence mirrors
+         * would move `baselineSleepingHr`, `zRhr`, and with it `ILLNESS_ONSET`. Precedence mirrors
          * `ResolveDailyBaselinesUseCase`: the computed baseline, then the shipped default. The
          * user's RHR override describes the wake-up resting HR and does not apply here.
          */
@@ -292,9 +292,7 @@ class MorningRecoveryLoader
                     sleepDayPolicy = context.sleepDayPolicy,
                     prefetchedSessions = boundedSessions,
                     ignoreFrozenSnapshot = true,
-                    baselineContext = context.baselineContext,
-                    sourceGen = context.runContext.sourceGeneration,
-                    snapshotId = context.runContext.scoringSnapshotId,
+                    nightCache = context.nightCache,
                 )?.takeIf { it > 0f }
                 ?: ScoringConstants.DEFAULT_RHR_BPM
 

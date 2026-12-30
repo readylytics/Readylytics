@@ -121,7 +121,7 @@ internal class NocturnalSleepScorer(
                     rhrValues = input.rhrValues,
                     frozenRhr = input.frozenRhr,
                     effectiveRhrSigma = input.effectiveRhrSigma,
-                    baselineRhrValue = input.baselineRhrValue,
+                    baselineSleepingHr = input.baselineSleepingHr,
                     liveBaselineRhr = input.liveBaselineRhr,
                 ),
         )
@@ -141,7 +141,7 @@ internal class NocturnalSleepScorer(
         val isCurrentHrvOptimal =
             isHrvOptimal(currentHrvBaseline, input.currentHrvMean, input.prefs.hrvOptimalThreshold)
         val isCurrentRhrOptimal =
-            isRhrOptimal(input.baselineRhrValue, input.currentNocturnalRhr, input.prefs.rhrOptimalThreshold)
+            isRhrOptimal(input.baselineSleepingHr, input.currentNocturnalRhr, input.prefs.rhrOptimalThreshold)
         val yesterdayHrvBaseline =
             input.prefs.hrvBaselineOverride ?: input.yesterdaySummary?.hrvMuMssd?.let { exp(it) }
         val isPreviousHrvOptimal =

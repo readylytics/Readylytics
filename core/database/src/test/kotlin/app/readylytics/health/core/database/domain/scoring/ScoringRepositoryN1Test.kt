@@ -1,4 +1,5 @@
 package app.readylytics.health.core.database.domain.scoring
+import app.readylytics.health.core.database.testutil.nightHeartRateCalculatorsForTest
 import app.readylytics.health.core.database.data.repository.BodyMetricsDataLoader
 import app.readylytics.health.core.database.data.repository.ScoringDayDataLoader
 import app.readylytics.health.core.database.data.repository.ScoringHeartRateDataLoader
@@ -218,6 +219,7 @@ class ScoringRepositoryN1Test {
                 computeSleepMetricsUseCase = computeSleepMetricsUseCase,
                 resolveDailyBaselinesUseCase = resolveDailyBaselinesUseCase,
                 assembleDailySummaryUseCase = assembleDailySummaryUseCase,
+                nightHeartRates = nightHeartRateCalculatorsForTest(scoringHistoryRepository),
             )
 
         return createScoringRepositoryForTest(

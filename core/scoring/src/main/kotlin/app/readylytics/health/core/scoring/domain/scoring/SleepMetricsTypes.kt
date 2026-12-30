@@ -5,9 +5,11 @@ import app.readylytics.health.core.model.domain.model.ReadinessResult
 import app.readylytics.health.core.model.domain.model.RecoveryFlag
 import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.repository.NightCacheScope
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
 import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
+import app.readylytics.health.core.model.domain.repository.scopedTo
 import app.readylytics.health.core.model.domain.security.EncryptionManager
 import app.readylytics.health.core.model.domain.sync.ScoringRunContext
 import app.readylytics.health.core.scoring.domain.scoring.sleep.CoreRecoveryInput
@@ -87,7 +89,11 @@ data class SleepMetricsRequest(
     /** The run's shared night cache and its identity; both null outside a walk-forward. */
     val baselineContext: WalkForwardBaselineContext? = null,
     val runContext: ScoringRunContext? = null,
-)
+) {
+    /** The run's night cache; null outside a walk-forward. */
+    val nightCache: NightCacheScope?
+        get() = runContext?.let { baselineContext?.scopedTo(it) }
+}
 
 internal data class NocturnalScoringInput(
     val session: SleepSession,
@@ -104,7 +110,7 @@ internal data class NocturnalScoringInput(
     val rhrValues: List<Int>,
     val frozenRhr: Float?,
     val effectiveRhrSigma: Float?,
-    val baselineRhrValue: Int,
+    val baselineSleepingHr: Int,
     val liveBaselineRhr: Float?,
     val prefs: UserPreferences,
     val scoringConfig: ScoringConfig,

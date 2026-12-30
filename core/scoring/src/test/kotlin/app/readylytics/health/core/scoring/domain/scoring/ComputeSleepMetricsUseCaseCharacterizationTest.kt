@@ -105,12 +105,12 @@ class ComputeSleepMetricsUseCaseCharacterizationTest {
             assertEquals(58f, out.sleepingHrBaselineBpm)
             coVerify(exactly = 0) {
                 fixture.baselineComputer.sleepingHrHistoryBetween(
-                    any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                    any(), any(), any(), any(), any(), any(), any(),
                 )
             }
             coVerify(exactly = 0) {
                 fixture.baselineComputer.computeHrvWindowsBetween(
-                    any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                    any(), any(), any(), any(), any(), any(), any(), any(),
                 )
             }
         }
@@ -135,9 +135,7 @@ class ComputeSleepMetricsUseCaseCharacterizationTest {
                     zoneId = berlin,
                     sleepDayPolicy = match<SleepDayPolicy> { it.scoringZoneId == berlin },
                     prefetchedSessions = any(),
-                    baselineContext = any(),
-                    sourceGen = any(),
-                    snapshotId = any(),
+                    nightCache = any(),
                 )
             }
             coVerify(exactly = 1) {
@@ -149,9 +147,7 @@ class ComputeSleepMetricsUseCaseCharacterizationTest {
                     sleepDayPolicy = match<SleepDayPolicy> { it.scoringZoneId == berlin },
                     prefetchedSessions = any(),
                     ignoreFrozenSnapshot = false,
-                    baselineContext = any(),
-                    sourceGen = any(),
-                    snapshotId = any(),
+                    nightCache = any(),
                 )
             }
         }
@@ -240,12 +236,12 @@ class ComputeSleepMetricsUseCaseCharacterizationTest {
         init {
             coEvery {
                 baselineComputer.sleepingHrHistoryBetween(
-                    any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                    any(), any(), any(), any(), any(), any(), any(),
                 )
             } returns emptyList()
             coEvery {
                 baselineComputer.computeHrvWindowsBetween(
-                    any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                    any(), any(), any(), any(), any(), any(), any(), any(),
                 )
             } returns null
             coEvery { scoringHistoryRepository.getDailySummaryByDate(any(), any()) } returns null

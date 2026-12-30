@@ -36,7 +36,7 @@ class BaselineZScoreComputer
             val frozenRhr: Float? = null,
             val effectiveRhrSigma: Float? = null,
             /** Rounded baseline, used only for the display delta (rhr - baseline). */
-            val baselineRhrValue: Int = 0,
+            val baselineSleepingHr: Int = 0,
             /**
              * Unrounded live baseline (nadir median). Mirrors the unrounded `frozenRhr` so a live
              * pass and a frozen replay of the same night use the identical mu. Only honored when
@@ -81,7 +81,7 @@ class BaselineZScoreComputer
             val zRhr = computeRhrZScore(rhrParams)
             val rhrDeltaBpm =
                 rhrParams.currentNocturnalRhr?.let {
-                    it.toFloat() - rhrParams.baselineRhrValue.toFloat()
+                    it.toFloat() - rhrParams.baselineSleepingHr.toFloat()
                 }
             return ZScoreResults(
                 zHrv = zHrv,

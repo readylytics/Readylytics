@@ -1,5 +1,6 @@
 package app.readylytics.health.core.database.data.repository
 
+import app.readylytics.health.core.database.testutil.nightHeartRateCalculatorsForTest
 import app.readylytics.health.core.database.data.mapper.DailySummaryMapper
 import app.readylytics.health.core.database.testutil.ScoringTestLoaders
 import app.readylytics.health.core.database.testutil.ScoringTestUseCases
@@ -100,6 +101,7 @@ class ScoringRepositoryVo2MaxTest {
                 computeSleepMetricsUseCase,
                 ResolveDailyBaselinesUseCase(baselineComputer),
                 AssembleDailySummaryUseCase(),
+                nightHeartRateCalculatorsForTest(scoringHistoryRepository),
             )
         repo =
             createScoringRepositoryForTest(

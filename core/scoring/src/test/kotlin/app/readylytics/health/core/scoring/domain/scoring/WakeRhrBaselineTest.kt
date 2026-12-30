@@ -76,13 +76,13 @@ class WakeRhrBaselineTest {
     }
 
     private suspend fun live(window: RestingHrWindow = RestingHrWindow.DEFAULT) =
-        computer.computeWakeRhrBaselineBetween(
+        computer.computeHeartRateBaselinesBetween(
             fromMs = midnight(today),
             toMs = midnight(today.plusDays(1)),
             percentile = 5,
             restingHrWindow = window,
             zoneId = ZoneOffset.UTC,
-        )
+        ).wakeRhr
 
     @Test
     fun `is the median of the prior nights and excludes the scored night`() =

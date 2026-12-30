@@ -38,7 +38,7 @@ class BaselineZScoreComputerTest {
                     BaselineZScoreComputer.RhrZScoreParams(
                         currentNocturnalRhr = 60,
                         rhrValues = rhrHistory,
-                        baselineRhrValue = 60,
+                        baselineSleepingHr = 60,
                     ),
             )
 
@@ -68,7 +68,7 @@ class BaselineZScoreComputerTest {
                     BaselineZScoreComputer.RhrZScoreParams(
                         currentNocturnalRhr = 50,
                         rhrValues = rhrHistory,
-                        baselineRhrValue = 60,
+                        baselineSleepingHr = 60,
                     ),
             )
 
@@ -95,7 +95,7 @@ class BaselineZScoreComputerTest {
                     BaselineZScoreComputer.RhrZScoreParams(
                         currentNocturnalRhr = 62,
                         rhrValues = listOf(60, 62, 64),
-                        baselineRhrValue = 60,
+                        baselineSleepingHr = 60,
                     ),
             )
 
@@ -151,7 +151,7 @@ class BaselineZScoreComputerTest {
                         rhrValues = emptyList(),
                         frozenRhr = 55f,
                         effectiveRhrSigma = 3f,
-                        baselineRhrValue = 55,
+                        baselineSleepingHr = 55,
                     ),
             )
 
@@ -170,7 +170,7 @@ class BaselineZScoreComputerTest {
                 currentNocturnalRhr = 63,
                 rhrValues = listOf(58, 59),
                 effectiveRhrSigma = 1.5f,
-                baselineRhrValue = 59,
+                baselineSleepingHr = 59,
                 liveBaselineRhr = 58.5f,
             )
         val frozen =
@@ -179,7 +179,7 @@ class BaselineZScoreComputerTest {
                 rhrValues = emptyList(),
                 frozenRhr = 58.5f,
                 effectiveRhrSigma = 1.5f,
-                baselineRhrValue = 59,
+                baselineSleepingHr = 59,
             )
 
         val liveZ = computer.computeRhrZScore(live)
@@ -195,7 +195,7 @@ class BaselineZScoreComputerTest {
             BaselineZScoreComputer.RhrZScoreParams(
                 currentNocturnalRhr = 45,
                 rhrValues = emptyList(),
-                baselineRhrValue = 60,
+                baselineSleepingHr = 60,
                 liveBaselineRhr = 60f,
             )
 
@@ -209,7 +209,7 @@ class BaselineZScoreComputerTest {
                 currentNocturnalRhr = 45,
                 rhrValues = emptyList(),
                 frozenRhr = null,
-                baselineRhrValue = 60,
+                baselineSleepingHr = 60,
             )
 
         assertNull(computer.computeRhrZScore(frozenNoBaseline))

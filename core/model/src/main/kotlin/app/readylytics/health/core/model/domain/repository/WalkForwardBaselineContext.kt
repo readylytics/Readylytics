@@ -48,8 +48,6 @@ data class NightValues(
 class WalkForwardBaselineContext(
     val sessions: List<SleepSession>,
     private val scoringHistoryRepository: ScoringHistoryRepository? = null,
-    val sourceGeneration: Long = 0L,
-    val scoringSnapshotId: String = "",
     private val maturityEndDays: List<LocalDate> = emptyList(),
 ) {
     /** Wake-up resting HR per night; a recompute never writes the samples it is derived from. */
@@ -59,50 +57,15 @@ class WalkForwardBaselineContext(
     private val eligibleSleepDays = mutableMapOf<LocalDate, Int?>()
     private var maturityEndDaysLoaded = false
 
-    fun cachedCount(): Int = nightlyValues.size
-
-    fun getCached(
-        session: SleepSession,
-        sourceGen: Long = sourceGeneration,
-        snapshotId: String = scoringSnapshotId,
-    ): NightValues? = nightlyValues[NightCacheKey(session.id, sourceGen, snapshotId)]
-
-    suspend fun nightValues(
-        session: SleepSession,
-        sourceGen: Long = sourceGeneration,
-        snapshotId: String = scoringSnapshotId,
-    ): NightValues {
-        val key = NightCacheKey(session.id, sourceGen, snapshotId)
-        val cached = nightlyValues[key]
-        if (cached != null) return cached
-
-        val repo =
-            checkNotNull(scoringHistoryRepository) {
-                "ScoringHistoryRepository required to derive night values"
-            }
-        val hrProjection = repo.getSleepHrProjectionForSessions(listOf(session.id))
-        val avgHrMap = repo.getAvgSleepHrForSessions(listOf(session.id))
-        val rmssdMap = repo.getSleepRmssdForSessionsMap(listOf(session.id))
-
-        val values =
-            NightValues(
-                orderedBpm = hrProjection.map { it.beatsPerMinute },
-                averageBpm = avgHrMap[session.id],
-                rmssdSamples = rmssdMap[session.id].orEmpty(),
-            )
-        nightlyValues[key] = values
-        return values
-    }
-
     suspend fun nightValuesForSessions(
         targetSessions: List<SleepSession>,
-        sourceGen: Long = sourceGeneration,
-        snapshotId: String = scoringSnapshotId,
+        sourceGeneration: Long,
+        scoringSnapshotId: String,
     ): Map<String, NightValues> {
         val result = mutableMapOf<String, NightValues>()
         val missing = mutableListOf<SleepSession>()
         for (session in targetSessions) {
-            val key = NightCacheKey(session.id, sourceGen, snapshotId)
+            val key = NightCacheKey(session.id, sourceGeneration, scoringSnapshotId)
             val cached = nightlyValues[key]
             if (cached != null) {
                 result[session.id] = cached
@@ -122,7 +85,7 @@ class WalkForwardBaselineContext(
                 val rmssdMap = repo.getSleepRmssdForSessionsMap(missingIds)
 
                 for (session in missing) {
-                    val key = NightCacheKey(session.id, sourceGen, snapshotId)
+                    val key = NightCacheKey(session.id, sourceGeneration, scoringSnapshotId)
                     val values =
                         NightValues(
                             orderedBpm = hrProjection[session.id].orEmpty().map { it.beatsPerMinute },

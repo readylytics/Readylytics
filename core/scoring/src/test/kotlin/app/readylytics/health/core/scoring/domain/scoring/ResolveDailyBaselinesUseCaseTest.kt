@@ -9,6 +9,7 @@ import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDayPolicy
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -44,15 +45,8 @@ class ResolveDailyBaselinesUseCaseTest {
         sleepingHr: Float?,
     ) {
         coEvery {
-            baselineComputer.computeWakeRhrBaselineBetween(
-                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
-            )
-        } returns wakeRhr
-        coEvery {
-            baselineComputer.computeSleepingHrBaselineBetween(
-                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
-            )
-        } returns sleepingHr
+            baselineComputer.computeHeartRateBaselinesBetween(any(), any(), any(), any(), any(), any(), any(), any())
+        } returns HeartRateBaselines(wakeRhr, sleepingHr)
     }
 
     private suspend fun resolve(
@@ -257,4 +251,27 @@ class ResolveDailyBaselinesUseCaseTest {
             sleepingHrBaselineBpm = 43f,
             sleepingHrSigma = 2.0f,
         )
+
+    @Test
+    fun `a frozen day computes no baselines, even when it has no stored sleeping HR`() =
+        runTest {
+            val day = LocalDate.of(2026, 5, 1)
+            val frozen =
+                DailySummary(
+                    date = day,
+                    baselineCalculatedAtDate = day,
+                    rhrBpm = 52f,
+                    sleepingHrBaselineBpm = null,
+                )
+
+            val result = resolve(UserPreferences(), frozen)
+
+            assertEquals(52f, result.rhrBaselineValue)
+            assertEquals(ScoringConstants.DEFAULT_RHR_BPM, result.sleepingHrBaselineValue)
+            coVerify(exactly = 0) {
+                baselineComputer.computeHeartRateBaselinesBetween(
+                    any(), any(), any(), any(), any(), any(), any(), any(),
+                )
+            }
+        }
 }

@@ -5,11 +5,13 @@ import app.readylytics.health.core.model.domain.model.RecoveryFlag
 import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.model.getOrNull
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.repository.NightCacheScope
 import app.readylytics.health.core.model.domain.repository.ScoringDayStore
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
 import app.readylytics.health.core.model.domain.repository.ScoringSeriesSource
 import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
 import app.readylytics.health.core.model.domain.repository.WalkForwardTrimpContext
+import app.readylytics.health.core.model.domain.repository.scopedTo
 import app.readylytics.health.core.model.domain.scoring.ScoringConstants
 import app.readylytics.health.core.model.domain.sync.ScoringRunContext
 import app.readylytics.health.core.scoring.domain.scoring.AssembleDailySummaryUseCase
@@ -23,8 +25,7 @@ import app.readylytics.health.core.scoring.domain.scoring.TrimpDateBucketer
 import app.readylytics.health.core.scoring.domain.scoring.sleep.CoreRecoveryInput
 import app.readylytics.health.core.scoring.domain.scoring.sleep.CoreSleepSpan
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDayPolicy
-import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepingHrCalculator
-import app.readylytics.health.core.scoring.domain.scoring.sleep.WakeRestingHrCalculator
+import app.readylytics.health.core.scoring.domain.scoring.sleep.NightHeartRateCalculators
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
@@ -42,9 +43,8 @@ class ReadinessSummaryCoordinator
         private val computeSleepMetricsUseCase: ComputeSleepMetricsUseCase,
         private val resolveDailyBaselinesUseCase: ResolveDailyBaselinesUseCase,
         private val assembleDailySummaryUseCase: AssembleDailySummaryUseCase,
+        private val nightHeartRates: NightHeartRateCalculators,
     ) {
-        private val sleepingHrCalculator = SleepingHrCalculator(scoringHistoryRepository)
-        private val wakeRestingHrCalculator = WakeRestingHrCalculator(scoringHistoryRepository)
 
         suspend fun resolveSleepAggregation(
             targetDate: LocalDate,
@@ -87,12 +87,10 @@ class ReadinessSummaryCoordinator
             }
             val avgHrv = if (hrvValues.isNotEmpty()) (hrvValues.sum() / hrvValues.size).toInt() else null
             val sleepingHr =
-                sleepingHrCalculator.calculate(
+                nightHeartRates.sleepingHr.calculate(
                     sessionIds = base.currentSessionIds.ifEmpty { setOf(base.session.id) },
                     percentile = context.prefs.restingHrPercentile,
-                    baselineContext = context.baselineContext,
-                    sourceGen = context.runContext.sourceGeneration,
-                    snapshotId = context.runContext.scoringSnapshotId,
+                    nightCache = context.nightCache,
                 )
             val deepSleepPercent =
                 if (base.session.durationMinutes > 0) {
@@ -120,7 +118,7 @@ class ReadinessSummaryCoordinator
                         context.targetDate,
                         context.zoneId,
                         context.prefs,
-                        context.baselineContext,
+                        context.nightCache,
                     ),
                 sleepingHeartRate = sleepingHr,
                 sleepDurationMinutes = base.session.durationMinutes,
@@ -134,14 +132,14 @@ class ReadinessSummaryCoordinator
             targetDate: LocalDate,
             zoneId: ZoneId,
             prefs: UserPreferences,
-            baselineContext: WalkForwardBaselineContext?,
+            nightCache: NightCacheScope?,
         ): Int? {
             val core = (coreRecoveryInput ?: session?.let(::fallbackCoreRecoveryInput))?.window ?: return null
-            return wakeRestingHrCalculator.calculate(
+            return nightHeartRates.wakeRestingHr.calculate(
                 core = CoreSleepSpan(core.startTimeMs, core.endTimeMs, targetDate),
                 window = prefs.restingHrWindow,
                 zoneId = zoneId,
-                cache = baselineContext?.wakeRestingHrCache,
+                cache = nightCache?.wakeRestingHrCache,
             )
         }
 
@@ -221,9 +219,7 @@ class ReadinessSummaryCoordinator
                 zoneId = context.zoneId,
                 sleepDayPolicy = context.sleepDayPolicy,
                 prefetchedSessions = context.baselineContext?.sessions,
-                baselineContext = context.baselineContext,
-                sourceGen = context.runContext.sourceGeneration,
-                snapshotId = context.runContext.scoringSnapshotId,
+                nightCache = context.nightCache,
             )
             val withHrvAndSleep =
                 assembleHrvAndSleepMetrics(base, context, withLoadSummary, loadSeries, computedHrvBaseline)
@@ -238,7 +234,7 @@ class ReadinessSummaryCoordinator
                     context.targetDate,
                     context.zoneId,
                     context.prefs,
-                    context.baselineContext,
+                    context.nightCache,
                 )
             val personalRhrBaseline = context.initialBaselines.personalRhrBaseline
 
@@ -358,4 +354,8 @@ data class CalibratedScoringContext(
     val trimpContext: WalkForwardTrimpContext?,
     val baselineContext: WalkForwardBaselineContext?,
     val runContext: ScoringRunContext,
-)
+) {
+    /** The run's night cache; null outside a walk-forward. */
+    val nightCache: NightCacheScope?
+        get() = baselineContext?.scopedTo(runContext)
+}

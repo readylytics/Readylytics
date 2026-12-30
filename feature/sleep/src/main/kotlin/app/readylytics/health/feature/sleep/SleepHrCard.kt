@@ -2,7 +2,6 @@ package app.readylytics.health.feature.sleep
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import app.readylytics.health.core.model.domain.model.BaselineArrow
 import app.readylytics.health.core.model.domain.model.PersonalBaselineAssessment
 import app.readylytics.health.core.model.domain.model.assessRhr
 import app.readylytics.health.core.model.domain.sleep.SleepCardCatalog
@@ -70,14 +69,9 @@ internal fun SleepHrCard(
 private fun sleepHrTooltip(assessment: PersonalBaselineAssessment): String {
     val baseline = assessment.baseline
     val delta = assessment.delta
+    val arrow = assessment.arrow
     val details =
-        if (baseline != null && delta != null) {
-            val arrow =
-                when {
-                    delta > 0 -> BaselineArrow.UP
-                    delta < 0 -> BaselineArrow.DOWN
-                    else -> BaselineArrow.EQUAL
-                }
+        if (baseline != null && delta != null && arrow != null) {
             stringResource(CoreUiR.string.tooltip_sleep_rhr_baseline, baseline, arrow.symbol, abs(delta))
         } else {
             stringResource(CoreUiR.string.tooltip_sleep_rhr_no_baseline)

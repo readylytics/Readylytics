@@ -5,7 +5,7 @@ import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
 import app.readylytics.health.core.model.domain.repository.WakeRestingHrCache
-import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
+import app.readylytics.health.core.model.domain.repository.NightCacheScope
 import app.readylytics.health.core.model.domain.scoring.ScoringConstants
 import app.readylytics.health.core.model.domain.util.logD
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDayPolicy
@@ -56,42 +56,29 @@ class BaselineComputer
             zoneId: ZoneId,
             sleepDayPolicy: SleepDayPolicy? = null,
             prefetchedSessions: List<SleepSession>? = null,
-            baselineContext: WalkForwardBaselineContext? = null,
-            sourceGen: Long = 0L,
-            snapshotId: String = "",
+            nightCache: NightCacheScope? = null,
         ): List<Int> {
-            val inclusiveToMs = (toMs - 1).coerceAtLeast(0)
-            val baselineFromMs =
-                Instant
-                    .ofEpochMilli(fromMs)
-                    .minus(ScoringConstants.BASELINE_DAYS, ChronoUnit.DAYS)
-                    .toEpochMilli()
-            val sessions =
-                sessionsBetween(prefetchedSessions, baselineFromMs.coerceAtLeast(0), inclusiveToMs)
-            val historicalSleepDays =
+            val sleepDays =
                 sleepDayAssembler.buildHistoricalSleepDays(
-                    sessions = sessions,
+                    sessions = lookbackSessions(fromMs, toMs, ScoringConstants.BASELINE_DAYS, prefetchedSessions),
                     percentile = percentile,
                     zoneId = zoneId,
                     sleepDayPolicy = sleepDayPolicy,
                     assumeCoverageValid = true,
-                    baselineContext = baselineContext,
-                    sourceGen = sourceGen,
-                    snapshotId = snapshotId,
+                    nightCache = nightCache,
                 )
             // WP-11: same membership selector as the backfill and baseline paths.
-            val targetScoreDay = Instant.ofEpochMilli(fromMs).atZone(zoneId).toLocalDate()
-            return restingHrBaselineComputer.sleepingHrHistory(historicalSleepDays, targetScoreDay)
+            return restingHrBaselineComputer.sleepingHrHistory(sleepDays, scoreDayOf(fromMs, zoneId))
         }
 
         /**
-         * Baseline of the wake-up resting HR for the day starting at [fromMs]: median and spread over
-         * the same prior nights as [computeSleepingHrBaselineBetween], measured in
-         * [restingHrWindow] instead of across the whole sleep.
+         * Both heart-rate baselines for the day starting at [fromMs], over the same prior nights: the
+         * sleeping HR across the whole sleep, and the wake-up resting HR in [restingHrWindow].
          *
-         * [percentile] only decides night validity, exactly as for the sleeping-HR baseline.
+         * [percentile] defines the sleeping HR and, through it, which nights are valid for both.
+         * There is no freeze guard: callers only ask for a day they know is not frozen.
          */
-        suspend fun computeWakeRhrBaselineBetween(
+        suspend fun computeHeartRateBaselinesBetween(
             fromMs: Long,
             toMs: Long,
             percentile: Int,
@@ -99,40 +86,24 @@ class BaselineComputer
             zoneId: ZoneId,
             sleepDayPolicy: SleepDayPolicy? = null,
             prefetchedSessions: List<SleepSession>? = null,
-            baselineContext: WalkForwardBaselineContext? = null,
-            sourceGen: Long = 0L,
-            snapshotId: String = "",
-        ): WakeRhrBaseline {
-            val baselineFromMs =
-                Instant
-                    .ofEpochMilli(fromMs)
-                    .minus(ScoringConstants.BASELINE_DAYS, ChronoUnit.DAYS)
-                    .toEpochMilli()
-            val days =
+            nightCache: NightCacheScope? = null,
+        ): HeartRateBaselines {
+            val sleepDays =
                 sleepDayAssembler.buildHistoricalSleepDays(
-                    sessions =
-                        sessionsBetween(
-                            prefetchedSessions,
-                            baselineFromMs.coerceAtLeast(0),
-                            (toMs - 1).coerceAtLeast(0),
-                        ),
+                    sessions = lookbackSessions(fromMs, toMs, ScoringConstants.BASELINE_DAYS, prefetchedSessions),
                     percentile = percentile,
                     zoneId = zoneId,
                     sleepDayPolicy = sleepDayPolicy,
                     assumeCoverageValid = true,
-                    baselineContext = baselineContext,
-                    sourceGen = sourceGen,
-                    snapshotId = snapshotId,
+                    nightCache = nightCache,
                 )
-            val history =
-                restingHrBaselineComputer.wakeRhrHistory(
-                    days = days,
-                    scoreDay = Instant.ofEpochMilli(fromMs).atZone(zoneId).toLocalDate(),
-                    window = restingHrWindow,
-                    zoneId = zoneId,
-                    cache = baselineContext?.wakeRestingHrCache,
-                )
-            return WakeRhrBaseline(bpm = history.medianOrNull(), sigma = history.flooredRhrSigma())
+            return restingHrBaselineComputer.baselines(
+                days = sleepDays,
+                scoreDay = scoreDayOf(fromMs, zoneId),
+                window = restingHrWindow,
+                zoneId = zoneId,
+                cache = nightCache?.wakeRestingHrCache,
+            )
         }
 
         /**
@@ -163,7 +134,7 @@ class BaselineComputer
          *
          * PERF-002/WP-22: pass [prefetchedSessions] (ascending by `startTime`, covering at least
          * `[fromMs - BASELINE_DAYS, toMs)`) to slice in memory instead of re-querying the DB --
-         * see [WalkForwardBaselineContext]. Omit it (the default) for the single-day/live path.
+         * see [NightCacheScope.sessions]. Omit it (the default) for the single-day/live path.
          */
         suspend fun computeSleepingHrBaselineBetween(
             fromMs: Long,
@@ -173,9 +144,7 @@ class BaselineComputer
             sleepDayPolicy: SleepDayPolicy? = null,
             prefetchedSessions: List<SleepSession>? = null,
             ignoreFrozenSnapshot: Boolean = false,
-            baselineContext: WalkForwardBaselineContext? = null,
-            sourceGen: Long = 0L,
-            snapshotId: String = "",
+            nightCache: NightCacheScope? = null,
         ): Float? {
             if (!ignoreFrozenSnapshot && isBaselineFrozen(fromMs, zoneId)) return null
             return sleepingHrHistoryBetween(
@@ -185,9 +154,7 @@ class BaselineComputer
                 zoneId = zoneId,
                 sleepDayPolicy = sleepDayPolicy,
                 prefetchedSessions = prefetchedSessions,
-                baselineContext = baselineContext,
-                sourceGen = sourceGen,
-                snapshotId = snapshotId,
+                nightCache = nightCache,
             ).medianOrNull() ?: ScoringConstants.DEFAULT_RHR_BPM
         }
 
@@ -196,7 +163,7 @@ class BaselineComputer
          *
          * PERF-002/WP-22: pass [prefetchedSessions] (ascending by `startTime`, covering at least
          * `[fromMs - BASELINE_DAYS, toMs)`) to slice in memory instead of re-querying the DB --
-         * see [WalkForwardBaselineContext]. Omit it (the default) for the single-day/live path.
+         * see [NightCacheScope.sessions]. Omit it (the default) for the single-day/live path.
          */
         suspend fun computeHrvBaselineBetween(
             fromMs: Long,
@@ -205,9 +172,7 @@ class BaselineComputer
             zoneId: ZoneId,
             sleepDayPolicy: SleepDayPolicy? = null,
             prefetchedSessions: List<SleepSession>? = null,
-            baselineContext: WalkForwardBaselineContext? = null,
-            sourceGen: Long = 0L,
-            snapshotId: String = "",
+            nightCache: NightCacheScope? = null,
         ): Int? =
             hrvBaselineOverride?.roundToInt() ?: run {
                 val frozenSummary =
@@ -218,25 +183,15 @@ class BaselineComputer
                 if (frozenSummary?.baselineCalculatedAtDate != null) {
                     frozenSummary.hrvBaseline
                 } else {
-                    val inclusiveToMs = (toMs - 1).coerceAtLeast(0)
-                    val baselineFromMs =
-                        Instant
-                            .ofEpochMilli(
-                                fromMs,
-                            ).minus(ScoringConstants.BASELINE_DAYS, ChronoUnit.DAYS)
-                            .toEpochMilli()
-                    val historicalSessions =
-                        sessionsBetween(prefetchedSessions, baselineFromMs.coerceAtLeast(0), inclusiveToMs)
                     val historicalSleepDays =
                         sleepDayAssembler.buildHistoricalSleepDays(
-                            sessions = historicalSessions,
+                            sessions =
+                                lookbackSessions(fromMs, toMs, ScoringConstants.BASELINE_DAYS, prefetchedSessions),
                             percentile = 50,
                             zoneId = zoneId,
                             sleepDayPolicy = sleepDayPolicy,
                             assumeCoverageValid = true,
-                            baselineContext = baselineContext,
-                            sourceGen = sourceGen,
-                            snapshotId = snapshotId,
+                            nightCache = nightCache,
                         )
                     val nightlyAverages =
                         historicalSleepDays
@@ -252,7 +207,7 @@ class BaselineComputer
          *
          * PERF-002/WP-22: pass [prefetchedSessions] (ascending by `startTime`, covering at least
          * `[fromMs - HRV_SIGMA_WINDOW_DAYS, toMs)`) to slice in memory instead of re-querying the
-         * DB -- see [WalkForwardBaselineContext]. Omit it (the default) for the single-day/live path.
+         * DB -- see [NightCacheScope.sessions]. Omit it (the default) for the single-day/live path.
          */
         suspend fun computeHrvWindowsBetween(
             fromMs: Long,
@@ -262,20 +217,11 @@ class BaselineComputer
             sleepDayPolicy: SleepDayPolicy? = null,
             prefetchedSessions: List<SleepSession>? = null,
             ignoreFrozenSnapshot: Boolean = false,
-            baselineContext: WalkForwardBaselineContext? = null,
-            sourceGen: Long = 0L,
-            snapshotId: String = "",
+            nightCache: NightCacheScope? = null,
         ): HrvWindows? {
-            val inclusiveToMs = (toMs - 1).coerceAtLeast(0)
             if (!ignoreFrozenSnapshot && isBaselineFrozen(fromMs, zoneId)) return null
-            val sigmaWindowFromMs =
-                Instant
-                    .ofEpochMilli(
-                        fromMs,
-                    ).minus(ScoringConstants.HRV_SIGMA_WINDOW_DAYS.toLong(), ChronoUnit.DAYS)
-                    .toEpochMilli()
             val historicalSessions =
-                sessionsBetween(prefetchedSessions, sigmaWindowFromMs.coerceAtLeast(0), inclusiveToMs)
+                lookbackSessions(fromMs, toMs, ScoringConstants.HRV_SIGMA_WINDOW_DAYS.toLong(), prefetchedSessions)
                     .filterNot { it.id in excludeSessionIds }
             val historicalSleepDays =
                 sleepDayAssembler.buildHistoricalSleepDays(
@@ -284,11 +230,9 @@ class BaselineComputer
                     zoneId = zoneId,
                     sleepDayPolicy = sleepDayPolicy,
                     assumeCoverageValid = true,
-                    baselineContext = baselineContext,
-                    sourceGen = sourceGen,
-                    snapshotId = snapshotId,
+                    nightCache = nightCache,
                 )
-            val targetScoreDay = Instant.ofEpochMilli(fromMs).atZone(zoneId).toLocalDate()
+            val targetScoreDay = scoreDayOf(fromMs, zoneId)
             val priorHistoricalSleepDays =
                 historicalSleepDays.filter { it.scoreDay < targetScoreDay }
             val sigmaHistory =
@@ -458,17 +402,28 @@ class BaselineComputer
         }
 
         /**
-         * Slices [prefetchedSessions] to the exact `startTime >= fromMs AND endTime <= inclusiveToMs`
-         * bound [SleepSessionDao.getBetween] uses, or falls back to querying the DB directly when no
-         * prefetched superset was supplied (the single-day/live call sites).
+         * The sessions a baseline for `[fromMs, toMs)` may look at: those starting at most
+         * [lookbackDays] before [fromMs] and ending before [toMs].
+         *
+         * Slices [prefetchedSessions] to the same bound [SleepSessionDao.getBetween] uses, or queries
+         * the DB when no prefetched superset was supplied (the single-day/live call sites).
          */
-        private suspend fun sessionsBetween(
-            prefetchedSessions: List<SleepSession>?,
+        private suspend fun lookbackSessions(
             fromMs: Long,
-            inclusiveToMs: Long,
-        ): List<SleepSession> =
-            prefetchedSessions?.filter { it.startTime >= fromMs && it.endTime <= inclusiveToMs }
-                ?: scoringHistoryRepository.getSleepSessionsBetween(fromMs, inclusiveToMs)
+            toMs: Long,
+            lookbackDays: Long,
+            prefetchedSessions: List<SleepSession>?,
+        ): List<SleepSession> {
+            val earliestStartMs =
+                Instant
+                    .ofEpochMilli(fromMs)
+                    .minus(lookbackDays, ChronoUnit.DAYS)
+                    .toEpochMilli()
+                    .coerceAtLeast(0)
+            val latestEndMs = (toMs - 1).coerceAtLeast(0)
+            return prefetchedSessions?.filter { it.startTime >= earliestStartMs && it.endTime <= latestEndMs }
+                ?: scoringHistoryRepository.getSleepSessionsBetween(earliestStartMs, latestEndMs)
+        }
 
         /**
          * HRV history windows + supporting session metadata returned from
@@ -500,3 +455,8 @@ class BaselineComputer
             val rhrBpm: Float? get() = wakeRhrHistory.medianOrNull()
         }
     }
+
+private fun scoreDayOf(
+    dayStartMs: Long,
+    zoneId: ZoneId,
+): LocalDate = Instant.ofEpochMilli(dayStartMs).atZone(zoneId).toLocalDate()

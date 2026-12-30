@@ -2,6 +2,7 @@ package app.readylytics.health.core.scoring.domain.scoring.sleep
 
 import app.readylytics.health.core.model.domain.model.SleepHrSample
 import app.readylytics.health.core.model.domain.model.SleepSession
+import app.readylytics.health.core.model.domain.repository.NightCacheScope
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
 import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
 import io.mockk.coEvery
@@ -67,20 +68,20 @@ class SleepingHrCalculatorTest {
                 listOf("core-1", "core-2").map { id ->
                     mockk<SleepSession> { every { this@mockk.id } returns id }
                 }
-            val cache = WalkForwardBaselineContext(sessions, repository)
+            val cache = NightCacheScope(WalkForwardBaselineContext(sessions, repository), 7L, "snapshot")
             val coreIds = setOf("core-1", "core-2")
 
             suspend fun calculate(
                 ids: Set<String>,
-                context: WalkForwardBaselineContext?,
-            ) = calculator.calculate(ids, percentile = 15, context, sourceGen = 7L, snapshotId = "snapshot")
+                nightCache: NightCacheScope?,
+            ) = calculator.calculate(ids, percentile = 15, nightCache)
 
-            val uncached = calculate(coreIds, context = null)
+            val uncached = calculate(coreIds, nightCache = null)
             assertEquals(48, uncached)
             assertEquals(uncached, calculate(coreIds, cache))
             assertEquals(uncached, calculate(coreIds, cache))
             // A night the run did not preload is still read, not dropped.
-            assertEquals(calculate(coreIds + "outside", context = null), calculate(coreIds + "outside", cache))
+            assertEquals(calculate(coreIds + "outside", nightCache = null), calculate(coreIds + "outside", cache))
 
             coVerify(exactly = 2) { repository.getSleepHrProjectionForSessions(listOf("core-1", "core-2")) }
         }

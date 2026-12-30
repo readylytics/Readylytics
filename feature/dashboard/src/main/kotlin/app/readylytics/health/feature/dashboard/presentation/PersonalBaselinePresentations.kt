@@ -41,7 +41,7 @@ internal class PersonalBaselinePresentations(
             title = title,
             valueText = valueText,
             unitText = unitText,
-            secondaryText = baselineDeltaText(baselineArrow(assessment.delta), assessment.delta, unitText),
+            secondaryText = baselineDeltaText(assessment.arrow, assessment.delta, unitText),
             status = status,
             tooltip = hrvTooltip(metrics, assessment),
             accessibilityDescription =
@@ -78,7 +78,7 @@ internal class PersonalBaselinePresentations(
             title = title,
             valueText = valueText,
             unitText = unitText,
-            secondaryText = baselineDeltaText(baselineArrow(assessment.delta), assessment.delta, unitText),
+            secondaryText = baselineDeltaText(assessment.arrow, assessment.delta, unitText),
             status = status,
             tooltip = rhrTooltip(assessment, isSleep),
             accessibilityDescription =
@@ -134,7 +134,7 @@ internal class PersonalBaselinePresentations(
         buildString {
             append(resourceProvider.getString(CoreUiR.string.tooltip_sleep_hrv))
             val baseline = assessment.baseline
-            val arrow = baselineArrow(assessment.delta)?.symbol
+            val arrow = assessment.arrow?.symbol
             val difference = assessment.delta?.let(::abs)
             when {
                 baseline == null ->
@@ -163,7 +163,7 @@ internal class PersonalBaselinePresentations(
         isSleep: Boolean,
     ): String {
         val baseline = assessment.baseline
-        val arrow = baselineArrow(assessment.delta)?.symbol
+        val arrow = assessment.arrow?.symbol
         val difference = assessment.delta?.let(::abs)
         val tooltipResources =
             if (isSleep) {
@@ -179,14 +179,6 @@ internal class PersonalBaselinePresentations(
             }
         return if (isSleep) resourceProvider.getString(CoreUiR.string.tooltip_sleep_rhr) + details else details
     }
-
-    private fun baselineArrow(delta: Int?): BaselineArrow? =
-        when {
-            delta == null -> null
-            delta > 0 -> BaselineArrow.UP
-            delta < 0 -> BaselineArrow.DOWN
-            else -> BaselineArrow.EQUAL
-        }
 
     private fun baselineDeltaText(
         arrow: BaselineArrow?,

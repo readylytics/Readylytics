@@ -1,5 +1,6 @@
 package app.readylytics.health.core.database.data.repository
 
+import app.readylytics.health.core.database.testutil.nightHeartRateCalculatorsForTest
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -600,6 +601,7 @@ class ResidualFatigueScoringIntegrityTest {
             computeSleepMetricsUseCase = computeSleepMetricsUseCase,
             resolveDailyBaselinesUseCase = ResolveDailyBaselinesUseCase(components.baselineComputer),
             assembleDailySummaryUseCase = AssembleDailySummaryUseCase(),
+            nightHeartRates = nightHeartRateCalculatorsForTest(components.scoringHistoryRepository),
         )
     }
 

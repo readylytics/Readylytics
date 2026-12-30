@@ -3,6 +3,7 @@ package app.readylytics.health.core.scoring.domain.scoring
 import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
 import app.readylytics.health.core.model.domain.repository.WakeRestingHrCache
 import app.readylytics.health.core.scoring.domain.scoring.sleep.WakeRestingHrCalculator
+import app.readylytics.health.core.scoring.domain.util.medianOrNull
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -32,6 +33,21 @@ internal class RestingHrBaselineComputer(
             wakeRestingHrCalculator.calculate(day.coreSpan, window, zoneId, cache)
         }
 
+    /** Median and spread of both populations for one day. */
+    suspend fun baselines(
+        days: List<HistoricalSleepDay>,
+        scoreDay: LocalDate,
+        window: RestingHrWindow,
+        zoneId: ZoneId,
+        cache: WakeRestingHrCache? = null,
+    ): HeartRateBaselines {
+        val wakeRhr = wakeRhrHistory(days, scoreDay, window, zoneId, cache)
+        return HeartRateBaselines(
+            wakeRhr = WakeRhrBaseline(bpm = wakeRhr.medianOrNull(), sigma = wakeRhr.flooredRhrSigma()),
+            sleepingHrBpm = sleepingHrHistory(days, scoreDay).medianOrNull(),
+        )
+    }
+
     private fun eligibleDays(
         days: List<HistoricalSleepDay>,
         scoreDay: LocalDate,
@@ -46,4 +62,10 @@ internal class RestingHrBaselineComputer(
 data class WakeRhrBaseline(
     val bpm: Float?,
     val sigma: Float?,
+)
+
+/** Both heart-rate baselines of one day; each part is null when no prior night qualifies for it. */
+data class HeartRateBaselines(
+    val wakeRhr: WakeRhrBaseline,
+    val sleepingHrBpm: Float?,
 )

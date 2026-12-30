@@ -45,8 +45,6 @@ class ScoringRunHistoryReuseTest {
                 WalkForwardBaselineContext(
                     sessions = sessions,
                     scoringHistoryRepository = repository,
-                    sourceGeneration = sourceGen,
-                    scoringSnapshotId = snapshotId,
                 )
 
             // Replay 120 days with a 56-day baseline lookback window
@@ -56,8 +54,8 @@ class ScoringRunHistoryReuseTest {
                 val nightValuesMap =
                     baselineContext.nightValuesForSessions(
                         targetSessions = windowSessions,
-                        sourceGen = sourceGen,
-                        snapshotId = snapshotId,
+                        sourceGeneration = sourceGen,
+                        scoringSnapshotId = snapshotId,
                     )
 
                 assertEquals(windowSessions.size, nightValuesMap.size)
@@ -77,8 +75,8 @@ class ScoringRunHistoryReuseTest {
             val newValues =
                 baselineContext.nightValuesForSessions(
                     targetSessions = sessions.take(5),
-                    sourceGen = newGen,
-                    snapshotId = snapshotId,
+                    sourceGeneration = newGen,
+                    scoringSnapshotId = snapshotId,
                 )
             assertEquals(5, newValues.size)
             assertEquals(totalDays + 5, projectedSessionIds.size)

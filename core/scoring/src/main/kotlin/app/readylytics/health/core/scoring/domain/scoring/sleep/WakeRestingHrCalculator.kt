@@ -10,10 +10,12 @@ import app.readylytics.health.core.scoring.domain.util.medianOrNull
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlin.math.roundToInt
 
 /** The core (overnight) sleep's own start and end, and the day it is scored on. Never a nap's. */
-internal data class CoreSleepSpan(
+data class CoreSleepSpan(
     val startMs: Long,
     val endMs: Long,
     val scoreDay: LocalDate,
@@ -26,40 +28,43 @@ internal data class CoreSleepSpan(
  * There is deliberately no fallback to the sleeping HR when the window holds too little data: the
  * two are different measures, and mixing them would put a false step into the trend and baseline.
  */
-internal class WakeRestingHrCalculator(
-    private val scoringHistoryRepository: ScoringHistoryRepository,
-) {
-    suspend fun calculate(
-        core: CoreSleepSpan,
-        window: RestingHrWindow,
-        zoneId: ZoneId,
-        cache: WakeRestingHrCache? = null,
-    ): Int? {
-        // The day of waking, not core.scoreDay: a sleep that starts before the evening cutoff is scored
-        // on its start date and can end after that day is over.
-        val wakeDayEndMs =
-            Instant
-                .ofEpochMilli(core.endMs)
-                .atZone(zoneId)
-                .toLocalDate()
-                .plusDays(1)
-                .atStartOfDay(zoneId)
-                .toInstant()
-                .toEpochMilli()
-        val startMs = maxOf(core.endMs - window.beforeMinutes * MILLIS_PER_MINUTE, core.startMs)
-        val endMs = minOf(core.endMs + window.afterMinutes * MILLIS_PER_MINUTE, wakeDayEndMs)
-        return when {
-            endMs <= startMs -> null
-            cache == null -> load(startMs, endMs)
-            else -> cache.getOrLoad(startMs, endMs) { load(startMs, endMs) }
+@Singleton
+class WakeRestingHrCalculator
+    @Inject
+    constructor(
+        private val scoringHistoryRepository: ScoringHistoryRepository,
+    ) {
+        suspend fun calculate(
+            core: CoreSleepSpan,
+            window: RestingHrWindow,
+            zoneId: ZoneId,
+            cache: WakeRestingHrCache? = null,
+        ): Int? {
+            // The day of waking, not core.scoreDay: a sleep that starts before the evening cutoff is scored
+            // on its start date and can end after that day is over.
+            val wakeDayEndMs =
+                Instant
+                    .ofEpochMilli(core.endMs)
+                    .atZone(zoneId)
+                    .toLocalDate()
+                    .plusDays(1)
+                    .atStartOfDay(zoneId)
+                    .toInstant()
+                    .toEpochMilli()
+            val startMs = maxOf(core.endMs - window.beforeMinutes * MILLIS_PER_MINUTE, core.startMs)
+            val endMs = minOf(core.endMs + window.afterMinutes * MILLIS_PER_MINUTE, wakeDayEndMs)
+            return when {
+                endMs <= startMs -> null
+                cache == null -> load(startMs, endMs)
+                else -> cache.getOrLoad(startMs, endMs) { load(startMs, endMs) }
+            }
         }
-    }
 
-    private suspend fun load(
-        startMs: Long,
-        endMs: Long,
-    ): Int? = wakeRestingHr(scoringHistoryRepository.getHeartRateRecordsByTimeRange(startMs, endMs), startMs, endMs)
-}
+        private suspend fun load(
+            startMs: Long,
+            endMs: Long,
+        ): Int? = wakeRestingHr(scoringHistoryRepository.getHeartRateRecordsByTimeRange(startMs, endMs), startMs, endMs)
+    }
 
 /**
  * Median of the per-minute means of [records] inside `[startMs, endMs)`, or null below

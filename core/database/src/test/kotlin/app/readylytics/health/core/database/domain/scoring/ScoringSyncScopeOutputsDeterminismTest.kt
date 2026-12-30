@@ -1,4 +1,5 @@
 package app.readylytics.health.core.database.domain.scoring
+import app.readylytics.health.core.database.testutil.nightHeartRateCalculatorsForTest
 import app.readylytics.health.core.database.data.mapper.DailySummaryMapper
 import app.readylytics.health.core.database.data.repository.BodyMetricsDataLoader
 import app.readylytics.health.core.database.data.repository.ScoringDayDataLoader
@@ -465,6 +466,7 @@ class ScoringSyncScopeOutputsDeterminismTest {
                 computeSleepMetricsUseCase = computeSleepMetricsUseCase,
                 resolveDailyBaselinesUseCase = resolveDailyBaselinesUseCase,
                 assembleDailySummaryUseCase = assembleDailySummaryUseCase,
+                nightHeartRates = nightHeartRateCalculatorsForTest(scoringHistoryRepository),
             )
 
         val repo =

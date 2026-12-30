@@ -1,4 +1,5 @@
 package app.readylytics.health.core.database.data.repository
+import app.readylytics.health.core.database.testutil.nightHeartRateCalculatorsForTest
 import app.readylytics.health.core.database.testutil.ScoringTestLoaders
 import app.readylytics.health.core.database.testutil.ScoringTestUseCases
 import app.readylytics.health.core.database.testutil.createScoringRepositoryForTest
@@ -86,6 +87,7 @@ class ScoringRepositoryBiphasicIntegrationTest {
             computeSleepMetricsUseCase,
             ResolveDailyBaselinesUseCase(baselineComputer),
             AssembleDailySummaryUseCase(),
+            nightHeartRateCalculatorsForTest(scoringHistoryRepository),
         )
 
     private val repo =
@@ -123,13 +125,7 @@ class ScoringRepositoryBiphasicIntegrationTest {
             coEvery {
                 scoringHistoryRepository.countEligibleSleepDaysThrough(any(), any())
             } returns 6
-            baselineComputer.stubWakeRhrBaseline(60f)
-            coEvery {
-                baselineComputer.computeSleepingHrBaselineBetween(any(), any(), any(), any(), any(), null)
-            } returns 60f
-            coEvery {
-                baselineComputer.computeSleepingHrBaselineBetween(any(), any(), any(), any(), any(), any())
-            } returns 60f
+            baselineComputer.stubHeartRateBaselines(60f)
             coEvery { baselineComputer.computeHrvWindowsBetween(any(), any(), any(), any(), any(), null) } returns
                 BaselineComputer.HrvWindows(
                     muHistory = emptyList(),

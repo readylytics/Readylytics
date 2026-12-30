@@ -1,4 +1,5 @@
 package app.readylytics.health.core.database.data.repository
+import app.readylytics.health.core.database.testutil.nightHeartRateCalculatorsForTest
 import app.readylytics.health.core.database.data.mapper.DailySummaryMapper
 import app.readylytics.health.core.database.testutil.FIXED_TEST_CLOCK
 import app.readylytics.health.core.database.testutil.ScoringTestLoaders
@@ -97,6 +98,7 @@ class ScoringRepositoryImplTest {
                 computeSleepMetricsUseCase,
                 ResolveDailyBaselinesUseCase(baselineComputer),
                 AssembleDailySummaryUseCase(),
+                nightHeartRateCalculatorsForTest(scoringHistoryRepository),
             )
         return createScoringRepositoryForTest(
             loaders = ScoringTestLoaders(
@@ -132,13 +134,7 @@ class ScoringRepositoryImplTest {
         // the same validHistoricalDayCount=6 stubbed below (+1 for a day's own session) so these
         // tests still exercise the calibrated path they were written for.
         coEvery { scoringHistoryRepository.countEligibleSleepDaysThrough(any(), any()) } returns 6
-        baselineComputer.stubWakeRhrBaseline(60f)
-        coEvery {
-            baselineComputer.computeSleepingHrBaselineBetween(any(), any(), any(), any(), any(), null)
-        } returns 60f
-        coEvery {
-            baselineComputer.computeSleepingHrBaselineBetween(any(), any(), any(), any(), any(), any())
-        } returns 60f
+        baselineComputer.stubHeartRateBaselines(60f)
         coEvery { baselineComputer.computeHrvWindowsBetween(any(), any(), any(), any(), any(), null) } returns
             BaselineComputer.HrvWindows(
                 muHistory = emptyList(),
@@ -168,10 +164,10 @@ class ScoringRepositoryImplTest {
             val yesterdayMs = yesterday.atStartOfDay(zoneId).toInstant().toEpochMilli()
 
             // Mock RHR baseline for today
-            baselineComputer.stubWakeRhrBaseline(55f, dayStartMs = todayMs)
+            baselineComputer.stubHeartRateBaselines(55f, dayStartMs = todayMs)
 
             // Mock RHR baseline for yesterday
-            baselineComputer.stubWakeRhrBaseline(60f, dayStartMs = yesterdayMs)
+            baselineComputer.stubHeartRateBaselines(60f, dayStartMs = yesterdayMs)
 
             // Mock sleep sessions so the sleep metrics flow is exercised
             val mockSession =

@@ -63,9 +63,11 @@ import app.readylytics.health.core.scoring.domain.scoring.SleepMetricsCollaborat
 import app.readylytics.health.core.scoring.domain.scoring.WorkoutLoadClassifier
 import app.readylytics.health.core.scoring.domain.scoring.sleep.CurrentNightHrvResolver
 import app.readylytics.health.core.scoring.domain.scoring.sleep.HrCoverageValidator
+import app.readylytics.health.core.scoring.domain.scoring.sleep.NightHeartRateCalculators
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepModifierResolver
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepNadirAnalyzer
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepingHrCalculator
+import app.readylytics.health.core.scoring.domain.scoring.sleep.WakeRestingHrCalculator
 import app.readylytics.health.core.scoring.domain.scoring.strategies.LoadScoringStrategy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.RasScoringStrategy
 import app.readylytics.health.core.scoring.domain.scoring.strategies.SleepScoringStrategy
@@ -166,6 +168,11 @@ object ScoringBenchmarkHelper {
                 computeSleepMetricsUseCase = computeSleepMetricsUseCase,
                 resolveDailyBaselinesUseCase = resolveDailyBaselinesUseCase,
                 assembleDailySummaryUseCase = assembleDailySummaryUseCase,
+                nightHeartRates =
+                    NightHeartRateCalculators(
+                        SleepingHrCalculator(scoringHistoryRepository),
+                        WakeRestingHrCalculator(scoringHistoryRepository),
+                    ),
             )
 
         val workoutRepository = WorkoutRepositoryImpl(db.workoutDao(), db.workoutRoutePointDao())

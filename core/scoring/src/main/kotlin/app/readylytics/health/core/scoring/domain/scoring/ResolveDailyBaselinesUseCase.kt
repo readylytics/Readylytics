@@ -3,7 +3,7 @@ package app.readylytics.health.core.scoring.domain.scoring
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
-import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
+import app.readylytics.health.core.model.domain.repository.NightCacheScope
 import app.readylytics.health.core.model.domain.scoring.ScoringConstants
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDayPolicy
 import app.readylytics.health.core.scoring.domain.util.HeartRateFormulas
@@ -45,18 +45,17 @@ class ResolveDailyBaselinesUseCase
             dailySummary: DailySummary?,
             sleepDayPolicy: SleepDayPolicy,
             prefetchedSessions: List<SleepSession>?,
-            baselineContext: WalkForwardBaselineContext? = null,
-            sourceGen: Long = 0L,
-            snapshotId: String = "",
+            nightCache: NightCacheScope? = null,
         ): InitialBaselines {
             val frozenSnapshot = dailySummary?.takeIf { it.baselineCalculatedAtDate != null }
             val frozenHrMax = frozenSnapshot?.hrMax
             val frozenRasScalingFactor = frozenSnapshot?.rasScalingFactor
             val hrMax = frozenHrMax ?: HeartRateFormulas.resolveMaxHeartRate(prefs)
 
-            val liveWakeRhr =
+            // A frozen day keeps the values it was scored with, so nothing is computed for it.
+            val live =
                 if (frozenSnapshot == null) {
-                    baselineComputer.computeWakeRhrBaselineBetween(
+                    baselineComputer.computeHeartRateBaselinesBetween(
                         fromMs = dayMidnightMs,
                         toMs = nextDayMidnightMs,
                         percentile = prefs.restingHrPercentile,
@@ -64,29 +63,17 @@ class ResolveDailyBaselinesUseCase
                         zoneId = sleepDayPolicy.scoringZoneId,
                         sleepDayPolicy = sleepDayPolicy,
                         prefetchedSessions = prefetchedSessions,
-                        baselineContext = baselineContext,
-                        sourceGen = sourceGen,
-                        snapshotId = snapshotId,
+                        nightCache = nightCache,
                     )
                 } else {
                     null
                 }
-            val personalRhrBaseline = frozenSnapshot?.rhrBpm ?: prefs.rhrBaselineOverride ?: liveWakeRhr?.bpm
+            val personalRhrBaseline = frozenSnapshot?.rhrBpm ?: prefs.rhrBaselineOverride ?: live?.wakeRhr?.bpm
             val rhrBaselineValue = personalRhrBaseline ?: ScoringConstants.DEFAULT_RHR_BPM
 
             val sleepingHrBaselineValue =
                 frozenSnapshot?.sleepingHrBaselineBpm
-                    ?: baselineComputer.computeSleepingHrBaselineBetween(
-                        fromMs = dayMidnightMs,
-                        toMs = nextDayMidnightMs,
-                        percentile = prefs.restingHrPercentile,
-                        zoneId = sleepDayPolicy.scoringZoneId,
-                        sleepDayPolicy = sleepDayPolicy,
-                        prefetchedSessions = prefetchedSessions,
-                        baselineContext = baselineContext,
-                        sourceGen = sourceGen,
-                        snapshotId = snapshotId,
-                    )?.takeIf { it > 0f }
+                    ?: live?.sleepingHrBpm
                     ?: ScoringConstants.DEFAULT_RHR_BPM
 
             check(hrMax > 0f) { "HR Max is missing or invalid" }
@@ -100,7 +87,7 @@ class ResolveDailyBaselinesUseCase
                 rhrBaselineValue = rhrBaselineValue,
                 frozenSnapshot = frozenSnapshot,
                 personalRhrBaseline = personalRhrBaseline,
-                rhrSigma = if (frozenSnapshot != null) frozenSnapshot.rhrSigma else liveWakeRhr?.sigma,
+                rhrSigma = if (frozenSnapshot != null) frozenSnapshot.rhrSigma else live?.wakeRhr?.sigma,
                 sleepingHrBaselineValue = sleepingHrBaselineValue,
             )
         }

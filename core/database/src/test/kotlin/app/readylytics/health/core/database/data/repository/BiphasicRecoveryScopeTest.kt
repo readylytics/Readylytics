@@ -1,5 +1,6 @@
 package app.readylytics.health.core.database.data.repository
 
+import app.readylytics.health.core.database.testutil.nightHeartRateCalculatorsForTest
 import app.readylytics.health.core.databaseschema.data.local.dao.DailySummaryDao
 import app.readylytics.health.core.databaseschema.data.local.dao.SleepSessionDao
 import app.readylytics.health.core.databaseschema.data.local.dao.WorkoutDao
@@ -53,6 +54,7 @@ class BiphasicRecoveryScopeTest {
             computeSleepMetricsUseCase,
             ResolveDailyBaselinesUseCase(baselineComputer),
             AssembleDailySummaryUseCase(),
+            nightHeartRateCalculatorsForTest(scoringHistoryRepository),
         )
 
     private val zoneId = ZoneId.of("Europe/Berlin")
