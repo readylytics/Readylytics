@@ -139,6 +139,9 @@ class ComputeSleepMetricsUseCase
                     dayMidnight = request.dayMidnight,
                     percentile = request.prefs.restingHrPercentile,
                     currentSessionIds = currentSessionIds,
+                    baselineContext = request.baselineContext,
+                    sourceGen = request.runContext?.sourceGeneration ?: 0L,
+                    snapshotId = request.runContext?.scoringSnapshotId.orEmpty(),
                 )
             val currentNocturnalRhr = wakeHrResult.currentRestingHr
             val baselineRhrValue = resolveBaselineRhrValue(request, frozenBaseline, frozenRhr)

@@ -8,6 +8,7 @@ import app.readylytics.health.core.database.data.local.RoomTransactionRunner
 import app.readylytics.health.core.database.testutil.FIXED_TEST_CLOCK
 import app.readylytics.health.core.model.data.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.model.Result
+import app.readylytics.health.core.model.domain.model.SleepHrSample
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
 import app.readylytics.health.core.model.domain.repository.WalkForwardContexts
 import app.readylytics.health.core.model.domain.sync.ScoringRunContext
@@ -72,6 +73,7 @@ class WalkForwardNightReuseTest {
                 "the fixture must reach the calibrated path",
             )
             assertEquals(reads.windowNights.distinct(), reads.windowNights, "a night was loaded twice")
+            assertEquals(reads.heartRateNights.distinct(), reads.heartRateNights, "heart rate was loaded twice")
             assertTrue(uncachedNights > reads.windowNights.size * 5, "expected the uncached path to re-read nights")
             assertEquals(1, reads.fullHistoryScans)
         }
@@ -81,6 +83,7 @@ class WalkForwardNightReuseTest {
         runBlocking<Unit> {
             assertEquals(scoreRecentDays(cached = false), scoreRecentDays(cached = true))
             assertEquals(reads.windowNights.distinct(), reads.windowNights, "a night was loaded twice")
+            assertEquals(reads.heartRateNights.distinct(), reads.heartRateNights, "heart rate was loaded twice")
         }
 
     /** Scores the last three days the way `DailyRecomputePhase` does and returns the stored rows. */
@@ -136,13 +139,20 @@ class WalkForwardNightReuseTest {
     ) : ScoringHistoryRepository by delegate {
         /** Session ids of every baseline-window load, in order. */
         val windowNights = mutableListOf<String>()
+
+        /** Session ids of every sleep heart rate load, in order. */
+        val heartRateNights = mutableListOf<String>()
         var fullHistoryScans = 0
 
-        // Baseline windows always load HRV for the same nights as heart rate; the current night's
-        // own scoring reads go through other queries.
+        // The current night's own HRV scoring read goes through another query.
         override suspend fun getSleepRmssdForSessionsMap(sessionIds: List<String>): Map<String, List<Float>> {
             windowNights += sessionIds
             return delegate.getSleepRmssdForSessionsMap(sessionIds)
+        }
+
+        override suspend fun getSleepHrProjectionForSessions(sessionIds: List<String>): List<SleepHrSample> {
+            heartRateNights += sessionIds
+            return delegate.getSleepHrProjectionForSessions(sessionIds)
         }
 
         override suspend fun countEligibleSleepDaysThrough(
