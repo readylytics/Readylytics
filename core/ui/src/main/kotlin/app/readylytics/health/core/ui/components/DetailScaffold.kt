@@ -71,7 +71,7 @@ fun ScrollingDetailScaffold(
                     .fillMaxSize()
                     .verticalScroll(scrollState)
                     .padding(
-                        top = MaterialTheme.spacing.pageTop,
+                        top = MaterialTheme.spacing.extraSmall,
                         bottom = MaterialTheme.spacing.pageBottom,
                     ),
             content = content,

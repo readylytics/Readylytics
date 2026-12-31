@@ -325,7 +325,7 @@
 <string name="settings_category_physiology_profile_title">Physiology Profile</string>
 <string name="settings_category_physiology_profile_subtitle">Profile, heart rate zones</string>
 <string name="settings_category_sleep_title">Sleep</string>
-<string name="settings_category_sleep_subtitle">Sleep goal, score weighting, circadian consistency</string>
+<string name="settings_category_sleep_subtitle">Goal, score weighting, circadian consistency</string>
 <string name="settings_category_training_title">Training</string>
 <string name="settings_category_training_subtitle">Step goal, load sources, training load</string>
 <string name="settings_category_vitals_title">Vitals</string>

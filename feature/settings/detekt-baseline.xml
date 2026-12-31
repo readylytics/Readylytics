@@ -3,18 +3,11 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>CyclomaticComplexMethod:CustomColorPicker.kt$@Composable fun CustomColorPicker( label: String, selectedColor: Color, onColorSelected: (Color) -&gt; Unit, enabled: Boolean, modifier: Modifier = Modifier, onReset: (() -&gt; Unit)? = null, showPresets: Boolean = true, )</ID>
-    <ID>CyclomaticComplexMethod:DataSettings.kt$@Composable fun DataSourceSettingsSection(viewModel: DataSourceSettingsViewModel = hiltViewModel())</ID>
     <ID>LongMethod:CustomColorPicker.kt$@Composable fun CustomColorPicker( label: String, selectedColor: Color, onColorSelected: (Color) -&gt; Unit, enabled: Boolean, modifier: Modifier = Modifier, onReset: (() -&gt; Unit)? = null, showPresets: Boolean = true, )</ID>
     <ID>LongMethod:DashboardCardsSettingsViewModel.kt$DashboardCardsSettingsViewModel$fun onEvent(event: SettingsEvent)</ID>
     <ID>LongMethod:DashboardCardsSettingsViewModelTest.kt$DashboardCardsSettingsViewModelTest$@Test fun `apply and reset share one in-flight guard`()</ID>
     <ID>LongMethod:DashboardCardsSettingsViewModelTest.kt$DashboardCardsSettingsViewModelTest$@Test fun `rapid double-apply is guarded and only writes once`()</ID>
-    <ID>LongMethod:DataSettings.kt$@Composable fun DataSourceSettingsSection(viewModel: DataSourceSettingsViewModel = hiltViewModel())</ID>
     <ID>LongMethod:FallbackThemeColorSelector.kt$@Composable fun FallbackThemeColorSelector( selectedColor: FallbackThemeColor, onColorSelected: (FallbackThemeColor) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
-    <ID>LongMethod:HeartRateSettings.kt$@Composable fun HeartRateZoneSection( uiState: HeartRateZonesState, physiologyState: PhysiologySettingsState, onEvent: (SettingsEvent) -&gt; Unit, onPhysiologyEvent: (SettingsEvent) -&gt; Unit, isResyncing: Boolean = false, )</ID>
-    <ID>LongMethod:HeartRateSettings.kt$@Composable fun ZoneEditingSection( uiState: HeartRateZonesState, onEvent: (SettingsEvent) -&gt; Unit, enabled: Boolean = true, )</ID>
-    <ID>LongMethod:LocalBackupSettings.kt$@Composable fun LocalBackupSection( uiState: LocalBackupState, onEvent: (SettingsEvent) -&gt; Unit, )</ID>
-    <ID>LongMethod:LocalBackupSettings.kt$@Composable private fun BackupPasswordSection( uiState: LocalBackupState, onEvent: (SettingsEvent) -&gt; Unit, )</ID>
-    <ID>LongMethod:LocalBackupSettings.kt$@Composable private fun SetPasswordDialog( onDismiss: () -&gt; Unit, onConfirm: (String) -&gt; Unit, )</ID>
     <ID>LongMethod:SettingsScreen.kt$@Composable fun SettingsRoute( thresholdViewModel: ThresholdSettingsViewModel = hiltViewModel(), sleepViewModel: SleepSettingsViewModel = hiltViewModel(), physiologyViewModel: PhysiologySettingsViewModel = hiltViewModel(), heartRateViewModel: HeartRateZonesViewModel = hiltViewModel(), localBackupViewModel: LocalBackupViewModel = hiltViewModel(), syncViewModel: SyncSettingsViewModel = hiltViewModel(), uiViewModel: UISettingsViewModel = hiltViewModel(), dashboardCardsViewModel: DashboardCardsSettingsViewModel = hiltViewModel(), crashReportViewModel: CrashReportSettingsViewModel = hiltViewModel(), onNavigateToAbout: () -&gt; Unit = {}, onSendIssueReport: (IssueReportRequest) -&gt; Unit = {}, )</ID>
     <ID>LongMethod:ThresholdSettingsViewModel.kt$ThresholdSettingsViewModel$fun onEvent(event: SettingsEvent)</ID>
     <ID>LongMethod:UISettingsViewModel.kt$UISettingsViewModel$fun onEvent(event: SettingsEvent)</ID>

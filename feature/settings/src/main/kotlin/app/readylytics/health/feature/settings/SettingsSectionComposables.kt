@@ -1,11 +1,10 @@
 package app.readylytics.health.feature.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -123,33 +122,8 @@ private fun PaletteCustomizationSettings(
 @Composable
 internal fun IssueReportingSection(onReportTypeSelected: (GitHubIssueType) -> Unit) {
     Column {
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            modifier =
-                Modifier.clickable {
-                    onReportTypeSelected(GitHubIssueType.BUG_REPORT)
-                },
-        ) {
-            Text(
-                text = stringResource(R.string.settings_item_report_bug),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        HorizontalDivider(
-            modifier = Modifier.padding(vertical = MaterialTheme.spacing.extraSmall),
-        )
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            modifier =
-                Modifier.clickable {
-                    onReportTypeSelected(GitHubIssueType.FEATURE_REQUEST)
-                },
-        ) {
-            Text(
-                text = stringResource(R.string.settings_item_request_feature),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
+        SettingsLink(R.string.settings_item_report_bug) { onReportTypeSelected(GitHubIssueType.BUG_REPORT) }
+        SettingsLink(R.string.settings_item_request_feature) { onReportTypeSelected(GitHubIssueType.FEATURE_REQUEST) }
     }
 }
 
@@ -161,45 +135,24 @@ internal fun MiscellaneousSection(
     onOpenSourceCode: () -> Unit,
 ) {
     Column {
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            modifier = Modifier.clickable { onNavigateToAbout() },
-        ) {
-            Text(
-                text = stringResource(R.string.settings_about_button),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        HorizontalDivider(modifier = Modifier.padding(vertical = MaterialTheme.spacing.extraSmall))
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            modifier = Modifier.clickable { onNavigateToLicenses() },
-        ) {
-            Text(
-                text = stringResource(R.string.settings_item_licenses),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        HorizontalDivider(modifier = Modifier.padding(vertical = MaterialTheme.spacing.extraSmall))
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            modifier = Modifier.clickable { onOpenPrivacyPolicy() },
-        ) {
-            Text(
-                text = stringResource(R.string.settings_item_privacy_policy),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        HorizontalDivider(modifier = Modifier.padding(vertical = MaterialTheme.spacing.extraSmall))
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            modifier = Modifier.clickable { onOpenSourceCode() },
-        ) {
-            Text(
-                text = stringResource(R.string.settings_item_source_code),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
+        SettingsLink(R.string.settings_about_button, onNavigateToAbout)
+        SettingsLink(R.string.settings_item_licenses, onNavigateToLicenses)
+        SettingsLink(R.string.settings_item_privacy_policy, onOpenPrivacyPolicy)
+        SettingsLink(R.string.settings_item_source_code, onOpenSourceCode)
+    }
+}
+
+@Composable
+private fun SettingsLink(
+    @StringRes labelRes: Int,
+    onClick: () -> Unit,
+) {
+    ListItem(
+        onClick = onClick,
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(stringResource(labelRes))
     }
 }
 

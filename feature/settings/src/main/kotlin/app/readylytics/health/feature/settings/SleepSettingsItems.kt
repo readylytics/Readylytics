@@ -5,10 +5,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import app.readylytics.health.core.designsystem.dimens
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.data.preferences.SettingsDefaults
 import app.readylytics.health.core.model.domain.scoring.SleepScoreWeightProfile
@@ -157,34 +152,13 @@ internal fun SleepRecalculateScoresItem(
     isResyncing: Boolean,
     onEvent: (SettingsEvent) -> Unit,
 ) {
-    Column(
-        modifier =
-            Modifier.padding(
-                horizontal = MaterialTheme.spacing.medium,
-                vertical = MaterialTheme.spacing.smallMedium,
-            ),
-    ) {
-        Button(
-            onClick = { onEvent(SettingsEvent.RecalculateScores) },
-            enabled = hasPendingSleepScoreRecalc && controlsEnabled,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            if (isResyncing) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(MaterialTheme.dimens.iconMedium),
-                    color = MaterialTheme.colorScheme.onPrimary,
-                )
-                Spacer(modifier = Modifier.width(MaterialTheme.spacing.small))
-            }
-            Text(stringResource(R.string.settings_recalculate_scores_title))
-        }
-        Text(
-            text = stringResource(R.string.settings_recalculate_scores_description),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = MaterialTheme.spacing.extraSmall),
-        )
-    }
+    SettingsActionButton(
+        text = stringResource(R.string.settings_recalculate_scores_title),
+        description = stringResource(R.string.settings_recalculate_scores_description),
+        onClick = { onEvent(SettingsEvent.RecalculateScores) },
+        enabled = hasPendingSleepScoreRecalc && controlsEnabled,
+        isInProgress = isResyncing,
+    )
 }
 
 @Composable
