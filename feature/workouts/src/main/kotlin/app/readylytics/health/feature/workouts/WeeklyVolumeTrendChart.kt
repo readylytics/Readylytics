@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +19,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
@@ -32,13 +29,17 @@ import app.readylytics.health.core.scoring.domain.workouts.weekly.WeeklyTraining
 import app.readylytics.health.core.ui.common.ChartUtils
 import app.readylytics.health.core.ui.common.DailyDataPoint
 import app.readylytics.health.core.ui.common.SkeletonCard
+import app.readylytics.health.core.ui.components.CardTitle
 import app.readylytics.health.core.ui.components.ChartDefaults
 import app.readylytics.health.core.ui.components.DataPointTooltip
 import app.readylytics.health.core.ui.components.DataPointTooltipData
 import app.readylytics.health.core.ui.components.InvisibleMarker
 import app.readylytics.health.core.ui.components.LongPressMarkerController
+import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.core.ui.components.VicoChartTooltipOverlay
+import app.readylytics.health.core.ui.components.rememberChartLine
 import app.readylytics.health.core.ui.components.rememberLongPressMarkerController
+import app.readylytics.health.core.ui.components.rememberSingleChartPoint
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.Zoom
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
@@ -46,18 +47,13 @@ import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
-import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
 import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
-import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
-import com.patrykandpatrick.vico.compose.common.Fill
-import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
-import com.patrykandpatrick.vico.compose.common.data.ExtraStore
 import java.time.format.TextStyle
 import kotlin.math.ceil
 import app.readylytics.health.core.ui.R as CoreUiR
@@ -84,16 +80,9 @@ fun WeeklyVolumeTrendChartCard(
         SkeletonCard(height = SKELETON_HEIGHT_DP.dp, modifier = modifier.fillMaxWidth())
         return
     }
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-    ) {
+    NeutralCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
-            Text(
-                text = stringResource(R.string.weekly_volume_trend_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            CardTitle(text = stringResource(R.string.weekly_volume_trend_title))
             Spacer(Modifier.height(MaterialTheme.spacing.medium))
             val daily = stats.cumulativeDailyTraining
             val hasAnyData =
@@ -198,45 +187,17 @@ private fun rememberWeeklyVolumeModelProducer(
 @Composable
 private fun rememberWeeklyVolumeLines(todayOffset: Int?): Pair<LineCartesianLayer.Line, LineCartesianLayer.Line> {
     val primaryColor = MaterialTheme.colorScheme.primary
-    val todayDotComponent = rememberShapeComponent(fill = Fill(primaryColor), shape = CircleShape)
-    val todayPointProvider =
-        remember(todayOffset, todayDotComponent) {
-            val point = LineCartesianLayer.Point(todayDotComponent, TODAY_POINT_SIZE_DP.dp)
-            object : LineCartesianLayer.PointProvider {
-                override fun getPoint(
-                    entry: LineCartesianLayerModel.Entry,
-                    extraStore: ExtraStore,
-                ): LineCartesianLayer.Point? =
-                    if (todayOffset != null && entry.x == todayOffset.toDouble()) point else null
-
-                override fun getLargestPoint(extraStore: ExtraStore): LineCartesianLayer.Point = point
-            }
-        }
-
-    val currentLine =
-        LineCartesianLayer.rememberLine(
-            fill = LineCartesianLayer.LineFill.single(Fill(primaryColor)),
-            areaFill =
-                LineCartesianLayer.AreaFill.single(
-                    Fill(
-                        brush =
-                            Brush.verticalGradient(
-                                colors = listOf(primaryColor.copy(alpha = 0.25f), primaryColor.copy(alpha = 0.0f)),
-                            ),
-                    ),
-                ),
-            pointProvider = todayPointProvider,
-            interpolator = LineCartesianLayer.Interpolator.cubic(0.2f),
-        )
+    val todayMarker = rememberSingleChartPoint(primaryColor, todayOffset?.toDouble())
+    val currentLine = rememberChartLine(primaryColor, pointProvider = todayMarker)
     val previousLine =
-        LineCartesianLayer.rememberLine(
-            fill = LineCartesianLayer.LineFill.single(Fill(primaryColor.copy(alpha = PREVIOUS_WEEK_LINE_ALPHA))),
+        rememberChartLine(
+            color = primaryColor.copy(alpha = PREVIOUS_WEEK_LINE_ALPHA),
+            areaAlpha = 0f,
             stroke =
                 LineCartesianLayer.LineStroke.Dashed(
                     dashLength = PREVIOUS_WEEK_DASH_LENGTH_DP.dp,
                     gapLength = PREVIOUS_WEEK_GAP_LENGTH_DP.dp,
                 ),
-            interpolator = LineCartesianLayer.Interpolator.cubic(0.2f),
         )
     return currentLine to previousLine
 }
@@ -385,7 +346,6 @@ private fun EmptyWeeklyVolumeTrendPlaceholder(modifier: Modifier = Modifier) {
     }
 }
 
-private const val TODAY_POINT_SIZE_DP = 9
 internal const val PREVIOUS_WEEK_LINE_ALPHA = 0.55f
 internal const val PREVIOUS_WEEK_DASH_LENGTH_DP = 6
 internal const val PREVIOUS_WEEK_GAP_LENGTH_DP = 4

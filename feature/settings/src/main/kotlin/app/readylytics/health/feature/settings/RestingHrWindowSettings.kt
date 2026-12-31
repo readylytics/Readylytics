@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -67,6 +68,7 @@ fun RestingHrWindowSubsection(
         }
         Button(
             onClick = { isConfirming = true },
+            shapes = ButtonDefaults.shapes(),
             enabled = controlsEnabled && draft != window && validation is ValidationResult.Valid,
             modifier = Modifier.align(Alignment.End).padding(horizontal = MaterialTheme.spacing.medium),
         ) {
@@ -135,10 +137,15 @@ private fun RestingHrWindowConfirmationDialog(
         title = { Text(stringResource(R.string.resting_hr_window_dialog_title)) },
         text = { Text(stringResource(R.string.resting_hr_window_dialog_body)) },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(stringResource(R.string.resting_hr_window_dialog_confirm)) }
+            TextButton(onClick = onConfirm, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(R.string.resting_hr_window_dialog_confirm))
+            }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(CoreUiR.string.action_cancel)) }
+            TextButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes(),
+            ) { Text(stringResource(CoreUiR.string.action_cancel)) }
         },
     )
 }

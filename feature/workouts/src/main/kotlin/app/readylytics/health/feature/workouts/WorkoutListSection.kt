@@ -3,11 +3,9 @@ package app.readylytics.health.feature.workouts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -15,12 +13,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import app.readylytics.health.core.designsystem.spacing
-import app.readylytics.health.core.model.domain.model.MetricStatus
 import app.readylytics.health.core.model.domain.workouts.detail.ExerciseTypeMapper
+import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.core.ui.components.PaginationControls
 import app.readylytics.health.core.ui.components.SectionHeader
-import app.readylytics.health.core.ui.components.containerColor
-import app.readylytics.health.core.ui.components.onContainerColor
+import app.readylytics.health.core.ui.components.StatusPill
 import app.readylytics.health.feature.workouts.R
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -78,9 +75,8 @@ private fun WorkoutHistoryItem(
                 .format(fmt)
         }
 
-    Card(
+    NeutralCard(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
         onClick = onClick,
     ) {
         val bpmStr =
@@ -105,7 +101,7 @@ private fun WorkoutHistoryItem(
             },
             trailingContent = {
                 item.classification?.let { classification ->
-                    IntensityBadge(
+                    StatusPill(
                         label = stringResource(classification.finalLoad.labelResId()),
                         status = classification.overallBadgeStatus(),
                     )
@@ -118,29 +114,5 @@ private fun WorkoutHistoryItem(
                 style = MaterialTheme.typography.titleSmall,
             )
         }
-    }
-}
-
-@Composable
-private fun IntensityBadge(
-    label: String,
-    status: MetricStatus,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.medium,
-        color = status.containerColor(),
-    ) {
-        Text(
-            text = label,
-            modifier =
-                Modifier.padding(
-                    horizontal = MaterialTheme.spacing.smallMedium,
-                    vertical = MaterialTheme.spacing.extraSmall,
-                ),
-            style = MaterialTheme.typography.labelSmall,
-            color = status.onContainerColor(),
-        )
     }
 }

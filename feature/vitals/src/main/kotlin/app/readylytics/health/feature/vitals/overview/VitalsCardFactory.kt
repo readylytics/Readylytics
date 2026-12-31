@@ -10,6 +10,8 @@ import app.readylytics.health.core.model.domain.model.MetricStatus
 import app.readylytics.health.core.model.domain.model.PersonalBaselineAssessment
 import app.readylytics.health.core.model.domain.preferences.UnitSystem
 import app.readylytics.health.core.model.domain.util.UnitConverter
+import app.readylytics.health.core.ui.common.DeltaDirection
+import app.readylytics.health.core.ui.common.assessDeltaOutcome
 import app.readylytics.health.core.ui.components.metriccard.baselineDeltaText
 import app.readylytics.health.core.ui.components.metriccard.toDashboardMode
 import app.readylytics.health.core.ui.components.metriccard.toUniversalMode
@@ -87,11 +89,11 @@ private fun restingHrCardContent(
             UniversalVitalsMetricCard(
                 title = stringResource(CardId.RESTING_HR.displayNameResId),
                 rawValue = rhrFill,
-                maxValue = 1f,
                 valueText = currentRhr?.toString() ?: stringResource(CoreUiR.string.metric_value_unavailable),
                 unitText = bpmUnit,
                 status = rhrAssessment.status,
                 secondaryText = rhrDelta,
+                deltaOutcome = assessDeltaOutcome(rhrAssessment.delta, DeltaDirection.LOWER_IS_BETTER),
                 tooltip = stringResource(R.string.tooltip_resting_hr),
                 supportedModes = spec.supportedModes.map { it.toUniversalMode() },
                 requestedMode = DashboardCardCatalog.requestedMode(configuration).toUniversalMode(),
@@ -126,6 +128,7 @@ private fun hrvCardContent(
                 unitText = msUnit,
                 status = hrvAssessment.status,
                 secondaryText = hrvDelta,
+                deltaOutcome = assessDeltaOutcome(hrvAssessment.delta, DeltaDirection.HIGHER_IS_BETTER),
                 tooltip = stringResource(CoreUiR.string.tooltip_sleep_hrv),
                 supportedModes = spec.supportedModes.map { it.toUniversalMode() },
                 requestedMode = DashboardCardCatalog.requestedMode(configuration).toUniversalMode(),
@@ -153,7 +156,6 @@ private fun oxygenSaturationCardContent(
                 // score() hardcodes minimum 0, so the 80..100 SpO2 scale is pre-normalized into a
                 // 0..1 fraction rendered against maxValue = 1f.
                 rawValue = spo2Value?.let { (it - 80f) / 20f },
-                maxValue = 1f,
                 valueText = roundedSpo2?.let { "$it%" } ?: stringResource(CoreUiR.string.metric_value_unavailable),
                 unitText = "",
                 status = spo2Status,
@@ -209,7 +211,6 @@ private fun bodyTemperatureCardContent(
                     bodyTempDisplayValue?.let {
                         ((it - bodyTempVisualMin) / (bodyTempVisualMax - bodyTempVisualMin)).coerceIn(0f, 1f)
                     },
-                maxValue = 1f,
                 valueText =
                     bodyTempDisplayValue?.let { "%.1f".format(it) }
                         ?: stringResource(CoreUiR.string.metric_value_unavailable),

@@ -23,7 +23,7 @@ import app.readylytics.health.core.ui.common.ScreenHeaderSection
 import app.readylytics.health.core.ui.common.TimeRange
 import app.readylytics.health.core.ui.components.CardDataMap
 import app.readylytics.health.core.ui.components.ChartDefaults
-import app.readylytics.health.core.ui.components.EditModeFab
+import app.readylytics.health.core.ui.components.EditModeToolbar
 import app.readylytics.health.core.ui.components.WorkoutChartDataMap
 import app.readylytics.health.core.ui.components.WorkoutHistoryDataMap
 import app.readylytics.health.core.ui.components.rememberManageLayoutState
@@ -235,12 +235,12 @@ fun WorkoutsScreen(
             }
         }
 
-        EditModeFab(
+        EditModeToolbar(
             isVisible = uiState.isManagingWorkoutsLayout,
             onDoneClick = onToggleWorkoutsManagement,
             onCancelClick = onCancelWorkoutsManagement,
             onManageClick = manageState.openManage,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(MaterialTheme.spacing.pageHorizontal),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(MaterialTheme.spacing.pageHorizontal),
         )
     }
 }

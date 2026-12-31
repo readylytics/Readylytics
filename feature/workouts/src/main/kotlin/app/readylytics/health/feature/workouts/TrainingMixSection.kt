@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PieChart
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,19 +29,19 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.scoring.domain.workouts.weekly.TrainingMixItem
 import app.readylytics.health.core.scoring.domain.workouts.weekly.WeeklyTrainingStats
 import app.readylytics.health.core.ui.common.SkeletonCard
+import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.core.ui.components.SectionHeader
 import kotlin.math.roundToInt
 
 private const val DONUT_SIZE_DP = 130
 private const val DONUT_STROKE_WIDTH_DP = 14
-private const val SLICE_GAP_DEGREES = 1.5f
+private const val SLICE_GAP_DP = 3
 private const val COLOR_DOT_SIZE_DP = 6
 private const val ICON_SIZE_DP = 18
 
@@ -80,12 +79,11 @@ private fun TrainingMixSkeleton() {
 
 @Composable
 private fun TrainingMixEmptyCard() {
-    Card(
+    NeutralCard(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
-        shape = MaterialTheme.shapes.large,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -139,13 +137,12 @@ private fun TrainingMixCard(stats: WeeklyTrainingStats) {
         }
     val accessibilitySummary = stringResource(R.string.training_mix_accessibility_summary, totalText, itemsSummary)
 
-    Card(
+    NeutralCard(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = MaterialTheme.spacing.pageHorizontal)
                 .semantics { contentDescription = accessibilitySummary },
-        shape = MaterialTheme.shapes.large,
     ) {
         Row(
             modifier =
@@ -183,48 +180,31 @@ private fun TrainingMixDonut(
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.size(DONUT_SIZE_DP.dp)) {
-            val stroke = Stroke(width = strokeWidthPx, cap = StrokeCap.Butt)
+            val stroke = Stroke(width = strokeWidthPx, cap = StrokeCap.Round)
             val arcSize = Size(size.width - strokeWidthPx, size.height - strokeWidthPx)
             val topLeft = Offset(strokeWidthPx / 2f, strokeWidthPx / 2f)
+            // Round ends reach half a stroke past each slice, so the gap covers them too.
+            val gapLength = strokeWidthPx + SLICE_GAP_DP.dp.toPx()
+            val gapDegrees = Math.toDegrees((gapLength / (arcSize.width / 2f)).toDouble()).toFloat()
 
-            var currentAngle = -90f
-            val hasMultipleSlices = items.size > 1
-
-            items.forEachIndexed { index, item ->
-                val fullSweep = 360f * (item.percentage / 100f)
-                val sweep =
-                    if (hasMultipleSlices && fullSweep > SLICE_GAP_DEGREES) {
-                        fullSweep - SLICE_GAP_DEGREES
-                    } else {
-                        fullSweep
-                    }
-                val start =
-                    if (hasMultipleSlices) {
-                        currentAngle + (SLICE_GAP_DEGREES / 2f)
-                    } else {
-                        currentAngle
-                    }
-                val color = sliceColors.getOrElse(index) { sliceColors.last() }
-
+            donutSlices(items.map { it.percentage }, gapDegrees).forEachIndexed { index, slice ->
                 drawArc(
-                    color = color,
-                    startAngle = start,
-                    sweepAngle = sweep,
+                    color = sliceColors.getOrElse(index) { sliceColors.last() },
+                    startAngle = slice.startAngle,
+                    sweepAngle = slice.sweepAngle,
                     useCenter = false,
                     topLeft = topLeft,
                     size = arcSize,
                     style = stroke,
                 )
-                currentAngle += fullSweep
             }
         }
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = WeeklyTrainingDeltaFormatter.formatDuration(totalMinutes),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLargeEmphasized,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Bold,
             )
             Text(
                 text = stringResource(R.string.training_mix_total),
@@ -298,8 +278,7 @@ private fun TrainingMixRow(
             }
         Text(
             text = percentText,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelMediumEmphasized,
             color = MaterialTheme.colorScheme.primary,
         )
     }
@@ -312,7 +291,7 @@ private fun resolveTrainingMixColors(): List<Color> {
         scheme.primary,
         scheme.tertiary,
         scheme.secondary,
-        scheme.primaryContainer,
+        scheme.onPrimaryContainer,
         scheme.outline,
     )
 }

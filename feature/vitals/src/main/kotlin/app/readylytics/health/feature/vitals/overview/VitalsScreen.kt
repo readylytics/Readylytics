@@ -9,14 +9,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -36,14 +30,15 @@ import app.readylytics.health.core.ui.common.TimeRange
 import app.readylytics.health.core.ui.components.CardConfigurationsList
 import app.readylytics.health.core.ui.components.CardDataMap
 import app.readylytics.health.core.ui.components.ChartDefaults
-import app.readylytics.health.core.ui.components.EditModeFab
+import app.readylytics.health.core.ui.components.CustomizeButton
+import app.readylytics.health.core.ui.components.EditModeToolbar
 import app.readylytics.health.core.ui.components.ReorderableCardGrid
 import app.readylytics.health.core.ui.components.SectionHeader
 import app.readylytics.health.core.ui.components.StatusLegend
+import app.readylytics.health.core.ui.components.TimeRangeSelector
 import app.readylytics.health.core.ui.components.rememberManageLayoutState
 import app.readylytics.health.core.ui.dashboard.DateSwitcher
 import app.readylytics.health.feature.vitals.R
-import app.readylytics.health.core.ui.R as CoreUiR
 
 @Composable
 fun VitalsRoute(
@@ -193,26 +188,11 @@ fun VitalsScreen(
                     enabled = !uiState.isLoading,
                 )
                 Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapSmall))
-                SingleChoiceSegmentedButtonRow(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
-                ) {
-                    TimeRange.entries.forEachIndexed { index, range ->
-                        SegmentedButton(
-                            selected = uiState.selectedRange == range,
-                            onClick = { onRangeSelected(range) },
-                            enabled = !uiState.isLoading,
-                            shape =
-                                SegmentedButtonDefaults.itemShape(
-                                    index = index,
-                                    count = TimeRange.entries.size,
-                                ),
-                            label = { Text(range.label) },
-                        )
-                    }
-                }
+                TimeRangeSelector(
+                    selectedRange = uiState.selectedRange,
+                    onRangeSelected = onRangeSelected,
+                    enabled = !uiState.isLoading,
+                )
 
                 Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapSmall))
 
@@ -232,36 +212,20 @@ fun VitalsScreen(
                 StatusLegend()
 
                 if (!uiState.isManagingVitalsLayout) {
-                    FilledTonalButton(
+                    CustomizeButton(
                         onClick = onToggleVitalsManagement,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(
-                                    horizontal = MaterialTheme.spacing.pageHorizontal,
-                                    vertical = MaterialTheme.spacing.pageSectionGap,
-                                ),
-                        colors =
-                            ButtonDefaults.filledTonalButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                            ),
-                    ) {
-                        Text(
-                            text = stringResource(CoreUiR.string.action_customize),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
+                        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.pageHorizontal),
+                    )
                 }
             }
         }
 
-        EditModeFab(
+        EditModeToolbar(
             isVisible = uiState.isManagingVitalsLayout,
             onDoneClick = onToggleVitalsManagement,
             onCancelClick = onCancelVitalsManagement,
             onManageClick = onManageClick ?: manageState.openManage,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(MaterialTheme.spacing.pageHorizontal),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(MaterialTheme.spacing.pageHorizontal),
         )
     }
 }

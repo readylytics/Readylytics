@@ -15,7 +15,7 @@ import app.readylytics.health.core.designsystem.spacing
 fun SectionHeader(
     title: String,
     modifier: Modifier = Modifier,
-    style: TextStyle = MaterialTheme.typography.titleMedium,
+    style: TextStyle = MaterialTheme.typography.titleLargeEmphasized,
     color: Color = MaterialTheme.colorScheme.onSurface,
     enabled: Boolean = true,
     trailingContent: (@Composable () -> Unit)? = null,

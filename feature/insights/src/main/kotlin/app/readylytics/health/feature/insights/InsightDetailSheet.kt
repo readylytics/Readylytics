@@ -1,5 +1,6 @@
 package app.readylytics.health.feature.insights
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -45,7 +46,7 @@ fun InsightDetailSheet(
         ) {
             Text(
                 text = content.title,
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineSmallEmphasized,
                 modifier = Modifier.semantics { heading() },
             )
             Text(
@@ -53,45 +54,51 @@ fun InsightDetailSheet(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Section(content.observedSignalTitle, content.observedSignal)
-            val meaningTitle = content.meaningTitle
-            val meaning = content.meaning
-            if (meaningTitle != null && meaning != null) {
-                Section(meaningTitle, meaning)
-            }
-            val confidence = content.confidence
-            if (content.type == InsightDetailType.PHYSIOLOGY && confidence != null) {
-                val confidenceRes =
-                    when (confidence) {
-                        InsightConfidence.LOW -> R.string.confidence_low
-                        InsightConfidence.LOW_MEDIUM -> R.string.confidence_low_medium
-                        InsightConfidence.MEDIUM -> R.string.confidence_medium
-                        InsightConfidence.MEDIUM_HIGH -> R.string.confidence_medium_high
-                        InsightConfidence.HIGH -> R.string.confidence_high
-                    }
-                Section(
-                    title = stringResource(R.string.insight_detail_confidence),
-                    body = stringResource(confidenceRes),
-                )
-            }
-            if (content.causes.isNotEmpty()) {
-                val causesTitle = content.causesTitle
-                CauseSection(causesTitle, content.causes.map { "${it.title}: ${it.description}" })
-            }
-            if (content.recommendations.isNotEmpty()) {
-                ListSection(content.recommendationsTitle, content.recommendations)
-            }
-            val caveatsTitle = content.caveatsTitle
-            if (caveatsTitle != null && content.caveats.isNotEmpty()) {
-                ListSection(caveatsTitle, content.caveats)
-            }
-            val safetyNote = content.safetyNote
-            if (!safetyNote.isNullOrBlank()) {
-                Section(stringResource(R.string.insight_detail_safety_note), safetyNote)
-            }
+            InsightSections(content)
             Spacer(Modifier.height(MaterialTheme.spacing.pageBottom))
         }
     }
+}
+
+@Composable
+private fun InsightSections(content: InsightDetailContent) {
+    Section(content.observedSignalTitle, content.observedSignal)
+    OptionalSection(content.meaningTitle, content.meaning)
+    if (content.type == InsightDetailType.PHYSIOLOGY) {
+        OptionalSection(
+            title = stringResource(R.string.insight_detail_confidence),
+            body = content.confidence?.let { stringResource(it.labelRes) },
+        )
+    }
+    if (content.causes.isNotEmpty()) {
+        ListSection(content.causesTitle, content.causes.map { "${it.title}: ${it.description}" })
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+    ListSection(content.recommendationsTitle, content.recommendations)
+    ListSection(content.caveatsTitle, content.caveats)
+    OptionalSection(
+        title = stringResource(R.string.insight_detail_safety_note),
+        body = content.safetyNote?.takeIf(String::isNotBlank),
+    )
+}
+
+private val InsightConfidence.labelRes: Int
+    @StringRes get() =
+        when (this) {
+            InsightConfidence.LOW -> R.string.confidence_low
+            InsightConfidence.LOW_MEDIUM -> R.string.confidence_low_medium
+            InsightConfidence.MEDIUM -> R.string.confidence_medium
+            InsightConfidence.MEDIUM_HIGH -> R.string.confidence_medium_high
+            InsightConfidence.HIGH -> R.string.confidence_high
+        }
+
+/** Shows nothing when the insight has no [title] or no [body]. */
+@Composable
+private fun OptionalSection(
+    title: String?,
+    body: String?,
+) {
+    if (title != null && body != null) Section(title, body)
 }
 
 @Composable
@@ -100,26 +107,20 @@ private fun Section(
     body: String,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { heading() },
-        )
+        SectionTitle(title)
         Text(text = body, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
+/** Shows nothing when the insight has no [title] or no [values]. */
 @Composable
 private fun ListSection(
-    title: String,
+    title: String?,
     values: List<String>,
 ) {
+    if (title == null || values.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmallMedium)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { heading() },
-        )
+        SectionTitle(title)
         values.forEach { value ->
             Text(text = "• $value", style = MaterialTheme.typography.bodyMedium)
         }
@@ -127,10 +128,10 @@ private fun ListSection(
 }
 
 @Composable
-private fun CauseSection(
-    title: String,
-    values: List<String>,
-) {
-    ListSection(title = title, values = values)
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+private fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMediumEmphasized,
+        modifier = Modifier.semantics { heading() },
+    )
 }

@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import app.readylytics.health.core.designsystem.ExtendedColors
-import app.readylytics.health.core.designsystem.LocalExtendedColors
+import app.readylytics.health.core.designsystem.LocalStatusColors
 import app.readylytics.health.core.model.domain.model.HealthZone
 import app.readylytics.health.core.model.domain.model.ZoneBand
 
@@ -13,10 +13,10 @@ import app.readylytics.health.core.model.domain.model.ZoneBand
 // Edit here to adjust opacity globally across all Canvas and Vico charts.
 object ChartZoneAlphas {
     const val RESTING = 0.15f
-    const val LOW = 0.20f
-    const val MODERATE = 0.25f
     const val HIGH = 0.30f
 }
+
+private const val HIGHEST_HR_ZONE = 5
 
 data class HrZoneColors(
     val zone0: Color,
@@ -27,20 +27,25 @@ data class HrZoneColors(
     val zone5: Color,
 )
 
+/** The one colour for each heart-rate zone (0 = resting), shared by charts, bars and legends. */
+@Composable
+fun hrZoneColor(zone: Int): Color {
+    val status = LocalStatusColors.current
+    return when (zone) {
+        0 -> MaterialTheme.colorScheme.outlineVariant
+        1 -> MaterialTheme.colorScheme.onSurfaceVariant
+        2 -> status.neutral
+        3 -> status.optimal
+        4 -> status.warning
+        else -> status.poor
+    }
+}
+
+/** [hrZoneColor] as faint chart backgrounds. */
 @Composable
 fun hrZoneColors(): HrZoneColors {
-    val cs = MaterialTheme.colorScheme
-    val ext = LocalExtendedColors.current
-    return remember(cs, ext) {
-        HrZoneColors(
-            zone0 = cs.surfaceVariant.copy(alpha = ChartZoneAlphas.RESTING),
-            zone1 = cs.secondaryContainer.copy(alpha = ChartZoneAlphas.LOW),
-            zone2 = cs.primaryContainer.copy(alpha = ChartZoneAlphas.MODERATE),
-            zone3 = cs.tertiaryContainer.copy(alpha = ChartZoneAlphas.MODERATE),
-            zone4 = ext.warningContainer.copy(alpha = ChartZoneAlphas.HIGH),
-            zone5 = cs.errorContainer.copy(alpha = ChartZoneAlphas.HIGH),
-        )
-    }
+    val bands = (0..HIGHEST_HR_ZONE).map { hrZoneColor(it).copy(alpha = ChartZoneAlphas.RESTING) }
+    return remember(bands) { HrZoneColors(bands[0], bands[1], bands[2], bands[3], bands[4], bands[5]) }
 }
 
 /**

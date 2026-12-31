@@ -40,13 +40,14 @@ data class Dimens(
     val borderThin: Dp = 1.dp,
     val borderSelected: Dp = 3.dp,
     val progressStrokeWidth: Dp = 2.dp,
-    val cardHeight: Dp = 156.dp,
+    val cardHeight: Dp = 168.dp,
+    val minTouchTarget: Dp = 48.dp,
     val miniBarHeight: Dp = 28.dp,
     val metricTrackThickness: Dp = 12.dp,
     val metricGaugeMarkerDiameter: Dp = 6.dp,
     val metricGaugeTickDiameter: Dp = 4.dp,
-    val metricGaugeValueUnitSpacing: Dp = 2.dp,
-    val metricGaugeValueVerticalOffset: Dp = 2.dp,
+    val metricGaugeValueUnitSpacing: Dp = 1.dp,
+    val metricGaugeValueVerticalOffset: Dp = 0.dp,
     val syncProgressBarThickness: Dp = 4.dp,
 )
 

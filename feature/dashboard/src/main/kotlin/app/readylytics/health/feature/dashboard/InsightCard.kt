@@ -1,6 +1,5 @@
 package app.readylytics.health.feature.dashboard
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,11 +12,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,6 +22,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import app.readylytics.health.core.designsystem.dimens
 import app.readylytics.health.core.designsystem.spacing
+import app.readylytics.health.core.ui.components.CardTitle
+import app.readylytics.health.core.ui.components.NeutralCard
+import app.readylytics.health.core.ui.components.TonalIconAction
+import app.readylytics.health.core.ui.R as CoreUiR
 
 @Composable
 fun InsightCard(
@@ -36,15 +36,7 @@ fun InsightCard(
     modifier: Modifier = Modifier,
     onShowDetails: (() -> Unit)? = null,
 ) {
-    OutlinedCard(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors =
-            CardDefaults.outlinedCardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-            ),
-        border = BorderStroke(MaterialTheme.dimens.borderThin, MaterialTheme.colorScheme.outlineVariant),
-    ) {
+    NeutralCard(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier =
                 Modifier
@@ -62,11 +54,7 @@ fun InsightCard(
             Column(
                 modifier = Modifier.weight(1f),
             ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                CardTitle(text = title)
                 Text(
                     text = body,
                     style = MaterialTheme.typography.bodySmall,
@@ -74,34 +62,20 @@ fun InsightCard(
                 )
             }
             if (onShowDetails != null) {
-                IconButton(
-                    onClick = onShowDetails,
-                    modifier = Modifier.size(MaterialTheme.dimens.iconContainerLarge),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription =
-                            stringResource(
-                                app.readylytics.health.core.ui.R.string.insight_detail_show_explanation_format,
-                                title,
-                            ),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            IconButton(
-                onClick = onDismiss,
-                modifier = Modifier.size(MaterialTheme.dimens.iconContainerLarge),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
+                TonalIconAction(
+                    icon = Icons.Default.Info,
                     contentDescription =
-                        stringResource(
-                            app.readylytics.health.core.ui.R.string.insight_dismiss_description,
-                        ),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        stringResource(CoreUiR.string.insight_detail_show_explanation_format, title),
+                    onClick = onShowDetails,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            TonalIconAction(
+                icon = Icons.Default.Close,
+                contentDescription = stringResource(CoreUiR.string.insight_dismiss_description),
+                onClick = onDismiss,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -113,18 +87,12 @@ fun InsightRerunCard(
     onRestore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedCard(
+    NeutralCard(
         onClick = onRestore,
         modifier =
             modifier
                 .fillMaxWidth()
                 .height(MaterialTheme.dimens.avatarMedium),
-        shape = MaterialTheme.shapes.large,
-        colors =
-            CardDefaults.outlinedCardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-            ),
-        border = BorderStroke(MaterialTheme.dimens.borderThin, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(
             modifier =

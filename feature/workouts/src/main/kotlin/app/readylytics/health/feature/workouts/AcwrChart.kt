@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,23 +23,28 @@ import app.readylytics.health.core.model.domain.display.MetricFormatter
 import app.readylytics.health.core.ui.common.DailyDataPoint
 import app.readylytics.health.core.ui.common.TrendGranularity
 import app.readylytics.health.core.ui.components.AutoDismissChartSelection
+import app.readylytics.health.core.ui.components.CardTitle
 import app.readylytics.health.core.ui.components.ChartDefaults
 import app.readylytics.health.core.ui.components.DataPointTooltip
+import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.core.ui.components.rememberBoundsTrackingMarker
 import app.readylytics.health.core.ui.components.rememberCountItemPlacer
 import app.readylytics.health.core.ui.components.rememberCubicLineCartesianLayer
 import app.readylytics.health.core.ui.components.rememberLongPressMarkerController
 import app.readylytics.health.core.ui.components.rememberOrdinalRemappedPoints
-import app.readylytics.health.core.ui.components.rememberPeriodAxisFormatter
+import app.readylytics.health.core.ui.components.rememberPeriodDateAxis
 import app.readylytics.health.core.ui.components.rememberPeriodLabels
 import app.readylytics.health.core.ui.components.rememberRoundedColumnCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.VicoScrollState
 import com.patrykandpatrick.vico.compose.cartesian.VicoZoomState
+import com.patrykandpatrick.vico.compose.cartesian.axis.Axis
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
+
+private val CHART_HEIGHT = 220.dp
 
 @Composable
 internal fun AcwrChartCard(
@@ -52,16 +55,9 @@ internal fun AcwrChartCard(
     modifier: Modifier = Modifier,
     parentScrollInProgress: () -> Boolean = { false },
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-    ) {
+    NeutralCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
-            Text(
-                text = stringResource(R.string.acwr_training_load),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            CardTitle(text = stringResource(R.string.acwr_training_load))
             Spacer(Modifier.height(MaterialTheme.spacing.small))
             TrainingLoadMetricToggle(
                 selectedMetric = chartData.selectedMetric,
@@ -95,14 +91,10 @@ private fun AcwrChartContent(
                 EmptyAcwrChartPlaceholder()
             } else {
                 AcwrChart(
-                    trimpPoints = chartData.trimpPoints,
-                    ratioPoints = chartData.ratioPoints,
-                    rangeStartMs = chartData.rangeStartMs,
-                    rangeDays = chartData.rangeDays,
+                    chartData = chartData,
                     scrollState = scrollState,
                     zoomState = zoomState,
                     parentScrollInProgress = parentScrollInProgress,
-                    granularity = chartData.granularity,
                 )
             }
             Spacer(Modifier.height(MaterialTheme.spacing.small))
@@ -128,144 +120,129 @@ private fun AcwrChartContent(
     }
 }
 
+/** Everything the ACWR chart draws that depends only on the data, not on the current selection. */
+private class AcwrPlot(
+    val trimpPoints: List<DailyDataPoint>,
+    val ratioPoints: List<DailyDataPoint>,
+    val periodLabels: List<String>,
+    val rangeProviders: AcwrChartRangeProviders,
+    val bottomAxis: HorizontalAxis<Axis.Position.Horizontal.Bottom>,
+) {
+    val hasData = trimpPoints.any { it.value != null } || ratioPoints.any { it.value != null }
+}
+
+@Composable
+private fun rememberAcwrPlot(chartData: AcwrChartData): AcwrPlot {
+    val granularity = chartData.granularity
+    val rangeStartMs = chartData.rangeStartMs
+    val trimpPoints = rememberOrdinalRemappedPoints(chartData.trimpPoints, granularity)
+    val ratioPoints = rememberOrdinalRemappedPoints(chartData.ratioPoints, granularity)
+    val periodLabels = rememberPeriodLabels(chartData.trimpPoints, rangeStartMs, granularity)
+    val xAxisRangeDays =
+        if (granularity == TrendGranularity.DAILY) chartData.rangeDays else chartData.trimpPoints.size
+    return AcwrPlot(
+        trimpPoints = trimpPoints,
+        ratioPoints = ratioPoints,
+        periodLabels = periodLabels,
+        rangeProviders = rememberAcwrRangeProviders(trimpPoints, ratioPoints, xAxisRangeDays),
+        bottomAxis =
+            rememberPeriodDateAxis(
+                remappedPoints = trimpPoints,
+                periodLabels = periodLabels,
+                rangeStartMs = rangeStartMs,
+                granularity = granularity,
+                xAxisRangeDays = xAxisRangeDays,
+            ),
+    )
+}
+
+@Composable
+private fun rememberTrimpAxis(): VerticalAxis<Axis.Position.Vertical.Start> {
+    val title = stringResource(R.string.workout_metric_trimp)
+    return VerticalAxis.rememberStart(
+        label = ChartDefaults.labelTextComponent(),
+        valueFormatter =
+            remember {
+                CartesianValueFormatter { _, value, _ -> MetricFormatter.roundTrimp(value.toFloat()).toString() }
+            },
+        titleComponent = ChartDefaults.axisLabelTextComponent(),
+        title = { title },
+        itemPlacer = rememberCountItemPlacer(5),
+        guideline = ChartDefaults.guidelineComponent(),
+    )
+}
+
+@Composable
+private fun rememberRatioAxis(): VerticalAxis<Axis.Position.Vertical.End> {
+    val title = stringResource(R.string.workout_metric_strain)
+    return VerticalAxis.rememberEnd(
+        label = ChartDefaults.labelTextComponent(),
+        valueFormatter =
+            remember { CartesianValueFormatter { _, value, _ -> MetricFormatter.formatStrain(value.toFloat()) } },
+        titleComponent = ChartDefaults.axisLabelTextComponent(),
+        title = { title },
+        itemPlacer = rememberCountItemPlacer(5),
+        guideline = null,
+    )
+}
+
 @Composable
 private fun AcwrChart(
-    trimpPoints: List<DailyDataPoint>,
-    ratioPoints: List<DailyDataPoint>,
-    rangeStartMs: Long,
-    rangeDays: Int,
+    chartData: AcwrChartData,
     scrollState: VicoScrollState,
     zoomState: VicoZoomState,
-    modifier: Modifier = Modifier,
-    parentScrollInProgress: () -> Boolean = { false },
-    granularity: TrendGranularity = TrendGranularity.DAILY,
+    parentScrollInProgress: () -> Boolean,
 ) {
-    var selectedState by remember(trimpPoints, ratioPoints, rangeStartMs) { mutableStateOf<AcwrSelectedState?>(null) }
+    var selectedState by remember(chartData.trimpPoints, chartData.ratioPoints, chartData.rangeStartMs) {
+        mutableStateOf<AcwrSelectedState?>(null)
+    }
     AutoDismissChartSelection(scrollState, parentScrollInProgress) { selectedState = null }
-
     var layerBounds by remember { mutableStateOf<Rect?>(null) }
-    val invisibleMarker = rememberBoundsTrackingMarker { layerBounds = it }
 
-    val periodLabels = rememberPeriodLabels(trimpPoints, rangeStartMs, granularity)
-    val tooltipState = rememberAcwrTooltipData(selectedState, rangeStartMs, granularity, periodLabels)
-
-    val remappedTrimpPoints = rememberOrdinalRemappedPoints(trimpPoints, granularity)
-    val remappedRatioPoints = rememberOrdinalRemappedPoints(ratioPoints, granularity)
-    val xAxisRangeDays =
-        remember(trimpPoints, granularity) {
-            if (granularity == TrendGranularity.DAILY) rangeDays else trimpPoints.size
-        }
-
-    val trimpAxisFormatter =
-        remember {
-            CartesianValueFormatter { _, value, _ -> MetricFormatter.roundTrimp(value.toFloat()).toString() }
-        }
-    val ratioAxisFormatter =
-        remember {
-            CartesianValueFormatter { _, value, _ -> MetricFormatter.formatStrain(value.toFloat()) }
-        }
-
-    val modelProducer = rememberAcwrModelProducer(remappedTrimpPoints, remappedRatioPoints)
-    val rangeProviders = rememberAcwrRangeProviders(remappedTrimpPoints, remappedRatioPoints, xAxisRangeDays)
-    val xAxisFormatter = rememberPeriodAxisFormatter(periodLabels, rangeStartMs, granularity)
-
-    val ratioLine =
-        rememberCubicLineCartesianLayer(
-            lineColor = MaterialTheme.colorScheme.tertiary,
-            rangeProvider = rangeProviders.ratioRangeProvider,
-        )
-    val trimpColumn =
-        rememberRoundedColumnCartesianLayer(
-            columnColor = MaterialTheme.colorScheme.primary,
-            rangeProvider = rangeProviders.trimpRangeProvider,
-        )
-
-    val markerVisibilityListener =
-        rememberAcwrMarkerVisibilityListener(
-            trimpPoints = remappedTrimpPoints,
-            ratioPoints = remappedRatioPoints,
-            onStateChanged = { selectedState = it },
-        )
+    val plot = rememberAcwrPlot(chartData)
     val markerController = rememberLongPressMarkerController()
+    val trimpColor = MaterialTheme.colorScheme.primary
+    val ratioColor = MaterialTheme.colorScheme.tertiary
 
-    val chartHeight = 220.dp
-    val trimpTitle = stringResource(R.string.workout_metric_trimp)
-    val strainTitle = stringResource(R.string.workout_metric_strain)
-    val hasData =
-        remember(remappedTrimpPoints, remappedRatioPoints) {
-            remappedTrimpPoints.any { it.value != null } || remappedRatioPoints.any { it.value != null }
-        }
-    val chartModifier = if (hasData) modifier.testTag("AcwrChart") else modifier
-
-    val explicitOffsets =
-        remember(remappedTrimpPoints, granularity) {
-            val isDaily = granularity == TrendGranularity.DAILY
-            if (isDaily) emptyList() else remappedTrimpPoints.map { it.dayOffset }.distinct().sorted()
-        }
-    val bottomItemPlacer =
-        ChartDefaults.rememberTrendAxisItemPlacer(
-            rangeDays = xAxisRangeDays,
-            granularity = granularity,
-            rangeStartMs = rangeStartMs,
-            explicitPointOffsets = explicitOffsets,
-        )
-
-    Box(modifier = chartModifier.fillMaxWidth()) {
+    Box(modifier = (if (plot.hasData) Modifier.testTag("AcwrChart") else Modifier).fillMaxWidth()) {
         CartesianChartHost(
             chart =
                 rememberCartesianChart(
-                    trimpColumn,
-                    ratioLine,
-                    startAxis =
-                        VerticalAxis.rememberStart(
-                            label = ChartDefaults.labelTextComponent(),
-                            valueFormatter = trimpAxisFormatter,
-                            titleComponent = ChartDefaults.axisLabelTextComponent(),
-                            title = { trimpTitle },
-                            itemPlacer = rememberCountItemPlacer(5),
-                            guideline = ChartDefaults.guidelineComponent(),
+                    rememberRoundedColumnCartesianLayer(
+                        columnColor = trimpColor,
+                        rangeProvider = plot.rangeProviders.trimpRangeProvider,
+                    ),
+                    rememberCubicLineCartesianLayer(
+                        lineColor = ratioColor,
+                        rangeProvider = plot.rangeProviders.ratioRangeProvider,
+                    ),
+                    startAxis = rememberTrimpAxis(),
+                    endAxis = rememberRatioAxis(),
+                    bottomAxis = plot.bottomAxis,
+                    marker = rememberBoundsTrackingMarker { layerBounds = it },
+                    markerVisibilityListener =
+                        rememberAcwrMarkerVisibilityListener(
+                            trimpPoints = plot.trimpPoints,
+                            ratioPoints = plot.ratioPoints,
+                            onStateChanged = { selectedState = it },
                         ),
-                    endAxis =
-                        VerticalAxis.rememberEnd(
-                            label = ChartDefaults.labelTextComponent(),
-                            valueFormatter = ratioAxisFormatter,
-                            titleComponent = ChartDefaults.axisLabelTextComponent(),
-                            title = { strainTitle },
-                            itemPlacer = rememberCountItemPlacer(5),
-                            guideline = null,
-                        ),
-                    bottomAxis =
-                        HorizontalAxis.rememberBottom(
-                            label = ChartDefaults.labelTextComponent(),
-                            valueFormatter = xAxisFormatter,
-                            itemPlacer = bottomItemPlacer,
-                            guideline = ChartDefaults.guidelineComponent(),
-                        ),
-                    marker = invisibleMarker,
-                    markerVisibilityListener = markerVisibilityListener,
                     markerController = markerController,
                 ),
-            modelProducer = modelProducer,
+            modelProducer = rememberAcwrModelProducer(plot.trimpPoints, plot.ratioPoints),
             scrollState = scrollState,
             zoomState = zoomState,
-            modifier = Modifier.fillMaxWidth().height(chartHeight).then(markerController.scrubGate),
+            modifier = Modifier.fillMaxWidth().height(CHART_HEIGHT).then(markerController.scrubGate),
         )
-
         AcwrChartOverlay(
-            selectedState = selectedState?.withComputedLineCanvasY(rangeProviders.ratioAxisMax, layerBounds),
-            trimpColor = MaterialTheme.colorScheme.primary,
-            ratioColor = MaterialTheme.colorScheme.tertiary,
+            selectedState = selectedState?.withComputedLineCanvasY(plot.rangeProviders.ratioAxisMax, layerBounds),
+            trimpColor = trimpColor,
+            ratioColor = ratioColor,
             layerBounds = layerBounds,
-            chartHeight = chartHeight,
+            chartHeight = CHART_HEIGHT,
             modifier = Modifier.fillMaxWidth(),
         )
-
-        tooltipState?.let { data ->
-            DataPointTooltip(
-                isVisible = true,
-                data = data,
-                onDismissRequest = { selectedState = null },
-            )
+        rememberAcwrTooltipData(selectedState, chartData.rangeStartMs, chartData.granularity, plot.periodLabels)?.let {
+            DataPointTooltip(isVisible = true, data = it, onDismissRequest = { selectedState = null })
         }
     }
 }

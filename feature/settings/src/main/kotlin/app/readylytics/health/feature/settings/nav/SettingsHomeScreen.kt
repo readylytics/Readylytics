@@ -1,27 +1,39 @@
 package app.readylytics.health.feature.settings.nav
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import app.readylytics.health.core.designsystem.cardContainer
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.feature.settings.R
 import app.readylytics.health.feature.settings.search.ResolvedSearchItem
@@ -67,7 +79,7 @@ private fun SettingsSearchBar(
     searchQuery: String,
     onSearchQueryChanged: (String) -> Unit,
 ) {
-    OutlinedTextField(
+    TextField(
         value = searchQuery,
         onValueChange = onSearchQueryChanged,
         modifier =
@@ -83,25 +95,34 @@ private fun SettingsSearchBar(
         },
         trailingIcon = {
             if (searchQuery.isNotEmpty()) {
-                IconButton(onClick = { onSearchQueryChanged("") }) {
+                IconButton(onClick = { onSearchQueryChanged("") }, shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.accessibility_clear))
                 }
             }
         },
-        shape = MaterialTheme.shapes.large,
+        shape = CircleShape,
         singleLine = true,
+        colors =
+            TextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+            ),
     )
 }
 
 @Composable
 private fun CategoryList(onCategorySelected: (SettingsCategoryId) -> Unit) {
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
-        items(items = SettingsCategoryId.entries, key = { it.name }) { category ->
-            ListItem(
-                headlineContent = { Text(stringResource(category.titleRes)) },
-                supportingContent = { Text(stringResource(category.subtitleRes)) },
-                leadingContent = { Icon(category.icon, contentDescription = null) },
-                modifier = Modifier.fillMaxWidth().clickableSettingsRow { onCategorySelected(category) },
+    val categories = SettingsCategoryId.entries
+    SettingsList {
+        itemsIndexed(items = categories, key = { _, category -> category.name }) { index, category ->
+            SettingsRow(
+                title = stringResource(category.titleRes),
+                subtitle = stringResource(category.subtitleRes),
+                shapes = ListItemDefaults.segmentedShapes(index = index, count = categories.size),
+                onClick = { onCategorySelected(category) },
+                icon = category.icon,
             )
         }
     }
@@ -122,21 +143,48 @@ private fun SearchResultsList(
         )
         return
     }
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
-        items(items = results, key = { it.id }) { result ->
-            ListItem(
-                headlineContent = { Text(result.label) },
-                supportingContent = { Text(stringResource(result.categoryId.titleRes)) },
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clickableSettingsRow {
-                            focusManager.clearFocus()
-                            onSearchResultSelected(result)
-                        },
+    SettingsList {
+        itemsIndexed(items = results, key = { _, result -> result.id }) { index, result ->
+            SettingsRow(
+                title = result.label,
+                subtitle = stringResource(result.categoryId.titleRes),
+                shapes = ListItemDefaults.segmentedShapes(index = index, count = results.size),
+                onClick = {
+                    focusManager.clearFocus()
+                    onSearchResultSelected(result)
+                },
             )
         }
     }
 }
 
-private fun Modifier.clickableSettingsRow(onClick: () -> Unit): Modifier = this.clickable(onClick = onClick)
+@Composable
+private fun SettingsList(content: LazyListScope.() -> Unit) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = settingsListPadding(),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+        content = content,
+    )
+}
+
+@Composable
+private fun SettingsRow(
+    title: String,
+    subtitle: String,
+    shapes: ListItemShapes,
+    onClick: () -> Unit,
+    icon: ImageVector? = null,
+) {
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = shapes,
+        leadingContent = icon?.let { { Icon(imageVector = it, contentDescription = null) } },
+        // One line each, so every row in the list has the same height.
+        supportingContent = { Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.cardContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}

@@ -6,6 +6,7 @@ import app.readylytics.health.core.model.data.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.dashboard.CardId
 import app.readylytics.health.core.model.domain.model.MetricStatus
 import app.readylytics.health.core.model.domain.model.SleepSessionSummary
+import app.readylytics.health.core.ui.common.DeltaOutcome
 import app.readylytics.health.core.ui.components.GOAL_FILL_CAP_FRACTION
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricUnavailableReason
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricVisual
@@ -195,6 +196,8 @@ class DashboardMetricPresentationVitalsTest : DashboardMetricPresentationFactory
         assertEquals("↑ 1 bpm", sleepRhr.secondaryText)
         assertEquals(MetricStatus.WARNING, restingHr.status)
         assertEquals("↑ 6 bpm", restingHr.secondaryText)
+        assertEquals("A higher heart rate is worse", DeltaOutcome.WORSENED, sleepRhr.deltaOutcome)
+        assertEquals("A higher heart rate is worse", DeltaOutcome.WORSENED, restingHr.deltaOutcome)
         assertEquals(50f, (sleepRhr.visual as UniversalMetricVisual.PersonalBaseline).baselineValue)
         assertEquals(56f, (restingHr.visual as UniversalMetricVisual.PersonalBaseline).baselineValue)
     }

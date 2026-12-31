@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,7 +54,7 @@ fun PermissionsRequiredScreen(
 private fun PermissionsHeader() {
     Text(
         text = stringResource(R.string.onboarding_permissions_required_title),
-        style = MaterialTheme.typography.headlineSmall,
+        style = MaterialTheme.typography.headlineSmallEmphasized,
         textAlign = TextAlign.Center,
     )
 }
@@ -92,6 +93,7 @@ private fun PermissionsActionButtons(
 ) {
     Button(
         onClick = onOpenSettingsClick,
+        shapes = ButtonDefaults.shapes(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(stringResource(R.string.onboarding_open_hc_settings))
@@ -99,7 +101,7 @@ private fun PermissionsActionButtons(
 
     Spacer(Modifier.height(MaterialTheme.spacing.small))
 
-    TextButton(onClick = onRecheckPermissionsClick) {
+    TextButton(onClick = onRecheckPermissionsClick, shapes = ButtonDefaults.shapes()) {
         Text(stringResource(R.string.onboarding_recheck_permissions))
     }
 }

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -27,20 +25,26 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.spacing
+import app.readylytics.health.core.ui.common.valueWithUnit
+import app.readylytics.health.core.ui.components.CardTitle
 import app.readylytics.health.core.ui.components.ChartDefaults
 import app.readylytics.health.core.ui.components.DataPointTooltip
 import app.readylytics.health.core.ui.components.DataPointTooltipData
 import app.readylytics.health.core.ui.components.InvisibleMarker
+import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.core.ui.components.VicoChartTooltipOverlay
 import app.readylytics.health.core.ui.components.dismissOnMultiTouch
+import app.readylytics.health.core.ui.components.rememberChartLine
 import app.readylytics.health.core.ui.components.rememberChartMarkerVisibilityListener
 import app.readylytics.health.core.ui.components.rememberLongPressMarkerController
 import app.readylytics.health.feature.workouts.R
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.CartesianDrawingContext
 import com.patrykandpatrick.vico.compose.cartesian.Zoom
+import com.patrykandpatrick.vico.compose.cartesian.axis.Axis
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
@@ -48,15 +52,15 @@ import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvi
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
 import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
-import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
-import com.patrykandpatrick.vico.compose.common.Fill
 import kotlin.math.roundToInt
 import app.readylytics.health.core.ui.R as CoreUiR
 
 private const val TARGET_X_AXIS_LABELS = 6
+private const val RANGE_PADDING_BPM = 5.0
+private val CHART_HEIGHT = 200.dp
 
 @Composable
 fun TrimpBreakdownChart(
@@ -64,16 +68,9 @@ fun TrimpBreakdownChart(
     durationMinutes: Int,
     parentScrollInProgress: () -> Boolean = { false },
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-    ) {
+    NeutralCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(MaterialTheme.spacing.medium)) {
-            Text(
-                text = stringResource(CoreUiR.string.heart_rate_title),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            CardTitle(text = stringResource(CoreUiR.string.heart_rate_title))
             Spacer(Modifier.height(MaterialTheme.spacing.medium))
             if (chartData.isEmpty()) {
                 Text(stringResource(R.string.message_no_hr_data))
@@ -84,263 +81,211 @@ fun TrimpBreakdownChart(
     }
 }
 
+/** The tapped point of [chartData], with the canvas position its tooltip points at. */
+private class HrChartSelection(
+    private val chartData: List<Pair<Double, Double>>,
+) {
+    var index by mutableStateOf<Int?>(null)
+        private set
+    var pointOffset by mutableStateOf<Offset?>(null)
+        private set
+
+    val point: Pair<Double, Double>? get() = index?.let(chartData::getOrNull)
+
+    fun selectAtMinute(
+        minute: Int,
+        canvasOffset: Offset,
+    ) {
+        pointOffset = canvasOffset
+        index =
+            chartData.indexOfFirst { it.first.roundToInt() == minute }.takeIf { it != -1 }
+                ?: chartData.indexOfFirst { it.first >= minute }.coerceAtLeast(0)
+    }
+
+    fun selectPrevious() {
+        index = index?.minus(1)?.takeIf { it >= 0 } ?: chartData.lastIndex
+    }
+
+    fun selectNext() {
+        index = index?.plus(1)?.takeIf { it <= chartData.lastIndex } ?: 0
+    }
+
+    fun clear() {
+        index = null
+        pointOffset = null
+    }
+}
+
 @Composable
 private fun HrChart(
     chartData: List<Pair<Double, Double>>,
     durationMinutes: Int,
-    parentScrollInProgress: () -> Boolean = { false },
+    parentScrollInProgress: () -> Boolean,
 ) {
-    var tooltipState by remember { mutableStateOf<DataPointTooltipData?>(null) }
-    var selectedPointOffset by remember { mutableStateOf<Offset?>(null) }
-    var selectedIndex by remember { mutableStateOf<Int?>(null) }
+    val selection = remember(chartData) { HrChartSelection(chartData) }
 
-    LaunchedEffect(tooltipState) {
-        if (tooltipState == null) {
-            selectedPointOffset = null
-            selectedIndex = null
-        }
-    }
-
-    LaunchedEffect(selectedIndex) {
-        val idx = selectedIndex
-        if (idx != null && idx in chartData.indices) {
-            val point = chartData[idx]
-            val minute = point.first.toInt()
-            val bpm = point.second.toInt()
-            tooltipState =
-                DataPointTooltipData(
-                    valueText = "$bpm bpm",
-                    dateText = "$minute min",
-                    offset =
-                        selectedPointOffset?.let {
-                            androidx.compose.ui.unit
-                                .IntOffset(it.x.toInt(), it.y.toInt())
-                        } ?: androidx.compose.ui.unit
-                            .IntOffset(0, 0),
-                )
-        } else {
-            tooltipState = null
-            selectedPointOffset = null
-        }
-    }
-
-    // Clear tooltip when the parent list scrolls vertically
+    // Clear the tooltip when the parent list scrolls vertically.
     val currentParentScrollInProgress by rememberUpdatedState(parentScrollInProgress)
+    // Gesture handlers outlive a data change, so they must look up the current selection.
+    val currentSelection by rememberUpdatedState(selection)
     LaunchedEffect(Unit) {
-        snapshotFlow { currentParentScrollInProgress() }.collect { inProgress ->
-            if (inProgress) {
-                tooltipState = null
-                selectedPointOffset = null
-            }
-        }
+        snapshotFlow { currentParentScrollInProgress() }.collect { if (it) currentSelection.clear() }
     }
 
-    val modelProducer = remember { CartesianChartModelProducer() }
-
-    LaunchedEffect(chartData) {
-        if (chartData.isEmpty()) return@LaunchedEffect
-        modelProducer.runTransaction {
-            lineModel {
-                series(
-                    x = chartData.map { it.first },
-                    y = chartData.map { it.second },
-                )
-            }
-        }
-    }
-
-    val labelMinutes =
-        remember(durationMinutes) {
-            computeLabelMinutes(durationMinutes, TARGET_X_AXIS_LABELS)
-        }
-
-    val itemPlacer =
-        remember(labelMinutes) {
-            val base =
-                HorizontalAxis.ItemPlacer.aligned(
-                    spacing = { 1 },
-                    addExtremeLabelPadding = true,
-                )
-            object : HorizontalAxis.ItemPlacer by base {
-                override fun getLabelValues(
-                    context: CartesianDrawingContext,
-                    visibleXRange: ClosedFloatingPointRange<Double>,
-                    fullXRange: ClosedFloatingPointRange<Double>,
-                    maxLabelWidth: Float,
-                ): List<Double> = labelMinutes.filter { it in fullXRange }
-            }
-        }
-
-    val rangeProvider =
-        remember(chartData) {
-            val values = chartData.map { it.second }
-            val lo = values.minOrNull() ?: 0.0
-            val hi = values.maxOrNull() ?: 0.0
-            CartesianLayerRangeProvider.fixed(
-                minY = (lo - 5.0).coerceAtLeast(0.0),
-                maxY = hi + 5.0,
-            )
-        }
-
-    val minutesLabel = stringResource(R.string.label_minutes)
-    val labelComponent = ChartDefaults.labelTextComponent()
-    val axisLabelComponent = ChartDefaults.axisLabelTextComponent()
-    val guidelineComponent = ChartDefaults.guidelineComponent()
-
-    val markerVisibilityListener =
-        rememberChartMarkerVisibilityListener(
-            onPointSelected = { x, y, canvasX, canvasY ->
-                val minute = x.toInt().coerceIn(0, durationMinutes - 1)
-                selectedPointOffset = Offset(canvasX, canvasY)
-                val idx =
-                    chartData.indexOfFirst { it.first.roundToInt() == minute }.takeIf { it != -1 }
-                        ?: chartData.indexOfFirst { it.first >= minute }.takeIf { it != -1 }
-                        ?: 0
-                selectedIndex = idx
-            },
-        )
     val markerController = rememberLongPressMarkerController()
-    val prevActionLabel = stringResource(CoreUiR.string.action_previous_point)
-    val nextActionLabel = stringResource(CoreUiR.string.action_next_point)
-    val clearActionLabel = stringResource(CoreUiR.string.action_clear_selection)
-
-    val customActionsList =
-        remember(selectedIndex, chartData) {
-            val list = mutableListOf<CustomAccessibilityAction>()
-            if (chartData.isNotEmpty()) {
-                list.add(
-                    CustomAccessibilityAction(prevActionLabel) {
-                        val curr = selectedIndex ?: -1
-                        selectedIndex =
-                            if (curr > 0) {
-                                curr - 1
-                            } else {
-                                chartData.lastIndex
-                            }
-                        true
-                    },
-                )
-                list.add(
-                    CustomAccessibilityAction(nextActionLabel) {
-                        val curr = selectedIndex ?: -1
-                        selectedIndex =
-                            if (curr != -1 && curr < chartData.lastIndex) {
-                                curr + 1
-                            } else {
-                                0
-                            }
-                        true
-                    },
-                )
-            }
-            if (selectedIndex != null) {
-                list.add(
-                    CustomAccessibilityAction(clearActionLabel) {
-                        selectedIndex = null
-                        true
-                    },
-                )
-            }
-            list
-        }
-
-    val chartSummary = stringResource(R.string.chart_accessibility_trimp_summary)
-    val selectedValueDescription =
-        selectedIndex?.let { idx ->
-            val point = chartData.getOrNull(idx)
-            if (point != null) {
-                stringResource(
-                    R.string.chart_accessibility_selected_trimp,
-                    "${point.second.toInt()} bpm",
-                    "${point.first.toInt()} min",
-                )
-            } else {
-                null
-            }
-        } ?: stringResource(CoreUiR.string.chart_accessibility_no_selection)
-
     Box(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .testTag("TrimpBreakdownChartCanvas")
-                .semantics {
-                    contentDescription = chartSummary
-                    stateDescription = selectedValueDescription
-                    customActions = customActionsList
-                }.dismissOnMultiTouch {
-                    tooltipState = null
-                    selectedPointOffset = null
-                },
+                .hrChartSemantics(selection)
+                .dismissOnMultiTouch { currentSelection.clear() },
     ) {
         CartesianChartHost(
             chart =
                 rememberCartesianChart(
-                    rememberLineCartesianLayer(
-                        lineProvider =
-                            LineCartesianLayer.LineProvider.series(
-                                LineCartesianLayer.rememberLine(
-                                    fill = LineCartesianLayer.LineFill.single(Fill(MaterialTheme.colorScheme.primary)),
-                                    areaFill =
-                                        LineCartesianLayer.AreaFill.single(
-                                            Fill(
-                                                brush =
-                                                    Brush.verticalGradient(
-                                                        colors =
-                                                            listOf(
-                                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
-                                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.0f),
-                                                            ),
-                                                    ),
-                                            ),
-                                        ),
-                                    interpolator = LineCartesianLayer.Interpolator.cubic(0.2f),
-                                ),
-                            ),
-                        rangeProvider = rangeProvider,
-                    ),
-                    startAxis =
-                        VerticalAxis.rememberStart(
-                            label = labelComponent,
-                            title = { "bpm" },
-                            titleComponent = axisLabelComponent,
-                            guideline = guidelineComponent,
-                            valueFormatter = CartesianValueFormatter { _, value, _ -> value.roundToInt().toString() },
-                        ),
-                    bottomAxis =
-                        HorizontalAxis.rememberBottom(
-                            label = labelComponent,
-                            title = { minutesLabel },
-                            titleComponent = axisLabelComponent,
-                            guideline = guidelineComponent,
-                            valueFormatter = CartesianValueFormatter { _, value, _ -> value.roundToInt().toString() },
-                            itemPlacer = itemPlacer,
-                        ),
+                    rememberHrLineLayer(chartData),
+                    startAxis = rememberBpmAxis(),
+                    bottomAxis = rememberMinutesAxis(durationMinutes),
                     marker = InvisibleMarker,
-                    markerVisibilityListener = markerVisibilityListener,
+                    markerVisibilityListener =
+                        rememberChartMarkerVisibilityListener(
+                            onPointSelected = { x, _, canvasX, canvasY ->
+                                val minute = x.toInt().coerceIn(0, durationMinutes - 1)
+                                currentSelection.selectAtMinute(minute, Offset(canvasX, canvasY))
+                            },
+                        ),
                     markerController = markerController,
                 ),
-            modelProducer = modelProducer,
-            zoomState =
-                rememberVicoZoomState(
-                    zoomEnabled = false,
-                    initialZoom = Zoom.Content,
-                ),
-            modifier = Modifier.fillMaxWidth().height(200.dp).then(markerController.scrubGate),
+            modelProducer = rememberHrModelProducer(chartData),
+            zoomState = rememberVicoZoomState(zoomEnabled = false, initialZoom = Zoom.Content),
+            modifier = Modifier.fillMaxWidth().height(CHART_HEIGHT).then(markerController.scrubGate),
         )
 
         VicoChartTooltipOverlay(
-            selectedPointOffset = selectedPointOffset,
-            modifier = Modifier.fillMaxWidth().height(200.dp),
+            selectedPointOffset = selection.pointOffset,
+            modifier = Modifier.fillMaxWidth().height(CHART_HEIGHT),
         )
 
-        if (tooltipState != null) {
+        selection.point?.let { (minute, bpm) ->
+            val offset = selection.pointOffset ?: Offset.Zero
             DataPointTooltip(
                 isVisible = true,
-                data = tooltipState!!,
-                onDismissRequest = { tooltipState = null },
+                data =
+                    DataPointTooltipData(
+                        valueText = valueWithUnit(bpm.toInt().toString(), CoreUiR.string.unit_bpm),
+                        dateText = valueWithUnit(minute.toInt().toString(), CoreUiR.string.unit_minutes),
+                        offset = IntOffset(offset.x.toInt(), offset.y.toInt()),
+                    ),
+                onDismissRequest = selection::clear,
             )
         }
+    }
+}
+
+@Composable
+private fun Modifier.hrChartSemantics(selection: HrChartSelection): Modifier {
+    val previousLabel = stringResource(CoreUiR.string.action_previous_point)
+    val nextLabel = stringResource(CoreUiR.string.action_next_point)
+    val clearLabel = stringResource(CoreUiR.string.action_clear_selection)
+    val summary = stringResource(R.string.chart_accessibility_trimp_summary)
+    val selectedDescription =
+        selection.point?.let { (minute, bpm) ->
+            stringResource(
+                R.string.chart_accessibility_selected_trimp,
+                valueWithUnit(bpm.toInt().toString(), CoreUiR.string.unit_bpm),
+                valueWithUnit(minute.toInt().toString(), CoreUiR.string.unit_minutes),
+            )
+        } ?: stringResource(CoreUiR.string.chart_accessibility_no_selection)
+    val actions =
+        buildList {
+            add(selectionAction(previousLabel, selection::selectPrevious))
+            add(selectionAction(nextLabel, selection::selectNext))
+            if (selection.index != null) add(selectionAction(clearLabel, selection::clear))
+        }
+    return semantics {
+        contentDescription = summary
+        stateDescription = selectedDescription
+        customActions = actions
+    }
+}
+
+private fun selectionAction(
+    label: String,
+    onAction: () -> Unit,
+) = CustomAccessibilityAction(label) {
+    onAction()
+    true
+}
+
+@Composable
+private fun rememberHrModelProducer(chartData: List<Pair<Double, Double>>): CartesianChartModelProducer {
+    val modelProducer = remember { CartesianChartModelProducer() }
+    LaunchedEffect(chartData) {
+        modelProducer.runTransaction {
+            lineModel { series(x = chartData.map { it.first }, y = chartData.map { it.second }) }
+        }
+    }
+    return modelProducer
+}
+
+@Composable
+private fun rememberHrLineLayer(chartData: List<Pair<Double, Double>>): LineCartesianLayer {
+    val rangeProvider =
+        remember(chartData) {
+            val values = chartData.map { it.second }
+            CartesianLayerRangeProvider.fixed(
+                minY = ((values.minOrNull() ?: 0.0) - RANGE_PADDING_BPM).coerceAtLeast(0.0),
+                maxY = (values.maxOrNull() ?: 0.0) + RANGE_PADDING_BPM,
+            )
+        }
+    val lineColor = MaterialTheme.colorScheme.primary
+    return rememberLineCartesianLayer(
+        lineProvider =
+            LineCartesianLayer.LineProvider.series(
+                rememberChartLine(lineColor),
+            ),
+        rangeProvider = rangeProvider,
+    )
+}
+
+private val WholeNumberFormatter = CartesianValueFormatter { _, value, _ -> value.roundToInt().toString() }
+
+@Composable
+private fun rememberBpmAxis(): VerticalAxis<Axis.Position.Vertical.Start> {
+    val bpmLabel = stringResource(CoreUiR.string.unit_bpm)
+    return VerticalAxis.rememberStart(
+        label = ChartDefaults.labelTextComponent(),
+        title = { bpmLabel },
+        titleComponent = ChartDefaults.axisLabelTextComponent(),
+        guideline = ChartDefaults.guidelineComponent(),
+        valueFormatter = WholeNumberFormatter,
+    )
+}
+
+@Composable
+private fun rememberMinutesAxis(durationMinutes: Int): HorizontalAxis<Axis.Position.Horizontal.Bottom> {
+    val minutesLabel = stringResource(R.string.label_minutes)
+    return HorizontalAxis.rememberBottom(
+        label = ChartDefaults.labelTextComponent(),
+        title = { minutesLabel },
+        titleComponent = ChartDefaults.axisLabelTextComponent(),
+        guideline = ChartDefaults.guidelineComponent(),
+        valueFormatter = WholeNumberFormatter,
+        itemPlacer = remember(durationMinutes) { minuteItemPlacer(durationMinutes) },
+    )
+}
+
+private fun minuteItemPlacer(durationMinutes: Int): HorizontalAxis.ItemPlacer {
+    val labelMinutes = computeLabelMinutes(durationMinutes, TARGET_X_AXIS_LABELS)
+    val base = HorizontalAxis.ItemPlacer.aligned(spacing = { 1 }, addExtremeLabelPadding = true)
+    return object : HorizontalAxis.ItemPlacer by base {
+        override fun getLabelValues(
+            context: CartesianDrawingContext,
+            visibleXRange: ClosedFloatingPointRange<Double>,
+            fullXRange: ClosedFloatingPointRange<Double>,
+            maxLabelWidth: Float,
+        ): List<Double> = labelMinutes.filter { it in fullXRange }
     }
 }
 
@@ -348,13 +293,13 @@ private fun computeLabelMinutes(
     durationMinutes: Int,
     target: Int,
 ): List<Double> {
-    if (durationMinutes <= 0) return listOf(0.0)
     val intervals = (target - 1).coerceAtLeast(1)
-    if (durationMinutes <= intervals) {
-        return (0..durationMinutes).map { it.toDouble() }
+    return when {
+        durationMinutes <= 0 -> listOf(0.0)
+        durationMinutes <= intervals -> (0..durationMinutes).map { it.toDouble() }
+        else -> {
+            val step = durationMinutes.toDouble() / intervals
+            (0..intervals).map { (it * step).roundToInt().toDouble() }.distinct()
+        }
     }
-    val step = durationMinutes.toDouble() / intervals
-    return (0..intervals)
-        .map { (it * step).roundToInt().toDouble() }
-        .distinct()
 }

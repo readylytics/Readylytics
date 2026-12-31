@@ -7,11 +7,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.ui.components.ChartDefaults
 import app.readylytics.health.core.ui.components.InvisibleMarker
+import app.readylytics.health.core.ui.components.rememberChartLine
 import app.readylytics.health.core.ui.components.rememberChartMarkerVisibilityListener
 import app.readylytics.health.core.ui.components.rememberLongPressMarkerController
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChart
@@ -25,18 +25,15 @@ import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvi
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
 import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
-import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerController
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
-import com.patrykandpatrick.vico.compose.common.Fill
 
 internal val DistanceChartHeight = 200.dp
 
 private const val MIN_X_SPAN = 0.1
 private const val X_STEP = 0.1
-private const val LINE_CURVATURE = 0.2f
 
 @Composable
 internal fun DistanceSeriesCartesianChart(
@@ -91,7 +88,7 @@ private fun rememberDistanceCartesianChart(
         )
     return rememberCartesianChart(
         rememberLineCartesianLayer(
-            lineProvider = LineCartesianLayer.LineProvider.series(rememberSeriesLine(lineColor, kind.areaAlpha)),
+            lineProvider = LineCartesianLayer.LineProvider.series(rememberChartLine(lineColor, kind.areaAlpha)),
             rangeProvider = rememberDistanceRangeProvider(points, kind, maxDistance),
         ),
         startAxis = rememberDistanceStartAxis(kind, units),
@@ -118,24 +115,6 @@ private fun rememberDistanceRangeProvider(
             maxY = yRange.endInclusive,
         )
     }
-
-@Composable
-private fun rememberSeriesLine(
-    color: Color,
-    areaAlpha: Float,
-) = LineCartesianLayer.rememberLine(
-    fill = LineCartesianLayer.LineFill.single(Fill(color)),
-    areaFill =
-        LineCartesianLayer.AreaFill.single(
-            Fill(
-                brush =
-                    Brush.verticalGradient(
-                        colors = listOf(color.copy(alpha = areaAlpha), color.copy(alpha = 0.0f)),
-                    ),
-            ),
-        ),
-    interpolator = LineCartesianLayer.Interpolator.cubic(LINE_CURVATURE),
-)
 
 @Composable
 private fun rememberDistanceStartAxis(

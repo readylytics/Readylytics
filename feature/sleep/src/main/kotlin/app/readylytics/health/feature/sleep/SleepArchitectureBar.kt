@@ -17,131 +17,94 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.dimens
 import app.readylytics.health.core.designsystem.spacing
+import app.readylytics.health.core.model.domain.model.SleepStageType
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
 import app.readylytics.health.feature.sleep.R
 
 private data class StageSegment(
-    val label: String,
+    val stageType: String,
     val minutes: Int,
-    val color: @Composable () -> Color,
 )
+
+private val SEGMENT_GAP = 3.dp
+private val INNER_CORNER = 4.dp
+
+private fun SleepSessionData.stageSegments(): List<StageSegment> =
+    listOf(
+        StageSegment(SleepStageType.DEEP.value, deepSleepMinutes),
+        StageSegment(SleepStageType.REM.value, remSleepMinutes),
+        StageSegment(SleepStageType.LIGHT.value, lightSleepMinutes),
+        StageSegment(SleepStageType.AWAKE.value, awakeMinutes),
+    )
 
 @Composable
 fun SleepArchitectureBar(
     session: SleepSessionData?,
     modifier: Modifier = Modifier,
 ) {
-    val colorScheme = MaterialTheme.colorScheme
-    val deepColor = colorScheme.primary
-    val lightSleep = colorScheme.secondary
-    val remColor = colorScheme.tertiary
-    val awakeColor = colorScheme.error
-    val defaultCardContainer = colorScheme.surfaceContainerHighest
-    val outlineColor = colorScheme.outlineVariant
-    val onSurfaceVariant = colorScheme.onSurfaceVariant
-
-    val totalMinutes =
-        session?.let {
-            it.deepSleepMinutes + it.remSleepMinutes + it.lightSleepMinutes + it.awakeMinutes
-        } ?: 0
-
-    if (session == null || totalMinutes == 0) {
-        CalibrationBar(modifier = modifier, color = defaultCardContainer, onSurfaceVariant = onSurfaceVariant)
+    val segments = session?.stageSegments().orEmpty()
+    if (segments.sumOf { it.minutes } == 0) {
+        CalibrationBar(
+            modifier = modifier,
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         return
     }
 
-    val deepLabel = stringResource(R.string.sleep_stage_deep)
-    val remLabel = stringResource(R.string.sleep_stage_rem)
-    val lightLabel = stringResource(R.string.sleep_stage_light)
-    val awakeLabel = stringResource(R.string.sleep_stage_awake)
-
-    val segments =
-        listOf(
-            StageSegment(deepLabel, session.deepSleepMinutes) { deepColor },
-            StageSegment(remLabel, session.remSleepMinutes) { remColor },
-            StageSegment(lightLabel, session.lightSleepMinutes) { lightSleep },
-            StageSegment(awakeLabel, session.awakeMinutes) { awakeColor },
-        )
-
-    val resolvedColors = segments.map { it.color() }
-
-    val chartSummary = stringResource(R.string.chart_accessibility_sleep_architecture_summary)
-
     Column(modifier = modifier) {
-        Canvas(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(MaterialTheme.dimens.miniBarHeight)
-                    .semantics {
-                        contentDescription = chartSummary
-                    },
-        ) {
-            val totalWidth = size.width
-            val barHeight = size.height
-            val radius = barHeight / 2f
-
-            val clipRoundRect =
-                Path().apply {
-                    addRoundRect(
-                        RoundRect(
-                            left = 0f,
-                            top = 0f,
-                            right = totalWidth,
-                            bottom = barHeight,
-                            cornerRadius = CornerRadius(radius),
-                        ),
-                    )
-                }
-
-            clipPath(clipRoundRect) {
-                var xOffset = 0f
-                segments.forEachIndexed { index, segment ->
-                    val fraction = segment.minutes.toFloat() / totalMinutes
-                    val segmentWidth = totalWidth * fraction
-                    drawRect(
-                        color = resolvedColors[index],
-                        topLeft = Offset(xOffset, 0f),
-                        size = Size(segmentWidth, barHeight),
-                    )
-                    xOffset += segmentWidth
-                }
-            }
-
-            drawRoundRect(
-                color = outlineColor,
-                cornerRadius = CornerRadius(radius),
-                style = Stroke(width = 1.dp.toPx()),
-            )
-        }
-
+        StageBar(segments.filter { it.minutes > 0 })
         Spacer(Modifier.height(MaterialTheme.spacing.small))
-
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
-            segments.forEachIndexed { index, segment ->
+            segments.forEach { segment ->
                 StageLegendItem(
-                    color = resolvedColors[index],
-                    label = segment.label,
-                    duration = formatMinutes(segment.minutes),
-                    onSurfaceVariant = onSurfaceVariant,
+                    color = sleepStageColor(segment.stageType, MaterialTheme.colorScheme),
+                    label = stageDisplayName(segment.stageType),
+                    duration = formatStageDuration(segment.minutes),
                 )
             }
+        }
+    }
+}
+
+/** One segment per stage, sized by its share of the night; the bar's outer ends are fully round. */
+@Composable
+private fun StageBar(segments: List<StageSegment>) {
+    val chartSummary = stringResource(R.string.chart_accessibility_sleep_architecture_summary)
+    val colorScheme = MaterialTheme.colorScheme
+    Canvas(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(MaterialTheme.dimens.miniBarHeight)
+                .semantics { contentDescription = chartSummary },
+    ) {
+        val gap = SEGMENT_GAP.toPx()
+        val available = size.width - gap * (segments.size - 1)
+        val totalMinutes = segments.sumOf { it.minutes }
+        val outer = CornerRadius(size.height / 2f)
+        val inner = CornerRadius(INNER_CORNER.toPx())
+        var x = 0f
+        segments.forEachIndexed { index, segment ->
+            val width = available * segment.minutes / totalMinutes
+            val start = if (index == 0) outer else inner
+            val end = if (index == segments.lastIndex) outer else inner
+            val shape = RoundRect(Rect(x, 0f, x + width, size.height), start, end, end, start)
+            drawPath(Path().apply { addRoundRect(shape) }, sleepStageColor(segment.stageType, colorScheme))
+            x += width + gap
         }
     }
 }
@@ -178,7 +141,6 @@ private fun StageLegendItem(
     color: Color,
     label: String,
     duration: String,
-    onSurfaceVariant: Color,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Canvas(modifier = Modifier.size(8.dp)) {
@@ -189,19 +151,13 @@ private fun StageLegendItem(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 text = duration,
-                style = MaterialTheme.typography.labelSmall,
-                color = onSurfaceVariant,
+                style = MaterialTheme.typography.labelLargeEmphasized,
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
     }
-}
-
-private fun formatMinutes(minutes: Int): String {
-    val h = minutes / 60
-    val m = minutes % 60
-    return if (h > 0) "${h}h ${m}m" else "${m}m"
 }

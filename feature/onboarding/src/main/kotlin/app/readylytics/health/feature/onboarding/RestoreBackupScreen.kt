@@ -5,50 +5,38 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.unit.dp
 import androidx.documentfile.provider.DocumentFile
-import app.readylytics.health.core.designsystem.dimens
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.ui.common.resolveOrNull
+import app.readylytics.health.core.ui.components.DismissibleError
+import app.readylytics.health.core.ui.components.PasswordField
+import app.readylytics.health.core.ui.components.ProgressButton
 import app.readylytics.health.feature.onboarding.R
 import app.readylytics.health.core.ui.R as CoreR
 
@@ -104,7 +92,10 @@ fun RestoreBackupScreen(
             selectedUri = selectedUri,
             onRestoreClick = onRestoreClick,
         )
-        RestoreErrorSection(resolvedError = resolvedError, onDismissError = onDismissError)
+        resolvedError?.let { message ->
+            Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapSmall))
+            DismissibleError(message = message, onDismiss = onDismissError)
+        }
         Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapLarge))
         RestoreSubmitButton(
             selectedUri = selectedUri,
@@ -121,8 +112,9 @@ private fun RestoreFileSection(
     isBusy: Boolean,
     filePickerLauncher: androidx.activity.result.ActivityResultLauncher<Array<String>>,
 ) {
-    OutlinedButton(
+    FilledTonalButton(
         onClick = { filePickerLauncher.launch(arrayOf("*/*")) },
+        shapes = ButtonDefaults.shapes(),
         enabled = !isBusy,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -133,28 +125,17 @@ private fun RestoreFileSection(
 }
 
 @Composable
-private fun RestoreErrorSection(
-    resolvedError: String?,
-    onDismissError: () -> Unit,
-) {
-    if (resolvedError != null) {
-        Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapSmall))
-        RestoreErrorRow(resolvedError = resolvedError, onDismissError = onDismissError)
-    }
-}
-
-@Composable
 private fun RestoreHeader(
     onBack: () -> Unit,
     isBusy: Boolean,
 ) {
-    IconButton(onClick = onBack, enabled = !isBusy) {
+    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes(), enabled = !isBusy) {
         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(CoreR.string.back))
     }
     Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapSmall))
     Text(
         text = stringResource(R.string.onboarding_restore_title),
-        style = MaterialTheme.typography.headlineSmall,
+        style = MaterialTheme.typography.headlineSmallEmphasized,
     )
     Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapSmall))
     Text(
@@ -171,21 +152,13 @@ private fun RestoreSubmitButton(
     isBusy: Boolean,
     onRestoreClick: (uri: Uri, password: String) -> Unit,
 ) {
-    Button(
+    ProgressButton(
+        text = stringResource(R.string.onboarding_restore_button),
         onClick = { selectedUri?.let { onRestoreClick(it, password) } },
         enabled = selectedUri != null && password.isNotEmpty() && !isBusy,
+        isInProgress = isBusy,
         modifier = Modifier.fillMaxWidth(),
-    ) {
-        if (isBusy) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(16.dp),
-                strokeWidth = MaterialTheme.dimens.progressStrokeWidth,
-                color = MaterialTheme.colorScheme.onPrimary,
-            )
-        } else {
-            Text(stringResource(R.string.onboarding_restore_button))
-        }
-    }
+    )
 }
 
 @Composable
@@ -198,60 +171,15 @@ private fun RestorePasswordField(
     selectedUri: Uri?,
     onRestoreClick: (uri: Uri, password: String) -> Unit,
 ) {
-    OutlinedTextField(
+    PasswordField(
         value = password,
         onValueChange = onPasswordChange,
-        label = { Text(stringResource(R.string.onboarding_restore_password_label)) },
-        modifier = Modifier.fillMaxWidth(),
+        label = stringResource(R.string.onboarding_restore_password_label),
+        isVisible = showPassword,
+        onVisibilityToggle = onShowPasswordToggle,
         enabled = !isBusy,
-        visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-        keyboardOptions =
-            KeyboardOptions(
-                keyboardType = KeyboardType.Password,
-                autoCorrectEnabled = false,
-                imeAction = ImeAction.Done,
-            ),
-        keyboardActions =
-            KeyboardActions(
-                onDone = {
-                    selectedUri?.takeIf { password.isNotEmpty() && !isBusy }?.let {
-                        onRestoreClick(it, password)
-                    }
-                },
-            ),
-        trailingIcon = {
-            IconButton(onClick = onShowPasswordToggle) {
-                Icon(
-                    imageVector = if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                    contentDescription =
-                        stringResource(
-                            if (showPassword) {
-                                CoreR.string.accessibility_password_hide
-                            } else {
-                                CoreR.string.accessibility_password_show
-                            },
-                        ),
-                )
-            }
+        onDone = {
+            selectedUri?.takeIf { password.isNotEmpty() && !isBusy }?.let { onRestoreClick(it, password) }
         },
-        singleLine = true,
     )
-}
-
-@Composable
-private fun RestoreErrorRow(
-    resolvedError: String,
-    onDismissError: () -> Unit,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = resolvedError,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(onClick = onDismissError) {
-            Text(stringResource(CoreR.string.action_dismiss))
-        }
-    }
 }

@@ -7,39 +7,26 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.readylytics.health.core.designsystem.spacing
+import app.readylytics.health.core.ui.components.CardHeader
 import app.readylytics.health.core.ui.components.MetricTooltip
+import app.readylytics.health.core.ui.components.NeutralCard
+import app.readylytics.health.core.ui.components.compactTouchTarget
 import app.readylytics.health.feature.workouts.R
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
 fun WorkoutRecoverySection(uiState: WorkoutDetailUiState) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-    ) {
+    NeutralCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top,
-            ) {
-                Text(
-                    text = stringResource(R.string.workout_recovery_header),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+            CardHeader(title = stringResource(R.string.workout_recovery_header)) {
                 MetricTooltip(
                     description = stringResource(R.string.workout_recovery_tooltip_description),
-                    iconTint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.compactTouchTarget(),
                 )
             }
             Spacer(modifier = Modifier.height(MaterialTheme.spacing.extraSmall))

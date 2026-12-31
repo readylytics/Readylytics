@@ -3,7 +3,6 @@ package app.readylytics.health.feature.workouts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,13 +25,16 @@ import app.readylytics.health.core.ui.components.InvisibleMarker
 import app.readylytics.health.core.ui.components.VicoChartTooltipOverlay
 import app.readylytics.health.core.ui.components.ZoneBandDecoration
 import app.readylytics.health.core.ui.components.fixedXRangeProvider
+import app.readylytics.health.core.ui.components.rememberChartLine
+import app.readylytics.health.core.ui.components.rememberChartPoints
 import app.readylytics.health.core.ui.components.rememberLongPressMarkerController
 import app.readylytics.health.core.ui.components.rememberOrdinalRemappedPoints
-import app.readylytics.health.core.ui.components.rememberPeriodAxisFormatter
+import app.readylytics.health.core.ui.components.rememberPeriodDateAxis
 import app.readylytics.health.core.ui.components.rememberPeriodLabels
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.VicoScrollState
 import com.patrykandpatrick.vico.compose.cartesian.VicoZoomState
+import com.patrykandpatrick.vico.compose.cartesian.axis.Axis
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
@@ -41,11 +43,8 @@ import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
 import com.patrykandpatrick.vico.compose.cartesian.decoration.Decoration
 import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
-import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
-import com.patrykandpatrick.vico.compose.common.Fill
-import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
 import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -149,21 +148,12 @@ private fun rememberTsbModelProducer(remappedPoints: List<DailyDataPoint>): Cart
 @Composable
 private fun rememberTsbLine(): LineCartesianLayer.Line {
     val lineColor = MaterialTheme.colorScheme.primary
-    val dotComponent = rememberShapeComponent(fill = Fill(lineColor), shape = CircleShape)
-    return LineCartesianLayer.rememberLine(
-        fill = LineCartesianLayer.LineFill.single(Fill(lineColor)),
-        pointProvider =
-            LineCartesianLayer.PointProvider.single(
-                LineCartesianLayer.Point(dotComponent, 6.dp),
-            ),
-        interpolator = LineCartesianLayer.Interpolator.cubic(0.2f),
-    )
+    return rememberChartLine(lineColor, areaAlpha = 0f, pointProvider = rememberChartPoints(lineColor))
 }
 
 private data class TsbChartHostConfig(
     val rangeProvider: CartesianLayerRangeProvider,
-    val xAxisFormatter: CartesianValueFormatter,
-    val itemPlacer: HorizontalAxis.ItemPlacer,
+    val bottomAxis: HorizontalAxis<Axis.Position.Horizontal.Bottom>,
     val modelProducer: CartesianChartModelProducer,
     val hasData: Boolean,
     val decorations: List<Decoration>,
@@ -202,13 +192,7 @@ private fun TsbChartHost(
                             title = { tsbTitle },
                             guideline = guidelineComponent,
                         ),
-                    bottomAxis =
-                        HorizontalAxis.rememberBottom(
-                            label = labelComponent,
-                            valueFormatter = config.xAxisFormatter,
-                            itemPlacer = config.itemPlacer,
-                            guideline = guidelineComponent,
-                        ),
+                    bottomAxis = config.bottomAxis,
                     decorations = config.decorations,
                     marker = InvisibleMarker,
                     markerVisibilityListener = config.tooltipState.markerVisibilityListener,
@@ -222,7 +206,7 @@ private fun TsbChartHost(
 
         VicoChartTooltipOverlay(
             selectedPointOffset = config.tooltipState.selectedPointOffset,
-            pulseColor = MaterialTheme.colorScheme.primary,
+            pointColor = MaterialTheme.colorScheme.primary,
             chartHeight = chartHeight,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -264,7 +248,6 @@ internal fun TsbChart(
     val decorations = rememberTsbDecorations(minY, maxY)
     val modelProducer = rememberTsbModelProducer(remappedPoints)
     val periodLabels = rememberPeriodLabels(tsbPoints, rangeStartMs, granularity)
-    val xAxisFormatter = rememberPeriodAxisFormatter(periodLabels, rangeStartMs, granularity)
     val tooltipState =
         rememberTsbTooltipState(
             remappedPoints = remappedPoints,
@@ -275,27 +258,20 @@ internal fun TsbChart(
             parentScrollInProgress = parentScrollInProgress,
         )
 
-    val itemPlacer =
-        ChartDefaults.rememberTrendAxisItemPlacer(
-            rangeDays = xAxisRangeDays,
-            granularity = granularity,
-            rangeStartMs = rangeStartMs,
-            explicitPointOffsets =
-                if (granularity == TrendGranularity.DAILY) {
-                    emptyList()
-                } else {
-                    remappedPoints.map { it.dayOffset }.distinct().sorted()
-                },
-        )
-
     val hasData = remember(remappedPoints) { remappedPoints.any { it.value != null } }
 
     TsbChartHost(
         config =
             TsbChartHostConfig(
                 rangeProvider = rangeProvider,
-                xAxisFormatter = xAxisFormatter,
-                itemPlacer = itemPlacer,
+                bottomAxis =
+                    rememberPeriodDateAxis(
+                        remappedPoints = remappedPoints,
+                        periodLabels = periodLabels,
+                        rangeStartMs = rangeStartMs,
+                        granularity = granularity,
+                        xAxisRangeDays = xAxisRangeDays,
+                    ),
                 modelProducer = modelProducer,
                 hasData = hasData,
                 decorations = decorations,

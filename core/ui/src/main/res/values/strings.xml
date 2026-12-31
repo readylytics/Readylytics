@@ -37,6 +37,12 @@
     <string name="action_done_editing">Done editing</string>
     <string name="action_cancel_editing">Cancel editing</string>
     <string name="action_customize">Customize</string>
+    <string name="action_expand">Expand</string>
+    <string name="action_collapse">Collapse</string>
+    <string name="report_channel_email">Email</string>
+    <string name="report_channel_github">GitHub Issue</string>
+    <string name="format_of_goal">/ %1$d</string>
+    <string name="status_guide_title">Status guide</string>
     <string name="action_manage_menu">Manage</string>
     <string name="action_reset_to_defaults">Reset to defaults</string>
 
@@ -115,6 +121,8 @@
     <string name="unit_bpm">bpm</string>
     <string name="unit_mmHg">mmHg</string>
     <string name="unit_ms">ms</string>
+    <string name="unit_minutes">min</string>
+    <string name="format_value_with_unit">%1$s %2$s</string>
     <string name="unit_percent">%</string>
     <string name="unit_steps">steps</string>
     <string name="unit_kg">kg</string>

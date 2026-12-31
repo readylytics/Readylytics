@@ -260,8 +260,6 @@
 <string name="settings_item_report_bug">Bug Report</string>
 <string name="settings_item_request_feature">Feature Request</string>
 <string name="settings_issue_dialog_body">How would you like to send this?</string>
-<string name="settings_issue_dialog_send_email">Email</string>
-<string name="settings_issue_dialog_send_github">GitHub Issue</string>
 <string name="settings_issue_dialog_channel_help">Email is private and only seen by the developer. GitHub Issues are public.</string>
 <string name="settings_issue_dialog_logcat_toggle">Include recent app logs</string>
 <string name="settings_issue_dialog_logcat_help">Attaches technical diagnostic logs from this app session to help debug the issue. Shared with the channel you chose above.</string>
@@ -327,7 +325,7 @@
 <string name="settings_category_physiology_profile_title">Physiology Profile</string>
 <string name="settings_category_physiology_profile_subtitle">Profile, heart rate zones</string>
 <string name="settings_category_sleep_title">Sleep</string>
-<string name="settings_category_sleep_subtitle">Sleep goal, score weighting, circadian consistency</string>
+<string name="settings_category_sleep_subtitle">Goal, score weighting, circadian consistency</string>
 <string name="settings_category_training_title">Training</string>
 <string name="settings_category_training_subtitle">Step goal, load sources, training load</string>
 <string name="settings_category_vitals_title">Vitals</string>

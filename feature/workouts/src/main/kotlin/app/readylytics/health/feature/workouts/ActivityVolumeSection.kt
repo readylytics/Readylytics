@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.Card
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -42,6 +42,7 @@ import app.readylytics.health.core.scoring.domain.workouts.weekly.ActivityMetric
 import app.readylytics.health.core.scoring.domain.workouts.weekly.ActivityVolume
 import app.readylytics.health.core.scoring.domain.workouts.weekly.WeeklyTrainingStats
 import app.readylytics.health.core.ui.common.SkeletonCard
+import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.core.ui.components.SectionHeader
 import kotlin.math.roundToInt
 
@@ -126,7 +127,7 @@ private fun DistancePermissionBanner(modifier: Modifier = Modifier) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { openHealthConnectPermissions(context) }) {
+            TextButton(onClick = { openHealthConnectPermissions(context) }, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.activity_volume_distance_permission_action))
             }
         }
@@ -168,12 +169,11 @@ private fun ActivityVolumeSkeleton() {
 private fun ActivityVolumeEmptyCard() {
     SectionHeader(title = stringResource(R.string.activity_volume_title))
     Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapSmall))
-    Card(
+    NeutralCard(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
-        shape = MaterialTheme.shapes.large,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -210,7 +210,7 @@ private fun ActivityVolumeRows(
         trailingContent =
             if (hasMore) {
                 {
-                    TextButton(onClick = onShowAll) {
+                    TextButton(onClick = onShowAll, shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(R.string.activity_volume_view_all))
                     }
                 }
@@ -219,12 +219,11 @@ private fun ActivityVolumeRows(
             },
     )
     Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapSmall))
-    Card(
+    NeutralCard(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
-        shape = MaterialTheme.shapes.large,
     ) {
         Column {
             rows.forEachIndexed { index, volume ->
@@ -275,7 +274,7 @@ internal fun ActivityVolumeRow(
                             volume.metricType,
                             unitSystem,
                         ),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                     color = MaterialTheme.colorScheme.primary,
                 )
                 val delta = activityVolumeDeltaDisplay(volume)

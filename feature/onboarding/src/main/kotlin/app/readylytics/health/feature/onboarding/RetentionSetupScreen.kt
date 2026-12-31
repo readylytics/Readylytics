@@ -1,5 +1,7 @@
 package app.readylytics.health.feature.onboarding
 
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.data.preferences.SettingsDefaults
+import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.core.ui.components.settings.RetentionSlider
 
 @Composable
@@ -74,7 +78,7 @@ fun RetentionSetupScreen(
 private fun RetentionHeaderSection() {
     Text(
         text = stringResource(R.string.onboarding_retention_title),
-        style = MaterialTheme.typography.headlineSmall,
+        style = MaterialTheme.typography.headlineSmallEmphasized,
         modifier = Modifier.fillMaxWidth(),
     )
 
@@ -111,6 +115,7 @@ private fun RetentionActionButtons(
 ) {
     Button(
         onClick = { onContinueClick(retentionDays) },
+        shapes = ButtonDefaults.shapes(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(stringResource(R.string.onboarding_grant_access))
@@ -120,6 +125,7 @@ private fun RetentionActionButtons(
 
     TextButton(
         onClick = onOpenSettingsClick,
+        shapes = ButtonDefaults.shapes(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(stringResource(R.string.onboarding_open_hc_settings))
@@ -133,7 +139,7 @@ private fun PermissionsSummary(
 ) {
     Text(
         text = stringResource(R.string.onboarding_hc_permissions_label),
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.titleMediumEmphasized,
         modifier = Modifier.fillMaxWidth(),
     )
     Spacer(Modifier.height(MaterialTheme.spacing.extraSmall))
@@ -144,29 +150,34 @@ private fun PermissionsSummary(
         modifier = Modifier.fillMaxWidth(),
     )
 
-    Spacer(Modifier.height(MaterialTheme.spacing.small))
+    Spacer(Modifier.height(MaterialTheme.spacing.smallMedium))
 
-    Text(
-        text = stringResource(R.string.onboarding_required_permissions_label),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Spacer(Modifier.height(MaterialTheme.spacing.extraSmall))
-    requiredPermissions.mapNotNull { healthPermissionLabelRes(it) }.forEach { labelRes ->
-        PermissionBulletRow(stringResource(labelRes))
+    NeutralCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(MaterialTheme.spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smallMedium),
+        ) {
+            PermissionGroup(R.string.onboarding_required_permissions_label, requiredPermissions)
+            if (optionalPermissions.isNotEmpty()) {
+                PermissionGroup(R.string.onboarding_optional_permissions_label, optionalPermissions)
+            }
+        }
     }
+}
 
-    if (optionalPermissions.isNotEmpty()) {
-        Spacer(Modifier.height(MaterialTheme.spacing.small))
+@Composable
+private fun PermissionGroup(
+    @StringRes titleRes: Int,
+    permissions: Set<String>,
+) {
+    Column {
         Text(
-            text = stringResource(R.string.onboarding_optional_permissions_label),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth(),
+            text = stringResource(titleRes),
+            style = MaterialTheme.typography.titleSmallEmphasized,
+            color = MaterialTheme.colorScheme.primary,
         )
         Spacer(Modifier.height(MaterialTheme.spacing.extraSmall))
-        optionalPermissions.mapNotNull { healthPermissionLabelRes(it) }.forEach { labelRes ->
+        permissions.mapNotNull { healthPermissionLabelRes(it) }.forEach { labelRes ->
             PermissionBulletRow(stringResource(labelRes))
         }
     }

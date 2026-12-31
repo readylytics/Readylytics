@@ -3,24 +3,14 @@ package app.readylytics.health.feature.workouts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,13 +25,13 @@ import app.readylytics.health.core.model.domain.model.DomainRouteLocation
 import app.readylytics.health.core.model.domain.workouts.detail.WorkoutDetailItemCatalog
 import app.readylytics.health.core.model.domain.workouts.detail.WorkoutDetailItemConfiguration
 import app.readylytics.health.core.model.domain.workouts.detail.WorkoutDetailItemId
-import app.readylytics.health.core.ui.components.EditModeFab
+import app.readylytics.health.core.ui.components.CustomizeButton
+import app.readylytics.health.core.ui.components.DetailScaffold
+import app.readylytics.health.core.ui.components.EditModeToolbar
 import app.readylytics.health.core.ui.components.rememberManageLayoutState
 import app.readylytics.health.core.ui.components.reorder.ReorderableGrid
 import app.readylytics.health.feature.workouts.R
-import app.readylytics.health.core.ui.R as CoreUiR
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkoutDetailRoute(
     workoutId: String,
@@ -55,23 +45,7 @@ fun WorkoutDetailRoute(
         viewModel.loadWorkout(workoutId)
     }
 
-    Scaffold(
-        contentWindowInsets = WindowInsets(0),
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.label_workout_details)) },
-                windowInsets = WindowInsets(0),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(CoreUiR.string.back),
-                        )
-                    }
-                },
-            )
-        },
-    ) { innerPadding ->
+    DetailScaffold(title = stringResource(R.string.label_workout_details), onBack = onBack) { innerPadding ->
         if (uiState.isLoading) {
             Box(Modifier.padding(innerPadding).fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
@@ -117,31 +91,12 @@ fun WorkoutDetailScreen(
     val scrollState = rememberScrollState()
     val manageState = rememberManageLayoutState()
 
-    val itemDataMap =
-        remember(uiState, onGrantPermissionClick) {
-            buildWorkoutDetailItemDataMap(
-                uiState = uiState,
-                onGrantPermissionClick = onGrantPermissionClick,
-                parentScrollInProgress = { scrollState.isScrollInProgress },
-            )
-        }
-
-    val available =
-        remember(uiState) {
-            WorkoutDetailItemAvailability.available(WorkoutDetailItemAvailability.inputFrom(uiState))
-        }
-
-    val renderedConfigs =
-        remember(uiState.itemConfigurations, uiState.isManagingLayout, available) {
-            uiState.itemConfigurations
-                .sortedBy { it.position }
-                .filter { it.isVisible && (uiState.isManagingLayout || it.itemId in available) }
-        }
-
-    val displayDataMap =
-        remember(itemDataMap, uiState.isManagingLayout, available) {
-            itemDataMap.withPlaceholders(uiState.isManagingLayout, available)
-        }
+    val items =
+        rememberDetailItems(
+            uiState = uiState,
+            onGrantPermissionClick = onGrantPermissionClick,
+            parentScrollInProgress = { scrollState.isScrollInProgress },
+        )
 
     Box(modifier = modifier.fillMaxSize()) {
         if (manageState.isManageOpen) {
@@ -166,8 +121,8 @@ fun WorkoutDetailScreen(
             WorkoutDetailHeader(workout)
 
             ReorderableGrid(
-                items = renderedConfigs,
-                dataMap = displayDataMap,
+                items = items.configurations,
+                dataMap = items.renderers,
                 isEditing = uiState.isManagingLayout,
                 onItemReorder = onReorderItems,
                 onItemDropToRemove = { itemId -> onToggleItemVisibility(itemId, false) },
@@ -175,34 +130,59 @@ fun WorkoutDetailScreen(
             )
 
             if (!uiState.isManagingLayout) {
-                FilledTonalButton(
-                    onClick = onToggleLayoutManagement,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = MaterialTheme.spacing.pageSectionGap),
-                    colors =
-                        ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                ) {
-                    Text(
-                        text = stringResource(CoreUiR.string.action_customize),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
+                CustomizeButton(onClick = onToggleLayoutManagement)
             }
         }
 
-        EditModeFab(
+        EditModeToolbar(
             isVisible = uiState.isManagingLayout,
             onDoneClick = onToggleLayoutManagement,
             onCancelClick = onCancelLayoutManagement,
             onManageClick = manageState.openManage,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(MaterialTheme.spacing.pageHorizontal),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(MaterialTheme.spacing.pageHorizontal),
         )
     }
+}
+
+private class DetailItems(
+    val configurations: List<WorkoutDetailItemConfiguration>,
+    val renderers: Map<WorkoutDetailItemId, @Composable (WorkoutDetailItemConfiguration) -> Unit>,
+)
+
+/** The items to lay out: all visible ones while editing, otherwise only those with data. */
+@Composable
+private fun rememberDetailItems(
+    uiState: WorkoutDetailUiState,
+    onGrantPermissionClick: () -> Unit,
+    parentScrollInProgress: () -> Boolean,
+): DetailItems {
+    val itemDataMap =
+        remember(uiState, onGrantPermissionClick) {
+            buildWorkoutDetailItemDataMap(
+                uiState = uiState,
+                onGrantPermissionClick = onGrantPermissionClick,
+                parentScrollInProgress = parentScrollInProgress,
+            )
+        }
+
+    val available =
+        remember(uiState) {
+            WorkoutDetailItemAvailability.available(WorkoutDetailItemAvailability.inputFrom(uiState))
+        }
+
+    val renderedConfigs =
+        remember(uiState.itemConfigurations, uiState.isManagingLayout, available) {
+            uiState.itemConfigurations
+                .sortedBy { it.position }
+                .filter { it.isVisible && (uiState.isManagingLayout || it.itemId in available) }
+        }
+
+    val displayDataMap =
+        remember(itemDataMap, uiState.isManagingLayout, available) {
+            itemDataMap.withPlaceholders(uiState.isManagingLayout, available)
+        }
+
+    return DetailItems(configurations = renderedConfigs, renderers = displayDataMap)
 }
 
 @Composable

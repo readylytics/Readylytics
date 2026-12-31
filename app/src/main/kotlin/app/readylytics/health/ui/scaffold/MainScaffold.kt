@@ -190,7 +190,8 @@ private fun RecalcProgressBanner(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().padding(MaterialTheme.spacing.small),
+        shape = MaterialTheme.shapes.largeIncreased,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(
@@ -216,7 +217,7 @@ private fun RecalcProgressBanner(
                     ResyncPhase.RECOMPUTE ->
                         stringResource(CoreUiR.string.recalculating_progress, progress.current, progress.total)
                 }
-            Text(text = text)
+            Text(text = text, style = MaterialTheme.typography.labelLarge)
             LinearProgressIndicator(
                 progress = { progress.fraction() },
                 modifier = Modifier.fillMaxWidth(),

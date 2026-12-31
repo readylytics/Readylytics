@@ -9,40 +9,46 @@ import app.readylytics.health.core.model.domain.dashboard.DashboardCardDisplayMo
 import app.readylytics.health.core.model.domain.display.MetricFormatter
 import app.readylytics.health.core.model.domain.model.MetricStatus
 import app.readylytics.health.core.model.domain.model.strainRatioStatus
+import app.readylytics.health.core.ui.common.DeltaDirection
+import app.readylytics.health.core.ui.common.assessDeltaOutcome
 import app.readylytics.health.core.ui.common.formatRoundedScoreDelta
 import app.readylytics.health.core.ui.common.resolveOrNull
 import app.readylytics.health.core.ui.components.metriccard.toDashboardMode
 import app.readylytics.health.core.ui.components.metriccard.toUniversalMode
 import app.readylytics.health.core.ui.R as CoreUiR
 
+private const val MIN_VISIBLE_STRAIN_INCREASE = 0.005f
+
 fun buildWorkoutsCardDataMap(
     uiState: WorkoutsUiState,
     isEditing: Boolean,
     onWorkoutsCardDisplayModeChanged: (CardId, DashboardCardDisplayMode) -> Unit = { _, _ -> },
-): Map<CardId, @Composable (CardConfiguration) -> Unit> {
-    val cardMap = mutableMapOf<CardId, @Composable (CardConfiguration) -> Unit>()
+): Map<CardId, @Composable (CardConfiguration) -> Unit> =
+    mapOf(
+        CardId.STRAIN_RATIO to strainRatioCardContent(uiState, isEditing, onWorkoutsCardDisplayModeChanged),
+        CardId.READINESS to readinessCardContent(uiState, isEditing, onWorkoutsCardDisplayModeChanged),
+        // Always the weekly breakdown card: RAS on Workouts is pinned to VALUE and ignores
+        // global/per-card display modes (see DashboardCardCatalog.workoutsSpec).
+        CardId.RAS_DAILY to {
+            RasWeeklyCard(
+                dailyBreakdown = uiState.rasDailyBreakdown,
+                totalRas = uiState.latestMetrics?.rasRounded,
+            )
+        },
+    )
 
-    cardMap[CardId.STRAIN_RATIO] = { configuration ->
+private fun strainRatioCardContent(
+    uiState: WorkoutsUiState,
+    isEditing: Boolean,
+    onWorkoutsCardDisplayModeChanged: (CardId, DashboardCardDisplayMode) -> Unit,
+): @Composable (CardConfiguration) -> Unit =
+    { configuration ->
         val spec = DashboardCardCatalog.spec(CardId.STRAIN_RATIO)
         if (spec != null) {
             val strainRatio = uiState.latestMetrics?.strainRatioRaw
             val strainStatus = strainRatio?.strainRatioStatus() ?: MetricStatus.CALIBRATING
             val requestedMode = DashboardCardCatalog.requestedMode(configuration)
-            val strainDelta =
-                if (uiState.todayStrainIncrease != null) {
-                    if (uiState.todayStrainIncrease > 0.005f) {
-                        val diffFormatted = MetricFormatter.formatStrain(uiState.todayStrainIncrease)
-                        stringResource(
-                            CoreUiR.string.delta_up_format,
-                            stringResource(CoreUiR.string.delta_up),
-                            diffFormatted,
-                        )
-                    } else {
-                        stringResource(CoreUiR.string.delta_no_change)
-                    }
-                } else {
-                    null
-                }
+            val strainDelta = strainDeltaText(uiState.todayStrainIncrease)
             UniversalWorkoutMetricCard(
                 title = stringResource(CardId.STRAIN_RATIO.displayNameResId),
                 rawValue = strainRatio,
@@ -65,19 +71,29 @@ fun buildWorkoutsCardDataMap(
         }
     }
 
-    cardMap[CardId.READINESS] = { configuration ->
+@Composable
+private fun strainDeltaText(increase: Float?): String? =
+    when {
+        increase == null -> null
+        increase > MIN_VISIBLE_STRAIN_INCREASE ->
+            stringResource(
+                CoreUiR.string.delta_up_format,
+                stringResource(CoreUiR.string.delta_up),
+                MetricFormatter.formatStrain(increase),
+            )
+        else -> stringResource(CoreUiR.string.delta_no_change)
+    }
+
+private fun readinessCardContent(
+    uiState: WorkoutsUiState,
+    isEditing: Boolean,
+    onWorkoutsCardDisplayModeChanged: (CardId, DashboardCardDisplayMode) -> Unit,
+): @Composable (CardConfiguration) -> Unit =
+    { configuration ->
         val spec = DashboardCardCatalog.spec(CardId.READINESS)
         if (spec != null) {
             val readinessVal = uiState.latestMetrics?.readinessRounded?.toFloat()
-            val readinessStatus =
-                readinessVal?.let {
-                    when {
-                        it >= 85f -> MetricStatus.OPTIMAL
-                        it >= 60f -> MetricStatus.NEUTRAL
-                        it >= 40f -> MetricStatus.WARNING
-                        else -> MetricStatus.POOR
-                    }
-                } ?: MetricStatus.CALIBRATING
+            val readinessStatus = readinessStatus(readinessVal)
             val requestedMode = DashboardCardCatalog.requestedMode(configuration)
             val readinessDelta =
                 formatRoundedScoreDelta(
@@ -94,6 +110,12 @@ fun buildWorkoutsCardDataMap(
                 unitText = "",
                 status = readinessStatus,
                 secondaryText = readinessDelta,
+                deltaOutcome =
+                    assessDeltaOutcome(
+                        currentRounded = uiState.latestMetrics?.readinessRounded,
+                        previousRounded = uiState.yesterdayReadiness?.toInt(),
+                        direction = DeltaDirection.HIGHER_IS_BETTER,
+                    ),
                 tooltip = stringResource(CoreUiR.string.tooltip_readiness),
                 mode = requestedMode.toUniversalMode(),
                 supportedModes = spec.supportedModes.map { it.toUniversalMode() },
@@ -103,14 +125,11 @@ fun buildWorkoutsCardDataMap(
         }
     }
 
-    // Always the weekly breakdown card: RAS on Workouts is pinned to VALUE and ignores
-    // global/per-card display modes (see DashboardCardCatalog.workoutsSpec).
-    cardMap[CardId.RAS_DAILY] = {
-        RasWeeklyCard(
-            dailyBreakdown = uiState.rasDailyBreakdown,
-            totalRas = uiState.latestMetrics?.rasRounded,
-        )
+private fun readinessStatus(readiness: Float?): MetricStatus =
+    when {
+        readiness == null -> MetricStatus.CALIBRATING
+        readiness >= 85f -> MetricStatus.OPTIMAL
+        readiness >= 60f -> MetricStatus.NEUTRAL
+        readiness >= 40f -> MetricStatus.WARNING
+        else -> MetricStatus.POOR
     }
-
-    return cardMap
-}

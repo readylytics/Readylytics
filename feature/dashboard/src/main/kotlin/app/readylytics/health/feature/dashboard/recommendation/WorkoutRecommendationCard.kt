@@ -1,34 +1,27 @@
 package app.readylytics.health.feature.dashboard.recommendation
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import app.readylytics.health.core.designsystem.dimens
 import app.readylytics.health.core.designsystem.spacing
+import app.readylytics.health.core.ui.components.CardHeader
 import app.readylytics.health.core.ui.components.MetricTooltip
+import app.readylytics.health.core.ui.components.NeutralCard
+import app.readylytics.health.core.ui.components.compactTouchTarget
 
 /**
  * Dashboard card showing the day's HRV-guided workout recommendation.
@@ -46,23 +39,20 @@ fun WorkoutRecommendationCard(
     presentation: WorkoutRecommendationPresentation,
     onWorkoutClick: (String) -> Unit,
 ) {
-    OutlinedCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = BorderStroke(MaterialTheme.dimens.borderThin, MaterialTheme.colorScheme.outlineVariant),
-    ) {
+    NeutralCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smallMedium),
         ) {
-            WorkoutRecommendationHeader(presentation)
+            CardHeader(title = presentation.title) {
+                MetricTooltip(description = presentation.info, modifier = Modifier.compactTouchTarget())
+            }
             Spacer(modifier = Modifier.height(MaterialTheme.spacing.extraSmall))
             Text(
                 text = presentation.category,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleLargeEmphasized,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             if (presentation.explanation.isNotBlank()) {
@@ -87,70 +77,27 @@ fun WorkoutRecommendationCard(
 }
 
 @Composable
-private fun WorkoutRecommendationHeader(presentation: WorkoutRecommendationPresentation) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = presentation.title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
-        MetricTooltip(
-            description = presentation.info,
-            iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
 private fun WorkoutRecommendationExampleRow(
     example: WorkoutRecommendationExamplePresentation,
     onWorkoutClick: (String) -> Unit,
 ) {
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        ListItem(
-            headlineContent = { Text(example.typeLabel, style = MaterialTheme.typography.titleMedium) },
-            supportingContent =
-                example.recordedSessionDescription.takeIf { it.isNotBlank() }?.let { description ->
-                    { Text(description, style = MaterialTheme.typography.bodyMedium) }
-                },
-            leadingContent =
-                example.activityIcon?.let { icon ->
-                    {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(MaterialTheme.dimens.iconStandard),
-                        )
-                    }
-                },
-            trailingContent = {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    modifier = Modifier.size(MaterialTheme.dimens.iconMedium),
-                )
+    ListItem(
+        onClick = { onWorkoutClick(example.workoutId) },
+        supportingContent =
+            example.recordedSessionDescription.takeIf { it.isNotBlank() }?.let { description ->
+                { Text(description) }
             },
-            colors =
-                ListItemDefaults.colors(
-                    containerColor = Color.Transparent,
-                    headlineColor = MaterialTheme.colorScheme.onSurface,
-                    supportingColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    leadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    trailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(onClickLabel = example.openWorkoutLabel) {
-                        onWorkoutClick(example.workoutId)
-                    },
-        )
+        leadingContent =
+            example.activityIcon?.let { icon ->
+                { Icon(imageVector = icon, contentDescription = null) }
+            },
+        trailingContent = {
+            Icon(imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+        },
+        shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.large),
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+        modifier = Modifier.fillMaxWidth().semantics { onClick(label = example.openWorkoutLabel, action = null) },
+    ) {
+        Text(example.typeLabel, style = MaterialTheme.typography.titleMedium)
     }
 }

@@ -1,10 +1,7 @@
 package app.readylytics.health.feature.vitals.common
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import app.readylytics.health.core.designsystem.LocalExtendedColors
 import app.readylytics.health.core.model.domain.model.MetricStatus
 import java.text.NumberFormat
 import app.readylytics.health.core.ui.R as CoreUiR
@@ -35,29 +32,6 @@ internal fun metricStatusLabelRes(status: MetricStatus): Int =
         MetricStatus.POOR -> CoreUiR.string.metric_status_poor
         MetricStatus.NO_DATA, MetricStatus.CALIBRATING -> CoreUiR.string.metric_status_calibrating
     }
-
-/**
- * Get the color for a heart rate zone based on zone number.
- * Zone 0: surface variant (no activity)
- * Zone 1: secondary container (very light)
- * Zone 2: primary container (light)
- * Zone 3: tertiary container (moderate)
- * Zone 4: warning container (hard)
- * Else: error container (unknown)
- */
-@Composable
-internal fun zoneColor(zone: Int): Color {
-    val cs = MaterialTheme.colorScheme
-    val ext = LocalExtendedColors.current
-    return when (zone) {
-        0 -> cs.surfaceVariant
-        1 -> cs.secondaryContainer
-        2 -> cs.primaryContainer
-        3 -> cs.tertiaryContainer
-        4 -> ext.warningContainer
-        else -> cs.errorContainer
-    }
-}
 
 /**
  * Format a duration in milliseconds to minutes for display.

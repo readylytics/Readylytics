@@ -137,10 +137,9 @@ private fun HrTimelineChartContent(
     val data = rememberHrTimelineDerivedData(samples, dayStartMs, dayEndMs, zoneBounds, zoneId)
     val scale = remember(dayStartMs, dayEndMs) { DayTimelineScale(dayStartMs, dayEndMs) }
     val interaction = rememberHrTimelineInteractionState(dayStartMs, samples)
-    val pulse = rememberHrTimelinePulseAnimation()
     val style = rememberHrTimelineChartStyle()
 
-    val state = HrTimelineChartState(dayStartMs, zoneId, zoneBounds, data, scale, interaction, pulse, style, resolution)
+    val state = HrTimelineChartState(dayStartMs, zoneId, zoneBounds, data, scale, interaction, style, resolution)
     HrTimelineChartCanvasArea(state = state, modifier = modifier)
 }
 
@@ -151,6 +150,7 @@ private fun HrTimelineChartCanvasArea(
 ) {
     var scaleX by state.interaction.scaleX
     var offsetX by state.interaction.offsetX
+    val bpmUnit = stringResource(CoreUiR.string.unit_bpm)
 
     Column(modifier = modifier) {
         HrResolutionLabel(state.resolution)
@@ -183,6 +183,7 @@ private fun HrTimelineChartCanvasArea(
                         zoomedX = ::zoomedX,
                         plotBottom = canvasHeightPx - bottomLabelHeightPx,
                         zoneId = state.zoneId,
+                        bpmUnit = bpmUnit,
                     )
                 }
 
@@ -221,6 +222,7 @@ private fun HrTimelineChartVisuals(
 ) {
     var scaleX by state.interaction.scaleX
     var offsetX by state.interaction.offsetX
+    val bpmUnit = stringResource(CoreUiR.string.unit_bpm)
     var selectedSample by state.interaction.selectedSample
     val hapticFeedback = LocalHapticFeedback.current
 
@@ -260,7 +262,6 @@ private fun HrTimelineChartVisuals(
             style = state.style,
             zoneBounds = state.zoneBounds,
             selectedSample = selectedSample,
-            pulse = state.pulse,
             leftLabelWidthPx = leftLabelWidthPx,
             zoomedX = { ts -> hrTimelineZoomedX(ts, state.scale, leftLabelWidthPx, plotW, scaleX, offsetX) },
         )

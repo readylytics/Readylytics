@@ -9,9 +9,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -40,15 +38,13 @@ fun PaginationControls(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            OutlinedIconButton(
+            TonalIconAction(
+                icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                contentDescription = stringResource(R.string.pagination_button_previous),
                 onClick = onPreviousPage,
                 enabled = currentPage > 1,
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                    contentDescription = stringResource(R.string.pagination_button_previous),
-                )
-            }
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            )
             Spacer(modifier = Modifier.width(MaterialTheme.spacing.medium))
             Text(
                 text =
@@ -61,15 +57,13 @@ fun PaginationControls(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.width(MaterialTheme.spacing.medium))
-            OutlinedIconButton(
+            TonalIconAction(
+                icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = stringResource(R.string.pagination_button_next),
                 onClick = onNextPage,
                 enabled = currentPage < totalPages,
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = stringResource(R.string.pagination_button_next),
-                )
-            }
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            )
         }
     }
 }

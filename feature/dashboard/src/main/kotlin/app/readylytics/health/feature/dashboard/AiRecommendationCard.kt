@@ -1,6 +1,5 @@
 package app.readylytics.health.feature.dashboard
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,11 +11,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.readylytics.health.core.designsystem.dimens
 import app.readylytics.health.core.designsystem.spacing
+import app.readylytics.health.core.ui.components.CardTitle
+import app.readylytics.health.core.ui.components.NeutralCard
 
 @Composable
 fun AiRecommendationCard(
@@ -31,15 +31,7 @@ fun AiRecommendationCard(
     onCopyDailyPrompt: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedCard(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors =
-            CardDefaults.outlinedCardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            ),
-        border = BorderStroke(MaterialTheme.dimens.borderThin, MaterialTheme.colorScheme.outlineVariant),
-    ) {
+    NeutralCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier =
                 Modifier
@@ -54,11 +46,7 @@ fun AiRecommendationCard(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.width(MaterialTheme.spacing.smallMedium))
-                Text(
-                    text = stringResource(R.string.ai_recommendation_card_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                CardTitle(text = stringResource(R.string.ai_recommendation_card_title))
             }
             Spacer(modifier = Modifier.height(MaterialTheme.spacing.smallMedium))
             Text(
@@ -73,12 +61,14 @@ fun AiRecommendationCard(
             ) {
                 OutlinedButton(
                     onClick = onCopySetupPrompt,
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.weight(1f),
                 ) {
                     Text(text = stringResource(R.string.ai_recommendation_copy_setup_button))
                 }
                 OutlinedButton(
                     onClick = onCopyDailyPrompt,
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.weight(1f),
                 ) {
                     Text(text = stringResource(R.string.ai_recommendation_copy_daily_button))

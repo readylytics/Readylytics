@@ -7,13 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -26,17 +20,18 @@ import app.readylytics.health.core.ui.common.SkeletonCard
 import app.readylytics.health.core.ui.common.TimeRange
 import app.readylytics.health.core.ui.components.CardConfigurationsList
 import app.readylytics.health.core.ui.components.CardDataMap
+import app.readylytics.health.core.ui.components.CustomizeButton
 import app.readylytics.health.core.ui.components.ReorderableCardGrid
 import app.readylytics.health.core.ui.components.ReorderableWorkoutChartList
 import app.readylytics.health.core.ui.components.ReorderableWorkoutHistoryList
 import app.readylytics.health.core.ui.components.SectionHeader
 import app.readylytics.health.core.ui.components.StatusLegend
+import app.readylytics.health.core.ui.components.TimeRangeSelector
 import app.readylytics.health.core.ui.components.WorkoutChartConfigurationsList
 import app.readylytics.health.core.ui.components.WorkoutChartDataMap
 import app.readylytics.health.core.ui.components.WorkoutHistoryConfigurationsList
 import app.readylytics.health.core.ui.components.WorkoutHistoryDataMap
 import app.readylytics.health.core.ui.dashboard.DateSwitcher
-import app.readylytics.health.core.ui.R as CoreUiR
 
 @Composable
 fun DateSwitcherSection(
@@ -104,22 +99,11 @@ fun AcwrRangeSection(
             enabled = !isLoading,
         )
         Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapSmall))
-        SingleChoiceSegmentedButtonRow(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
-        ) {
-            TimeRange.entries.forEachIndexed { index, range ->
-                SegmentedButton(
-                    selected = selectedRange == range,
-                    onClick = { onRangeSelected(range) },
-                    enabled = !isLoading && !isRangeChanging,
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = TimeRange.entries.size),
-                    label = { Text(range.label) },
-                )
-            }
-        }
+        TimeRangeSelector(
+            selectedRange = selectedRange,
+            onRangeSelected = onRangeSelected,
+            enabled = !isLoading && !isRangeChanging,
+        )
         Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapSmall))
     }
 }
@@ -191,36 +175,9 @@ fun StatusAndFooterSection(
         if (!isManagingWorkoutsLayout) {
             CustomizeButton(
                 onClick = onToggleWorkoutsManagement,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            horizontal = MaterialTheme.spacing.pageHorizontal,
-                            vertical = MaterialTheme.spacing.pageSectionGap,
-                        ),
+                modifier = Modifier.padding(horizontal = MaterialTheme.spacing.pageHorizontal),
             )
         }
-    }
-}
-
-@Composable
-fun CustomizeButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    FilledTonalButton(
-        onClick = onClick,
-        modifier = modifier,
-        colors =
-            ButtonDefaults.filledTonalButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ),
-    ) {
-        Text(
-            text = stringResource(CoreUiR.string.action_customize),
-            style = MaterialTheme.typography.labelLarge,
-        )
     }
 }
 
@@ -233,8 +190,8 @@ fun WorkoutsCardsSkeleton() {
                 .padding(horizontal = MaterialTheme.spacing.pageHorizontal, vertical = MaterialTheme.spacing.small),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
-        ScoreDialSkeleton(height = 156.dp)
-        ScoreDialSkeleton(height = 156.dp)
+        ScoreDialSkeleton()
+        ScoreDialSkeleton()
     }
 }
 

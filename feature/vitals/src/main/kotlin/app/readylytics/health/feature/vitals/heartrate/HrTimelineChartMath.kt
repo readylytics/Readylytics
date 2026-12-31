@@ -79,6 +79,7 @@ internal fun computeHrTimelineTooltip(
     zoomedX: (Long) -> Float,
     plotBottom: Float,
     zoneId: ZoneId,
+    bpmUnit: String,
 ): DataPointTooltipData? {
     val sample = selectedSample ?: return null
     val plotTop = 0f
@@ -89,7 +90,7 @@ internal fun computeHrTimelineTooltip(
     val timeStr = Instant.ofEpochMilli(sample.timeMs).atZone(zoneId).format(HR_TIMELINE_HOUR_FORMATTER)
 
     return DataPointTooltipData(
-        valueText = "${sample.bpm} bpm",
+        valueText = "${sample.bpm} $bpmUnit",
         dateText = timeStr,
         offset = IntOffset(sampleX.roundToInt(), sampleY.roundToInt()),
     )

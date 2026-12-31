@@ -16,7 +16,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.sp
+import app.readylytics.health.core.designsystem.cardContainer
 import app.readylytics.health.core.model.domain.repository.HrvRecordData
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
 import app.readylytics.health.core.ui.components.DayTimelineScale
@@ -26,11 +26,12 @@ import kotlin.math.roundToInt
 import app.readylytics.health.core.ui.R as CoreUiR
 
 // State holders and their @Composable factories for the nightly HRV chart, structured like
-// SleepHrChartState.kt. SleepHrPulseAnimation/rememberSleepHrPulseAnimation and getLabelTimestamps
-// are geometry/animation-only helpers already shared with the HR chart, so they're reused as-is.
+// SleepHrChartState.kt. getLabelTimestamps is a geometry-only helper
+// already shared with the HR chart, so it is reused as-is.
 
 internal data class SleepHrvChartStyle(
     val lineColor: Color,
+    val pointRingColor: Color,
     val axisLineColor: Color,
     val avgColor: Color,
     val textMeasurer: TextMeasurer,
@@ -45,11 +46,12 @@ internal fun rememberSleepHrvChartStyle(timeFormatter: DateTimeFormatter): Sleep
     val axisTextColor = MaterialTheme.colorScheme.onSurfaceVariant
     return SleepHrvChartStyle(
         lineColor = MaterialTheme.colorScheme.primary,
+        pointRingColor = MaterialTheme.colorScheme.cardContainer,
         axisLineColor = MaterialTheme.colorScheme.outlineVariant,
         avgColor = MaterialTheme.colorScheme.tertiary,
         textMeasurer = rememberTextMeasurer(),
-        labelStyle = TextStyle(color = axisTextColor, fontSize = 10.sp),
-        axisTitleStyle = TextStyle(color = axisTextColor, fontSize = 12.sp),
+        labelStyle = MaterialTheme.typography.labelSmall.copy(color = axisTextColor),
+        axisTitleStyle = MaterialTheme.typography.labelMedium.copy(color = axisTextColor),
         timeFormatter = timeFormatter,
         msUnitLabel = stringResource(CoreUiR.string.unit_ms),
     )
@@ -125,7 +127,6 @@ internal class SleepHrvChartState(
     val data: SleepHrvDerivedData,
     val scale: DayTimelineScale,
     val interaction: SleepHrvInteractionState,
-    val pulse: SleepHrPulseAnimation,
     val style: SleepHrvChartStyle,
     val avgHrv: Float?,
 )

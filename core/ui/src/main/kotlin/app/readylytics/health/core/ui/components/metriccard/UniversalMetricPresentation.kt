@@ -1,6 +1,7 @@
 package app.readylytics.health.core.ui.components.metriccard
 
 import app.readylytics.health.core.model.domain.model.MetricStatus
+import app.readylytics.health.core.ui.common.DeltaOutcome
 
 enum class UniversalMetricUnavailableReason {
     MISSING_VALUE,
@@ -62,6 +63,8 @@ data class UniversalMetricPresentation(
      *  callers split it into a short value (top) and a unit-like suffix (bottom). */
     val gaugeValueTextOverride: String? = null,
     val gaugeUnitTextOverride: String? = null,
+    /** Whether the change in [secondaryText] is good for this metric; null when it is no such change. */
+    val deltaOutcome: DeltaOutcome? = null,
 ) {
     val gaugeValueText: String
         get() = gaugeValueTextOverride ?: valueText

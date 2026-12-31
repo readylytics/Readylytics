@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +20,7 @@ fun FeedbackSection(onDismiss: () -> Unit) {
     ) {
         Button(
             onClick = onDismiss,
+            shapes = ButtonDefaults.shapes(),
             modifier =
                 Modifier
                     .fillMaxWidth()

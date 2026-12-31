@@ -73,8 +73,6 @@
     <string name="recalc_diagnostic_report_title">Readylytics background recalculation report</string>
     <string name="recalc_diagnostic_email_body">A background recalculation log is attached. Feel
         free to add any details about what you were doing before it happened.</string>
-    <string name="crash_report_dialog_send_email">Email</string>
-    <string name="crash_report_dialog_send_github">GitHub Issue</string>
     <string name="crash_report_dialog_dismiss">Not now</string>
     <string name="crash_report_dialog_send">Send</string>
     <string name="crash_report_dialog_clear">Clear</string>

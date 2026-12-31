@@ -12,6 +12,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
+import app.readylytics.health.core.ui.components.drawSelectedPoint
+import app.readylytics.health.core.ui.components.drawSelectionGuide
 import app.readylytics.health.core.ui.model.HrSample
 
 // See the file-header comment in HrTimelineChart.kt: the Canvas draw passes extracted out of
@@ -25,7 +27,6 @@ internal fun DrawScope.renderHrTimelineCanvas(
     style: HrTimelineChartStyle,
     zoneBounds: HrZoneBounds,
     selectedSample: HrSample?,
-    pulse: HrTimelinePulseAnimation,
     leftLabelWidthPx: Float,
     zoomedX: (Long) -> Float,
 ) {
@@ -39,7 +40,7 @@ internal fun DrawScope.renderHrTimelineCanvas(
     drawHrTimelineZoneBands(plotRect, style, zoneBounds, ::bpmToY)
     drawHrTimelineGridAndAxes(plotRect, style, data.yLabels, data.hourLabels, ::bpmToY, zoomedX)
     drawHrTimelineLine(plotRect, data.segments, style.lineColor, ::bpmToY, zoomedX)
-    drawHrTimelineSelection(plotRect, selectedSample, style.lineColor, pulse, ::bpmToY, zoomedX)
+    drawHrTimelineSelection(plotRect, selectedSample, style, ::bpmToY, zoomedX)
 }
 
 private fun DrawScope.drawHrTimelineZoneBands(
@@ -233,32 +234,15 @@ private fun DrawScope.drawHrTimelineLine(
 private fun DrawScope.drawHrTimelineSelection(
     plotRect: Rect,
     selectedSample: HrSample?,
-    lineColor: Color,
-    pulse: HrTimelinePulseAnimation,
+    style: HrTimelineChartStyle,
     bpmToY: (Int) -> Float,
     zoomedX: (Long) -> Float,
 ) {
-    // Draw vertical pointer line and pulsing selected point on tap
     val selected = selectedSample ?: return
     val selectedX = zoomedX(selected.timeMs)
     val selectedY = bpmToY(selected.bpm)
     if (selectedX !in plotRect.left..plotRect.right) return
 
-    // Draw vertical indicator line
-    drawLine(
-        color = lineColor.copy(alpha = 0.4f),
-        start = Offset(selectedX, plotRect.top),
-        end = Offset(selectedX, plotRect.bottom),
-        strokeWidth = 1.5.dp.toPx(),
-    )
-    // Draw pulsing breathing outer glow/halo
-    drawCircle(
-        color = lineColor.copy(alpha = pulse.alpha.value),
-        radius = 8.dp.toPx() * pulse.radiusCoeff.value,
-        center = Offset(selectedX, selectedY),
-    )
-    // Draw solid inner point
-    drawCircle(color = lineColor, radius = 4.dp.toPx(), center = Offset(selectedX, selectedY))
-    // Draw white core
-    drawCircle(color = Color.White, radius = 1.5.dp.toPx(), center = Offset(selectedX, selectedY))
+    drawSelectionGuide(style.lineColor, selectedX, plotRect.top, plotRect.bottom)
+    drawSelectedPoint(style.lineColor, style.pointRingColor, Offset(selectedX, selectedY))
 }

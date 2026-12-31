@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.model.domain.repository.HrvRecordData
+import app.readylytics.health.core.ui.components.drawSelectedPoint
+import app.readylytics.health.core.ui.components.drawSelectionGuide
 import java.time.Instant
 
 // Canvas draw passes for the nightly HRV chart, structured like SleepHrChartCanvasRenderer.kt
@@ -23,7 +25,6 @@ internal fun DrawScope.renderSleepHrvCanvas(
     data: SleepHrvDerivedData,
     style: SleepHrvChartStyle,
     selectedSample: HrvRecordData?,
-    pulse: SleepHrPulseAnimation,
     leftLabelWidthPx: Float,
     avgHrv: Float?,
     zoomedX: (Long) -> Float,
@@ -40,7 +41,7 @@ internal fun DrawScope.renderSleepHrvCanvas(
     if (avgHrv != null) {
         drawSleepHrvAvgLine(plotRect, avgHrv, style.avgColor, ::msToY)
     }
-    drawSleepHrvSelection(plotRect, selectedSample, style.lineColor, pulse, ::msToY, zoomedX)
+    drawSleepHrvSelection(plotRect, selectedSample, style, ::msToY, zoomedX)
 }
 
 private fun DrawScope.drawSleepHrvGridAndAxes(
@@ -191,8 +192,7 @@ private fun DrawScope.drawSleepHrvAvgLine(
 private fun DrawScope.drawSleepHrvSelection(
     plotRect: Rect,
     selectedSample: HrvRecordData?,
-    lineColor: Color,
-    pulse: SleepHrPulseAnimation,
+    style: SleepHrvChartStyle,
     msToY: (Float) -> Float,
     zoomedX: (Long) -> Float,
 ) {
@@ -201,21 +201,6 @@ private fun DrawScope.drawSleepHrvSelection(
     val selectedY = msToY(selected.rmssdMs)
     if (selectedX !in plotRect.left..plotRect.right) return
 
-    drawLine(
-        color = lineColor.copy(alpha = 0.4f),
-        start = Offset(selectedX, plotRect.top),
-        end = Offset(selectedX, plotRect.bottom),
-        strokeWidth = 1.5.dp.toPx(),
-    )
-    drawCircle(
-        color = lineColor.copy(alpha = pulse.alpha.value),
-        radius = 8.dp.toPx() * pulse.radiusCoeff.value,
-        center = Offset(selectedX, selectedY),
-    )
-    drawCircle(color = lineColor, radius = 4.dp.toPx(), center = Offset(selectedX, selectedY))
-    drawCircle(
-        color = Color.White,
-        radius = 1.5.dp.toPx(),
-        center = Offset(selectedX, selectedY),
-    )
+    drawSelectionGuide(style.lineColor, selectedX, plotRect.top, plotRect.bottom)
+    drawSelectedPoint(style.lineColor, style.pointRingColor, Offset(selectedX, selectedY))
 }

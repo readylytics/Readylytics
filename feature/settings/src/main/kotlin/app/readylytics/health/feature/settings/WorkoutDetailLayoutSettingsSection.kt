@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -28,6 +29,7 @@ fun WorkoutDetailLayoutSettingsSection(onEvent: (SettingsEvent) -> Unit) {
         Column(modifier = Modifier.padding(horizontal = MaterialTheme.spacing.pageHorizontal)) {
             OutlinedButton(
                 onClick = { showResetDialog = true },
+                shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.workout_detail_layouts_reset_button))
@@ -52,12 +54,13 @@ fun WorkoutDetailLayoutSettingsSection(onEvent: (SettingsEvent) -> Unit) {
                         showResetDialog = false
                         onEvent(SettingsEvent.WorkoutDetailLayoutsResetConfirmed)
                     },
+                    shapes = ButtonDefaults.shapes(),
                 ) {
                     Text(stringResource(R.string.workout_detail_layouts_reset_dialog_confirm))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showResetDialog = false }) {
+                TextButton(onClick = { showResetDialog = false }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(CoreUiR.string.action_cancel))
                 }
             },

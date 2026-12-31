@@ -1,14 +1,10 @@
 package app.readylytics.health.feature.settings
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -16,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.scoring.LoadSourceMode
+import app.readylytics.health.core.ui.components.ConnectedChoiceRow
 import app.readylytics.health.feature.settings.R
 import app.readylytics.health.feature.settings.common.resyncGateEnabled
 
@@ -82,36 +79,21 @@ private fun LoadSourcePicker(
             style = MaterialTheme.typography.bodyLarge,
         )
     }
-    SingleChoiceSegmentedButtonRow(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
-    ) {
-        LoadSourceMode.entries.forEachIndexed { index, mode ->
-            SegmentedButton(
-                selected = selectedMode == mode,
-                onClick = { onModeSelected(mode) },
-                enabled = enabled,
-                shape =
-                    SegmentedButtonDefaults.itemShape(
-                        index = index,
-                        count = LoadSourceMode.entries.size,
-                    ),
-                label = {
-                    Text(
-                        text =
-                            when (mode) {
-                                LoadSourceMode.WORKOUT_ONLY ->
-                                    stringResource(R.string.load_source_option_workout_only)
-                                LoadSourceMode.EVERYDAY_HEART_RATE ->
-                                    stringResource(R.string.load_source_option_everyday_hr)
-                            },
-                    )
+    ConnectedChoiceRow(
+        options = LoadSourceMode.entries,
+        selected = selectedMode,
+        onSelected = onModeSelected,
+        label = {
+            stringResource(
+                when (it) {
+                    LoadSourceMode.WORKOUT_ONLY -> R.string.load_source_option_workout_only
+                    LoadSourceMode.EVERYDAY_HEART_RATE -> R.string.load_source_option_everyday_hr
                 },
             )
-        }
-    }
+        },
+        enabled = enabled,
+        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.pageHorizontal),
+    )
     Text(
         text = stringResource(helpRes),
         style = MaterialTheme.typography.bodySmall,

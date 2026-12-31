@@ -12,8 +12,10 @@ import app.readylytics.health.core.model.domain.sleep.SleepCardCatalog
 import app.readylytics.health.core.model.domain.sleep.SleepTopCardConfiguration
 import app.readylytics.health.core.model.domain.sleep.SleepTopCardId
 import app.readylytics.health.core.ui.common.DateFormatUtils
+import app.readylytics.health.core.ui.common.DeltaDirection
 import app.readylytics.health.core.ui.common.ScoreDialSkeleton
 import app.readylytics.health.core.ui.common.SkeletonCard
+import app.readylytics.health.core.ui.common.assessDeltaOutcome
 import app.readylytics.health.core.ui.common.formatRoundedScoreDelta
 import app.readylytics.health.core.ui.common.resolveOrNull
 import app.readylytics.health.core.ui.components.TrendCard
@@ -42,6 +44,12 @@ internal fun SleepScoreTopCard(
                     currentRounded = uiState.latestMetrics?.sleepScoreRounded,
                     previousRounded = uiState.yesterdaySleepScoreRounded,
                 ).resolveOrNull(),
+            deltaOutcome =
+                assessDeltaOutcome(
+                    currentRounded = uiState.latestMetrics?.sleepScoreRounded,
+                    previousRounded = uiState.yesterdaySleepScoreRounded,
+                    direction = DeltaDirection.HIGHER_IS_BETTER,
+                ),
             tooltip = stringResource(CoreUiR.string.tooltip_sleep_score),
             supportedModes = supportedModes(SleepCardCatalog.topCardSpec(config.cardId)),
             requestedMode = SleepCardCatalog.requestedTopCardMode(config).toUniversalMode(),

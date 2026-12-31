@@ -3,13 +3,9 @@ package app.readylytics.health.feature.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -20,9 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import app.readylytics.health.core.designsystem.dimens
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.data.preferences.SettingsDefaults
+import app.readylytics.health.core.ui.components.ProgressButton
 import kotlin.math.roundToInt
 
 /**
@@ -155,24 +151,18 @@ private fun TrainingReadinessResetAndApplyRow(
     ) {
         OutlinedButton(
             onClick = { onUIEvent(SettingsEvent.ResetTrainingReadinessToDefaults) },
+            shapes = ButtonDefaults.shapes(),
             enabled = controlsEnabled,
             modifier = Modifier.weight(1f),
         ) {
             Text(stringResource(R.string.advanced_training_readiness_reset_button))
         }
-        Button(
+        ProgressButton(
+            text = stringResource(R.string.advanced_training_readiness_apply_button),
             onClick = { onUIEvent(SettingsEvent.RecalculateTrainingReadiness) },
             enabled = hasPendingRecalc && controlsEnabled,
+            isInProgress = isResyncing,
             modifier = Modifier.weight(1f),
-        ) {
-            if (isResyncing) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(MaterialTheme.dimens.iconMedium),
-                    color = MaterialTheme.colorScheme.onPrimary,
-                )
-                Spacer(modifier = Modifier.width(MaterialTheme.spacing.small))
-            }
-            Text(stringResource(R.string.advanced_training_readiness_apply_button))
-        }
+        )
     }
 }

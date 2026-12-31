@@ -30,7 +30,7 @@ internal fun ActivityVolumeBottomSheet(
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Text(
             text = stringResource(R.string.activity_volume_title),
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleLargeEmphasized,
             modifier =
                 Modifier
                     .fillMaxWidth()

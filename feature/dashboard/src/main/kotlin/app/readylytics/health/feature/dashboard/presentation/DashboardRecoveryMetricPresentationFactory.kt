@@ -13,6 +13,8 @@ import app.readylytics.health.core.model.domain.model.sleepDurationStatus
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.util.ResourceProvider
 import app.readylytics.health.core.ui.common.DateFormatUtils
+import app.readylytics.health.core.ui.common.DeltaDirection
+import app.readylytics.health.core.ui.common.assessDeltaOutcome
 import app.readylytics.health.core.ui.components.GOAL_FILL_CAP_FRACTION
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricPresentation
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricScalePreparer
@@ -144,6 +146,8 @@ class DashboardRecoveryMetricPresentationFactory
                 valueText = valueText,
                 unitText = "",
                 secondaryText = rasIncreaseText,
+                deltaOutcome =
+                    assessDeltaOutcome(todayRasIncrease?.roundToInt(), DeltaDirection.HIGHER_IS_BETTER),
                 status = status,
                 tooltip = resourceProvider.getString(CoreUiR.string.tooltip_ras),
                 accessibilityDescription =

@@ -1,9 +1,7 @@
 package app.readylytics.health.core.ui.components.metriccard
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,7 +46,7 @@ internal fun UniversalHistoryRenderer(
         }
 
     Column(modifier = modifier.fillMaxSize()) {
-        HistoryValueRow(
+        MetricValueRow(
             presentation = presentation,
             pillText = secondaryText.takeIf { secondaryUsesPill },
             contentColor = contentColor,
@@ -67,49 +65,7 @@ internal fun UniversalHistoryRenderer(
         // The chart wins over the caption at large font sizes; screen readers still get the text.
         val hasRoomForCaption = LocalDensity.current.fontScale <= MAX_FONT_SCALE_WITH_CAPTION
         if (secondaryText != null && !secondaryUsesPill && hasRoomForCaption) {
-            Text(
-                text = secondaryText,
-                style = MaterialTheme.typography.bodySmall,
-                color = contentColor.copy(alpha = 0.8f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
-private fun HistoryValueRow(
-    presentation: UniversalMetricPresentation,
-    pillText: String?,
-    contentColor: Color,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
-    ) {
-        Text(
-            text = presentation.valueText,
-            style = MaterialTheme.typography.headlineMedium,
-            color = contentColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.alignByBaseline(),
-        )
-        if (presentation.unitText.isNotBlank()) {
-            Text(
-                text = presentation.unitText,
-                style = MaterialTheme.typography.labelSmall,
-                color = contentColor.copy(alpha = 0.8f),
-                maxLines = 1,
-                modifier = Modifier.alignByBaseline(),
-            )
-        }
-        Box(
-            modifier = Modifier.weight(1f).align(Alignment.CenterVertically),
-            contentAlignment = Alignment.CenterEnd,
-        ) {
-            pillText?.let { UniversalMetricDeltaPill(it) }
+            MetricCaption(secondaryText, presentation)
         }
     }
 }
@@ -123,7 +79,7 @@ internal fun HistoryEmptyState(
         Text(
             text = stringResource(R.string.trend_not_enough_data),
             style = MaterialTheme.typography.bodySmall,
-            color = contentColor.copy(alpha = 0.8f),
+            color = contentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

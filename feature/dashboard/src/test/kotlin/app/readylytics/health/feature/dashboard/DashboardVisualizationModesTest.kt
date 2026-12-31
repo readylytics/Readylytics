@@ -160,7 +160,7 @@ class DashboardVisualizationModesTest : DashboardVisualizationRegressionTestBase
                     appTheme = newTheme
                     mode = newMode
                 }
-                composeRule.onNodeWithTag(UNIVERSAL_METRIC_CARD_TAG).assertHeightIsEqualTo(156.dp)
+                composeRule.onNodeWithTag(UNIVERSAL_METRIC_CARD_TAG).assertHeightIsEqualTo(168.dp)
                 composeRule.onNodeWithText("41").assertIsDisplayed()
                 composeRule.onNodeWithText("ms").assertIsDisplayed()
                 when (newMode) {
@@ -361,7 +361,7 @@ class DashboardVisualizationModesTest : DashboardVisualizationRegressionTestBase
 
         assertTextIsAboveBar("48")
         assertTextIsAboveBar("bpm")
-        assertTextIsBelowBar("↓ 1")
+        assertTextIsAboveBar("↓ 1")
     }
 
     @Test
@@ -383,7 +383,7 @@ class DashboardVisualizationModesTest : DashboardVisualizationRegressionTestBase
         composeRule.onNodeWithTag(UNIVERSAL_DELTA_PILL_TAG, useUnmergedTree = true).assertDoesNotExist()
         composeRule.onNodeWithTag(UNIVERSAL_BAR_TAG, useUnmergedTree = true).assertIsDisplayed()
         assertTextIsAboveBar("6h 50m")
-        assertTextIsBelowBar("22:51 → 06:02")
+        assertTextIsAboveBar("22:51 → 06:02")
     }
 
     @Test

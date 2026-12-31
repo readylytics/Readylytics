@@ -39,7 +39,7 @@ fun WorkoutDetailHeader(
     Column(modifier) {
         Text(
             text = stringResource(exerciseType.displayNameResId),
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.headlineMediumEmphasized,
         )
         Text(
             text = date,

@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -283,17 +284,20 @@ private fun OversizedReportDialog(
             title = { Text(stringResource(R.string.crash_report_too_large_title)) },
             text = { Text(stringResource(R.string.crash_report_too_large_body)) },
             confirmButton = {
-                TextButton(onClick = {
-                    onDismiss()
-                    val filename = "readylytics_diagnostic_${System.currentTimeMillis()}.txt"
-                    context.startActivity(buildOversizedFallbackIntent(context, pending.oversized, filename))
-                    if (pending.consumeCrashReport) onConsumeCrashReport()
-                }) {
+                TextButton(
+                    onClick = {
+                        onDismiss()
+                        val filename = "readylytics_diagnostic_${System.currentTimeMillis()}.txt"
+                        context.startActivity(buildOversizedFallbackIntent(context, pending.oversized, filename))
+                        if (pending.consumeCrashReport) onConsumeCrashReport()
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                ) {
                     Text(stringResource(R.string.crash_report_too_large_confirm))
                 }
             },
             dismissButton = {
-                TextButton(onClick = onDismiss) {
+                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(app.readylytics.health.core.ui.R.string.action_cancel))
                 }
             },

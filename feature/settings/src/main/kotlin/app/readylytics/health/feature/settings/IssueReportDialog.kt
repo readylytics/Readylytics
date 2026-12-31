@@ -1,15 +1,13 @@
 package app.readylytics.health.feature.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,6 +22,7 @@ import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.githubissue.GitHubIssueType
 import app.readylytics.health.core.model.domain.githubissue.IssueReportRequest
 import app.readylytics.health.core.model.domain.githubissue.ReportChannel
+import app.readylytics.health.core.ui.components.ReportChannelChoice
 import app.readylytics.health.core.ui.components.SettingsToggleItem
 import app.readylytics.health.feature.settings.R
 import kotlin.math.roundToInt
@@ -41,11 +40,6 @@ fun IssueReportDialog(
     onDismiss: () -> Unit,
     onSubmit: (IssueReportRequest) -> Unit,
 ) {
-    val titleRes =
-        when (reportType) {
-            GitHubIssueType.BUG_REPORT -> R.string.settings_item_report_bug
-            GitHubIssueType.FEATURE_REQUEST -> R.string.settings_item_request_feature
-        }
     val hasCrash = reportType == GitHubIssueType.BUG_REPORT && hasCrashReport
     val canOfferLogcat = reportType == GitHubIssueType.BUG_REPORT && !hasCrash
     var selectedChannel by remember(reportType) { mutableStateOf(ReportChannel.EMAIL) }
@@ -54,35 +48,12 @@ fun IssueReportDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(titleRes)) },
+        title = { Text(stringResource(reportType.titleRes)) },
         text = {
             Column {
                 Text(stringResource(R.string.settings_issue_dialog_body))
                 Spacer(modifier = Modifier.height(MaterialTheme.spacing.small))
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    ReportChannel.entries.forEachIndexed { index, channel ->
-                        SegmentedButton(
-                            selected = selectedChannel == channel,
-                            onClick = { selectedChannel = channel },
-                            shape =
-                                SegmentedButtonDefaults.itemShape(
-                                    index = index,
-                                    count = ReportChannel.entries.size,
-                                ),
-                            label = {
-                                Text(
-                                    text =
-                                        when (channel) {
-                                            ReportChannel.EMAIL ->
-                                                stringResource(R.string.settings_issue_dialog_send_email)
-                                            ReportChannel.GITHUB ->
-                                                stringResource(R.string.settings_issue_dialog_send_github)
-                                        },
-                                )
-                            },
-                        )
-                    }
-                }
+                ReportChannelChoice(selected = selectedChannel, onSelected = { selectedChannel = it })
                 Text(
                     text = stringResource(R.string.settings_issue_dialog_channel_help),
                     style = MaterialTheme.typography.bodySmall,
@@ -90,55 +61,80 @@ fun IssueReportDialog(
                     modifier = Modifier.padding(top = MaterialTheme.spacing.small),
                 )
                 if (canOfferLogcat) {
-                    SettingsToggleItem(
-                        label = stringResource(R.string.settings_issue_dialog_logcat_toggle),
-                        description = stringResource(R.string.settings_issue_dialog_logcat_help),
-                        checked = includeLogcat,
-                        onCheckedChange = { includeLogcat = it },
-                        modifier = Modifier.padding(top = MaterialTheme.spacing.small),
+                    LogcatOptions(
+                        isIncluded = includeLogcat,
+                        onIncludedChange = { includeLogcat = it },
+                        durationMinutes = logcatDurationMinutes,
+                        onDurationChange = { logcatDurationMinutes = it },
                     )
-                    if (includeLogcat) {
-                        ThresholdSliderItem(
-                            label =
-                                stringResource(
-                                    R.string.settings_issue_dialog_logcat_duration,
-                                    logcatDurationMinutes.roundToInt(),
-                                ),
-                            value = logcatDurationMinutes,
-                            onValueChange = { logcatDurationMinutes = it },
-                            valueRange = LOGCAT_MIN_MINUTES..LOGCAT_MAX_MINUTES,
-                            description = stringResource(R.string.settings_issue_dialog_logcat_help),
-                            steps = LOGCAT_SLIDER_STEPS,
-                            displayValue =
-                                stringResource(
-                                    R.string.settings_issue_dialog_logcat_duration_value,
-                                    logcatDurationMinutes.roundToInt(),
-                                ),
-                        )
-                    }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                onSubmit(
-                    IssueReportRequest(
-                        issueType = reportType,
-                        channel = selectedChannel,
-                        hasCrashReport = hasCrash,
-                        includeLogcat = canOfferLogcat && includeLogcat,
-                        logcatDurationMinutes = logcatDurationMinutes.roundToInt(),
-                    ),
-                )
-                onDismiss()
-            }) {
+            TextButton(
+                onClick = {
+                    onSubmit(
+                        IssueReportRequest(
+                            issueType = reportType,
+                            channel = selectedChannel,
+                            hasCrashReport = hasCrash,
+                            includeLogcat = canOfferLogcat && includeLogcat,
+                            logcatDurationMinutes = logcatDurationMinutes.roundToInt(),
+                        ),
+                    )
+                    onDismiss()
+                },
+                shapes = ButtonDefaults.shapes(),
+            ) {
                 Text(stringResource(R.string.settings_issue_dialog_submit))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(app.readylytics.health.core.ui.R.string.action_cancel))
             }
         },
     )
+}
+
+private val GitHubIssueType.titleRes: Int
+    @StringRes get() =
+        when (this) {
+            GitHubIssueType.BUG_REPORT -> R.string.settings_item_report_bug
+            GitHubIssueType.FEATURE_REQUEST -> R.string.settings_item_request_feature
+        }
+
+@Composable
+private fun LogcatOptions(
+    isIncluded: Boolean,
+    onIncludedChange: (Boolean) -> Unit,
+    durationMinutes: Float,
+    onDurationChange: (Float) -> Unit,
+) {
+    SettingsToggleItem(
+        label = stringResource(R.string.settings_issue_dialog_logcat_toggle),
+        description = stringResource(R.string.settings_issue_dialog_logcat_help),
+        checked = isIncluded,
+        onCheckedChange = onIncludedChange,
+        modifier = Modifier.padding(top = MaterialTheme.spacing.small),
+    )
+    if (isIncluded) {
+        ThresholdSliderItem(
+            label =
+                stringResource(
+                    R.string.settings_issue_dialog_logcat_duration,
+                    durationMinutes.roundToInt(),
+                ),
+            value = durationMinutes,
+            onValueChange = onDurationChange,
+            valueRange = LOGCAT_MIN_MINUTES..LOGCAT_MAX_MINUTES,
+            description = stringResource(R.string.settings_issue_dialog_logcat_help),
+            steps = LOGCAT_SLIDER_STEPS,
+            displayValue =
+                stringResource(
+                    R.string.settings_issue_dialog_logcat_duration_value,
+                    durationMinutes.roundToInt(),
+                ),
+        )
+    }
 }

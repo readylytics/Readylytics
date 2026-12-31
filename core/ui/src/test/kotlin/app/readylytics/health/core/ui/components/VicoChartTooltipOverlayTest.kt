@@ -20,7 +20,7 @@ class VicoChartTooltipOverlayTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun `idle overlay does not compose animated halo`() {
+    fun `idle overlay does not mark a point`() {
         composeRule.setContent {
             VicoChartTooltipOverlay(
                 selectedPointOffset = null,
@@ -28,11 +28,11 @@ class VicoChartTooltipOverlayTest {
             )
         }
 
-        assertEquals(0, composeRule.onAllNodesWithTag(VICO_POINT_HALO_TAG).fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodesWithTag(VICO_SELECTED_POINT_TAG).fetchSemanticsNodes().size)
     }
 
     @Test
-    fun `selected point composes animated halo`() {
+    fun `selected point is marked`() {
         composeRule.setContent {
             VicoChartTooltipOverlay(
                 selectedPointOffset = Offset(50f, 60f),
@@ -40,6 +40,6 @@ class VicoChartTooltipOverlayTest {
             )
         }
 
-        assertEquals(1, composeRule.onAllNodesWithTag(VICO_POINT_HALO_TAG).fetchSemanticsNodes().size)
+        assertEquals(1, composeRule.onAllNodesWithTag(VICO_SELECTED_POINT_TAG).fetchSemanticsNodes().size)
     }
 }

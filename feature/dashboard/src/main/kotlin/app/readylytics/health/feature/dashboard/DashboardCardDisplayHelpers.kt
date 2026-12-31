@@ -8,101 +8,42 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.spacing
-import app.readylytics.health.core.model.domain.dashboard.CardId
-import app.readylytics.health.core.model.domain.dashboard.DashboardCardDisplayMode
-import app.readylytics.health.core.model.domain.model.InsightType
-import app.readylytics.health.core.scoring.domain.insights.InsightParams
-import app.readylytics.health.core.ui.components.EditModeFab
+import app.readylytics.health.core.ui.components.CustomizeButton
+import app.readylytics.health.core.ui.components.EditModeToolbar
 import app.readylytics.health.core.ui.components.StatusLegend
 import app.readylytics.health.core.ui.dashboard.DateSwitcher
 import java.time.LocalDate
-import app.readylytics.health.core.ui.R as CoreUiR
 
 @Composable
-fun DashboardSnackbarHost(
-    hostState: SnackbarHostState,
-    isManagingCards: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    SnackbarHost(
-        hostState = hostState,
-        modifier =
-            modifier
-                .then(buildSnackbarPaddingModifier(isManagingCards)),
-        snackbar = { data ->
-            val isError = (data.visuals as? ColoredSnackbarVisuals)?.isError == true
-            Snackbar(
-                data,
-                containerColor =
-                    if (isError) {
-                        MaterialTheme.colorScheme.errorContainer
-                    } else {
-                        MaterialTheme.colorScheme.inverseSurface
-                    },
-                contentColor =
-                    if (isError) {
-                        MaterialTheme.colorScheme.onErrorContainer
-                    } else {
-                        MaterialTheme.colorScheme.inverseOnSurface
-                    },
-            )
-        },
-    )
-}
-
-@Composable
-fun DashboardEditModeFab(
+fun DashboardEditModeToolbar(
     isVisible: Boolean,
     onDoneClick: () -> Unit,
     onCancelClick: () -> Unit,
     onManageClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    EditModeFab(
+    EditModeToolbar(
         isVisible = isVisible,
         onDoneClick = onDoneClick,
         onCancelClick = onCancelClick,
         onManageClick = onManageClick,
-        modifier = modifier.then(buildEditModeFabModifier()),
+        modifier = modifier.then(buildEditModeToolbarModifier()),
     )
 }
 
 fun LazyListScope.dashboardCardContentItems(
     uiState: DashboardUiState,
     navigationCallbacks: DashboardNavigationCallbacks,
-    onPreviousDay: () -> Unit,
-    onNextDay: () -> Unit,
+    actions: DashboardActions,
     earliestDate: LocalDate?,
-    onDateSelected: (LocalDate) -> Unit,
-    onDismissInsight: (InsightType) -> Unit,
-    onRestoreInsights: () -> Unit,
-    onOpenInsight: (InsightParams) -> Unit,
-    onCardDisplayModeChanged: (CardId, DashboardCardDisplayMode) -> Unit,
-    onCopySetupPrompt: () -> Unit,
-    onCopyDailyPrompt: () -> Unit,
-    onCardVisibilityChanged: (CardId, Boolean) -> Unit,
-    onReorderCards: (List<app.readylytics.health.core.model.domain.dashboard.CardConfiguration>) -> Unit,
-    onToggleCardManagement: () -> Unit,
-    insightsCard: @Composable (
-        DashboardUiState,
-        Boolean,
-        (InsightType) -> Unit,
-        () -> Unit,
-        (InsightParams) -> Unit,
-    ) -> Unit,
+    insightsCard: InsightsCardSlot,
 ) {
     val today = uiState.today
     val summary = uiState.summary
@@ -110,10 +51,10 @@ fun LazyListScope.dashboardCardContentItems(
     item(key = "date_switcher") {
         DateSwitcherSection(
             selectedDate = uiState.selectedDate,
-            onPreviousDay = onPreviousDay,
-            onNextDay = onNextDay,
+            onPreviousDay = actions.onPreviousDay,
+            onNextDay = actions.onNextDay,
             today = today,
-            onDateSelected = onDateSelected,
+            onDateSelected = actions.onDateSelected,
             earliestDate = earliestDate,
         )
     }
@@ -137,16 +78,7 @@ fun LazyListScope.dashboardCardContentItems(
             MetricGridSection(
                 uiState = uiState,
                 navigationCallbacks = navigationCallbacks,
-                isEditing = uiState.isManagingCards,
-                isLoading = uiState.isComputingMetrics,
-                onDismissInsight = onDismissInsight,
-                onRestoreInsights = onRestoreInsights,
-                onOpenInsight = onOpenInsight,
-                onCardDisplayModeChanged = onCardDisplayModeChanged,
-                onCopySetupPrompt = onCopySetupPrompt,
-                onCopyDailyPrompt = onCopyDailyPrompt,
-                onCardVisibilityChanged = onCardVisibilityChanged,
-                onReorderCards = onReorderCards,
+                actions = actions,
                 insightsCard = insightsCard,
             )
         }
@@ -160,7 +92,10 @@ fun LazyListScope.dashboardCardContentItems(
 
     if (!uiState.isManagingCards) {
         item(key = "customize_button") {
-            CustomizeButton(onToggleCardManagement)
+            CustomizeButton(
+                onClick = actions.onToggleCardManagement,
+                modifier = Modifier.padding(horizontal = MaterialTheme.spacing.pageHorizontal),
+            )
         }
     }
 }
@@ -198,40 +133,6 @@ internal fun StatusLegendSection() {
 }
 
 @Composable
-internal fun CustomizeButton(onToggleCardManagement: () -> Unit) {
-    FilledTonalButton(
-        onClick = onToggleCardManagement,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = MaterialTheme.spacing.pageHorizontal,
-                    vertical = MaterialTheme.spacing.pageSectionGap,
-                ),
-        colors =
-            ButtonDefaults.filledTonalButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ),
-    ) {
-        Text(
-            text = stringResource(CoreUiR.string.action_customize),
-            style = MaterialTheme.typography.labelLarge,
-        )
-    }
-}
-
-@Composable
-internal fun buildSnackbarPaddingModifier(isManagingCards: Boolean): Modifier =
-    Modifier.padding(
-        start = MaterialTheme.spacing.pageHorizontal,
-        end = MaterialTheme.spacing.pageHorizontal,
-        top = MaterialTheme.spacing.pageSectionGap,
-        // 88.dp: no grid token, clears the edit-mode FAB height exactly
-        bottom = if (isManagingCards) 88.dp else MaterialTheme.spacing.pageBottom,
-    )
-
-@Composable
 internal fun NoDataPlaceholder() {
     Box(
         modifier =
@@ -249,7 +150,7 @@ internal fun NoDataPlaceholder() {
 }
 
 @Composable
-internal fun buildEditModeFabModifier(): Modifier = Modifier.padding(MaterialTheme.spacing.pageHorizontal)
+internal fun buildEditModeToolbarModifier(): Modifier = Modifier.padding(MaterialTheme.spacing.pageHorizontal)
 
 @Composable
 internal fun buildLazyColumnPadding(): PaddingValues =

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +32,7 @@ import app.readylytics.health.core.ui.components.DataPointTooltip
 import app.readylytics.health.core.ui.components.DataPointTooltipData
 import app.readylytics.health.core.ui.components.InvisibleMarker
 import app.readylytics.health.core.ui.components.LongPressMarkerController
+import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.core.ui.components.VicoChartTooltipOverlay
 import app.readylytics.health.core.ui.components.dismissOnMultiTouch
 import app.readylytics.health.core.ui.components.rememberChartMarkerVisibilityListener
@@ -63,10 +63,7 @@ fun ResidualFatigueCurveChart(
     modifier: Modifier = Modifier,
     parentScrollInProgress: () -> Boolean = { false },
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-    ) {
+    NeutralCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
             if (isLoading && points.isEmpty()) {
                 SkeletonCard(height = 180.dp, modifier = Modifier.fillMaxWidth())
@@ -222,7 +219,7 @@ private fun ResidualFatigueChartBox(
                     isSelectionVisible = state.tooltip != null,
                     selectedPointOffset = state.pointOffset,
                 ),
-            pulseColor = MaterialTheme.colorScheme.primary,
+            pointColor = MaterialTheme.colorScheme.primary,
             modifier = Modifier.fillMaxWidth().height(200.dp),
         )
         if (state.tooltip != null) {

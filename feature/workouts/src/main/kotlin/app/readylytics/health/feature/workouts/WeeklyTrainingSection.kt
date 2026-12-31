@@ -14,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,14 +24,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.LocalStatusColors
+import app.readylytics.health.core.designsystem.dimens
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.scoring.domain.workouts.weekly.WeeklyTrainingStats
 import app.readylytics.health.core.ui.common.DeltaDirection
 import app.readylytics.health.core.ui.common.DeltaOutcome
 import app.readylytics.health.core.ui.common.SkeletonCard
 import app.readylytics.health.core.ui.common.assessDeltaOutcome
+import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.core.ui.components.SectionHeader
 import app.readylytics.health.core.ui.R as CoreUiR
 
@@ -126,12 +126,9 @@ private fun WeeklyStatCard(
     delta: WeeklyDeltaDisplay,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-    ) {
+    NeutralCard(modifier = modifier) {
         Column(
-            modifier = Modifier.padding(MaterialTheme.spacing.medium),
+            modifier = Modifier.padding(MaterialTheme.spacing.smallMedium),
             horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
         ) {
@@ -147,10 +144,13 @@ private fun WeeklyStatCard(
             )
             Text(
                 text = value,
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineSmallEmphasized,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
-                autoSize = TextAutoSize.StepBased(maxFontSize = MaterialTheme.typography.headlineSmall.fontSize),
+                autoSize =
+                    TextAutoSize.StepBased(
+                        maxFontSize = MaterialTheme.typography.headlineSmallEmphasized.fontSize,
+                    ),
             )
             Text(
                 text = stringResource(R.string.workout_stats_weekly_vs_last_week),
@@ -209,7 +209,7 @@ private fun WeeklyTrainingSkeleton() {
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
         repeat(3) {
-            SkeletonCard(height = 148.dp, modifier = Modifier.weight(1f))
+            SkeletonCard(height = MaterialTheme.dimens.cardHeight, modifier = Modifier.weight(1f))
         }
     }
 }
