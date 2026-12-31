@@ -18,12 +18,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import app.readylytics.health.core.designsystem.LocalStatusColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.repository.WorkoutData
 import app.readylytics.health.core.ui.common.valueWithUnit
 import app.readylytics.health.core.ui.components.CardTitle
 import app.readylytics.health.core.ui.components.NeutralCard
+import app.readylytics.health.core.ui.components.hrZoneColor
 import app.readylytics.health.feature.workouts.R
 import app.readylytics.health.core.ui.R as CoreUiR
 
@@ -33,25 +33,20 @@ fun ZoneBreakdownCard(
     modifier: Modifier = Modifier,
 ) {
     val totalMinutes = workout.durationMinutes.toFloat().coerceAtLeast(1f)
-    val statusColors = LocalStatusColors.current
     val zones =
         listOf(
-            Triple(stringResource(CoreUiR.string.hr_zone_n, 5), workout.zone5Minutes, statusColors.poor),
-            Triple(stringResource(CoreUiR.string.hr_zone_n, 4), workout.zone4Minutes, statusColors.warning),
-            Triple(stringResource(CoreUiR.string.hr_zone_n, 3), workout.zone3Minutes, statusColors.optimal),
-            Triple(stringResource(CoreUiR.string.hr_zone_n, 2), workout.zone2Minutes, statusColors.neutral),
-            Triple(
-                stringResource(CoreUiR.string.hr_zone_n, 1),
-                workout.zone1Minutes,
-                MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
+            5 to workout.zone5Minutes,
+            4 to workout.zone4Minutes,
+            3 to workout.zone3Minutes,
+            2 to workout.zone2Minutes,
+            1 to workout.zone1Minutes,
         )
     NeutralCard(modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(MaterialTheme.spacing.medium)) {
             CardTitle(text = stringResource(R.string.workout_zones_title))
             Spacer(Modifier.height(MaterialTheme.spacing.smallMedium))
-            zones.forEach { (label, minutes, color) ->
-                ZoneRow(label, minutes, totalMinutes, color)
+            zones.forEach { (zone, minutes) ->
+                ZoneRow(stringResource(CoreUiR.string.hr_zone_n, zone), minutes, totalMinutes, hrZoneColor(zone))
             }
         }
     }

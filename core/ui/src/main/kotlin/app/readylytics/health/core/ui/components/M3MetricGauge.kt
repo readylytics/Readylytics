@@ -31,7 +31,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.readylytics.health.core.designsystem.dimens
 import kotlin.math.cos
@@ -106,10 +105,10 @@ private fun DrawScope.drawGaugeCanvas(
     markerFraction: Float?,
     progressToDraw: Float,
 ) {
-    val activeStrokeWidthPx = (dimensions.trackThickness + 2.dp).toPx()
+    val activeStrokeWidthPx = dimensions.trackThickness.toPx()
     val geometry = resolveHorseshoeGaugeGeometry(size, activeStrokeWidthPx)
 
-    drawGaugeTrack(colors.trackColor, geometry, dimensions.trackThickness.toPx())
+    drawGaugeTrack(colors.trackColor, geometry, activeStrokeWidthPx, progressToDraw)
     drawGaugeTicks(colors.tickColor, dimensions.tickDiameter.toPx() / 2f, geometry, progressToDraw, activeStrokeWidthPx)
 
     if (markerFraction != null && progressToDraw > 0f) {
@@ -123,15 +122,25 @@ private fun DrawScope.drawGaugeCanvas(
     }
 }
 
+// The track starts a small gap after the active arc's round end, and is left out once there is no room for it.
 private fun DrawScope.drawGaugeTrack(
     trackColor: Color,
     geometry: HorseshoeGaugeGeometry,
     strokeWidthPx: Float,
+    progressToDraw: Float,
 ) {
+    val gapFraction =
+        arcTickCapCoverageFraction(
+            2 * (strokeWidthPx + METRIC_TRACK_GAP.toPx()),
+            geometry.radius,
+            geometry.sweepAngle,
+        )
+    val startFraction = if (progressToDraw > 0f) progressToDraw + gapFraction else 0f
+    if (startFraction >= 1f) return
     drawArc(
         color = trackColor,
-        startAngle = geometry.startAngle,
-        sweepAngle = geometry.sweepAngle,
+        startAngle = geometry.startAngle + geometry.sweepAngle * startFraction,
+        sweepAngle = geometry.sweepAngle * (1f - startFraction),
         useCenter = false,
         topLeft = geometry.topLeft,
         size = geometry.arcSize,
@@ -149,7 +158,12 @@ private fun DrawScope.drawGaugeTicks(
     val tickFractions = floatArrayOf(0.2f, 0.4f, 0.6f, 0.8f)
     val capCoverageFraction =
         if (progressToDraw > 0f) {
-            arcTickCapCoverageFraction(activeStrokeWidthPx, geometry.radius, geometry.sweepAngle)
+            // Ticks only sit on the visible track, never in the gap before it.
+            arcTickCapCoverageFraction(
+                2 * (activeStrokeWidthPx + METRIC_TRACK_GAP.toPx()),
+                geometry.radius,
+                geometry.sweepAngle,
+            )
         } else {
             0f
         }
@@ -221,7 +235,7 @@ fun M3MetricGaugeWithValue(
         val verticalOffset = MaterialTheme.dimens.metricGaugeValueVerticalOffset
         val unitSpacing = MaterialTheme.dimens.metricGaugeValueUnitSpacing
 
-        val activeStrokeWidthPx = with(density) { (trackThickness + 2.dp).toPx() }
+        val activeStrokeWidthPx = with(density) { trackThickness.toPx() }
         val canvasSizePx = with(density) { Size(maxWidth.toPx(), maxHeight.toPx()) }
         val geometry = resolveHorseshoeGaugeGeometry(canvasSizePx, activeStrokeWidthPx)
         val textBlockCenterYOffsetPx =

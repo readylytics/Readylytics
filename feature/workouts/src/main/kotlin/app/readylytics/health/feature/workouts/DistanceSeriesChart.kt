@@ -100,7 +100,7 @@ internal fun DistanceSeriesChart(
         DistanceSeriesCartesianChart(points, kind, units, lineColor, selection)
         VicoChartTooltipOverlay(
             selectedPointOffset = selection.pointOffset,
-            pulseColor = lineColor,
+            pointColor = lineColor,
             modifier = Modifier.fillMaxWidth().height(DistanceChartHeight),
         )
         selection.tooltip?.let { data ->

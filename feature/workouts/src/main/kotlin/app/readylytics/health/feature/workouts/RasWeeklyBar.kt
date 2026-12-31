@@ -80,12 +80,13 @@ fun RasWeeklyBar(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
-            dailyBreakdown.forEach { (label, ras) ->
+            dailyBreakdown.forEachIndexed { index, (label, ras) ->
                 RasDayLegendItem(
                     color = if (ras > 0f) fillColor else onSurfaceVariant.copy(alpha = 0.4f),
                     label = label,
                     ras = ras,
-                    onSurfaceVariant = onSurfaceVariant,
+                    // The breakdown ends on the selected day.
+                    isSelected = index == dailyBreakdown.lastIndex,
                 )
             }
         }
@@ -97,8 +98,11 @@ private fun RasDayLegendItem(
     color: Color,
     label: String,
     ras: Float,
-    onSurfaceVariant: Color,
+    isSelected: Boolean,
 ) {
+    val typography = MaterialTheme.typography
+    val textStyle = if (isSelected) typography.labelSmallEmphasized else typography.labelSmall
+    val textColor = MaterialTheme.colorScheme.run { if (isSelected) onSurface else onSurfaceVariant }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Canvas(modifier = Modifier.size(8.dp)) {
             drawCircle(color = color)
@@ -106,14 +110,14 @@ private fun RasDayLegendItem(
         Spacer(Modifier.height(MaterialTheme.spacing.hairline))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = onSurfaceVariant,
+            style = textStyle,
+            color = textColor,
         )
         Text(
             // Allow-listed: chart-widget per-day legend label for the passed-in RAS series.
             text = if (ras > 0f) ras.roundToPercentInt().toString() else "-",
-            style = MaterialTheme.typography.labelSmall,
-            color = onSurfaceVariant,
+            style = textStyle,
+            color = textColor,
         )
     }
 }

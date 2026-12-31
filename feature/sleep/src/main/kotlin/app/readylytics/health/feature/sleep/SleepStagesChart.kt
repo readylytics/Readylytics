@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +28,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.model.SleepStageType
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
@@ -43,136 +45,160 @@ fun SleepStagesChart(
     modifier: Modifier = Modifier,
     stageTimeline: List<SleepStageData> = emptyList(),
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     if (session == null) {
         CalibrationBar(
             modifier = modifier,
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = colorScheme.surfaceContainerHighest,
+            onSurfaceVariant = colorScheme.onSurfaceVariant,
         )
         return
     }
 
-    val colorScheme = MaterialTheme.colorScheme
+    val night = remember(session, stageTimeline) { SleepStagesNight.of(session, stageTimeline) }
+    val selectedSegment = remember { mutableStateOf<SelectedSegmentState?>(null) }
+    LaunchedEffect(session) { selectedSegment.value = null }
+
+    Row(modifier = modifier.fillMaxWidth()) {
+        SleepStagesLaneLabels(stageDurations = night.stageDurations, colorScheme = colorScheme)
+        SleepStagesTimeline(night, selectedSegment, Modifier.weight(1f))
+    }
+}
+
+/** One night prepared for drawing. */
+private data class SleepStagesNight(
+    val session: SleepSessionData,
+    val mergedTimeline: List<SleepStageData>,
+    val stageDurations: Map<String, Int>,
+    val labelTimestamps: List<Long>,
+) {
+    val durationMs: Long = (session.endTime - session.startTime).coerceAtLeast(1L)
+
+    /** Nights longer than nine hours scroll sideways, so short stages stay readable. */
+    val needsScroll: Boolean = durationMs > NINE_HOURS_MS
+    val widthFactor: Float = if (needsScroll) durationMs.toFloat() / NINE_HOURS_MS.toFloat() else 1f
+
+    companion object {
+        fun of(
+            session: SleepSessionData,
+            stageTimeline: List<SleepStageData>,
+        ) = SleepStagesNight(
+            session = session,
+            mergedTimeline = mergeConsecutiveStages(stageTimeline.sortedBy { it.startTime }),
+            stageDurations =
+                stageTimeline
+                    .groupBy { it.stageType }
+                    .mapValues { (_, stages) -> stages.sumOf { it.durationMinutes } },
+            labelTimestamps = getLabelTimestamps(session.startTime, session.endTime),
+        )
+    }
+}
+
+@Composable
+private fun SleepStagesTimeline(
+    night: SleepStagesNight,
+    selection: MutableState<SelectedSegmentState?>,
+    modifier: Modifier = Modifier,
+) {
     val timeFormatter =
         remember {
             DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault())
         }
-
-    val sessionDurationMs = (session.endTime - session.startTime).coerceAtLeast(1L)
-    val needsScroll = sessionDurationMs > NINE_HOURS_MS
-    val scaleFactor = if (needsScroll) sessionDurationMs.toFloat() / NINE_HOURS_MS.toFloat() else 1f
-
-    val labelTimestamps =
-        remember(session.startTime, session.endTime) {
-            getLabelTimestamps(session.startTime, session.endTime)
-        }
-    val sortedTimeline = remember(stageTimeline) { stageTimeline.sortedBy { it.startTime } }
-    val mergedTimeline = remember(sortedTimeline) { mergeConsecutiveStages(sortedTimeline) }
-    val stageDurations =
-        remember(stageTimeline) {
-            stageTimeline
-                .groupBy { it.stageType }
-                .mapValues { (_, stages) -> stages.sumOf { it.durationMinutes } }
-        }
-
-    val pulse = rememberSleepStagesPulseAnimation()
-    val selectedSegmentState = remember { mutableStateOf<SelectedSegmentState?>(null) }
-    var selectedSegment by selectedSegmentState
-    val hapticFeedback = LocalHapticFeedback.current
-
-    LaunchedEffect(session) { selectedSegment = null }
-
-    val selectedStageName = selectedSegment?.let { stageDisplayName(it.stage.stageType) }
-    val selectedDurationStr = selectedSegment?.let { formatStageDuration(it.stage.durationMinutes) }
+    val selectedSegment = selection.value
+    val stageName = selectedSegment?.let { stageDisplayName(it.stage.stageType) }
+    val duration = selectedSegment?.let { formatStageDuration(it.stage.durationMinutes) }
     val scrollState = rememberScrollState()
 
-    Row(modifier = modifier.fillMaxWidth()) {
-        SleepStagesLaneLabels(stageDurations = stageDurations, colorScheme = colorScheme)
+    BoxWithConstraints(modifier = modifier) {
+        val chartWidth = maxWidth * night.widthFactor
+        val tooltipData by rememberSleepStagesTooltipData(
+            selectedSegment = selectedSegment,
+            viewportWidthPx = constraints.maxWidth,
+            scrollOffsetPx = { scrollState.value },
+            selectedStageName = stageName,
+            selectedDurationStr = duration,
+            timeFormatter = timeFormatter,
+        )
 
-        BoxWithConstraints(modifier = Modifier.weight(1f)) {
-            val naturalWidth = maxWidth
-            val chartWidth = if (needsScroll) naturalWidth * scaleFactor else naturalWidth
-            val tooltipData by rememberSleepStagesTooltipData(
-                selectedSegment = selectedSegment,
-                viewportWidthPx = constraints.maxWidth,
-                scrollOffsetPx = { scrollState.value },
-                selectedStageName = selectedStageName,
-                selectedDurationStr = selectedDurationStr,
-                timeFormatter = timeFormatter,
-            )
-
-            val customActionsList =
-                rememberSleepStagesCustomActions(
-                    selectedSegment = selectedSegment,
-                    mergedTimeline = mergedTimeline,
-                    session = session,
-                    chartWidth = chartWidth,
-                    onSelectSegment = { selectedSegment = it },
-                )
-            val chartSummary = stringResource(R.string.chart_accessibility_sleep_stages_summary)
-            val selectedValueDescription =
-                rememberSleepStagesStateDescription(
-                    selectedSegment = selectedSegment,
-                    timeFormatter = timeFormatter,
-                    selectedStageName = selectedStageName,
-                    selectedDurationStr = selectedDurationStr,
-                )
-
-            val scrollModifier = if (needsScroll) Modifier.horizontalScroll(scrollState) else Modifier
-            Column(modifier = scrollModifier) {
-                Canvas(
-                    modifier =
-                        Modifier
-                            .width(chartWidth)
-                            .height(CHART_TOTAL_HEIGHT)
-                            .testTag("SleepStagesChartCanvas")
-                            .semantics {
-                                contentDescription = chartSummary
-                                stateDescription = selectedValueDescription
-                                customActions = customActionsList
-                            }.pointerInput(mergedTimeline, session) {
-                                detectLongPressSelection(hapticFeedback, selectedSegmentState) { touch ->
-                                    StageGeometry(
-                                        session = session,
-                                        canvasWidth = size.width.toFloat(),
-                                        laneHeightPx = LANE_HEIGHT.toPx(),
-                                        insetPx = SHAPE_INSET.toPx(),
-                                        minWidthPx = MIN_SHAPE_WIDTH.toPx(),
-                                    ).segmentAt(touch, mergedTimeline)
-                                }
-                            },
-                ) {
-                    renderSleepStagesCanvas(
-                        session = session,
-                        mergedTimeline = mergedTimeline,
-                        labelTimestamps = labelTimestamps,
-                        sessionDurationMs = sessionDurationMs,
+        Column(modifier = if (night.needsScroll) Modifier.horizontalScroll(scrollState) else Modifier) {
+            SleepStagesCanvas(
+                night = night,
+                chartWidth = chartWidth,
+                selection = selection,
+                selectionDescription =
+                    rememberSleepStagesStateDescription(
                         selectedSegment = selectedSegment,
-                        pulse = pulse,
-                        colorScheme = colorScheme,
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(MaterialTheme.spacing.small))
-
-                SleepStagesXAxis(
-                    labelTimestamps = labelTimestamps,
-                    timeFormatter = timeFormatter,
-                    sessionStartTime = session.startTime,
-                    sessionDurationMs = sessionDurationMs,
-                    chartWidth = chartWidth,
-                    colorScheme = colorScheme,
-                )
-            }
-
-            tooltipData?.let { data ->
-                DataPointTooltip(
-                    isVisible = true,
-                    data = data,
-                    onDismissRequest = { selectedSegment = null },
-                )
-            }
+                        timeFormatter = timeFormatter,
+                        selectedStageName = stageName,
+                        selectedDurationStr = duration,
+                    ),
+            )
+            Spacer(modifier = Modifier.height(MaterialTheme.spacing.small))
+            SleepStagesXAxis(
+                labelTimestamps = night.labelTimestamps,
+                timeFormatter = timeFormatter,
+                sessionStartTime = night.session.startTime,
+                sessionDurationMs = night.durationMs,
+                chartWidth = chartWidth,
+                colorScheme = MaterialTheme.colorScheme,
+            )
         }
+
+        tooltipData?.let { data ->
+            DataPointTooltip(isVisible = true, data = data, onDismissRequest = { selection.value = null })
+        }
+    }
+}
+
+@Composable
+private fun SleepStagesCanvas(
+    night: SleepStagesNight,
+    chartWidth: Dp,
+    selection: MutableState<SelectedSegmentState?>,
+    selectionDescription: String,
+) {
+    val session = night.session
+    val colorScheme = MaterialTheme.colorScheme
+    val hapticFeedback = LocalHapticFeedback.current
+    val chartSummary = stringResource(R.string.chart_accessibility_sleep_stages_summary)
+    val customActionsList =
+        rememberSleepStagesCustomActions(
+            selectedSegment = selection.value,
+            mergedTimeline = night.mergedTimeline,
+            session = session,
+            chartWidth = chartWidth,
+            onSelectSegment = { selection.value = it },
+        )
+    Canvas(
+        modifier =
+            Modifier
+                .width(chartWidth)
+                .height(CHART_TOTAL_HEIGHT)
+                .testTag("SleepStagesChartCanvas")
+                .semantics {
+                    contentDescription = chartSummary
+                    stateDescription = selectionDescription
+                    customActions = customActionsList
+                }.pointerInput(night) {
+                    detectLongPressSelection(hapticFeedback, selection) { touch ->
+                        StageGeometry(
+                            session = session,
+                            canvasWidth = size.width.toFloat(),
+                            laneHeightPx = LANE_HEIGHT.toPx(),
+                            insetPx = SHAPE_INSET.toPx(),
+                            minWidthPx = MIN_SHAPE_WIDTH.toPx(),
+                        ).segmentAt(touch, night.mergedTimeline)
+                    }
+                },
+    ) {
+        renderSleepStagesCanvas(
+            session = session,
+            mergedTimeline = night.mergedTimeline,
+            labelTimestamps = night.labelTimestamps,
+            sessionDurationMs = night.durationMs,
+            selectedSegment = selection.value,
+            colorScheme = colorScheme,
+        )
     }
 }
 

@@ -1,17 +1,10 @@
 package app.readylytics.health.feature.vitals.heartrate
 
-import androidx.compose.animation.core.EaseInOutSine
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +16,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import app.readylytics.health.core.designsystem.cardContainer
 import app.readylytics.health.core.model.domain.repository.HeartRateResolution
 import app.readylytics.health.core.ui.components.DayTimelineScale
 import app.readylytics.health.core.ui.components.HrZoneColors
@@ -37,37 +31,10 @@ import app.readylytics.health.core.ui.R as CoreUiR
 // LongMethod/CyclomaticComplexMethod/TooManyFunctions/LongParameterList thresholds without
 // changing any behavior.
 
-internal class HrTimelinePulseAnimation(
-    val radiusCoeff: State<Float>,
-    val alpha: State<Float>,
-)
-
-@Composable
-internal fun rememberHrTimelinePulseAnimation(): HrTimelinePulseAnimation {
-    // Pulsing animation for selected point highlight
-    val infiniteTransition = rememberInfiniteTransition(label = "hrPulseTransition")
-    val radiusCoeff =
-        infiniteTransition.animateFloat(
-            initialValue = 1.0f,
-            targetValue = 1.6f,
-            animationSpec =
-                infiniteRepeatable(animation = tween(1200, easing = EaseInOutSine), repeatMode = RepeatMode.Reverse),
-            label = "hrPulseRadiusCoeff",
-        )
-    val alpha =
-        infiniteTransition.animateFloat(
-            initialValue = 0.15f,
-            targetValue = 0.4f,
-            animationSpec =
-                infiniteRepeatable(animation = tween(1200, easing = EaseInOutSine), repeatMode = RepeatMode.Reverse),
-            label = "hrPulseAlpha",
-        )
-    return HrTimelinePulseAnimation(radiusCoeff, alpha)
-}
-
 internal data class HrTimelineChartStyle(
     val zoneColors: HrZoneColors,
     val lineColor: Color,
+    val pointRingColor: Color,
     val axisLineColor: Color,
     val textMeasurer: TextMeasurer,
     val labelStyle: TextStyle,
@@ -78,6 +45,7 @@ internal fun rememberHrTimelineChartStyle(): HrTimelineChartStyle =
     HrTimelineChartStyle(
         zoneColors = hrZoneColors(),
         lineColor = MaterialTheme.colorScheme.primary,
+        pointRingColor = MaterialTheme.colorScheme.cardContainer,
         axisLineColor = MaterialTheme.colorScheme.outlineVariant,
         textMeasurer = rememberTextMeasurer(),
         labelStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
@@ -165,7 +133,6 @@ internal class HrTimelineChartState(
     val data: HrTimelineDerivedData,
     val scale: DayTimelineScale,
     val interaction: HrTimelineInteractionState,
-    val pulse: HrTimelinePulseAnimation,
     val style: HrTimelineChartStyle,
     val resolution: HeartRateResolution,
 )

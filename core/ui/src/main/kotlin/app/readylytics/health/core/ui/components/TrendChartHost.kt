@@ -95,7 +95,7 @@ internal fun TrendChartHostBox(
 
         VicoChartTooltipOverlay(
             selectedPointOffset = selectedPointOffset,
-            pulseColor = dotColor,
+            pointColor = dotColor,
             modifier = Modifier.fillMaxWidth().height(TREND_CHART_HEIGHT_DP),
         )
 

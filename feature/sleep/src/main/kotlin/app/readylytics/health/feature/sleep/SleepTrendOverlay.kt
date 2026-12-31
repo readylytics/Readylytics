@@ -1,30 +1,26 @@
 package app.readylytics.health.feature.sleep
 
-import androidx.compose.animation.core.EaseInOutSine
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.readylytics.health.core.designsystem.cardContainer
+import app.readylytics.health.core.ui.components.drawSelectedBarOutline
+import app.readylytics.health.core.ui.components.drawSelectedPoint
+import app.readylytics.health.core.ui.components.drawSelectionGuide
 
 /**
- * Canvas overlay for the Sleep Trend chart.
- *
- * Duplicates the visual feedback of the ACWR chart, modified to fit the sleep data.
+ * Marks the selected night on the Sleep Trend chart: a guideline, an outline around its sleep window
+ * and a dot on its actual duration.
  */
 @Composable
 fun SleepTrendOverlay(
@@ -59,70 +55,17 @@ private fun SleepTrendOverlayContent(
     lineColor: Color,
     barThicknessDp: Dp,
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "sleepTrendHaloTransition")
-    val haloRadiusCoeff by infiniteTransition.animateFloat(
-        initialValue = 1.0f,
-        targetValue = 1.6f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(1200, easing = EaseInOutSine),
-                repeatMode = RepeatMode.Reverse,
-            ),
-        label = "sleepTrendHaloRadiusCoeff",
-    )
-    val haloAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.15f,
-        targetValue = 0.4f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(1200, easing = EaseInOutSine),
-                repeatMode = RepeatMode.Reverse,
-            ),
-        label = "sleepTrendHaloAlpha",
-    )
-
+    val ringColor = MaterialTheme.colorScheme.cardContainer
     Canvas(modifier = Modifier.fillMaxSize()) {
         val canvasX = selectedState.canvasX.coerceIn(0f, size.width)
+        drawSelectionGuide(lineColor, canvasX)
 
-        // 1. Vertical guideline
-        drawLine(
-            color = lineColor.copy(alpha = 0.35f),
-            start = Offset(canvasX, 0f),
-            end = Offset(canvasX, size.height),
-            strokeWidth = 1.5.dp.toPx(),
-        )
-
-        // 2. Pulsing bar outline for the sleep span (Series 1)
         val barTop = selectedState.barCanvasYTop
         val barBottom = selectedState.barCanvasYBottom
-        if (barTop != null && barBottom != null) {
-            val halfBar = (barThicknessDp / 2).toPx()
-            val barLeft = canvasX - halfBar
-            val barHeight = barBottom - barTop
-            if (barHeight > 0f) {
-                val currentHaloPadding = 4.dp.toPx() * haloRadiusCoeff
-                drawRoundRect(
-                    color = barColor.copy(alpha = haloAlpha),
-                    topLeft = Offset(barLeft - currentHaloPadding, barTop - currentHaloPadding),
-                    size = Size(barThicknessDp.toPx() + 2 * currentHaloPadding, barHeight + 2 * currentHaloPadding),
-                    cornerRadius = CornerRadius(2.dp.toPx() + currentHaloPadding),
-                )
-            }
+        if (barTop != null && barBottom != null && barBottom > barTop) {
+            val halfBar = barThicknessDp.toPx() / 2f
+            drawSelectedBarOutline(barColor, Rect(canvasX - halfBar, barTop, canvasX + halfBar, barBottom), halfBar)
         }
-
-        // 3. Pulsing halo + solid dot on the actual duration line node
-        selectedState.lineCanvasY?.let { dotY ->
-            val dotCenter = Offset(canvasX, dotY)
-            drawCircle(
-                color = lineColor.copy(alpha = haloAlpha),
-                center = dotCenter,
-                radius = 8.dp.toPx() * haloRadiusCoeff,
-            )
-            drawCircle(
-                color = lineColor,
-                center = dotCenter,
-                radius = 4.dp.toPx(),
-            )
-        }
+        selectedState.lineCanvasY?.let { drawSelectedPoint(lineColor, ringColor, Offset(canvasX, it)) }
     }
 }

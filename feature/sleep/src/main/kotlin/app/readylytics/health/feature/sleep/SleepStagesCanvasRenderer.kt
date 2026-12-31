@@ -1,17 +1,9 @@
 package app.readylytics.health.feature.sleep
 
-import androidx.compose.animation.core.EaseInOutSine
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.material3.ColorScheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
-import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -19,6 +11,8 @@ import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.model.domain.model.SleepStageType
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
 import app.readylytics.health.core.model.domain.repository.SleepStageData
+import app.readylytics.health.core.ui.components.drawSelectedBarOutline
+import app.readylytics.health.core.ui.components.drawSelectionGuide
 
 internal val LANE_HEIGHT = 56.dp
 internal val SHAPE_INSET = 4.dp
@@ -55,18 +49,6 @@ internal fun getStageLaneIndex(stageType: String): Int =
         else -> LIGHT_LANE_INDEX
     }
 
-internal fun getStageColor(
-    stageType: String,
-    colorScheme: ColorScheme,
-): Color =
-    when (stageType) {
-        SleepStageType.AWAKE.value -> colorScheme.error.copy(alpha = 0.80f)
-        SleepStageType.REM.value -> colorScheme.secondary.copy(alpha = 0.80f)
-        SleepStageType.LIGHT.value -> colorScheme.primary.copy(alpha = 0.60f)
-        SleepStageType.DEEP.value -> colorScheme.primary
-        else -> colorScheme.primary.copy(alpha = 0.60f)
-    }
-
 internal fun mergeConsecutiveStages(stages: List<SleepStageData>): List<SleepStageData> {
     if (stages.isEmpty()) return emptyList()
     val merged = mutableListOf<SleepStageData>()
@@ -88,39 +70,6 @@ internal fun mergeConsecutiveStages(stages: List<SleepStageData>): List<SleepSta
     return merged
 }
 
-internal class SleepStagesPulseAnimation(
-    val haloRadiusCoeff: State<Float>,
-    val haloAlpha: State<Float>,
-)
-
-@Composable
-internal fun rememberSleepStagesPulseAnimation(): SleepStagesPulseAnimation {
-    val infiniteTransition = rememberInfiniteTransition(label = "sleepPulseTransition")
-    val haloAlpha =
-        infiniteTransition.animateFloat(
-            initialValue = 0.15f,
-            targetValue = 0.4f,
-            animationSpec =
-                infiniteRepeatable(
-                    animation = tween(1200, easing = EaseInOutSine),
-                    repeatMode = RepeatMode.Reverse,
-                ),
-            label = "sleepHaloAlpha",
-        )
-    val haloRadiusCoeff =
-        infiniteTransition.animateFloat(
-            initialValue = 1.0f,
-            targetValue = 1.6f,
-            animationSpec =
-                infiniteRepeatable(
-                    animation = tween(1200, easing = EaseInOutSine),
-                    repeatMode = RepeatMode.Reverse,
-                ),
-            label = "sleepHaloRadiusCoeff",
-        )
-    return remember(infiniteTransition) { SleepStagesPulseAnimation(haloRadiusCoeff, haloAlpha) }
-}
-
 internal data class SleepStagesRenderDimensions(
     val canvasWidth: Float,
     val laneHeightPx: Float,
@@ -136,7 +85,6 @@ internal fun DrawScope.renderSleepStagesCanvas(
     labelTimestamps: List<Long>,
     sessionDurationMs: Long,
     selectedSegment: SelectedSegmentState?,
-    pulse: SleepStagesPulseAnimation,
     colorScheme: ColorScheme,
 ) {
     if (session.endTime <= session.startTime) return
@@ -184,12 +132,11 @@ internal fun DrawScope.renderSleepStagesCanvas(
         color = colorScheme.onSurface.copy(alpha = 0.20f),
     )
 
-    // 5. Vertical indicator line and pulsing glow outline for selected segment.
+    // 5. Vertical indicator line and outline for selected segment.
     drawSleepStagesSelection(
         selectedSegment = selectedSegment,
         session = session,
         dims = dims,
-        pulse = pulse,
         colorScheme = colorScheme,
     )
 }
@@ -244,7 +191,7 @@ private fun DrawScope.drawSleepStagesShapes(
         val startX = startFraction * dims.canvasWidth
         val shapeWidth =
             ((endFraction - startFraction) * dims.canvasWidth).coerceAtLeast(dims.minShapeWidthPx)
-        val baseColor = getStageColor(stageData.stageType, colorScheme)
+        val baseColor = sleepStageColor(stageData.stageType, colorScheme)
 
         drawRoundRect(
             color = baseColor,
@@ -286,7 +233,6 @@ private fun DrawScope.drawSleepStagesSelection(
     selectedSegment: SelectedSegmentState?,
     session: SleepSessionData,
     dims: SleepStagesRenderDimensions,
-    pulse: SleepStagesPulseAnimation,
     colorScheme: ColorScheme,
 ) {
     val sel = selectedSegment ?: return
@@ -298,29 +244,13 @@ private fun DrawScope.drawSleepStagesSelection(
             insetPx = dims.insetPx,
             minWidthPx = dims.minShapeWidthPx,
         ).spanOf(sel.stage)
-    val selSx = span.startX
-    val selW = span.width
-    val centerX = span.centerX
+    drawSelectionGuide(colorScheme.primary, span.centerX)
 
-    // Vertical indicator line
-    drawLine(
-        color = colorScheme.primary.copy(alpha = 0.4f),
-        start = Offset(centerX, 0f),
-        end = Offset(centerX, size.height),
-        strokeWidth = 1.5.dp.toPx(),
-    )
-
-    val haloAlpha = pulse.haloAlpha.value
-    val haloRadiusCoeff = pulse.haloRadiusCoeff.value
-    val laneIdx = getStageLaneIndex(sel.stage.stageType)
-    val selTop = laneIdx * dims.laneHeightPx + dims.insetPx
-    val selHeight = dims.laneHeightPx - 2 * dims.insetPx
-    val haloPad = 3.dp.toPx() * haloRadiusCoeff
-    val stageColor = getStageColor(sel.stage.stageType, colorScheme)
-    drawRoundRect(
-        color = stageColor.copy(alpha = haloAlpha),
-        topLeft = Offset(selSx - haloPad, selTop - haloPad),
-        size = Size(selW + 2 * haloPad, selHeight + 2 * haloPad),
-        cornerRadius = CornerRadius(dims.cornerPx + haloPad),
+    val top = getStageLaneIndex(sel.stage.stageType) * dims.laneHeightPx + dims.insetPx
+    val bottom = top + dims.laneHeightPx - 2 * dims.insetPx
+    drawSelectedBarOutline(
+        color = sleepStageColor(sel.stage.stageType, colorScheme),
+        bar = Rect(span.startX, top, span.startX + span.width, bottom),
+        cornerRadius = dims.cornerPx,
     )
 }

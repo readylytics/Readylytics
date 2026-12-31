@@ -151,10 +151,9 @@ private fun SleepHrChartContent(
     val data = rememberSleepHrDerivedData(session, samples)
     val scale = remember(session.startTime, session.endTime) { DayTimelineScale(session.startTime, session.endTime) }
     val interaction = rememberSleepHrInteractionState(session, data.sortedSamples)
-    val pulse = rememberSleepHrPulseAnimation()
     val style = rememberSleepHrChartStyle(timeFormatter)
 
-    val state = SleepHrChartState(session, data, scale, interaction, pulse, style, resolution)
+    val state = SleepHrChartState(session, data, scale, interaction, style, resolution)
     SleepHrChartCanvasArea(state = state, modifier = modifier)
 }
 
@@ -324,7 +323,6 @@ private fun SleepHrChartVisuals(
             data = state.data,
             style = state.style,
             selectedSample = selectedSample,
-            pulse = state.pulse,
             leftLabelWidthPx = leftLabelWidthPx,
             zoomedX = { ts -> sleepHrZoomedX(ts, state.scale, leftLabelWidthPx, plotW, scaleX, offsetX) },
         )

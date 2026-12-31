@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.readylytics.health.core.designsystem.LocalStatusColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.util.ProjectedPoint
 import app.readylytics.health.core.ui.components.CardTitle
@@ -120,7 +121,7 @@ private fun RouteContour(uiState: RouteUiState) {
         val colors =
             RouteContourColors(
                 route = MaterialTheme.colorScheme.primary,
-                start = Color(0xFF4CAF50),
+                start = LocalStatusColors.current.optimal,
                 end = MaterialTheme.colorScheme.error,
                 grid = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.20f),
             )

@@ -219,7 +219,7 @@ private fun ResidualFatigueChartBox(
                     isSelectionVisible = state.tooltip != null,
                     selectedPointOffset = state.pointOffset,
                 ),
-            pulseColor = MaterialTheme.colorScheme.primary,
+            pointColor = MaterialTheme.colorScheme.primary,
             modifier = Modifier.fillMaxWidth().height(200.dp),
         )
         if (state.tooltip != null) {

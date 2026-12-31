@@ -13,6 +13,8 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.model.domain.repository.HeartRateRecordData
+import app.readylytics.health.core.ui.components.drawSelectedPoint
+import app.readylytics.health.core.ui.components.drawSelectionGuide
 import java.time.Instant
 
 // See the file-header comment in SleepHrChart.kt: the Canvas draw passes extracted out of
@@ -24,7 +26,6 @@ internal fun DrawScope.renderSleepHrCanvas(
     data: SleepHrDerivedData,
     style: SleepHrChartStyle,
     selectedSample: HeartRateRecordData?,
-    pulse: SleepHrPulseAnimation,
     leftLabelWidthPx: Float,
     zoomedX: (Long) -> Float,
 ) {
@@ -42,7 +43,7 @@ internal fun DrawScope.renderSleepHrCanvas(
     drawSleepHrGridAndAxes(plotRect, style, data.yLabels, data.labelTimestamps, ::bpmToY, zoomedX)
     drawSleepHrLine(plotRect, data.segments, style.lineColor, ::bpmToY, zoomedX)
     drawSleepHrTrendLine(plotRect, data.trendSegments, style.trendColor, ::trendToY, zoomedX)
-    drawSleepHrSelection(plotRect, selectedSample, style.lineColor, pulse, ::bpmToY, zoomedX)
+    drawSleepHrSelection(plotRect, selectedSample, style, ::bpmToY, zoomedX)
 }
 
 private fun DrawScope.drawSleepHrTrendLine(
@@ -209,8 +210,7 @@ private fun DrawScope.drawSleepHrLine(
 private fun DrawScope.drawSleepHrSelection(
     plotRect: Rect,
     selectedSample: HeartRateRecordData?,
-    lineColor: Color,
-    pulse: SleepHrPulseAnimation,
+    style: SleepHrChartStyle,
     bpmToY: (Int) -> Float,
     zoomedX: (Long) -> Float,
 ) {
@@ -219,21 +219,6 @@ private fun DrawScope.drawSleepHrSelection(
     val selectedY = bpmToY(selected.beatsPerMinute)
     if (selectedX !in plotRect.left..plotRect.right) return
 
-    drawLine(
-        color = lineColor.copy(alpha = 0.4f),
-        start = Offset(selectedX, plotRect.top),
-        end = Offset(selectedX, plotRect.bottom),
-        strokeWidth = 1.5.dp.toPx(),
-    )
-    drawCircle(
-        color = lineColor.copy(alpha = pulse.alpha.value),
-        radius = 8.dp.toPx() * pulse.radiusCoeff.value,
-        center = Offset(selectedX, selectedY),
-    )
-    drawCircle(color = lineColor, radius = 4.dp.toPx(), center = Offset(selectedX, selectedY))
-    drawCircle(
-        color = Color.White,
-        radius = 1.5.dp.toPx(),
-        center = Offset(selectedX, selectedY),
-    )
+    drawSelectionGuide(style.trendColor, selectedX, plotRect.top, plotRect.bottom)
+    drawSelectedPoint(style.trendColor, style.pointRingColor, Offset(selectedX, selectedY))
 }

@@ -33,9 +33,9 @@ import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.core.ui.components.ScrollingDetailScaffold
 import app.readylytics.health.core.ui.components.SectionHeader
 import app.readylytics.health.core.ui.components.ValueWithUnit
+import app.readylytics.health.core.ui.components.hrZoneColor
 import app.readylytics.health.feature.vitals.R
 import app.readylytics.health.feature.vitals.common.formatDurationToMinutes
-import app.readylytics.health.feature.vitals.common.zoneColor
 import java.time.LocalDate
 import java.time.ZoneId
 import app.readylytics.health.core.ui.R as CoreUiR
@@ -211,7 +211,7 @@ private fun ZoneRow(
     range: String,
     total: ZoneTotal?,
 ) {
-    val zoneColorValue = zoneColor(zoneNumber)
+    val zoneColorValue = hrZoneColor(zoneNumber)
     val minutes = total?.let { formatDurationToMinutes(it.durationMs) } ?: 0
 
     Row(

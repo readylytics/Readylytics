@@ -83,9 +83,12 @@ fun BloodPressureDetailScreen(
             BloodPressureSplitChart(
                 systolicPoints = uiState.dailySystolic,
                 diastolicPoints = uiState.dailyDiastolic,
-                rangeStartMs = uiState.rangeStartMs,
-                rangeDays = uiState.selectedRange.days,
-                granularity = uiState.selectedRange.granularity,
+                period =
+                    BloodPressurePeriod(
+                        startMs = uiState.rangeStartMs,
+                        days = uiState.selectedRange.days,
+                        granularity = uiState.selectedRange.granularity,
+                    ),
                 scrollState = chartScrollState,
                 zoomState = chartZoomState,
                 parentScrollInProgress = { scrollState.isScrollInProgress },
@@ -174,13 +177,13 @@ private fun BloodPressureAverages(uiState: BloodPressureDetailUiState) {
         primary =
             LabeledPeriodAverage(
                 label = stringResource(R.string.label_systolic),
-                color = MaterialTheme.colorScheme.primary,
+                color = BloodPressureSeries.SYSTOLIC.color(),
                 summary = systolicSummary,
             ),
         secondary =
             LabeledPeriodAverage(
                 label = stringResource(R.string.label_diastolic),
-                color = MaterialTheme.colorScheme.tertiaryContainer,
+                color = BloodPressureSeries.DIASTOLIC.color(),
                 summary = diastolicSummary,
             ),
         unit = stringResource(CoreUiR.string.unit_mmHg),

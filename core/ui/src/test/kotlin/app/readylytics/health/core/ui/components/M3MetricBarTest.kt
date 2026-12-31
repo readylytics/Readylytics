@@ -114,4 +114,12 @@ class M3MetricBarTest {
         composeTestRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(1f, 0f..1f))).assertExists()
         composeTestRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(0.5f, 0f..1f))).assertExists()
     }
+
+    @Test
+    fun trackStartCenterX_leavesTheGapAfterTheFillsRoundEnd() {
+        // Fill centre at 100, both round ends (5 + 5) and the gap (4) come before the track's centre.
+        assertEquals(114f, trackStartCenterX(0.5f, width = 200f, strokeWidth = 10f, gap = 4f))
+        // Without a fill the track spans the whole bar.
+        assertEquals(5f, trackStartCenterX(0f, width = 200f, strokeWidth = 10f, gap = 4f))
+    }
 }

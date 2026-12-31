@@ -18,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -38,6 +37,7 @@ import app.readylytics.health.core.ui.components.InvisibleMarker
 import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.core.ui.components.VicoChartTooltipOverlay
 import app.readylytics.health.core.ui.components.dismissOnMultiTouch
+import app.readylytics.health.core.ui.components.rememberChartLine
 import app.readylytics.health.core.ui.components.rememberChartMarkerVisibilityListener
 import app.readylytics.health.core.ui.components.rememberLongPressMarkerController
 import app.readylytics.health.feature.workouts.R
@@ -52,11 +52,9 @@ import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvi
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
 import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
-import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
-import com.patrykandpatrick.vico.compose.common.Fill
 import kotlin.math.roundToInt
 import app.readylytics.health.core.ui.R as CoreUiR
 
@@ -242,15 +240,10 @@ private fun rememberHrLineLayer(chartData: List<Pair<Double, Double>>): LineCart
             )
         }
     val lineColor = MaterialTheme.colorScheme.primary
-    val areaBrush = Brush.verticalGradient(listOf(lineColor.copy(alpha = 0.3f), lineColor.copy(alpha = 0.0f)))
     return rememberLineCartesianLayer(
         lineProvider =
             LineCartesianLayer.LineProvider.series(
-                LineCartesianLayer.rememberLine(
-                    fill = LineCartesianLayer.LineFill.single(Fill(lineColor)),
-                    areaFill = LineCartesianLayer.AreaFill.single(Fill(brush = areaBrush)),
-                    interpolator = LineCartesianLayer.Interpolator.cubic(0.2f),
-                ),
+                rememberChartLine(lineColor),
             ),
         rangeProvider = rangeProvider,
     )

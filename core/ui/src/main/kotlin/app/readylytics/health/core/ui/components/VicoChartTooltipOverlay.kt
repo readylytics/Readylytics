@@ -1,11 +1,5 @@
 package app.readylytics.health.core.ui.components
 
-import androidx.compose.animation.core.EaseInOutSine
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +19,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.readylytics.health.core.designsystem.cardContainer
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
 import com.patrykandpatrick.vico.compose.cartesian.marker.LineCartesianLayerMarkerTarget
@@ -37,7 +32,7 @@ private data class TooltipOverlayParams(
     val maxY: Double?,
     val containerWidthPx: Float,
     val containerHeightPx: Float,
-    val pulseColor: Color,
+    val pointColor: Color,
 )
 
 /**
@@ -101,17 +96,17 @@ fun rememberChartMarkerVisibilityListener(
 }
 
 /**
- * A high-fidelity overlay that draws standard vertical guideline indicators and concentric circles.
+ * Marks the selected value with a vertical guideline and a dot.
  * It is passive and accepts pre-snapped coordinate bounds in the chart's canvas space.
  */
-internal const val VICO_POINT_HALO_TAG = "vico_point_halo"
+internal const val VICO_SELECTED_POINT_TAG = "vico_selected_point"
 
 @Composable
 fun VicoChartTooltipOverlay(
     selectedPointOffset: Offset?,
     modifier: Modifier = Modifier,
     chartHeight: Dp = 180.dp,
-    pulseColor: Color = MaterialTheme.colorScheme.primary,
+    pointColor: Color = MaterialTheme.colorScheme.primary,
     externalCanvasX: Float? = null,
     externalDataY: Double? = null,
     minY: Double? = null,
@@ -140,7 +135,7 @@ fun VicoChartTooltipOverlay(
                     maxY = maxY,
                     containerWidthPx = containerWidthPx,
                     containerHeightPx = containerHeightPx,
-                    pulseColor = pulseColor,
+                    pointColor = pointColor,
                 )
             renderTooltipOverlayContent(params)
         }
@@ -162,23 +157,12 @@ private fun renderTooltipOverlayContent(params: TooltipOverlayParams) {
             containerHeightPx = params.containerHeightPx,
         )
 
-    val primaryColor = MaterialTheme.colorScheme.primary
-
-    Canvas(modifier = Modifier.fillMaxSize()) {
-        drawLine(
-            color = primaryColor.copy(alpha = 0.4f),
-            start = Offset(clampedTapX, 0f),
-            end = Offset(clampedTapX, size.height),
-            strokeWidth = 1.5.dp.toPx(),
-        )
-    }
-
+    val ringColor = MaterialTheme.colorScheme.cardContainer
+    Canvas(modifier = Modifier.fillMaxSize()) { drawSelectionGuide(params.pointColor, clampedTapX) }
     if (tapY != null) {
-        PulsingPointHalo(
-            center = Offset(clampedTapX, tapY),
-            color = params.pulseColor,
-            modifier = Modifier.fillMaxSize(),
-        )
+        Canvas(modifier = Modifier.fillMaxSize().testTag(VICO_SELECTED_POINT_TAG)) {
+            drawSelectedPoint(params.pointColor, ringColor, Offset(clampedTapX, tapY))
+        }
     }
 }
 
@@ -206,61 +190,4 @@ private fun calculateYFromDataCoordinate(
     val bottomPad = with(density) { 24.dp.toPx() }
     val correction = with(density) { 1.dp.toPx() }
     return topPad + yRatio * (containerHeightPx - topPad - bottomPad) + correction
-}
-
-@Composable
-private fun PulsingPointHalo(
-    center: Offset,
-    color: Color,
-    modifier: Modifier = Modifier,
-) {
-    val (haloRadiusCoeff, haloAlpha) = rememberHaloAnimations()
-
-    Canvas(modifier = modifier.testTag(VICO_POINT_HALO_TAG)) {
-        drawHaloCircles(center, color, haloAlpha, haloRadiusCoeff)
-    }
-}
-
-@Composable
-private fun rememberHaloAnimations(): Pair<Float, Float> {
-    val infiniteTransition = rememberInfiniteTransition(label = "vicoHaloTransition")
-    val haloRadiusCoeff by infiniteTransition.animateFloat(
-        initialValue = 1.0f,
-        targetValue = 1.6f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(1200, easing = EaseInOutSine),
-                repeatMode = RepeatMode.Reverse,
-            ),
-        label = "vicoHaloRadiusCoeff",
-    )
-    val haloAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.15f,
-        targetValue = 0.4f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(1200, easing = EaseInOutSine),
-                repeatMode = RepeatMode.Reverse,
-            ),
-        label = "vicoHaloAlpha",
-    )
-    return haloRadiusCoeff to haloAlpha
-}
-
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHaloCircles(
-    center: Offset,
-    color: Color,
-    haloAlpha: Float,
-    haloRadiusCoeff: Float,
-) {
-    drawCircle(
-        color = color.copy(alpha = haloAlpha),
-        center = center,
-        radius = 8.dp.toPx() * haloRadiusCoeff,
-    )
-    drawCircle(
-        color = color,
-        center = center,
-        radius = 4.dp.toPx(),
-    )
 }

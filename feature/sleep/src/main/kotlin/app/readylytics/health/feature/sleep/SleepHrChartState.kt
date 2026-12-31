@@ -1,17 +1,10 @@
 package app.readylytics.health.feature.sleep
 
-import androidx.compose.animation.core.EaseInOutSine
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +16,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import app.readylytics.health.core.designsystem.cardContainer
 import app.readylytics.health.core.model.domain.repository.HeartRateRecordData
 import app.readylytics.health.core.model.domain.repository.HeartRateResolution
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
@@ -35,36 +29,9 @@ import app.readylytics.health.core.ui.R as CoreUiR
 // @Composable factories that were extracted out of SleepHrChart to clear detekt's
 // LongMethod/CyclomaticComplexMethod/TooManyFunctions thresholds without changing any behavior.
 
-internal class SleepHrPulseAnimation(
-    val radiusCoeff: State<Float>,
-    val alpha: State<Float>,
-)
-
-@Composable
-internal fun rememberSleepHrPulseAnimation(): SleepHrPulseAnimation {
-    // Pulsing animation for the selected point, matching SleepStagesChart's halo directly above this chart
-    val infiniteTransition = rememberInfiniteTransition(label = "sleepHrPulseTransition")
-    val radiusCoeff =
-        infiniteTransition.animateFloat(
-            initialValue = 1.0f,
-            targetValue = 1.6f,
-            animationSpec =
-                infiniteRepeatable(animation = tween(1200, easing = EaseInOutSine), repeatMode = RepeatMode.Reverse),
-            label = "sleepHrPulseRadiusCoeff",
-        )
-    val alpha =
-        infiniteTransition.animateFloat(
-            initialValue = 0.15f,
-            targetValue = 0.4f,
-            animationSpec =
-                infiniteRepeatable(animation = tween(1200, easing = EaseInOutSine), repeatMode = RepeatMode.Reverse),
-            label = "sleepHrPulseAlpha",
-        )
-    return SleepHrPulseAnimation(radiusCoeff, alpha)
-}
-
 internal data class SleepHrChartStyle(
     val lineColor: Color,
+    val pointRingColor: Color,
     val axisLineColor: Color,
     val trendColor: Color,
     val textMeasurer: TextMeasurer,
@@ -78,9 +45,11 @@ internal data class SleepHrChartStyle(
 internal fun rememberSleepHrChartStyle(timeFormatter: DateTimeFormatter): SleepHrChartStyle {
     val axisTextColor = MaterialTheme.colorScheme.onSurfaceVariant
     return SleepHrChartStyle(
-        lineColor = MaterialTheme.colorScheme.primary,
+        // The raw samples sit back, so the trend reads first.
+        lineColor = MaterialTheme.colorScheme.outlineVariant,
+        pointRingColor = MaterialTheme.colorScheme.cardContainer,
         axisLineColor = MaterialTheme.colorScheme.outlineVariant,
-        trendColor = MaterialTheme.colorScheme.tertiary,
+        trendColor = MaterialTheme.colorScheme.primary,
         textMeasurer = rememberTextMeasurer(),
         labelStyle = MaterialTheme.typography.labelSmall.copy(color = axisTextColor),
         axisTitleStyle = MaterialTheme.typography.labelMedium.copy(color = axisTextColor),
@@ -159,7 +128,6 @@ internal class SleepHrChartState(
     val data: SleepHrDerivedData,
     val scale: DayTimelineScale,
     val interaction: SleepHrInteractionState,
-    val pulse: SleepHrPulseAnimation,
     val style: SleepHrChartStyle,
     val resolution: HeartRateResolution,
 )
