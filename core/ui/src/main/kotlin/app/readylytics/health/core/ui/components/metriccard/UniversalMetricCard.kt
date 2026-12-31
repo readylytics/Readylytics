@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.dimens
 import app.readylytics.health.core.designsystem.spacing
+import app.readylytics.health.core.ui.R
 import app.readylytics.health.core.ui.components.containerColor
 import app.readylytics.health.core.ui.components.onContainerColor
 import kotlinx.coroutines.launch
@@ -61,8 +62,9 @@ fun UniversalMetricCard(
     isEditing: Boolean = false,
     onModeSelected: (UniversalCardDisplayMode) -> Unit = {},
     onClick: (() -> Unit)? = null,
+    trend: UniversalMetricTrend? = null,
 ) {
-    val contentDesc = resolveCardAccessibilityDescription(presentation, requestedMode, isEditing)
+    val contentDesc = resolveCardAccessibilityDescription(presentation, requestedMode, isEditing, trend)
     val contentColor = presentation.colorStatus.onContainerColor()
     val cardModifier =
         modifier
@@ -84,6 +86,7 @@ fun UniversalMetricCard(
             cardContentDescription = contentDesc,
             contentColor = contentColor,
             onModeSelected = onModeSelected,
+            trend = trend,
         )
     }
 
@@ -112,19 +115,19 @@ private fun resolveCardAccessibilityDescription(
     presentation: UniversalMetricPresentation,
     requestedMode: UniversalCardDisplayMode,
     isEditing: Boolean,
+    trend: UniversalMetricTrend?,
 ): String {
+    val trendContext =
+        if (requestedMode == UniversalCardDisplayMode.TREND) trendAccessibilitySuffix(trend) else ""
     val modeStringRes =
-        when (requestedMode) {
-            UniversalCardDisplayMode.GAUGE -> app.readylytics.health.core.ui.R.string.mode_gauge
-            UniversalCardDisplayMode.BAR -> app.readylytics.health.core.ui.R.string.mode_bar
-            UniversalCardDisplayMode.VALUE -> app.readylytics.health.core.ui.R.string.mode_value
-        }
+        requestedMode.labelRes
     val modeContext = stringResource(id = modeStringRes)
+    val description = presentation.accessibilityDescription + trendContext
     return if (isEditing) {
-        stringResource(app.readylytics.health.core.ui.R.string.semantics_edit_mode_separator, modeContext)
-            .let(presentation.accessibilityDescription::plus)
+        description +
+            stringResource(R.string.semantics_edit_mode_separator, modeContext)
     } else {
-        presentation.accessibilityDescription
+        description
     }
 }
 
@@ -138,6 +141,7 @@ private fun UniversalMetricCardContent(
     cardContentDescription: String,
     contentColor: Color,
     onModeSelected: (UniversalCardDisplayMode) -> Unit,
+    trend: UniversalMetricTrend? = null,
 ) {
     Column(
         modifier =
@@ -167,6 +171,7 @@ private fun UniversalMetricCardContent(
             isEditing = isEditing,
             contentColor = contentColor,
             modifier = Modifier.fillMaxSize(),
+            trend = trend,
         )
     }
 }
@@ -237,6 +242,7 @@ private fun UniversalMetricCardBody(
     isEditing: Boolean,
     contentColor: Color,
     modifier: Modifier = Modifier,
+    trend: UniversalMetricTrend? = null,
 ) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         when (requestedMode) {
@@ -259,6 +265,13 @@ private fun UniversalMetricCardBody(
                     contentColor = contentColor,
                     secondaryUsesPill = specification.usesDeltaPill,
                 )
+            UniversalCardDisplayMode.TREND ->
+                UniversalTrendRenderer(
+                    presentation = presentation,
+                    trend = trend,
+                    secondaryUsesPill = specification.usesDeltaPill,
+                    contentColor = contentColor,
+                )
         }
     }
 }
@@ -275,7 +288,7 @@ private fun UniversalTitleInfoAction(
     val tooltipState = rememberTooltipState(isPersistent = true)
     val scope = rememberCoroutineScope()
     val infoContentDescription =
-        stringResource(id = app.readylytics.health.core.ui.R.string.accessibility_more_information)
+        stringResource(id = R.string.accessibility_more_information)
 
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
@@ -305,6 +318,15 @@ private fun UniversalTitleInfoAction(
     }
 }
 
+private val UniversalCardDisplayMode.labelRes: Int
+    get() =
+        when (this) {
+            UniversalCardDisplayMode.GAUGE -> R.string.mode_gauge
+            UniversalCardDisplayMode.BAR -> R.string.mode_bar
+            UniversalCardDisplayMode.VALUE -> R.string.mode_value
+            UniversalCardDisplayMode.TREND -> R.string.mode_trend
+        }
+
 @Composable
 fun UniversalDisplayModeMenu(
     specification: UniversalMetricCardSpec,
@@ -324,7 +346,7 @@ fun UniversalDisplayModeMenu(
                 imageVector = Icons.Default.MoreVert,
                 contentDescription =
                     stringResource(
-                        id = app.readylytics.health.core.ui.R.string.menu_content_description_visualization_style,
+                        id = R.string.menu_content_description_visualization_style,
                     ),
             )
         }
@@ -335,16 +357,12 @@ fun UniversalDisplayModeMenu(
         ) {
             specification.supportedModes.forEach { mode ->
                 val textRes =
-                    when (mode) {
-                        UniversalCardDisplayMode.GAUGE -> app.readylytics.health.core.ui.R.string.mode_gauge
-                        UniversalCardDisplayMode.BAR -> app.readylytics.health.core.ui.R.string.mode_bar
-                        UniversalCardDisplayMode.VALUE -> app.readylytics.health.core.ui.R.string.mode_value
-                    }
+                    mode.labelRes
 
                 val enabled =
                     when (mode) {
                         UniversalCardDisplayMode.GAUGE, UniversalCardDisplayMode.BAR -> isSelectionAvailable
-                        UniversalCardDisplayMode.VALUE -> true
+                        UniversalCardDisplayMode.VALUE, UniversalCardDisplayMode.TREND -> true
                     }
 
                 val isSelected = mode == requestedMode
@@ -352,11 +370,11 @@ fun UniversalDisplayModeMenu(
                 val itemDescription =
                     if (isSelected) {
                         stringResource(
-                            app.readylytics.health.core.ui.R.string.menu_item_description_mode_selected,
+                            R.string.menu_item_description_mode_selected,
                             modeName,
                         )
                     } else {
-                        stringResource(app.readylytics.health.core.ui.R.string.menu_item_description_mode, modeName)
+                        stringResource(R.string.menu_item_description_mode, modeName)
                     }
 
                 DropdownMenuItem(

@@ -252,7 +252,7 @@ private fun UniversalValueUnitColumn(
 // Card's contentColor) instead of a fixed neutral grey, so it stays legible on a WARNING/POOR/
 // OPTIMAL tinted container.
 @Composable
-private fun UniversalMetricDeltaPill(deltaText: String) {
+internal fun UniversalMetricDeltaPill(deltaText: String) {
     val pillContentColor = LocalContentColor.current
     Surface(
         shape = CircleShape,

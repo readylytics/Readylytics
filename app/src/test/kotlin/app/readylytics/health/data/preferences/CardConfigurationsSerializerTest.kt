@@ -40,7 +40,7 @@ class CardConfigurationsSerializerTest {
                 .setCardId(CardId.HRV.name)
                 .setIsVisible(true)
                 .setPosition(2)
-                .setRequestedDisplayMode("TREND")
+                .setRequestedDisplayMode("HOLOGRAM")
                 .build()
         assertNull(requireNotNull(CardConfigurationMapper.toDomain(proto)).requestedDisplayMode)
     }

@@ -23,6 +23,9 @@ enum class DashboardCardDisplayMode {
     GAUGE,
     BAR,
     VALUE,
+
+    /** Line over the last days. Only offered by [DashboardCardCatalog.dashboardSpec]. */
+    TREND,
 }
 
 /**

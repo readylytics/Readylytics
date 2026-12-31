@@ -11,6 +11,7 @@ import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.util.logE
 import app.readylytics.health.core.scoring.domain.scoring.CircadianConsistencyResult
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricPresentation
+import app.readylytics.health.core.ui.components.metriccard.UniversalMetricTrend
 import app.readylytics.health.feature.dashboard.usecase.LiveResidualFatigue
 import kotlinx.coroutines.CancellationException
 import java.time.LocalDate
@@ -24,10 +25,12 @@ class DashboardCardsFactory
     @Inject
     constructor(
         private val factory: DashboardMetricPresentationFactory,
+        private val trendFactory: DashboardTrendSeriesFactory,
     ) {
         data class DashboardCards(
             val cardDataMap: Map<CardId, UniversalMetricPresentation>,
             val rasDailyBreakdown: List<Pair<String, Float>>,
+            val trends: Map<CardId, UniversalMetricTrend> = emptyMap(),
         )
 
         fun build(
@@ -58,7 +61,9 @@ class DashboardCardsFactory
                     )
                 val rasDailyBreakdown = buildRasBreakdown(date, rasSummaries, prefs)
 
-                Result.success(DashboardCards(cardDataMap, rasDailyBreakdown))
+                val trends = trendFactory.build(date, rasSummaries, prefs, bodyTempBaseline, liveResidualFatigue)
+
+                Result.success(DashboardCards(cardDataMap, rasDailyBreakdown, trends))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

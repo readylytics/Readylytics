@@ -11,7 +11,7 @@ class DashboardCardDisplayModeSerializerTest {
     fun `unknown serialized mode decodes to null`() {
         val decoded =
             Json.decodeFromString<CardConfiguration>(
-                """{"cardId":"HRV","isVisible":true,"position":2,"requestedDisplayMode":"TREND"}""",
+                """{"cardId":"HRV","isVisible":true,"position":2,"requestedDisplayMode":"HOLOGRAM"}""",
             )
         assertNull(decoded.requestedDisplayMode)
     }

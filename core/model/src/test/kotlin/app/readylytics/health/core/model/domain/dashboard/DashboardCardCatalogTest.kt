@@ -61,6 +61,37 @@ class DashboardCardCatalogTest {
     }
 
     @Test
+    fun `trend is offered on the dashboard only`() {
+        val config = CardConfiguration(CardId.HRV, requestedDisplayMode = DashboardCardDisplayMode.TREND)
+
+        assertEquals(DashboardCardDisplayMode.TREND, DashboardCardCatalog.dashboardRequestedMode(config))
+        assertEquals(DashboardCardDisplayMode.VALUE, DashboardCardCatalog.requestedMode(config))
+        assertEquals(DashboardCardDisplayMode.VALUE, DashboardCardCatalog.workoutsRequestedMode(config))
+    }
+
+    @Test
+    fun `dashboard steps switches between bar and trend`() {
+        assertEquals(
+            listOf(DashboardCardDisplayMode.BAR, DashboardCardDisplayMode.TREND),
+            DashboardCardCatalog.dashboardSpec(CardId.STEPS)?.supportedModes,
+        )
+    }
+
+    @Test
+    fun `cards without stored daily history offer no trend`() {
+        listOf(
+            CardId.SLEEP_EFFICIENCY,
+            CardId.CIRCADIAN_CONSISTENCY,
+            CardId.HEART_RATE,
+            CardId.BLOOD_PRESSURE,
+        ).forEach { cardId ->
+            assertFalse(
+                DashboardCardDisplayMode.TREND in DashboardCardCatalog.dashboardSpec(cardId)!!.supportedModes,
+            )
+        }
+    }
+
+    @Test
     fun `unsupported request safely renders legacy default`() {
         val config =
             CardConfiguration(

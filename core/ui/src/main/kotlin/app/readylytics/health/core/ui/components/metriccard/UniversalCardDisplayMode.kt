@@ -4,4 +4,5 @@ enum class UniversalCardDisplayMode {
     GAUGE,
     BAR,
     VALUE,
+    TREND,
 }

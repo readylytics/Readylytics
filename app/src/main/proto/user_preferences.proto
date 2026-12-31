@@ -83,6 +83,7 @@ enum DashboardCardDisplayModeProto {
     DASHBOARD_CARD_DISPLAY_MODE_VALUE = 1;
     DASHBOARD_CARD_DISPLAY_MODE_GAUGE = 2;
     DASHBOARD_CARD_DISPLAY_MODE_BAR = 3;
+    DASHBOARD_CARD_DISPLAY_MODE_TREND = 4;
 }
 
 enum SleepScoreWeightProfileProto {
