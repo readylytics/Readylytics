@@ -5,10 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.readylytics.health.core.model.domain.dashboard.CardId
 import app.readylytics.health.core.model.domain.dashboard.DashboardCardDisplayMode
 import app.readylytics.health.core.model.domain.model.scoreStatus
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
-import app.readylytics.health.core.model.domain.sleep.SleepCardCatalog
 import app.readylytics.health.core.model.domain.sleep.SleepTopCardConfiguration
 import app.readylytics.health.core.model.domain.sleep.SleepTopCardId
 import app.readylytics.health.core.ui.common.DateFormatUtils
@@ -19,8 +19,7 @@ import app.readylytics.health.core.ui.common.assessDeltaOutcome
 import app.readylytics.health.core.ui.common.formatRoundedScoreDelta
 import app.readylytics.health.core.ui.common.resolveOrNull
 import app.readylytics.health.core.ui.components.TrendCard
-import app.readylytics.health.core.ui.components.metriccard.toDashboardMode
-import app.readylytics.health.core.ui.components.metriccard.toUniversalMode
+import app.readylytics.health.core.ui.components.metriccard.ScaleMetricCard
 import app.readylytics.health.core.ui.R as CoreUiR
 
 @Composable
@@ -32,14 +31,14 @@ internal fun SleepScoreTopCard(
     if (uiState.isLoading) {
         ScoreDialSkeleton()
     } else {
-        SleepMetricCard(
+        ScaleMetricCard(
             title = stringResource(R.string.sleep_score_gauge_title),
             rawValue = uiState.latestSummary?.sleepScore,
             status = uiState.latestSummary?.sleepScore.scoreStatus(),
             valueText =
                 uiState.latestMetrics?.sleepScoreRounded?.toString()
                     ?: stringResource(CoreUiR.string.metric_value_unavailable),
-            deltaText =
+            secondaryText =
                 formatRoundedScoreDelta(
                     currentRounded = uiState.latestMetrics?.sleepScoreRounded,
                     previousRounded = uiState.yesterdaySleepScoreRounded,
@@ -51,12 +50,13 @@ internal fun SleepScoreTopCard(
                     direction = DeltaDirection.HIGHER_IS_BETTER,
                 ),
             tooltip = stringResource(CoreUiR.string.tooltip_sleep_score),
-            supportedModes = supportedModes(SleepCardCatalog.topCardSpec(config.cardId)),
-            requestedMode = SleepCardCatalog.requestedTopCardMode(config).toUniversalMode(),
-            isEditing = uiState.isManagingSleepTopCards,
-            onModeSelected = { mode ->
-                onDisplayModeChanged(config.cardId, mode.toDashboardMode())
-            },
+            modeState =
+                topCardModeState(
+                    config = config,
+                    isEditing = uiState.isManagingSleepTopCards,
+                    history = uiState.cardHistories[CardId.SLEEP_SCORE],
+                    onDisplayModeChanged = onDisplayModeChanged,
+                ),
         )
     }
 }
@@ -75,20 +75,21 @@ internal fun SleepDurationTopCard(
             DateFormatUtils.formatSleepDuration(
                 (uiState.goalSleepHours * 60f).toInt().coerceAtLeast(0),
             )
-        SleepMetricCard(
+        ScaleMetricCard(
             title = stringResource(R.string.sleep_time_gauge_title),
             rawValue = sleepTimeGaugeData.progress,
             valueText = sleepTimeGaugeData.gaugeValueText,
             unitText = sleepTimeGaugeData.gaugeUnitText,
-            maxScore = 1f,
+            maxValue = 1f,
             status = sleepTimeGaugeData.status,
-            deltaText = sleepTimeGaugeData.deltaText.resolveOrNull(),
-            supportedModes = supportedModes(SleepCardCatalog.topCardSpec(config.cardId)),
-            requestedMode = SleepCardCatalog.requestedTopCardMode(config).toUniversalMode(),
-            isEditing = uiState.isManagingSleepTopCards,
-            onModeSelected = { mode ->
-                onDisplayModeChanged(config.cardId, mode.toDashboardMode())
-            },
+            secondaryText = sleepTimeGaugeData.deltaText.resolveOrNull(),
+            modeState =
+                topCardModeState(
+                    config = config,
+                    isEditing = uiState.isManagingSleepTopCards,
+                    history = uiState.cardHistories[CardId.SLEEP_DURATION],
+                    onDisplayModeChanged = onDisplayModeChanged,
+                ),
             tooltip = stringResource(CoreUiR.string.tooltip_sleep_duration, goalText),
         )
     }

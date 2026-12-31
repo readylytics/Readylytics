@@ -1,6 +1,7 @@
 package app.readylytics.health.feature.vitals.overview
 
 import app.readylytics.health.core.model.data.preferences.AppTheme
+import app.readylytics.health.core.model.domain.dashboard.CardId
 import app.readylytics.health.core.model.domain.model.DailyMetrics
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.model.MetricStatus
@@ -36,6 +37,24 @@ class VitalsViewModelTest : VitalsViewModelTestBase() {
         assertEquals(selectedDateStore.selectedDate.value, initial.selectedDate)
         assertEquals(0L, initial.rangeStartMs)
     }
+
+    @Test
+    fun `card histories end on the selected date`() =
+        runTest {
+            viewModel = createViewModel()
+            val collector = backgroundScope.launch { viewModel.uiState.collect() }
+            try {
+                advanceUntilIdle()
+                val history =
+                    viewModel.uiState.value.cardHistories
+                        .getValue(CardId.RESTING_HR)
+
+                assertEquals(LocalDate.now(), history.endDate)
+                assertEquals(listOf(null, null, null, null, null, 49f, 51f), history.values)
+            } finally {
+                collector.cancel()
+            }
+        }
 
     @Test
     fun `sync change preserves structurally equal chart series`() =

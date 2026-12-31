@@ -115,20 +115,21 @@ class ObserveSleepDayUseCaseTest {
             assertEquals(summary, observe(yesterday).first().summary)
 
             coVerify(exactly = 1) { summaryRepository.getByDate(startOf(yesterday)) }
-            verify(exactly = 0) { summaryRepository.observeSince(any()) }
+            // Only the history of the card charts is observed, never the past day's own summary.
+            verify(exactly = 0) { summaryRepository.observeSince(startOf(yesterday)) }
         }
 
     @Test
-    fun `summaries and metrics are matched to their day`() =
+    fun `recent summaries reach back over the charted days and metrics match the selected day`() =
         runTest {
             val previous = buildDailySummary(today.minusDays(1), sleepScore = 71f)
             val metrics = buildDailyMetrics(today)
-            every { summaryRepository.observeByDate(startOf(today.minusDays(1))) } returns flowOf(previous)
+            every { summaryRepository.observeSince(startOf(today.minusDays(6))) } returns flowOf(listOf(previous))
             every { metricsRepository.observeByDate(today) } returns flowOf(metrics)
 
             val day = observe(today).first()
 
-            assertEquals(previous, day.previousDaySummary)
+            assertEquals(listOf(previous), day.recentSummaries)
             assertEquals(metrics, day.metrics)
         }
 

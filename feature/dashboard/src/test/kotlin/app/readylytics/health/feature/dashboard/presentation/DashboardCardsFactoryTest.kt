@@ -11,6 +11,7 @@ import app.readylytics.health.core.model.domain.util.DomainLogger
 import app.readylytics.health.core.model.domain.util.LogContext
 import app.readylytics.health.core.model.domain.util.LogLevel
 import app.readylytics.health.core.scoring.domain.cardio.TrainingStressBalanceCalculator
+import app.readylytics.health.core.scoring.domain.dashboard.BuildMetricHistoriesUseCase
 import app.readylytics.health.feature.dashboard.usecase.LiveResidualFatigue
 import io.mockk.every
 import io.mockk.mockk
@@ -36,7 +37,7 @@ class DashboardCardsFactoryTest {
         cardsFactory =
             DashboardCardsFactory(
                 factory = dashboardMetricPresentationFactory(resourceProvider),
-                historyFactory = DashboardMetricHistoryFactory(TrainingStressBalanceCalculator()),
+                buildMetricHistories = BuildMetricHistoriesUseCase(TrainingStressBalanceCalculator()),
             )
     }
 

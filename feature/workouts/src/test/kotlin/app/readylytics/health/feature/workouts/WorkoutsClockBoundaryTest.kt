@@ -11,6 +11,7 @@ import app.readylytics.health.core.model.domain.repository.WorkoutRepository
 import app.readylytics.health.core.model.domain.sync.ForegroundSyncGateway
 import app.readylytics.health.core.model.domain.workouts.WorkoutsLayoutRepository
 import app.readylytics.health.core.scoring.domain.cardio.TrainingStressBalanceCalculator
+import app.readylytics.health.core.scoring.domain.dashboard.BuildMetricHistoriesUseCase
 import app.readylytics.health.core.scoring.domain.scoring.GenerateResidualFatigueCurveUseCase
 import app.readylytics.health.core.scoring.domain.scoring.GetWorkoutDisplayMetricsUseCase
 import app.readylytics.health.core.scoring.domain.scoring.ScoringCalculator
@@ -150,6 +151,7 @@ class WorkoutsClockBoundaryTest {
                 ),
             useCases =
                 WorkoutsUseCases(
+                    buildMetricHistories = BuildMetricHistoriesUseCase(mockk(relaxed = true)),
                     getWorkoutDisplayMetrics = mockk<GetWorkoutDisplayMetricsUseCase>(relaxed = true),
                     computeWeeklyTrainingStats = mockk<ComputeWeeklyTrainingStatsUseCase>(relaxed = true),
                     distancePermissionGate =

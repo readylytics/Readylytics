@@ -53,10 +53,14 @@ object SleepCardCatalog {
             DashboardCardDisplayMode.VALUE,
         )
 
+    /** For items with a value stored per day, whose last days can be drawn. */
+    private val HISTORY_MODES =
+        ALL_MODES + listOf(DashboardCardDisplayMode.TREND, DashboardCardDisplayMode.DAILY_BARS)
+
     private val topCardSpecs: Map<SleepTopCardId, ModeSpec> =
         mapOf(
-            SleepTopCardId.SLEEP_SCORE to ModeSpec(DashboardCardDisplayMode.GAUGE, ALL_MODES),
-            SleepTopCardId.SLEEP_DURATION_GAUGE to ModeSpec(DashboardCardDisplayMode.GAUGE, ALL_MODES),
+            SleepTopCardId.SLEEP_SCORE to ModeSpec(DashboardCardDisplayMode.GAUGE, HISTORY_MODES),
+            SleepTopCardId.SLEEP_DURATION_GAUGE to ModeSpec(DashboardCardDisplayMode.GAUGE, HISTORY_MODES),
         )
 
     private val metricCardSpecs: Map<SleepMetricCardId, ModeSpec> =
@@ -65,6 +69,6 @@ object SleepCardCatalog {
             SleepMetricCardId.SLEEP_EFFICIENCY to ModeSpec(DashboardCardDisplayMode.VALUE, ALL_MODES),
             SleepMetricCardId.DEEP_SLEEP to ModeSpec(DashboardCardDisplayMode.VALUE, ALL_MODES),
             SleepMetricCardId.REM_SLEEP to ModeSpec(DashboardCardDisplayMode.VALUE, ALL_MODES),
-            SleepMetricCardId.SLEEP_HR to ModeSpec(DashboardCardDisplayMode.VALUE, ALL_MODES),
+            SleepMetricCardId.SLEEP_HR to ModeSpec(DashboardCardDisplayMode.VALUE, HISTORY_MODES),
         )
 }

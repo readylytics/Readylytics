@@ -15,6 +15,8 @@ import app.readylytics.health.core.model.domain.sleep.SleepLayoutRepository
 import app.readylytics.health.core.model.domain.sleep.SleepMetricCardId
 import app.readylytics.health.core.model.domain.sleep.SleepTopCardId
 import app.readylytics.health.core.model.domain.sync.ForegroundSyncGateway
+import app.readylytics.health.core.scoring.domain.cardio.TrainingStressBalanceCalculator
+import app.readylytics.health.core.scoring.domain.dashboard.BuildMetricHistoriesUseCase
 import app.readylytics.health.core.scoring.domain.scoring.CircadianConsistencyRepository
 import app.readylytics.health.core.scoring.domain.scoring.CircadianConsistencyResult
 import app.readylytics.health.feature.sleep.usecase.ObserveSleepDayUseCase
@@ -109,6 +111,7 @@ class SleepViewModelLayoutManagementTest {
                     clock = clock,
                     ioDispatcher = testDispatcher,
                 ),
+            buildMetricHistories = BuildMetricHistoriesUseCase(TrainingStressBalanceCalculator()),
             circadianRepository = circadianRepo,
             sleepLayoutRepository = sleepLayoutRepository,
             settingsRepo = settingsRepo,

@@ -81,6 +81,44 @@ class DashboardCardsSettingsViewModelTest {
         }
 
     @Test
+    fun `applying trend changes only the cards that keep a history`() =
+        runTest(testDispatcher) {
+            val harness =
+                buildDashboardCardsSettingsHarness(
+                    noticeDismissed = true,
+                    initialSleepTopCards =
+                        listOf(SleepTopCardConfiguration(SleepTopCardId.SLEEP_SCORE, requestedDisplayMode = null)),
+                    initialSleepMetricCards =
+                        listOf(
+                            SleepMetricCardConfiguration(SleepMetricCardId.SLEEP_HR, requestedDisplayMode = null),
+                            SleepMetricCardConfiguration(SleepMetricCardId.DEEP_SLEEP, requestedDisplayMode = null),
+                        ),
+                    initialWorkoutConfigs =
+                        listOf(
+                            CardConfiguration(cardId = CardId.READINESS, requestedDisplayMode = null),
+                            CardConfiguration(cardId = CardId.RAS_DAILY, requestedDisplayMode = null),
+                        ),
+                )
+            val viewModel = harness.viewModel
+            val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+
+            viewModel.onEvent(SettingsEvent.DashboardGlobalDisplayModeApplyRequested(DashboardCardDisplayMode.TREND))
+            advanceUntilIdle()
+
+            val trend = DashboardCardDisplayMode.TREND
+            assertEquals(
+                listOf(trend, null),
+                harness.dashboardConfigs.value.map { it.requestedDisplayMode },
+            )
+            assertEquals(listOf(trend), harness.vitalsConfigs.value.map { it.requestedDisplayMode })
+            assertEquals(listOf(trend), harness.sleepTopCards.value.map { it.requestedDisplayMode })
+            assertEquals(listOf(trend, null), harness.sleepMetricCards.value.map { it.requestedDisplayMode })
+            assertEquals(listOf(trend, null), harness.workoutConfigs.value.map { it.requestedDisplayMode })
+
+            job.cancel()
+        }
+
+    @Test
     fun `apply when notice not dismissed shows the confirm dialog and does not write yet`() =
         runTest(testDispatcher) {
             val harness = buildDashboardCardsSettingsHarness(noticeDismissed = false)

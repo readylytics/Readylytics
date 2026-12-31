@@ -17,6 +17,7 @@ import app.readylytics.health.core.model.domain.scoring.WorkoutLoadLevel
 import app.readylytics.health.core.model.domain.sync.ForegroundSyncGateway
 import app.readylytics.health.core.model.domain.workouts.WorkoutsLayoutRepository
 import app.readylytics.health.core.scoring.domain.cardio.TrainingStressBalanceCalculator
+import app.readylytics.health.core.scoring.domain.dashboard.BuildMetricHistoriesUseCase
 import app.readylytics.health.core.scoring.domain.scoring.GetWorkoutDisplayMetricsUseCase
 import app.readylytics.health.core.scoring.domain.scoring.ScoringCalculator
 import app.readylytics.health.core.scoring.domain.scoring.WorkoutDisplayMetrics
@@ -179,6 +180,7 @@ abstract class WorkoutsViewModelTestFixture {
                     app.readylytics.health.core.scoring.domain.scoring
                         .GenerateResidualFatigueCurveUseCase(),
                     WorkoutsDistancePermissionGate { true },
+                    BuildMetricHistoriesUseCase(TrainingStressBalanceCalculator()),
                 ),
             clock = clock,
         )

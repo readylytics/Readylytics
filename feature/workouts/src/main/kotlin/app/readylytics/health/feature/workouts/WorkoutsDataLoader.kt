@@ -10,6 +10,7 @@ import app.readylytics.health.core.model.domain.util.WeekBounds
 import app.readylytics.health.core.model.domain.workouts.FatigueCurvePoint
 import app.readylytics.health.core.model.domain.workouts.FatigueCurveRange
 import app.readylytics.health.core.scoring.domain.workouts.weekly.WeeklyTrainingStats
+import app.readylytics.health.core.ui.components.metriccard.toCardHistories
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -112,6 +113,7 @@ internal class WorkoutsDataLoader(
                         zoneId,
                     ),
                 selectedFatigueRange = params.fatigueRange,
+                cardHistories = useCases.buildMetricHistories(params.date, trimpSummaries, prefs).toCardHistories(),
             ),
         )
     }

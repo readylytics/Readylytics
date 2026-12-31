@@ -15,6 +15,7 @@ import app.readylytics.health.core.model.domain.repository.HrvRecordData
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
 import app.readylytics.health.core.model.domain.repository.SleepSessionRepository
 import app.readylytics.health.core.model.domain.repository.SleepStageData
+import app.readylytics.health.core.scoring.domain.dashboard.METRIC_HISTORY_DAYS
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDayPolicy
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDaySegment
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepTrendDay
@@ -82,7 +83,8 @@ data class SleepNight(
 
 data class SleepDay(
     val summary: DailySummary?,
-    val previousDaySummary: DailySummary?,
+    /** The stored summaries the card charts and the previous day's comparison are read from. */
+    val recentSummaries: List<DailySummary>,
     val metrics: DailyMetrics?,
     val night: SleepNight,
     val trendDays: List<SleepTrendDay>,
@@ -103,7 +105,7 @@ class ObserveSleepDayUseCase
             combine(
                 observeSummary(request),
                 dailySummaryRepository
-                    .observeByDate(request.startOfDayMs(request.date.minusDays(1)))
+                    .observeSince(request.startOfDayMs(request.date.minusDays(METRIC_HISTORY_DAYS - 1L)))
                     .flowOn(ioDispatcher),
                 dailyMetricsRepository.observeByDate(request.date),
                 observeNight(request),

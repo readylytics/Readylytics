@@ -78,9 +78,9 @@ class DashboardVisualizationModesTest : DashboardVisualizationRegressionTestBase
     }
 
     @Test
-    fun steps_remainsBarOnlyAndOutsideDashboardMetricCard() {
+    fun steps_hasNoDialModeAndStaysOutsideDashboardMetricCard() {
         assertEquals(
-            listOf(DashboardCardDisplayMode.BAR),
+            listOf(DashboardCardDisplayMode.BAR, DashboardCardDisplayMode.TREND, DashboardCardDisplayMode.DAILY_BARS),
             requireNotNull(DashboardCardCatalog.spec(CardId.STEPS)).supportedModes,
         )
 
@@ -123,7 +123,8 @@ class DashboardVisualizationModesTest : DashboardVisualizationRegressionTestBase
         sleepSpecification.supportedModes.forEach { newMode ->
             composeRule.runOnIdle { mode = newMode }
             composeRule
-                .onNodeWithContentDescription("Sleep score 86, optimal.")
+                // The history modes append which chart is shown, so only the start is fixed.
+                .onNodeWithContentDescription("Sleep score 86, optimal.", substring = true)
                 .assertExists()
             composeRule
                 .onNodeWithText("optimal", substring = true, ignoreCase = true)

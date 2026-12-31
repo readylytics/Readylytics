@@ -8,17 +8,6 @@ object DashboardCardCatalog {
             ?: DashboardCardDisplayMode.VALUE
 
     /**
-     * Dashboard-tab variant of [spec]: cards with a per-day history additionally offer
-     * [DashboardCardDisplayMode.TREND] and [DashboardCardDisplayMode.DAILY_BARS]. Other tabs sharing
-     * these card ids do not.
-     */
-    fun dashboardSpec(cardId: CardId): ModeSpec? = dashboardOverrides[cardId] ?: spec(cardId)
-
-    fun dashboardRequestedMode(configuration: CardConfiguration): DashboardCardDisplayMode =
-        dashboardSpec(configuration.cardId)?.resolveRequestedMode(configuration.requestedDisplayMode)
-            ?: DashboardCardDisplayMode.VALUE
-
-    /**
      * Workouts-tab variant of [spec]. The Workouts RAS card is always the weekly breakdown
      * view, so it is pinned to VALUE there and ignores global/per-card mode switches, while
      * the Dashboard RAS card keeps every mode.
@@ -51,7 +40,7 @@ object DashboardCardCatalog {
     private val ONLY_BAR = listOf(DashboardCardDisplayMode.BAR)
     private val ONLY_VALUE = listOf(DashboardCardDisplayMode.VALUE)
 
-    private val specs: Map<CardId, ModeSpec> =
+    private val baseSpecs: Map<CardId, ModeSpec> =
         mapOf(
             CardId.SLEEP_SCORE to ModeSpec(DashboardCardDisplayMode.GAUGE, ALL_MODES),
             CardId.READINESS to ModeSpec(DashboardCardDisplayMode.GAUGE, ALL_MODES),
@@ -100,10 +89,9 @@ object DashboardCardCatalog {
             CardId.TSB,
         )
 
-    private val dashboardOverrides: Map<CardId, ModeSpec> =
-        HISTORY_CARDS.associateWith { cardId ->
-            val base = specs.getValue(cardId)
-            base.copy(supportedModes = base.supportedModes + HISTORY_MODES)
+    private val specs: Map<CardId, ModeSpec> =
+        baseSpecs.mapValues { (cardId, spec) ->
+            if (cardId in HISTORY_CARDS) spec.copy(supportedModes = spec.supportedModes + HISTORY_MODES) else spec
         }
 
     private val workoutsOverrides: Map<CardId, ModeSpec> =

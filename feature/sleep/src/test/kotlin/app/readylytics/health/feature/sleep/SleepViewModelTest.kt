@@ -3,6 +3,7 @@ package app.readylytics.health.feature.sleep
 import androidx.lifecycle.viewModelScope
 import app.readylytics.health.core.model.data.preferences.AppTheme
 import app.readylytics.health.core.model.data.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.dashboard.CardId
 import app.readylytics.health.core.model.domain.date.SelectedDateStore
 import app.readylytics.health.core.model.domain.model.DailyMetrics
 import app.readylytics.health.core.model.domain.model.DailySummary
@@ -16,6 +17,8 @@ import app.readylytics.health.core.model.domain.repository.HeartRateSeries
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
 import app.readylytics.health.core.model.domain.repository.SleepSessionRepository
 import app.readylytics.health.core.model.domain.sync.ForegroundSyncGateway
+import app.readylytics.health.core.scoring.domain.cardio.TrainingStressBalanceCalculator
+import app.readylytics.health.core.scoring.domain.dashboard.BuildMetricHistoriesUseCase
 import app.readylytics.health.core.scoring.domain.scoring.CircadianConsistencyRepository
 import app.readylytics.health.core.scoring.domain.scoring.CircadianConsistencyResult
 import app.readylytics.health.core.ui.common.TimeRange
@@ -28,6 +31,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -83,8 +88,20 @@ class SleepViewModelTest {
         every { dailyMetricsRepository.observeByDate(any()) } returns selectedMetricsFlow
         every { settingsRepo.userPreferences } returns flowOf(UserPreferences(goalSleepHours = 8f))
 
+        // From the selected day on: today's summary. From further back: the history of the card charts.
         every { dailySummaryRepository.observeSince(any()) } answers {
-            selectedSummaryFlow.map { listOfNotNull(it) }
+            val selectedMidnightMs =
+                selectedDateFlow.value
+                    .atStartOfDay(ZoneId.systemDefault())
+                    .toInstant()
+                    .toEpochMilli()
+            if (firstArg<Long>() < selectedMidnightMs) {
+                combine(yesterdaySummaryFlow, selectedSummaryFlow) { yesterday, selected ->
+                    listOfNotNull(yesterday, selected)
+                }
+            } else {
+                selectedSummaryFlow.map { listOfNotNull(it) }
+            }
         }
         coEvery { dailySummaryRepository.getByDate(any()) } answers {
             selectedSummaryFlow.value
@@ -132,6 +149,7 @@ class SleepViewModelTest {
                     clock = clock,
                     ioDispatcher = testDispatcher,
                 ),
+            buildMetricHistories = BuildMetricHistoriesUseCase(TrainingStressBalanceCalculator()),
             circadianRepository = circadianRepo,
             sleepLayoutRepository = sleepLayoutRepository,
             settingsRepo = settingsRepo,
@@ -535,6 +553,28 @@ class SleepViewModelTest {
         val scoreDay = selectedDateFlow.value
         return buildScoringZoneSessionData(scoreDay, deviceZoneId)
     }
+
+    @Test
+    fun `card histories end on the selected date`() =
+        runTest(testDispatcher) {
+            val selectedDate = selectedDateFlow.value
+            yesterdaySummaryFlow.value = DailySummary(date = selectedDate.minusDays(1), sleepScore = 70f)
+            selectedSummaryFlow.value = DailySummary(date = selectedDate, sleepScore = 80f)
+            viewModel = createViewModel()
+            val collector = backgroundScope.launch { viewModel.uiState.collect() }
+            try {
+                val history =
+                    viewModel.uiState
+                        .first { it.cardHistories.isNotEmpty() }
+                        .cardHistories
+                        .getValue(CardId.SLEEP_SCORE)
+
+                assertEquals(selectedDate, history.endDate)
+                assertEquals(listOf(null, null, null, null, null, 70f, 80f), history.values)
+            } finally {
+                collector.cancel()
+            }
+        }
 
     @Test
     fun `ui state observes yesterday sleep score as rounded reactive value`() =

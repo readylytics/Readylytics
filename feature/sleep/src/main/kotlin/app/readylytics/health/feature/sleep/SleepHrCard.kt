@@ -2,6 +2,7 @@ package app.readylytics.health.feature.sleep
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import app.readylytics.health.core.model.domain.dashboard.CardId
 import app.readylytics.health.core.model.domain.model.PersonalBaselineAssessment
 import app.readylytics.health.core.model.domain.model.assessRhr
 import app.readylytics.health.core.model.domain.sleep.SleepCardCatalog
@@ -65,6 +66,7 @@ internal fun SleepHrCard(
         requestedMode = SleepCardCatalog.requestedMetricCardMode(configuration).toUniversalMode(),
         isEditing = uiState.isManagingSleepMetricCards,
         onModeSelected = onModeSelected,
+        history = uiState.cardHistories[CardId.SLEEP_RHR],
     )
 }
 

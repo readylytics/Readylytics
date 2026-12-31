@@ -2,6 +2,7 @@ package app.readylytics.health.feature.workouts
 
 import androidx.compose.runtime.Immutable
 import app.readylytics.health.core.model.domain.dashboard.CardConfiguration
+import app.readylytics.health.core.model.domain.dashboard.CardId
 import app.readylytics.health.core.model.domain.model.DailyMetrics
 import app.readylytics.health.core.model.domain.model.DailyMetricsMapper
 import app.readylytics.health.core.model.domain.model.DailySummary
@@ -26,6 +27,7 @@ import app.readylytics.health.core.ui.common.PeriodAverageSummary
 import app.readylytics.health.core.ui.common.TimeRange
 import app.readylytics.health.core.ui.common.aggregateByRange
 import app.readylytics.health.core.ui.common.padBucketsToRange
+import app.readylytics.health.core.ui.components.metriccard.UniversalMetricHistory
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -71,6 +73,7 @@ data class WorkoutsUiState(
     val residualFatigueCurve: List<FatigueCurvePoint> = emptyList(),
     val selectedFatigueRange: FatigueCurveRange = FatigueCurveRange.ONE_DAY,
     val zoneId: ZoneId = ZoneId.systemDefault(),
+    val cardHistories: Map<CardId, UniversalMetricHistory> = emptyMap(),
     val cardConfigurations: List<CardConfiguration> = emptyList(),
     val isManagingCards: Boolean = false,
     val chartConfigurations: List<WorkoutChartConfiguration> = emptyList(),
@@ -179,6 +182,7 @@ internal data class WorkoutsStateInputs(
     val hasDistancePermission: Boolean = true,
     val residualFatigueCurve: List<FatigueCurvePoint> = emptyList(),
     val selectedFatigueRange: FatigueCurveRange = FatigueCurveRange.ONE_DAY,
+    val cardHistories: Map<CardId, UniversalMetricHistory> = emptyMap(),
 )
 
 internal fun buildWorkoutsState(inputs: WorkoutsStateInputs): WorkoutsUiState =
@@ -550,5 +554,6 @@ private fun assembleWorkoutsUiState(
             residualFatigueCurve = residualFatigueCurve,
             selectedFatigueRange = selectedFatigueRange,
             zoneId = zoneId,
+            cardHistories = cardHistories,
         )
     }

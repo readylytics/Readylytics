@@ -9,10 +9,13 @@ import app.readylytics.health.core.model.domain.model.Result
 import app.readylytics.health.core.model.domain.model.SleepSessionSummary
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.util.logE
+import app.readylytics.health.core.scoring.domain.dashboard.BuildMetricHistoriesUseCase
 import app.readylytics.health.core.scoring.domain.scoring.CircadianConsistencyResult
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricHistory
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricPresentation
+import app.readylytics.health.core.ui.components.metriccard.toCardHistories
 import app.readylytics.health.feature.dashboard.usecase.LiveResidualFatigue
+import app.readylytics.health.feature.dashboard.usecase.endingOnLiveResidualFatigue
 import kotlinx.coroutines.CancellationException
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -25,7 +28,7 @@ class DashboardCardsFactory
     @Inject
     constructor(
         private val factory: DashboardMetricPresentationFactory,
-        private val historyFactory: DashboardMetricHistoryFactory,
+        private val buildMetricHistories: BuildMetricHistoriesUseCase,
     ) {
         data class DashboardCards(
             val cardDataMap: Map<CardId, UniversalMetricPresentation>,
@@ -61,7 +64,10 @@ class DashboardCardsFactory
                     )
                 val rasDailyBreakdown = buildRasBreakdown(date, rasSummaries, prefs)
 
-                val histories = historyFactory.build(date, rasSummaries, prefs, bodyTempBaseline, liveResidualFatigue)
+                val histories =
+                    buildMetricHistories(date, rasSummaries, prefs, bodyTempBaseline)
+                        .endingOnLiveResidualFatigue(liveResidualFatigue)
+                        .toCardHistories()
 
                 Result.success(DashboardCards(cardDataMap, rasDailyBreakdown, histories))
             } catch (e: CancellationException) {
