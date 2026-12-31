@@ -43,6 +43,7 @@ import app.readylytics.health.core.scoring.domain.dailysummary.ReadinessSummaryC
 import app.readylytics.health.core.scoring.domain.dailysummary.ScoringRepositoryImpl
 import app.readylytics.health.core.scoring.domain.dailysummary.ScoringRuntime
 import app.readylytics.health.core.scoring.domain.dailysummary.recommendation.MorningRecommendationAssembler
+import app.readylytics.health.core.scoring.domain.dailysummary.recommendation.RULE_VERSION
 import app.readylytics.health.core.scoring.domain.scoring.AssembleDailySummaryUseCase
 import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
 import app.readylytics.health.core.scoring.domain.scoring.BuildLoadSeriesUseCase
@@ -226,12 +227,13 @@ class ScoringRepositoryRecommendationWiringTest {
 
             val staleSnapshot =
                 WorkoutRecommendationSnapshot(
+                    ruleVersion = RULE_VERSION,
                     wakeSessionId = "retained-session",
                     wakeTimeMs = retainedSession.endTime,
                     decision =
                         WorkoutRecommendationDecision(
                             WorkoutRecommendationState.HARDER,
-                            listOf(WorkoutRecommendationReason.WITHIN_USUAL_RANGE),
+                            listOf(WorkoutRecommendationReason.ALL_SIGNALS_STRONG),
                         ),
                 )
             coEvery { scoringHistoryRepository.getDailySummaryByDate(todayMs, zoneId) } returns
@@ -270,12 +272,13 @@ class ScoringRepositoryRecommendationWiringTest {
             val todayMs = today.atStartOfDay(zoneId).toInstant().toEpochMilli()
             val staleSnapshot =
                 WorkoutRecommendationSnapshot(
+                    ruleVersion = RULE_VERSION,
                     wakeSessionId = "stale-session",
                     wakeTimeMs = todayMs + 25_200_000L,
                     decision =
                         WorkoutRecommendationDecision(
                             WorkoutRecommendationState.HARDER,
-                            listOf(WorkoutRecommendationReason.WITHIN_USUAL_RANGE),
+                            listOf(WorkoutRecommendationReason.ALL_SIGNALS_STRONG),
                         ),
                     examples =
                         listOf(
@@ -360,12 +363,13 @@ class ScoringRepositoryRecommendationWiringTest {
             val session = sleepData(id = "morning", endMs = endOfDayMs(today, 7, zoneId))
             val stored =
                 WorkoutRecommendationSnapshot(
+                    ruleVersion = RULE_VERSION,
                     wakeSessionId = "morning",
                     wakeTimeMs = session.endTime,
                     decision =
                         WorkoutRecommendationDecision(
                             WorkoutRecommendationState.HARDER,
-                            listOf(WorkoutRecommendationReason.WITHIN_USUAL_RANGE),
+                            listOf(WorkoutRecommendationReason.ALL_SIGNALS_STRONG),
                         ),
                 )
             coEvery { scoringHistoryRepository.getDailySummaryByDate(todayMs, zoneId) } returns

@@ -7,6 +7,7 @@ import app.readylytics.health.core.scoring.domain.dailysummary.CalibrationGate
 import app.readylytics.health.core.scoring.domain.dailysummary.DailyTrimpComputer
 import app.readylytics.health.core.scoring.domain.dailysummary.DayAssembler
 import app.readylytics.health.core.scoring.domain.dailysummary.FinalSummaryAssembler
+import app.readylytics.health.core.scoring.domain.dailysummary.LoadSeriesResolver
 import app.readylytics.health.core.scoring.domain.dailysummary.RasTotalsComputer
 import app.readylytics.health.core.scoring.domain.dailysummary.ReadinessSummaryCoordinator
 import app.readylytics.health.core.scoring.domain.dailysummary.ResidualFatigueComputer
@@ -134,6 +135,7 @@ private class ScoringTestGraph(
                 scoringConfigFactory,
                 baselineComputer,
                 calibrationGate,
+                LoadSeriesResolver(loaders.seriesLoader, recommendation.buildLoadSeriesUseCase),
             ),
             WorkoutExampleLoader(
                 recommendation.workoutRepository,

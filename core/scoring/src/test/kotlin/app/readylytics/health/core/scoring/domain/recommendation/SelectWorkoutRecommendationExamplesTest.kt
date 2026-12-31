@@ -209,7 +209,7 @@ class SelectWorkoutRecommendationExamplesTest {
         assertEquals(listOf("w1"), actual.map { it.workoutId })
     }
 
-    @Test fun `HARDER draws from Moderate, Hard, and Very Hard but not Light`() {
+    @Test fun `HARDER draws from Hard and Very Hard but not Moderate or Light`() {
         val moderate = template(workoutId = "m", exerciseType = "RUNNING", finalLoad = WorkoutLoadLevel.MODERATE)
         val hard = template(workoutId = "h", exerciseType = "CYCLING", finalLoad = WorkoutLoadLevel.HARD)
         val veryHard = template(workoutId = "vh", exerciseType = "SWIMMING", finalLoad = WorkoutLoadLevel.VERY_HARD)
@@ -220,8 +220,20 @@ class SelectWorkoutRecommendationExamplesTest {
             windowStart,
             windowEnd,
         )
-        assertEquals(setOf("m", "h", "vh"), actual.map { it.workoutId }.toSet())
-        assertTrue("l" !in actual.map { it.workoutId })
+        assertEquals(setOf("h", "vh"), actual.map { it.workoutId }.toSet())
+    }
+
+    @Test fun `MODERATE draws from Moderate only`() {
+        val light = template(workoutId = "l", exerciseType = "ROWING", finalLoad = WorkoutLoadLevel.LIGHT)
+        val moderate = template(workoutId = "m", exerciseType = "RUNNING", finalLoad = WorkoutLoadLevel.MODERATE)
+        val hard = template(workoutId = "h", exerciseType = "CYCLING", finalLoad = WorkoutLoadLevel.HARD)
+        val actual = selector.select(
+            WorkoutRecommendationState.MODERATE,
+            listOf(light, moderate, hard),
+            windowStart,
+            windowEnd,
+        )
+        assertEquals(listOf("m"), actual.map { it.workoutId })
     }
 
     @Test fun `EASY draws from Very Light and Light but not Moderate`() {

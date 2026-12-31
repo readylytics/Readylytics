@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
  *
  * [wakeSessionId] and [wakeTimeMs] are null only when no sleep record ended on the day, in which
  * case [decision] carries an unavailable state. [examples] is empty for every state other than
- * `EASY` and `HARDER`.
+ * `EASY`, `MODERATE`, and `HARDER`.
  *
  * [ruleVersion] identifies the decision rules that produced [decision], so a stored snapshot can be
  * recognized as stale after the rules change.

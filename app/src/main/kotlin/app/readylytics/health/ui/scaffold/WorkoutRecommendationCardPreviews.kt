@@ -29,8 +29,25 @@ internal fun HarderWorkoutRecommendationPreview() {
     RecommendationPreview(
         previewSnapshot(
             state = WorkoutRecommendationState.HARDER,
-            reasons = listOf(WorkoutRecommendationReason.WITHIN_USUAL_RANGE),
+            reasons = listOf(WorkoutRecommendationReason.ALL_SIGNALS_STRONG),
             examples = listOf(previewExample("56", averageHr = 142f)),
+        ),
+    )
+}
+
+@Preview(name = "Moderate - all reasons", showBackground = true, widthDp = 360)
+@Composable
+internal fun ModerateWorkoutRecommendationPreview() {
+    RecommendationPreview(
+        previewSnapshot(
+            state = WorkoutRecommendationState.MODERATE,
+            reasons =
+                listOf(
+                    WorkoutRecommendationReason.READINESS_NOT_HIGH,
+                    WorkoutRecommendationReason.SLEEP_NOT_HIGH,
+                    WorkoutRecommendationReason.HRV_NOT_OPTIMAL,
+                ),
+            examples = listOf(previewExample("56", averageHr = 132f)),
         ),
     )
 }
@@ -73,7 +90,7 @@ internal fun DynamicWorkoutRecommendationPreview() {
     RecommendationPreview(
         previewSnapshot(
             state = WorkoutRecommendationState.HARDER,
-            reasons = listOf(WorkoutRecommendationReason.WITHIN_USUAL_RANGE),
+            reasons = listOf(WorkoutRecommendationReason.ALL_SIGNALS_STRONG),
             examples = listOf(previewExample("56", averageHr = 142f)),
         ),
         dynamicColor = true,

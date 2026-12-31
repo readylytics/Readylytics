@@ -1,5 +1,6 @@
 package app.readylytics.health.core.scoring.domain.recommendation
 
+import app.readylytics.health.core.model.domain.model.MetricStatus
 import app.readylytics.health.core.model.domain.model.RecoveryFlag
 import app.readylytics.health.core.model.domain.recommendation.WorkoutRecommendationReason
 import app.readylytics.health.core.model.domain.recommendation.WorkoutRecommendationState
@@ -10,7 +11,7 @@ import org.junit.Test
 class ComputeWorkoutRecommendationUseCaseTest {
     private val useCase = ComputeWorkoutRecommendationUseCase()
 
-    /** A fully-available, mid-range input: no illness, HRV/sleep/fatigue all within usual range. */
+    /** The weakest fully-available input that still earns HARDER: every signal sits exactly at its bar. */
     private fun baseline(
         hasSleep: Boolean = true,
         nightlyHrv: Float? = 45f,
@@ -19,7 +20,9 @@ class ComputeWorkoutRecommendationUseCaseTest {
         zLnHrv: Float? = 0f,
         lowHrvBound: Float? = -1.5f,
         highHrvBound: Float? = 1.5f,
+        hrvStatus: MetricStatus = MetricStatus.OPTIMAL,
         sleepScore: Float? = 80f,
+        readiness: Float? = 80f,
         residualFatigue: Float? = 20f,
         fatigueGain: Float = 1f,
         recoveryFlags: Set<RecoveryFlag> = emptySet(),
@@ -31,7 +34,9 @@ class ComputeWorkoutRecommendationUseCaseTest {
         zLnHrv = zLnHrv,
         lowHrvBound = lowHrvBound,
         highHrvBound = highHrvBound,
+        hrvStatus = hrvStatus,
         sleepScore = sleepScore,
+        readiness = readiness,
         residualFatigue = residualFatigue,
         fatigueGain = fatigueGain,
         recoveryFlags = recoveryFlags,
@@ -40,7 +45,7 @@ class ComputeWorkoutRecommendationUseCaseTest {
     @Test fun missingHrvPrecedesIllness() {
         val input = WorkoutRecommendationInput(
             true, null, false, true, null, -1.5f, 1.5f,
-            80f, 20f, 1f, setOf(RecoveryFlag.ILLNESS_ONSET),
+            MetricStatus.OPTIMAL, 80f, 80f, 20f, 1f, setOf(RecoveryFlag.ILLNESS_ONSET),
         )
         assertEquals(
             WorkoutRecommendationState.NO_HRV,
@@ -125,7 +130,7 @@ class ComputeWorkoutRecommendationUseCaseTest {
     @Test fun `z-score at the low bound is within usual range, just below triggers HRV_LOW`() {
         val atBound = useCase.compute(baseline(zLnHrv = -1.5f, lowHrvBound = -1.5f, highHrvBound = 1.5f))
         assertEquals(WorkoutRecommendationState.HARDER, atBound.state)
-        assertEquals(listOf(WorkoutRecommendationReason.WITHIN_USUAL_RANGE), atBound.reasons)
+        assertEquals(listOf(WorkoutRecommendationReason.ALL_SIGNALS_STRONG), atBound.reasons)
 
         val belowBound = useCase.compute(baseline(zLnHrv = -1.50001f, lowHrvBound = -1.5f, highHrvBound = 1.5f))
         assertEquals(WorkoutRecommendationState.EASY, belowBound.state)
@@ -135,7 +140,7 @@ class ComputeWorkoutRecommendationUseCaseTest {
     @Test fun `z-score at the high bound is within usual range, just above triggers HRV_HIGH`() {
         val atBound = useCase.compute(baseline(zLnHrv = 1.5f, lowHrvBound = -1.5f, highHrvBound = 1.5f))
         assertEquals(WorkoutRecommendationState.HARDER, atBound.state)
-        assertEquals(listOf(WorkoutRecommendationReason.WITHIN_USUAL_RANGE), atBound.reasons)
+        assertEquals(listOf(WorkoutRecommendationReason.ALL_SIGNALS_STRONG), atBound.reasons)
 
         val aboveBound = useCase.compute(baseline(zLnHrv = 1.50001f, lowHrvBound = -1.5f, highHrvBound = 1.5f))
         assertEquals(WorkoutRecommendationState.EASY, aboveBound.state)
@@ -144,14 +149,14 @@ class ComputeWorkoutRecommendationUseCaseTest {
 
     // --- Available: sleep score, using the shared scoreStatus() warning/poor categories ---------
 
-    @Test fun `sleep score 59point999 is SLEEP_LOW, 60 is within usual range`() {
+    @Test fun `sleep score 59point999 is SLEEP_LOW, 60 is no longer limiting`() {
         val low = useCase.compute(baseline(sleepScore = 59.999f))
         assertEquals(WorkoutRecommendationState.EASY, low.state)
         assertEquals(listOf(WorkoutRecommendationReason.SLEEP_LOW), low.reasons)
 
         val ok = useCase.compute(baseline(sleepScore = 60f))
-        assertEquals(WorkoutRecommendationState.HARDER, ok.state)
-        assertEquals(listOf(WorkoutRecommendationReason.WITHIN_USUAL_RANGE), ok.reasons)
+        assertEquals(WorkoutRecommendationState.MODERATE, ok.state)
+        assertEquals(listOf(WorkoutRecommendationReason.SLEEP_NOT_HIGH), ok.reasons)
     }
 
     @Test fun `poor sleep score is also SLEEP_LOW`() {
@@ -168,13 +173,75 @@ class ComputeWorkoutRecommendationUseCaseTest {
         }
     }
 
+    // --- Available: Readiness, through the same shared score bands ------------------------------
+
+    @Test fun `readiness 58 with sleep 71 and normal HRV is EASY, not HARDER`() {
+        val decision =
+            useCase.compute(baseline(readiness = 58f, sleepScore = 71f, hrvStatus = MetricStatus.NEUTRAL))
+        assertEquals(WorkoutRecommendationState.EASY, decision.state)
+        assertEquals(listOf(WorkoutRecommendationReason.READINESS_LOW), decision.reasons)
+    }
+
+    @Test fun `readiness 59point999 is READINESS_LOW, 60 is no longer limiting`() {
+        val low = useCase.compute(baseline(readiness = 59.999f))
+        assertEquals(WorkoutRecommendationState.EASY, low.state)
+        assertEquals(listOf(WorkoutRecommendationReason.READINESS_LOW), low.reasons)
+
+        val ok = useCase.compute(baseline(readiness = 60f))
+        assertEquals(WorkoutRecommendationState.MODERATE, ok.state)
+        assertEquals(listOf(WorkoutRecommendationReason.READINESS_NOT_HIGH), ok.reasons)
+    }
+
+    @Test fun `missing or non-finite readiness is READINESS_MISSING`() {
+        listOf(null, Float.NaN, Float.POSITIVE_INFINITY).forEach { readiness ->
+            val decision = useCase.compute(baseline(readiness = readiness))
+            assertEquals("readiness=$readiness", WorkoutRecommendationState.EASY, decision.state)
+            assertEquals(listOf(WorkoutRecommendationReason.READINESS_MISSING), decision.reasons)
+        }
+    }
+
+    // --- Available: MODERATE versus HARDER -----------------------------------------------------
+
+    @Test fun `an unremarkable day is MODERATE and names every signal that fell short`() {
+        val decision =
+            useCase.compute(baseline(readiness = 68f, sleepScore = 71f, hrvStatus = MetricStatus.NEUTRAL))
+        assertEquals(WorkoutRecommendationState.MODERATE, decision.state)
+        assertEquals(
+            listOf(
+                WorkoutRecommendationReason.READINESS_NOT_HIGH,
+                WorkoutRecommendationReason.SLEEP_NOT_HIGH,
+                WorkoutRecommendationReason.HRV_NOT_OPTIMAL,
+            ),
+            decision.reasons,
+        )
+    }
+
+    @Test fun `each HARDER requirement alone holds the day at MODERATE`() {
+        mapOf(
+            baseline(readiness = 79.999f) to WorkoutRecommendationReason.READINESS_NOT_HIGH,
+            baseline(sleepScore = 79.999f) to WorkoutRecommendationReason.SLEEP_NOT_HIGH,
+            baseline(hrvStatus = MetricStatus.NEUTRAL) to WorkoutRecommendationReason.HRV_NOT_OPTIMAL,
+            baseline(hrvStatus = MetricStatus.CALIBRATING) to WorkoutRecommendationReason.HRV_NOT_OPTIMAL,
+        ).forEach { (input, reason) ->
+            val decision = useCase.compute(input)
+            assertEquals("input=$input", WorkoutRecommendationState.MODERATE, decision.state)
+            assertEquals("input=$input", listOf(reason), decision.reasons)
+        }
+    }
+
+    @Test fun `optimal HRV beyond the high bound is still EASY`() {
+        val decision = useCase.compute(baseline(zLnHrv = 1.6f, hrvStatus = MetricStatus.OPTIMAL))
+        assertEquals(WorkoutRecommendationState.EASY, decision.state)
+        assertEquals(listOf(WorkoutRecommendationReason.HRV_HIGH), decision.reasons)
+    }
+
     // --- Available: fatigue, gain-scaled 70/70.001 boundary at multiple gains --------------------
 
     @Test fun `fatigue at 70 times gain is within usual range, just above triggers FATIGUE_HIGH`() {
         listOf(0.1f, 1f, 5f).forEach { gain ->
             val atThreshold = useCase.compute(baseline(residualFatigue = 70f * gain, fatigueGain = gain))
             assertEquals("gain=$gain", WorkoutRecommendationState.HARDER, atThreshold.state)
-            assertEquals("gain=$gain", listOf(WorkoutRecommendationReason.WITHIN_USUAL_RANGE), atThreshold.reasons)
+            assertEquals("gain=$gain", listOf(WorkoutRecommendationReason.ALL_SIGNALS_STRONG), atThreshold.reasons)
 
             val aboveThreshold = useCase.compute(baseline(residualFatigue = 70.001f * gain, fatigueGain = gain))
             assertEquals("gain=$gain", WorkoutRecommendationState.EASY, aboveThreshold.state)
@@ -214,6 +281,7 @@ class ComputeWorkoutRecommendationUseCaseTest {
                     lowHrvBound = -1.5f,
                     highHrvBound = 1.5f,
                     sleepScore = 30f,
+                    readiness = 40f,
                     recoveryFlags = setOf(RecoveryFlag.ILLNESS_ONSET),
                 ),
             )
@@ -223,6 +291,7 @@ class ComputeWorkoutRecommendationUseCaseTest {
                 WorkoutRecommendationReason.POSSIBLE_ILLNESS,
                 WorkoutRecommendationReason.HRV_LOW,
                 WorkoutRecommendationReason.SLEEP_LOW,
+                WorkoutRecommendationReason.READINESS_LOW,
             ),
             decision.reasons,
         )
@@ -241,7 +310,7 @@ class ComputeWorkoutRecommendationUseCaseTest {
                 ),
             )
         assertEquals(WorkoutRecommendationState.HARDER, decision.state)
-        assertEquals(listOf(WorkoutRecommendationReason.WITHIN_USUAL_RANGE), decision.reasons)
+        assertEquals(listOf(WorkoutRecommendationReason.ALL_SIGNALS_STRONG), decision.reasons)
     }
 
     // --- Multiple reasons without illness -----------------------------------------------------
@@ -268,12 +337,12 @@ class ComputeWorkoutRecommendationUseCaseTest {
         )
     }
 
-    // --- Fully within usual range --------------------------------------------------------------
+    // --- Every signal strong -------------------------------------------------------------------
 
-    @Test fun `all signals within usual range with no flags yields HARDER`() {
+    @Test fun `readiness and sleep at 80 with optimal HRV and no flags yields HARDER`() {
         val decision = useCase.compute(baseline())
         assertEquals(WorkoutRecommendationState.HARDER, decision.state)
-        assertEquals(listOf(WorkoutRecommendationReason.WITHIN_USUAL_RANGE), decision.reasons)
+        assertEquals(listOf(WorkoutRecommendationReason.ALL_SIGNALS_STRONG), decision.reasons)
     }
 
     // --- Seven-day gate: exercised purely through the supplied calibration flag ----------------

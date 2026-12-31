@@ -42,7 +42,9 @@ object SettingsDefaults {
     // v9: resting HR is the median HR around the end of the core sleep, with its own baseline, and
     // feeds TRIMP, RAS and estimated VO2 max. The former value (a low percentile of the HR during
     // sleep) is stored separately as sleeping HR and still drives restoration and recovery flags.
-    const val CURRENT_SCORING_VERSION = 9
+    // v10: no score changes. Workout recommendation rule version 2 (Readiness input, MODERATE tier,
+    // stricter HARDER) invalidates every stored snapshot, so retained history is reassembled.
+    const val CURRENT_SCORING_VERSION = 10
     const val CORE_MERGE_GAP_MINUTES = 180
     const val MIN_CORE_MERGE_GAP_MINUTES = 30
     const val MAX_CORE_MERGE_GAP_MINUTES = 240

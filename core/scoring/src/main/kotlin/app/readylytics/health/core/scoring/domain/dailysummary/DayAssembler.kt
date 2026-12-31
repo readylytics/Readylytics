@@ -7,7 +7,6 @@ import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.repository.DailyRasValues
 import app.readylytics.health.core.model.domain.repository.ScoringDayStore
 import app.readylytics.health.core.model.domain.repository.WalkForwardContexts
-import app.readylytics.health.core.model.domain.repository.WalkForwardFatigueContext
 import app.readylytics.health.core.model.domain.scoring.DayAssembly
 import app.readylytics.health.core.model.domain.scoring.DayAssemblyUnavailableReason
 import app.readylytics.health.core.model.domain.scoring.WorkoutModelTrimpUpdate
@@ -227,7 +226,7 @@ private suspend fun applyRecommendationOrNull(
         morningRecommendationAssembler.applyRecommendation(
             context = inputs.context,
             finalSummary = summary,
-            fatigueContext = inputs.fatigueContext,
+            contexts = WalkForwardContexts(trimp = inputs.trimpContext, fatigue = inputs.fatigueContext),
         )
     } catch (e: CancellationException) {
         throw e
@@ -237,8 +236,9 @@ private suspend fun applyRecommendationOrNull(
     }
 
 /**
- * Anchored to the wake time, entirely independent of the TRIMP/readiness pipeline that produced
- * [finalSummary]. Never recurses back into `computeDailySummary`.
+ * Anchored to the wake time and computed separately from the TRIMP/readiness pipeline that produced
+ * [finalSummary]: the Readiness it judges is its own wake-time value, not the summary's. Never
+ * recurses back into `computeDailySummary`.
  *
  * A day whose recovery inputs could not be computed yields a `null` assembly. That must not abort
  * the day — the readiness pipeline has already produced a complete [finalSummary] and the day still
@@ -249,11 +249,11 @@ private suspend fun applyRecommendationOrNull(
 private suspend fun MorningRecommendationAssembler.applyRecommendation(
     context: ScoringDayContext,
     finalSummary: DailySummary,
-    fatigueContext: WalkForwardFatigueContext? = null,
+    contexts: WalkForwardContexts,
 ): DailySummary {
     val previous = context.dailySummary?.workoutRecommendation
     val recommendation =
-        when (val fresh = assemble(context, previous = previous, fatigueContext = fatigueContext)) {
+        when (val fresh = assemble(context, previous = previous, contexts = contexts)) {
             // Unavailable this pass (recovery inputs couldn't be computed): preserve whatever
             // guidance a previous run already computed for this day, rather than erasing it.
             null -> previous

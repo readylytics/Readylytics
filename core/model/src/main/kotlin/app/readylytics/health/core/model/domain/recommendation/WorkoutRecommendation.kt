@@ -5,16 +5,17 @@ import kotlinx.serialization.Serializable
 /**
  * Terminal states an HRV-guided workout recommendation can resolve to.
  *
- * [REST], [EASY], and [HARDER] are the three available guidance outcomes. The remaining values are
- * "unavailable" states: the evaluator could not form a guidance opinion because a required input
- * was missing, still calibrating, or otherwise unusable. Callers should treat every non-REST/EASY/
- * HARDER value as "no recommendation today" rather than attempt to infer a training intensity from
- * it.
+ * [REST], [EASY], [MODERATE], and [HARDER] are the four available guidance outcomes. The remaining
+ * values are "unavailable" states: the evaluator could not form a guidance opinion because a
+ * required input was missing, still calibrating, or otherwise unusable. Callers should treat every
+ * unavailable value as "no recommendation today" rather than attempt to infer a training intensity
+ * from it.
  */
 @Serializable
 enum class WorkoutRecommendationState {
     REST,
     EASY,
+    MODERATE,
     HARDER,
     NO_SLEEP,
     NO_HRV,
@@ -24,11 +25,12 @@ enum class WorkoutRecommendationState {
 }
 
 /**
- * Individual factors that can limit today's recommended training intensity, or explain why none
- * were limiting.
+ * Individual factors that explain today's recommended training intensity.
  *
- * [WITHIN_USUAL_RANGE] is not a limiting factor: it is the sole reason attached to a [HARDER]
- * decision, explaining that every checked signal was inside its usual range.
+ * [POSSIBLE_ILLNESS] through [FATIGUE_MISSING] are limiting: any of them holds guidance at `EASY` or
+ * below. [READINESS_NOT_HIGH], [SLEEP_NOT_HIGH], and [HRV_NOT_OPTIMAL] limit nothing; they explain
+ * why an otherwise unremarkable day is `MODERATE` rather than `HARDER`. [ALL_SIGNALS_STRONG] is the
+ * sole reason attached to a `HARDER` decision.
  */
 @Serializable
 enum class WorkoutRecommendationReason {
@@ -36,18 +38,22 @@ enum class WorkoutRecommendationReason {
     HRV_LOW,
     HRV_HIGH,
     SLEEP_LOW,
+    READINESS_LOW,
     FATIGUE_HIGH,
     SLEEP_SCORE_MISSING,
+    READINESS_MISSING,
     FATIGUE_MISSING,
-    WITHIN_USUAL_RANGE,
+    READINESS_NOT_HIGH,
+    SLEEP_NOT_HIGH,
+    HRV_NOT_OPTIMAL,
+    ALL_SIGNALS_STRONG,
 }
 
 /**
  * Output of [app.readylytics.health.core.scoring.domain.recommendation.ComputeWorkoutRecommendationUseCase].
  *
  * [reasons] is empty only for the unavailable [WorkoutRecommendationState] values; every REST,
- * EASY, or HARDER decision carries at least one reason (limiting factors, or [WorkoutRecommendationReason.WITHIN_USUAL_RANGE]
- * when there are none).
+ * EASY, MODERATE, or HARDER decision carries at least one reason.
  */
 @Serializable
 data class WorkoutRecommendationDecision(

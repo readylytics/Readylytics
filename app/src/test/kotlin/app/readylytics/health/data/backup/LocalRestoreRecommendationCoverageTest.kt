@@ -8,6 +8,7 @@ import app.readylytics.health.core.model.domain.backup.RestoreResult
 import app.readylytics.health.core.model.domain.recommendation.WorkoutRecommendationDecision
 import app.readylytics.health.core.model.domain.recommendation.WorkoutRecommendationSnapshot
 import app.readylytics.health.core.model.domain.recommendation.WorkoutRecommendationState
+import app.readylytics.health.core.scoring.domain.dailysummary.recommendation.RULE_VERSION
 import app.readylytics.health.data.preferences.UserPreferencesProto
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -68,6 +69,7 @@ class LocalRestoreRecommendationCoverageTest : LocalRestoreManagerTestBase() {
             val json = createValidBackupJson()
             val snapshot =
                 WorkoutRecommendationSnapshot(
+                    ruleVersion = RULE_VERSION,
                     wakeSessionId = null,
                     wakeTimeMs = null,
                     decision = WorkoutRecommendationDecision(state = WorkoutRecommendationState.REST),
@@ -104,6 +106,7 @@ class LocalRestoreRecommendationCoverageTest : LocalRestoreManagerTestBase() {
             val json = createValidBackupJson()
             val snapshot =
                 WorkoutRecommendationSnapshot(
+                    ruleVersion = RULE_VERSION,
                     wakeSessionId = null,
                     wakeTimeMs = null,
                     decision = WorkoutRecommendationDecision(state = WorkoutRecommendationState.REST),

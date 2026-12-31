@@ -32,6 +32,7 @@ import app.readylytics.health.core.scoring.domain.dailysummary.CalibrationGate
 import app.readylytics.health.core.scoring.domain.dailysummary.DailyTrimpComputer
 import app.readylytics.health.core.scoring.domain.dailysummary.DayAssembler
 import app.readylytics.health.core.scoring.domain.dailysummary.FinalSummaryAssembler
+import app.readylytics.health.core.scoring.domain.dailysummary.LoadSeriesResolver
 import app.readylytics.health.core.scoring.domain.dailysummary.RasTotalsComputer
 import app.readylytics.health.core.scoring.domain.dailysummary.ReadinessSummaryCoordinator
 import app.readylytics.health.core.scoring.domain.dailysummary.ResidualFatigueComputer
@@ -205,6 +206,7 @@ object ScoringBenchmarkHelper {
                     scoringConfigFactory,
                     baselineComputer,
                     calibrationGate,
+                    LoadSeriesResolver(seriesLoader, buildLoadSeriesUseCase),
                 ),
                 WorkoutExampleLoader(workoutRepository, dailySummaryRepository, getWorkoutDisplayMetricsUseCase),
             )

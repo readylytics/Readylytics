@@ -108,6 +108,7 @@
     <string name="card_title_workout_recommendation">Workout Recommendation</string>
     <string name="workout_recommendation_category_rest">Rest</string>
     <string name="workout_recommendation_category_easy">Easy workout</string>
+    <string name="workout_recommendation_category_moderate">Train as usual</string>
     <string name="workout_recommendation_category_harder">Push harder</string>
     <string name="workout_recommendation_category_not_calculated">Recommendation not calculated yet</string>
     <string name="workout_recommendation_category_calibrating">Calibrating</string>
@@ -134,17 +135,28 @@
     <string name="workout_recommendation_reason_hrv_low">Your HRV is lower than usual.</string>
     <string name="workout_recommendation_reason_hrv_high">Your HRV is higher than usual.</string>
     <string name="workout_recommendation_reason_sleep_low">Your sleep score is lower than usual.</string>
+    <string name="workout_recommendation_reason_readiness_low">Your readiness is low.</string>
     <string name="workout_recommendation_reason_fatigue_high">Your training fatigue is elevated.</string>
     <string name="workout_recommendation_reason_sleep_score_missing">Today\'s sleep score is
         unavailable.</string>
+    <string name="workout_recommendation_reason_readiness_missing">Today\'s readiness is
+        unavailable.</string>
     <string name="workout_recommendation_reason_fatigue_missing">Today\'s fatigue level is
         unavailable.</string>
-    <string name="workout_recommendation_reason_within_usual_range">Your HRV, sleep, and fatigue
-        are all within their usual range.</string>
+    <string name="workout_recommendation_reason_readiness_not_high">Your readiness is fine, but not
+        high enough to push.</string>
+    <string name="workout_recommendation_reason_sleep_not_high">Your sleep score is fine, but not
+        high enough to push.</string>
+    <string name="workout_recommendation_reason_hrv_not_optimal">Your HRV is in its usual range, but
+        not optimal.</string>
+    <string name="workout_recommendation_reason_all_signals_strong">Your readiness and sleep are
+        high, your HRV is optimal, and your fatigue is not elevated.</string>
 
     <string name="workout_recommendation_info_body">This guidance compares this morning\'s HRV,
-        last night\'s sleep, and your recent training fatigue against your own usual range, then
-        shows past workouts that matched a similar effort level.</string>
+        last night\'s sleep, and your recent training fatigue against your own usual range, and
+        checks your readiness as of waking up. It suggests pushing harder only when readiness and
+        sleep are both 80 or higher and your HRV is optimal. It then shows past workouts that
+        matched a similar effort level.</string>
 
     <string name="workout_recommendation_duration_format">%1$d min</string>
     <string name="workout_recommendation_duration_with_hr_format">%1$d min • %2$d bpm avg</string>
