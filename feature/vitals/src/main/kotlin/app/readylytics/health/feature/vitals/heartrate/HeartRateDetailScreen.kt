@@ -4,12 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,22 +22,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.ui.common.MetricCardSkeleton
 import app.readylytics.health.core.ui.common.SkeletonCard
-import app.readylytics.health.core.ui.common.valueWithUnit
 import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.core.ui.components.ScrollingDetailScaffold
 import app.readylytics.health.core.ui.components.SectionHeader
+import app.readylytics.health.core.ui.components.ValueWithUnit
 import app.readylytics.health.feature.vitals.R
 import app.readylytics.health.feature.vitals.common.formatDurationToMinutes
 import app.readylytics.health.feature.vitals.common.zoneColor
 import java.time.LocalDate
 import java.time.ZoneId
 import app.readylytics.health.core.ui.R as CoreUiR
+
+private val STAT_CARD_SKELETON_HEIGHT = 80.dp
 
 @Composable
 fun HeartRateDetailRoute(
@@ -87,16 +90,17 @@ private fun HrStatsRow(uiState: HeartRateDetailUiState) {
         modifier =
             Modifier
                 .fillMaxWidth()
+                .height(IntrinsicSize.Min)
                 .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.pageSectionGapSmall),
-        verticalAlignment = Alignment.Top,
     ) {
         if (uiState.isLoading) {
-            repeat(3) { MetricCardSkeleton(modifier = Modifier.weight(1f), height = 72.dp) }
+            repeat(3) { MetricCardSkeleton(modifier = Modifier.weight(1f), height = STAT_CARD_SKELETON_HEIGHT) }
         } else {
-            HrStatCard(stringResource(CoreUiR.string.label_min), uiState.minBpm, Modifier.weight(1f))
-            HrStatCard(stringResource(CoreUiR.string.label_max), uiState.maxBpm, Modifier.weight(1f))
-            HrStatCard(stringResource(CoreUiR.string.label_avg), uiState.avgBpm, Modifier.weight(1f))
+            val cardModifier = Modifier.weight(1f).fillMaxHeight()
+            HrStatCard(stringResource(CoreUiR.string.label_min), uiState.minBpm, cardModifier)
+            HrStatCard(stringResource(CoreUiR.string.label_max), uiState.maxBpm, cardModifier)
+            HrStatCard(stringResource(CoreUiR.string.label_avg), uiState.avgBpm, cardModifier)
         }
     }
 }
@@ -184,29 +188,17 @@ private fun HrStatCard(
     bpm: Int?,
     modifier: Modifier = Modifier,
 ) {
-    NeutralCard(modifier = modifier.heightIn(min = 72.dp)) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxHeight()
-                    .padding(MaterialTheme.spacing.smallMedium),
-            horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.Top,
-        ) {
+    NeutralCard(modifier = modifier.semantics(mergeDescendants = true) {}) {
+        Column(modifier = Modifier.padding(MaterialTheme.spacing.smallMedium)) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(MaterialTheme.spacing.hairline))
-            Text(
-                text =
-                    valueWithUnit(
-                        bpm?.toString() ?: stringResource(CoreUiR.string.metric_value_unavailable),
-                        CoreUiR.string.unit_bpm,
-                    ),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+            ValueWithUnit(
+                value = bpm?.toString() ?: stringResource(CoreUiR.string.metric_value_unavailable),
+                unit = stringResource(CoreUiR.string.unit_bpm),
+                valueStyle = MaterialTheme.typography.headlineMediumEmphasized,
             )
         }
     }

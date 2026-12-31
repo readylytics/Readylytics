@@ -1,5 +1,6 @@
 package app.readylytics.health.feature.vitals.cardio
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,10 +11,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.scoring.domain.cardio.CooperCategory
+import app.readylytics.health.core.ui.common.valueWithUnit
 import app.readylytics.health.core.ui.components.CardTitle
 import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.feature.vitals.R
@@ -27,7 +33,6 @@ internal fun CooperLadderCard(
     modifier: Modifier = Modifier,
 ) {
     val thresholds = uiState.thresholds ?: return
-    val unit = stringResource(CoreUiR.string.unit_ml_kg_min)
 
     NeutralCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
@@ -49,7 +54,7 @@ internal fun CooperLadderCard(
                 )
 
             rows.forEach { (category, range) ->
-                CooperLadderRow(category, range, unit, isCurrent = category == uiState.cooperCategory)
+                CooperLadderRow(category, range, isCurrent = category == uiState.cooperCategory)
             }
         }
     }
@@ -59,22 +64,32 @@ internal fun CooperLadderCard(
 private fun CooperLadderRow(
     category: CooperCategory,
     range: String,
-    unit: String,
     isCurrent: Boolean,
 ) {
+    val colors = MaterialTheme.colorScheme
+    val contentColor = if (isCurrent) colors.onSecondaryContainer else colors.onSurface
+    val typography = MaterialTheme.typography
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = MaterialTheme.spacing.extraSmall),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(
+                    color = if (isCurrent) colors.secondaryContainer else Color.Transparent,
+                    shape = MaterialTheme.shapes.medium,
+                ).semantics(mergeDescendants = true) { selected = isCurrent }
+                .padding(horizontal = MaterialTheme.spacing.smallMedium, vertical = MaterialTheme.spacing.small),
         horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = stringResource(categoryLabelRes(category)),
-            style = if (isCurrent) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
-            color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            style = if (isCurrent) typography.bodyLargeEmphasized else typography.bodyLarge,
+            color = contentColor,
         )
         Text(
-            text = "$range $unit",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = valueWithUnit(range, CoreUiR.string.unit_ml_kg_min),
+            style = typography.bodyMedium,
+            color = if (isCurrent) contentColor else colors.onSurfaceVariant,
         )
     }
 }

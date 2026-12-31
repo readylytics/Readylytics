@@ -8,12 +8,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.readylytics.health.core.designsystem.spacing
@@ -29,6 +28,7 @@ import app.readylytics.health.core.ui.components.ScrollingDetailScaffold
 import app.readylytics.health.core.ui.components.StatusPill
 import app.readylytics.health.core.ui.components.TonalPill
 import app.readylytics.health.core.ui.components.TrendChart
+import app.readylytics.health.core.ui.components.ValueWithUnit
 import app.readylytics.health.feature.vitals.R
 import app.readylytics.health.feature.vitals.common.DetailTrendSection
 import app.readylytics.health.feature.vitals.common.detailCardPadding
@@ -133,22 +133,11 @@ private fun CardioFitnessOverviewCard(
 
     NeutralCard(modifier = modifier) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    text = uiState.vo2MaxDisplay ?: stringResource(CoreUiR.string.metric_value_unavailable),
-                    style = MaterialTheme.typography.displaySmallEmphasized,
-                )
-                Text(
-                    text = stringResource(CoreUiR.string.unit_ml_kg_min),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier =
-                        Modifier.padding(
-                            start = MaterialTheme.spacing.extraSmall,
-                            bottom = MaterialTheme.spacing.extraSmall,
-                        ),
-                )
-            }
+            ValueWithUnit(
+                value = uiState.vo2MaxDisplay ?: stringResource(CoreUiR.string.metric_value_unavailable),
+                unit = stringResource(CoreUiR.string.unit_ml_kg_min),
+                modifier = Modifier.semantics(mergeDescendants = true) {},
+            )
 
             Spacer(Modifier.height(MaterialTheme.spacing.small))
 
