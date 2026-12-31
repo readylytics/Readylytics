@@ -41,6 +41,7 @@
     <string name="action_collapse">Collapse</string>
     <string name="report_channel_email">Email</string>
     <string name="report_channel_github">GitHub Issue</string>
+    <string name="format_of_goal">/ %1$d</string>
     <string name="status_guide_title">Status guide</string>
     <string name="action_manage_menu">Manage</string>
     <string name="action_reset_to_defaults">Reset to defaults</string>

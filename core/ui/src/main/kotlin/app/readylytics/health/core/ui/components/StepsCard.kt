@@ -1,30 +1,23 @@
 package app.readylytics.health.core.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.cardContainer
 import app.readylytics.health.core.designsystem.dimens
 import app.readylytics.health.core.designsystem.spacing
+import app.readylytics.health.core.ui.R
 import app.readylytics.health.core.ui.components.metriccard.DailyBarColors
 import app.readylytics.health.core.ui.components.metriccard.DailyBarLabels
 import app.readylytics.health.core.ui.components.metriccard.MetricDailyBarsChart
@@ -79,29 +72,19 @@ private fun StepsCardContent(
     headerAction: (@Composable () -> Unit)?,
 ) {
     Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .semantics { heading() },
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CardTitle(text = stringResource(app.readylytics.health.core.ui.R.string.label_daily_steps))
+        CardHeader(title = stringResource(R.string.label_daily_steps)) {
             headerAction?.let { action ->
-                // Unbounded so the 48dp touch target does not make the header row taller.
-                Box(
-                    modifier = Modifier.size(MaterialTheme.dimens.iconStandard).wrapContentSize(unbounded = true),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    action()
-                }
+                Box(modifier = Modifier.compactTouchTarget()) { action() }
             }
         }
+        Spacer(modifier = Modifier.height(MaterialTheme.spacing.extraSmall))
+        ValueWithUnit(
+            value = "${stepCount ?: 0}",
+            unit = stringResource(R.string.format_of_goal, stepGoal),
+            modifier = Modifier.semantics(mergeDescendants = true) {},
+        )
         Spacer(modifier = Modifier.height(MaterialTheme.spacing.smallMedium))
         StepsChartSlot(stepCount, stepGoal, chart)
-        Spacer(modifier = Modifier.height(MaterialTheme.spacing.small))
-        StepsCountRow(stepCount, stepGoal)
     }
 }
 
@@ -151,28 +134,4 @@ private fun StepsBar(
         animateProgress = false,
         modifier = Modifier.fillMaxWidth(),
     )
-}
-
-@Composable
-private fun StepsCountRow(
-    stepCount: Int?,
-    stepGoal: Int,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = "${stepCount ?: 0}",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.width(MaterialTheme.spacing.extraSmall))
-        Text(
-            text = "/ $stepGoal",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
 }
