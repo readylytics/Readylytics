@@ -14,15 +14,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.readylytics.health.core.designsystem.neutralCardColors
+import app.readylytics.health.core.designsystem.dimens
 import app.readylytics.health.core.designsystem.spacing
+import app.readylytics.health.core.ui.components.NeutralCard
 
 @Composable
 private fun Modifier.shimmerAnimation(): Modifier {
@@ -58,11 +58,7 @@ fun SkeletonCard(
     modifier: Modifier = Modifier,
     height: Dp = 140.dp,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth().height(height),
-        shape = MaterialTheme.shapes.large,
-        colors = neutralCardColors(),
-    ) {
+    NeutralCard(modifier = modifier.fillMaxWidth().height(height)) {
         Box(
             modifier =
                 Modifier
@@ -81,13 +77,9 @@ fun SkeletonCard(
 @Composable
 fun MetricCardSkeleton(
     modifier: Modifier = Modifier,
-    height: Dp = 156.dp,
+    height: Dp = MaterialTheme.dimens.cardHeight,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth().height(height),
-        shape = MaterialTheme.shapes.large,
-        colors = neutralCardColors(),
-    ) {
+    NeutralCard(modifier = modifier.fillMaxWidth().height(height)) {
         Column(
             modifier =
                 Modifier
@@ -127,13 +119,9 @@ fun MetricCardSkeleton(
 @Composable
 fun ScoreDialSkeleton(
     modifier: Modifier = Modifier,
-    height: Dp = 156.dp,
+    height: Dp = MaterialTheme.dimens.cardHeight,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth().height(height),
-        shape = MaterialTheme.shapes.large,
-        colors = neutralCardColors(),
-    ) {
+    NeutralCard(modifier = modifier.fillMaxWidth().height(height)) {
         Box(
             modifier =
                 Modifier

@@ -1,15 +1,11 @@
 package app.readylytics.health.feature.settings.category
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,6 +20,7 @@ import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.data.preferences.PhysiologyProfile
 import app.readylytics.health.core.model.domain.preferences.Vo2MaxEstimationMethod
 import app.readylytics.health.core.model.domain.preferences.Vo2MaxSourceMode
+import app.readylytics.health.core.ui.components.ConnectedChoiceRow
 import app.readylytics.health.core.ui.components.settings.PhysiologyProfilePicker
 import app.readylytics.health.feature.settings.R
 import app.readylytics.health.feature.settings.SettingsEvent
@@ -118,38 +115,22 @@ private fun Vo2MaxSourcePicker(
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
-        SingleChoiceSegmentedButtonRow(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
-        ) {
-            Vo2MaxSourceMode.entries.forEachIndexed { index, mode ->
-                SegmentedButton(
-                    selected = selectedMode == mode,
-                    onClick = { onModeSelected(mode) },
-                    enabled = enabled,
-                    shape =
-                        SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            count = Vo2MaxSourceMode.entries.size,
-                        ),
-                    label = {
-                        Text(
-                            text =
-                                when (mode) {
-                                    Vo2MaxSourceMode.AUTO ->
-                                        stringResource(R.string.vo2_max_source_auto)
-                                    Vo2MaxSourceMode.WEARABLE_ONLY ->
-                                        stringResource(R.string.vo2_max_source_wearable)
-                                    Vo2MaxSourceMode.ESTIMATED_ONLY ->
-                                        stringResource(R.string.vo2_max_source_estimated)
-                                },
-                        )
+        ConnectedChoiceRow(
+            options = Vo2MaxSourceMode.entries,
+            selected = selectedMode,
+            onSelected = onModeSelected,
+            label = {
+                stringResource(
+                    when (it) {
+                        Vo2MaxSourceMode.AUTO -> R.string.vo2_max_source_auto
+                        Vo2MaxSourceMode.WEARABLE_ONLY -> R.string.vo2_max_source_wearable
+                        Vo2MaxSourceMode.ESTIMATED_ONLY -> R.string.vo2_max_source_estimated
                     },
                 )
-            }
-        }
+            },
+            enabled = enabled,
+            modifier = Modifier.padding(horizontal = MaterialTheme.spacing.pageHorizontal),
+        )
         Text(
             text = stringResource(R.string.vo2_max_source_description),
             style = MaterialTheme.typography.bodySmall,
@@ -219,36 +200,21 @@ private fun Vo2MaxEstimationMethodRow(
     onMethodClick: (Vo2MaxEstimationMethod) -> Unit,
     enabled: Boolean,
 ) {
-    SingleChoiceSegmentedButtonRow(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
-    ) {
-        Vo2MaxEstimationMethod.entries.forEachIndexed { index, method ->
-            SegmentedButton(
-                selected = selectedMethod == method,
-                onClick = { onMethodClick(method) },
-                enabled = enabled,
-                shape =
-                    SegmentedButtonDefaults.itemShape(
-                        index = index,
-                        count = Vo2MaxEstimationMethod.entries.size,
-                    ),
-                label = {
-                    Text(
-                        text =
-                            when (method) {
-                                Vo2MaxEstimationMethod.HR_RATIO ->
-                                    stringResource(R.string.vo2_max_method_hr_ratio)
-                                Vo2MaxEstimationMethod.MATERKO_ADAPTED ->
-                                    stringResource(R.string.vo2_max_method_materko_adapted)
-                            },
-                    )
+    ConnectedChoiceRow(
+        options = Vo2MaxEstimationMethod.entries,
+        selected = selectedMethod,
+        onSelected = onMethodClick,
+        label = {
+            stringResource(
+                when (it) {
+                    Vo2MaxEstimationMethod.HR_RATIO -> R.string.vo2_max_method_hr_ratio
+                    Vo2MaxEstimationMethod.MATERKO_ADAPTED -> R.string.vo2_max_method_materko_adapted
                 },
             )
-        }
-    }
+        },
+        enabled = enabled,
+        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.pageHorizontal),
+    )
 }
 
 @Composable

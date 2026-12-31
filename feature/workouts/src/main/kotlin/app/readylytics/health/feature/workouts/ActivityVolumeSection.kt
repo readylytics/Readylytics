@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -36,13 +35,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.HealthConnectClient
 import app.readylytics.health.core.designsystem.LocalStatusColors
-import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.preferences.UnitSystem
 import app.readylytics.health.core.scoring.domain.workouts.weekly.ActivityMetricType
 import app.readylytics.health.core.scoring.domain.workouts.weekly.ActivityVolume
 import app.readylytics.health.core.scoring.domain.workouts.weekly.WeeklyTrainingStats
 import app.readylytics.health.core.ui.common.SkeletonCard
+import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.core.ui.components.SectionHeader
 import kotlin.math.roundToInt
 
@@ -169,13 +168,11 @@ private fun ActivityVolumeSkeleton() {
 private fun ActivityVolumeEmptyCard() {
     SectionHeader(title = stringResource(R.string.activity_volume_title))
     Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapSmall))
-    Card(
+    NeutralCard(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
-        shape = MaterialTheme.shapes.large,
-        colors = neutralCardColors(),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -221,13 +218,11 @@ private fun ActivityVolumeRows(
             },
     )
     Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapSmall))
-    Card(
+    NeutralCard(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
-        shape = MaterialTheme.shapes.large,
-        colors = neutralCardColors(),
     ) {
         Column {
             rows.forEachIndexed { index, volume ->

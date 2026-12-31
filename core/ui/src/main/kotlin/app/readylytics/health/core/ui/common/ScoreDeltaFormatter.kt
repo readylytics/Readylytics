@@ -30,23 +30,20 @@ fun assessDeltaOutcome(
     direction: DeltaDirection,
 ): DeltaOutcome? {
     if (currentRounded == null || previousRounded == null) return null
-    val diff = currentRounded - previousRounded
-    return when {
-        diff == 0 || direction == DeltaDirection.NEUTRAL -> DeltaOutcome.NEUTRAL
-        diff > 0 ->
-            if (direction == DeltaDirection.HIGHER_IS_BETTER) {
-                DeltaOutcome.IMPROVED
-            } else {
-                DeltaOutcome.WORSENED
-            }
-        else ->
-            if (direction == DeltaDirection.HIGHER_IS_BETTER) {
-                DeltaOutcome.WORSENED
-            } else {
-                DeltaOutcome.IMPROVED
-            }
-    }
+    return assessDeltaOutcome(currentRounded - previousRounded, direction)
 }
+
+/** Classifies a [delta] that is already known, such as the distance to a personal baseline. */
+fun assessDeltaOutcome(
+    delta: Int?,
+    direction: DeltaDirection,
+): DeltaOutcome? =
+    when {
+        delta == null -> null
+        delta == 0 || direction == DeltaDirection.NEUTRAL -> DeltaOutcome.NEUTRAL
+        (delta > 0) == (direction == DeltaDirection.HIGHER_IS_BETTER) -> DeltaOutcome.IMPROVED
+        else -> DeltaOutcome.WORSENED
+    }
 
 fun formatRoundedScoreDelta(
     currentRounded: Int?,

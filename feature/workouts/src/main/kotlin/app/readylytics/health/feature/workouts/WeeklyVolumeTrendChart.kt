@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,7 +25,6 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.scoring.domain.workouts.weekly.DailyTrainingVolume
 import app.readylytics.health.core.scoring.domain.workouts.weekly.WeeklyTrainingStats
@@ -39,6 +37,7 @@ import app.readylytics.health.core.ui.components.DataPointTooltip
 import app.readylytics.health.core.ui.components.DataPointTooltipData
 import app.readylytics.health.core.ui.components.InvisibleMarker
 import app.readylytics.health.core.ui.components.LongPressMarkerController
+import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.core.ui.components.VicoChartTooltipOverlay
 import app.readylytics.health.core.ui.components.rememberLongPressMarkerController
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
@@ -86,11 +85,7 @@ fun WeeklyVolumeTrendChartCard(
         SkeletonCard(height = SKELETON_HEIGHT_DP.dp, modifier = modifier.fillMaxWidth())
         return
     }
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = neutralCardColors(),
-    ) {
+    NeutralCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
             CardTitle(text = stringResource(R.string.weekly_volume_trend_title))
             Spacer(Modifier.height(MaterialTheme.spacing.medium))

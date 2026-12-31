@@ -151,6 +151,7 @@ private fun HrTimelineChartCanvasArea(
 ) {
     var scaleX by state.interaction.scaleX
     var offsetX by state.interaction.offsetX
+    val bpmUnit = stringResource(CoreUiR.string.unit_bpm)
 
     Column(modifier = modifier) {
         HrResolutionLabel(state.resolution)
@@ -183,6 +184,7 @@ private fun HrTimelineChartCanvasArea(
                         zoomedX = ::zoomedX,
                         plotBottom = canvasHeightPx - bottomLabelHeightPx,
                         zoneId = state.zoneId,
+                        bpmUnit = bpmUnit,
                     )
                 }
 
@@ -221,6 +223,7 @@ private fun HrTimelineChartVisuals(
 ) {
     var scaleX by state.interaction.scaleX
     var offsetX by state.interaction.offsetX
+    val bpmUnit = stringResource(CoreUiR.string.unit_bpm)
     var selectedSample by state.interaction.selectedSample
     val hapticFeedback = LocalHapticFeedback.current
 

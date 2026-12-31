@@ -11,13 +11,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,12 +23,12 @@ import app.readylytics.health.core.ui.common.MetricCardSkeleton
 import app.readylytics.health.core.ui.common.TimeRange
 import app.readylytics.health.core.ui.components.ChartDefaults
 import app.readylytics.health.core.ui.components.SectionHeader
+import app.readylytics.health.core.ui.components.TimeRangeSelector
 import app.readylytics.health.core.ui.components.reorder.ReorderableGrid
 import app.readylytics.health.core.ui.components.reorder.ReorderableList
 import app.readylytics.health.feature.sleep.R
 import com.patrykandpatrick.vico.compose.cartesian.VicoScrollState
 import com.patrykandpatrick.vico.compose.cartesian.VicoZoomState
-import app.readylytics.health.core.ui.R as CoreUiR
 
 @Composable
 internal fun SleepTopCardSection(
@@ -109,22 +103,11 @@ private fun TrendRangeSelector(
     enabled: Boolean,
     onRangeSelected: (TimeRange) -> Unit,
 ) {
-    SingleChoiceSegmentedButtonRow(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
-    ) {
-        TimeRange.entries.forEachIndexed { index, range ->
-            SegmentedButton(
-                selected = selectedRange == range,
-                onClick = { onRangeSelected(range) },
-                enabled = enabled,
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = TimeRange.entries.size),
-                label = { Text(range.label) },
-            )
-        }
-    }
+    TimeRangeSelector(
+        selectedRange = selectedRange,
+        onRangeSelected = onRangeSelected,
+        enabled = enabled,
+    )
 }
 
 @Composable
@@ -186,30 +169,6 @@ internal fun SleepMetricSection(
             fullWidthIds = emptySet(),
             verticalSpacing = MaterialTheme.spacing.pageSectionGapSmall,
             modifier = Modifier.padding(horizontal = MaterialTheme.spacing.pageHorizontal),
-        )
-    }
-}
-
-@Composable
-internal fun CustomizeSleepButton(onClick: () -> Unit) {
-    FilledTonalButton(
-        onClick = onClick,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = MaterialTheme.spacing.pageHorizontal,
-                    vertical = MaterialTheme.spacing.pageSectionGap,
-                ),
-        colors =
-            ButtonDefaults.filledTonalButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ),
-    ) {
-        Text(
-            text = stringResource(CoreUiR.string.action_customize),
-            style = MaterialTheme.typography.labelLarge,
         )
     }
 }

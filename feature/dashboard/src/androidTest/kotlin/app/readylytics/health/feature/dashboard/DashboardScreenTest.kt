@@ -77,8 +77,7 @@ class DashboardScreenTest {
             DashboardScreen(
                 uiState = uiState,
                 snackbarHostState = SnackbarHostState(),
-                onPreviousDay = {},
-                onNextDay = {},
+                actions = DashboardActions(),
                 navigationCallbacks =
                     DashboardNavigationCallbacks(
                         onNavigateToSleep = {},
@@ -86,12 +85,6 @@ class DashboardScreenTest {
                         onNavigateToRhr = {},
                         onNavigateToSteps = {},
                     ),
-                onToggleCardManagement = {},
-                onCancelCardManagement = {},
-                onCardVisibilityChanged = { _, _ -> },
-                onReorderCards = {},
-                onResetToDefaults = {},
-                onCardDisplayModeChanged = { _, _ -> },
             )
         }
 
@@ -107,8 +100,7 @@ class DashboardScreenTest {
             DashboardScreen(
                 uiState = uiState,
                 snackbarHostState = SnackbarHostState(),
-                onPreviousDay = {},
-                onNextDay = {},
+                actions = DashboardActions(),
                 navigationCallbacks =
                     DashboardNavigationCallbacks(
                         onNavigateToSleep = {},
@@ -116,12 +108,6 @@ class DashboardScreenTest {
                         onNavigateToRhr = {},
                         onNavigateToSteps = {},
                     ),
-                onToggleCardManagement = {},
-                onCancelCardManagement = {},
-                onCardVisibilityChanged = { _, _ -> },
-                onReorderCards = {},
-                onResetToDefaults = {},
-                onCardDisplayModeChanged = { _, _ -> },
             )
         }
 
@@ -137,8 +123,7 @@ class DashboardScreenTest {
             DashboardScreen(
                 uiState = uiState,
                 snackbarHostState = SnackbarHostState(),
-                onPreviousDay = {},
-                onNextDay = {},
+                actions = DashboardActions(),
                 navigationCallbacks =
                     DashboardNavigationCallbacks(
                         onNavigateToSleep = {},
@@ -146,12 +131,6 @@ class DashboardScreenTest {
                         onNavigateToRhr = {},
                         onNavigateToSteps = {},
                     ),
-                onToggleCardManagement = {},
-                onCancelCardManagement = {},
-                onCardVisibilityChanged = { _, _ -> },
-                onReorderCards = {},
-                onResetToDefaults = {},
-                onCardDisplayModeChanged = { _, _ -> },
             )
         }
 
@@ -173,8 +152,7 @@ class DashboardScreenTest {
             DashboardScreen(
                 uiState = uiState,
                 snackbarHostState = SnackbarHostState(),
-                onPreviousDay = {},
-                onNextDay = {},
+                actions = DashboardActions(),
                 navigationCallbacks =
                     DashboardNavigationCallbacks(
                         onNavigateToSleep = {},
@@ -182,12 +160,6 @@ class DashboardScreenTest {
                         onNavigateToRhr = {},
                         onNavigateToSteps = {},
                     ),
-                onToggleCardManagement = {},
-                onCancelCardManagement = {},
-                onCardVisibilityChanged = { _, _ -> },
-                onReorderCards = {},
-                onResetToDefaults = {},
-                onCardDisplayModeChanged = { _, _ -> },
                 insightsCard = { state, _, onDismissInsight, _, _ ->
                     state.currentInsight?.let { insight ->
                         InsightCard(
@@ -297,8 +269,7 @@ class DashboardScreenTest {
             DashboardScreen(
                 uiState = createConfigurableTestUiState(isManagingCards = true),
                 snackbarHostState = SnackbarHostState(),
-                onPreviousDay = {},
-                onNextDay = {},
+                actions = DashboardActions(),
                 navigationCallbacks =
                     DashboardNavigationCallbacks(
                         onNavigateToSleep = {},
@@ -306,12 +277,6 @@ class DashboardScreenTest {
                         onNavigateToRhr = {},
                         onNavigateToSteps = {},
                     ),
-                onToggleCardManagement = {},
-                onCancelCardManagement = {},
-                onCardVisibilityChanged = { _, _ -> },
-                onReorderCards = {},
-                onResetToDefaults = {},
-                onCardDisplayModeChanged = { _, _ -> },
                 insightsCard = { _, _, _, _, _ -> Text("insights-content") },
             )
         }
@@ -332,8 +297,13 @@ class DashboardScreenTest {
             DashboardScreen(
                 uiState = createConfigurableTestUiState(isManagingCards = true),
                 snackbarHostState = SnackbarHostState(),
-                onPreviousDay = {},
-                onNextDay = {},
+                actions =
+                    DashboardActions(
+                        onCardDisplayModeChanged = { cardId, mode ->
+                            receivedCardId = cardId
+                            receivedMode = mode
+                        },
+                    ),
                 navigationCallbacks =
                     DashboardNavigationCallbacks(
                         onNavigateToSleep = {},
@@ -341,15 +311,6 @@ class DashboardScreenTest {
                         onNavigateToRhr = {},
                         onNavigateToSteps = {},
                     ),
-                onToggleCardManagement = {},
-                onCancelCardManagement = {},
-                onCardVisibilityChanged = { _, _ -> },
-                onReorderCards = {},
-                onResetToDefaults = {},
-                onCardDisplayModeChanged = { cardId, mode ->
-                    receivedCardId = cardId
-                    receivedMode = mode
-                },
                 insightsCard = { _, _, _, _, _ -> Text("insights-content") },
             )
         }
@@ -368,8 +329,7 @@ class DashboardScreenTest {
             DashboardScreen(
                 uiState = createConfigurableTestUiState(isManagingCards = true),
                 snackbarHostState = SnackbarHostState(),
-                onPreviousDay = {},
-                onNextDay = {},
+                actions = DashboardActions(),
                 navigationCallbacks =
                     DashboardNavigationCallbacks(
                         onNavigateToSleep = {},
@@ -377,12 +337,6 @@ class DashboardScreenTest {
                         onNavigateToRhr = {},
                         onNavigateToSteps = {},
                     ),
-                onToggleCardManagement = {},
-                onCancelCardManagement = {},
-                onCardVisibilityChanged = { _, _ -> },
-                onReorderCards = {},
-                onResetToDefaults = {},
-                onCardDisplayModeChanged = { _, _ -> },
                 insightsCard = { _, _, _, _, _ -> Text("insights-content") },
             )
         }
@@ -403,8 +357,7 @@ class DashboardScreenTest {
             DashboardScreen(
                 uiState = createConfigurableTestUiState(isManagingCards = false),
                 snackbarHostState = SnackbarHostState(),
-                onPreviousDay = {},
-                onNextDay = {},
+                actions = DashboardActions(),
                 navigationCallbacks =
                     DashboardNavigationCallbacks(
                         onNavigateToSleep = {},
@@ -413,12 +366,6 @@ class DashboardScreenTest {
                         onNavigateToSteps = {},
                         onNavigateToHrv = { hrvClicked = true },
                     ),
-                onToggleCardManagement = {},
-                onCancelCardManagement = {},
-                onCardVisibilityChanged = { _, _ -> },
-                onReorderCards = {},
-                onResetToDefaults = {},
-                onCardDisplayModeChanged = { _, _ -> },
                 insightsCard = { _, _, _, _, _ -> Text("insights-content") },
             )
         }
@@ -447,8 +394,7 @@ class DashboardScreenTest {
             DashboardScreen(
                 uiState = state.value,
                 snackbarHostState = SnackbarHostState(),
-                onPreviousDay = {},
-                onNextDay = {},
+                actions = DashboardActions(),
                 navigationCallbacks =
                     DashboardNavigationCallbacks(
                         onNavigateToSleep = {},
@@ -456,12 +402,6 @@ class DashboardScreenTest {
                         onNavigateToRhr = {},
                         onNavigateToSteps = {},
                     ),
-                onToggleCardManagement = {},
-                onCancelCardManagement = {},
-                onCardVisibilityChanged = { _, _ -> },
-                onReorderCards = {},
-                onResetToDefaults = {},
-                onCardDisplayModeChanged = { _, _ -> },
                 insightsCard = { _, _, _, _, _ -> Text("insights-content") },
             )
         }
@@ -502,8 +442,7 @@ class DashboardScreenTest {
             DashboardScreen(
                 uiState = uiState,
                 snackbarHostState = SnackbarHostState(),
-                onPreviousDay = {},
-                onNextDay = {},
+                actions = DashboardActions(),
                 navigationCallbacks =
                     DashboardNavigationCallbacks(
                         onNavigateToSleep = {},
@@ -511,12 +450,6 @@ class DashboardScreenTest {
                         onNavigateToRhr = {},
                         onNavigateToSteps = {},
                     ),
-                onToggleCardManagement = {},
-                onCancelCardManagement = {},
-                onCardVisibilityChanged = { _, _ -> },
-                onReorderCards = {},
-                onResetToDefaults = {},
-                onCardDisplayModeChanged = { _, _ -> },
                 insightsCard = { state, _, onDismissInsight, _, _ ->
                     state.currentInsight?.let { insight ->
                         InsightCard(
@@ -552,8 +485,7 @@ class DashboardScreenTest {
             DashboardScreen(
                 uiState = createConfigurableTestUiState(isManagingCards = true),
                 snackbarHostState = SnackbarHostState(),
-                onPreviousDay = {},
-                onNextDay = {},
+                actions = DashboardActions(),
                 navigationCallbacks =
                     DashboardNavigationCallbacks(
                         onNavigateToSleep = {},
@@ -561,12 +493,6 @@ class DashboardScreenTest {
                         onNavigateToRhr = {},
                         onNavigateToSteps = {},
                     ),
-                onToggleCardManagement = {},
-                onCancelCardManagement = {},
-                onCardVisibilityChanged = { _, _ -> },
-                onReorderCards = {},
-                onResetToDefaults = {},
-                onCardDisplayModeChanged = { _, _ -> },
                 insightsCard = { _, _, _, _, _ -> Text("insights-content") },
             )
         }
@@ -605,8 +531,7 @@ class DashboardScreenTest {
             DashboardScreen(
                 uiState = uiState,
                 snackbarHostState = SnackbarHostState(),
-                onPreviousDay = {},
-                onNextDay = {},
+                actions = DashboardActions(),
                 navigationCallbacks =
                     DashboardNavigationCallbacks(
                         onNavigateToSleep = {},
@@ -614,12 +539,6 @@ class DashboardScreenTest {
                         onNavigateToRhr = {},
                         onNavigateToSteps = {},
                     ),
-                onToggleCardManagement = {},
-                onCancelCardManagement = {},
-                onCardVisibilityChanged = { _, _ -> },
-                onReorderCards = {},
-                onResetToDefaults = {},
-                onCardDisplayModeChanged = { _, _ -> },
             )
         }
 
@@ -653,8 +572,11 @@ class DashboardScreenTest {
             DashboardScreen(
                 uiState = uiState,
                 snackbarHostState = SnackbarHostState(),
-                onPreviousDay = {},
-                onNextDay = {},
+                actions =
+                    DashboardActions(
+                        onCopySetupPrompt = { setupClicks++ },
+                        onCopyDailyPrompt = { dailyClicks++ },
+                    ),
                 navigationCallbacks =
                     DashboardNavigationCallbacks(
                         onNavigateToSleep = {},
@@ -662,14 +584,6 @@ class DashboardScreenTest {
                         onNavigateToRhr = {},
                         onNavigateToSteps = {},
                     ),
-                onToggleCardManagement = {},
-                onCancelCardManagement = {},
-                onCardVisibilityChanged = { _, _ -> },
-                onReorderCards = {},
-                onResetToDefaults = {},
-                onCardDisplayModeChanged = { _, _ -> },
-                onCopySetupPrompt = { setupClicks++ },
-                onCopyDailyPrompt = { dailyClicks++ },
             )
         }
 
@@ -691,8 +605,7 @@ class DashboardScreenTest {
             DashboardScreen(
                 uiState = uiState,
                 snackbarHostState = SnackbarHostState(),
-                onPreviousDay = {},
-                onNextDay = {},
+                actions = DashboardActions(),
                 navigationCallbacks =
                     DashboardNavigationCallbacks(
                         onNavigateToSleep = {},
@@ -700,12 +613,6 @@ class DashboardScreenTest {
                         onNavigateToRhr = {},
                         onNavigateToSteps = {},
                     ),
-                onToggleCardManagement = {},
-                onCancelCardManagement = {},
-                onCardVisibilityChanged = { _, _ -> },
-                onReorderCards = {},
-                onResetToDefaults = {},
-                onCardDisplayModeChanged = { _, _ -> },
             )
         }
 
@@ -721,8 +628,7 @@ class DashboardScreenTest {
             DashboardScreen(
                 uiState = uiState,
                 snackbarHostState = SnackbarHostState(),
-                onPreviousDay = {},
-                onNextDay = {},
+                actions = DashboardActions(),
                 navigationCallbacks =
                     DashboardNavigationCallbacks(
                         onNavigateToSleep = {},
@@ -730,12 +636,6 @@ class DashboardScreenTest {
                         onNavigateToRhr = {},
                         onNavigateToSteps = {},
                     ),
-                onToggleCardManagement = {},
-                onCancelCardManagement = {},
-                onCardVisibilityChanged = { _, _ -> },
-                onReorderCards = {},
-                onResetToDefaults = {},
-                onCardDisplayModeChanged = { _, _ -> },
             )
         }
 
@@ -751,8 +651,7 @@ class DashboardScreenTest {
             DashboardScreen(
                 uiState = uiState,
                 snackbarHostState = SnackbarHostState(),
-                onPreviousDay = {},
-                onNextDay = {},
+                actions = DashboardActions(),
                 navigationCallbacks =
                     DashboardNavigationCallbacks(
                         onNavigateToSleep = {},
@@ -760,12 +659,6 @@ class DashboardScreenTest {
                         onNavigateToRhr = {},
                         onNavigateToSteps = {},
                     ),
-                onToggleCardManagement = {},
-                onCancelCardManagement = {},
-                onCardVisibilityChanged = { _, _ -> },
-                onReorderCards = {},
-                onResetToDefaults = {},
-                onCardDisplayModeChanged = { _, _ -> },
             )
         }
 

@@ -7,16 +7,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.scoring.domain.cardio.CooperCategory
 import app.readylytics.health.core.ui.components.CardTitle
+import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.feature.vitals.R
 import java.util.Locale
 import app.readylytics.health.core.ui.R as CoreUiR
@@ -30,11 +29,7 @@ internal fun CooperLadderCard(
     val thresholds = uiState.thresholds ?: return
     val unit = stringResource(CoreUiR.string.unit_ml_kg_min)
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = neutralCardColors(),
-    ) {
+    NeutralCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
             CardTitle(stringResource(R.string.label_cooper_normative_ladder))
             Spacer(Modifier.height(MaterialTheme.spacing.small))
@@ -87,11 +82,7 @@ private fun CooperLadderRow(
 /** Static card crediting Uth et al. (2004) and Health Connect as the VO2 Max data sources. */
 @Composable
 internal fun MethodologyCard(modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = neutralCardColors(),
-    ) {
+    NeutralCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
             CardTitle(stringResource(R.string.label_scientific_methodology))
             Spacer(Modifier.height(MaterialTheme.spacing.small))

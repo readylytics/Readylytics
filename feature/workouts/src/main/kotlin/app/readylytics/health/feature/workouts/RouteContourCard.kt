@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,10 +31,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.util.ProjectedPoint
 import app.readylytics.health.core.ui.components.CardTitle
+import app.readylytics.health.core.ui.components.NeutralCard
 
 private val CONTOUR_PADDING = 16.dp
 
@@ -70,11 +69,7 @@ fun RouteContourCard(
 ) {
     if (uiState.state == RouteDataState.NotAvailable) return
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = neutralCardColors(),
-    ) {
+    NeutralCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier =
                 Modifier

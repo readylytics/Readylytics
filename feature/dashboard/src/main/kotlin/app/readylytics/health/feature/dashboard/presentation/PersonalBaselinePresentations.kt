@@ -6,6 +6,8 @@ import app.readylytics.health.core.model.domain.model.MetricStatus
 import app.readylytics.health.core.model.domain.model.PersonalBaselineAssessment
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.util.ResourceProvider
+import app.readylytics.health.core.ui.common.DeltaDirection
+import app.readylytics.health.core.ui.common.assessDeltaOutcome
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricPresentation
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricScalePreparer
 import kotlin.math.abs
@@ -42,6 +44,7 @@ internal class PersonalBaselinePresentations(
             valueText = valueText,
             unitText = unitText,
             secondaryText = baselineDeltaText(assessment.arrow, assessment.delta, unitText),
+            deltaOutcome = assessDeltaOutcome(assessment.delta, DeltaDirection.HIGHER_IS_BETTER),
             status = status,
             tooltip = hrvTooltip(metrics, assessment),
             accessibilityDescription =
@@ -79,6 +82,7 @@ internal class PersonalBaselinePresentations(
             valueText = valueText,
             unitText = unitText,
             secondaryText = baselineDeltaText(assessment.arrow, assessment.delta, unitText),
+            deltaOutcome = assessDeltaOutcome(assessment.delta, DeltaDirection.LOWER_IS_BETTER),
             status = status,
             tooltip = rhrTooltip(assessment, isSleep),
             accessibilityDescription =

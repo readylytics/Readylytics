@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,10 +19,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.LocalStatusColors
-import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.repository.WorkoutData
+import app.readylytics.health.core.ui.common.valueWithUnit
 import app.readylytics.health.core.ui.components.CardTitle
+import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.feature.workouts.R
 import app.readylytics.health.core.ui.R as CoreUiR
 
@@ -46,11 +46,7 @@ fun ZoneBreakdownCard(
                 MaterialTheme.colorScheme.onSurfaceVariant,
             ),
         )
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = neutralCardColors(),
-    ) {
+    NeutralCard(modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(MaterialTheme.spacing.medium)) {
             CardTitle(text = stringResource(R.string.workout_zones_title))
             Spacer(Modifier.height(MaterialTheme.spacing.smallMedium))
@@ -91,7 +87,8 @@ private fun ZoneRow(
         )
         Spacer(Modifier.width(MaterialTheme.spacing.small))
         Text(
-            text = "%.0f min".format(minutes),
+            text =
+                valueWithUnit("%.0f".format(minutes), CoreUiR.string.unit_minutes),
             modifier = Modifier.width(44.dp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

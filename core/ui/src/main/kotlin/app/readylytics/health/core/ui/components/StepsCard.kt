@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +24,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.cardContainer
 import app.readylytics.health.core.designsystem.dimens
-import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.ui.components.metriccard.DailyBarColors
 import app.readylytics.health.core.ui.components.metriccard.DailyBarLabels
@@ -57,23 +55,17 @@ fun StepsCard(
 ) {
     val chart = StepsChart(mode, history, today)
     if (onClick != null) {
-        Card(
+        NeutralCard(
             onClick = onClick,
             modifier =
                 modifier
                     .fillMaxWidth()
                     .semantics { role = Role.Button },
-            shape = MaterialTheme.shapes.large,
-            colors = neutralCardColors(),
         ) {
             StepsCardContent(stepCount, stepGoal, chart, headerAction)
         }
     } else {
-        Card(
-            modifier = modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
-            colors = neutralCardColors(),
-        ) {
+        NeutralCard(modifier = modifier.fillMaxWidth()) {
             StepsCardContent(stepCount, stepGoal, chart, headerAction)
         }
     }

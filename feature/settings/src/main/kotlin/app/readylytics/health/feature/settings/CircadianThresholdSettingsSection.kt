@@ -23,6 +23,7 @@ import app.readylytics.health.core.designsystem.dimens
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.data.preferences.PhysiologyProfile
 import app.readylytics.health.core.model.domain.circadian.CircadianThresholdDefaults
+import app.readylytics.health.core.ui.components.TonalIconAction
 import app.readylytics.health.feature.settings.R
 import app.readylytics.health.core.ui.R as CoreUiR
 
@@ -210,17 +211,13 @@ private fun ThresholdSliderHeader(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            IconButton(
+            TonalIconAction(
+                icon = Icons.Filled.Refresh,
+                contentDescription = stringResource(R.string.action_reset_to_default),
                 onClick = onReset,
-                modifier = Modifier.size(MaterialTheme.dimens.iconContainerLarge),
                 enabled = enabled,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Refresh,
-                    contentDescription = stringResource(R.string.action_reset_to_default),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
+                contentColor = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }

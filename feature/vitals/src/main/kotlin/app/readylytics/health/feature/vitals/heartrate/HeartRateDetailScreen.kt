@@ -7,26 +7,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -36,10 +25,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.ui.common.MetricCardSkeleton
 import app.readylytics.health.core.ui.common.SkeletonCard
+import app.readylytics.health.core.ui.common.valueWithUnit
+import app.readylytics.health.core.ui.components.NeutralCard
+import app.readylytics.health.core.ui.components.ScrollingDetailScaffold
 import app.readylytics.health.core.ui.components.SectionHeader
 import app.readylytics.health.feature.vitals.R
 import app.readylytics.health.feature.vitals.common.formatDurationToMinutes
@@ -61,52 +52,30 @@ fun HeartRateDetailRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HeartRateDetailScreen(
     uiState: HeartRateDetailUiState,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(
+    ScrollingDetailScaffold(
+        title = stringResource(CoreUiR.string.heart_rate_title),
+        onBack = onBack,
         modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(app.readylytics.health.core.ui.R.string.heart_rate_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(CoreUiR.string.back),
-                        )
-                    }
-                },
-            )
-        },
-    ) { innerPadding ->
-        val scrollState = rememberScrollState()
-        Column(
-            modifier =
-                Modifier
-                    .padding(innerPadding)
-                    .fillMaxSize()
-                    .verticalScroll(scrollState)
-                    .padding(vertical = MaterialTheme.spacing.pageBottom),
-        ) {
-            HrStatsRow(uiState)
+    ) {
+        HrStatsRow(uiState)
 
-            Spacer(Modifier.height(MaterialTheme.spacing.small))
-            SectionHeader(title = stringResource(CoreUiR.string.label_timeline))
-            Spacer(Modifier.height(MaterialTheme.spacing.extraSmall))
-            HrTimelineSection(uiState)
+        Spacer(Modifier.height(MaterialTheme.spacing.small))
+        SectionHeader(title = stringResource(CoreUiR.string.label_timeline))
+        Spacer(Modifier.height(MaterialTheme.spacing.extraSmall))
+        HrTimelineSection(uiState)
 
-            Spacer(Modifier.height(MaterialTheme.spacing.small))
-            SectionHeader(title = stringResource(CoreUiR.string.label_zone_breakdown))
-            Spacer(Modifier.height(MaterialTheme.spacing.extraSmall))
-            HrZoneBreakdownCard(uiState)
+        Spacer(Modifier.height(MaterialTheme.spacing.small))
+        SectionHeader(title = stringResource(CoreUiR.string.label_zone_breakdown))
+        Spacer(Modifier.height(MaterialTheme.spacing.extraSmall))
+        HrZoneBreakdownCard(uiState)
 
-            Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapLarge))
-        }
+        Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapLarge))
     }
 }
 
@@ -125,9 +94,9 @@ private fun HrStatsRow(uiState: HeartRateDetailUiState) {
         if (uiState.isLoading) {
             repeat(3) { MetricCardSkeleton(modifier = Modifier.weight(1f), height = 72.dp) }
         } else {
-            HrStatCard(stringResource(CoreUiR.string.label_min), "${uiState.minBpm} bpm", Modifier.weight(1f))
-            HrStatCard(stringResource(CoreUiR.string.label_max), "${uiState.maxBpm} bpm", Modifier.weight(1f))
-            HrStatCard(stringResource(CoreUiR.string.label_avg), "${uiState.avgBpm} bpm", Modifier.weight(1f))
+            HrStatCard(stringResource(CoreUiR.string.label_min), uiState.minBpm, Modifier.weight(1f))
+            HrStatCard(stringResource(CoreUiR.string.label_max), uiState.maxBpm, Modifier.weight(1f))
+            HrStatCard(stringResource(CoreUiR.string.label_avg), uiState.avgBpm, Modifier.weight(1f))
         }
     }
 }
@@ -141,11 +110,7 @@ private fun HrTimelineSection(uiState: HeartRateDetailUiState) {
     }
     val dayStartMs = remember(uiState.selectedDate) { uiState.selectedDate.startOfDayMs() }
     val dayEndMs = remember(uiState.selectedDate) { uiState.selectedDate.plusDays(1).startOfDayMs() }
-    Card(
-        modifier = sectionModifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = neutralCardColors(),
-    ) {
+    NeutralCard(modifier = sectionModifier.fillMaxWidth()) {
         HrTimelineChart(
             samples = uiState.samples,
             dayStartMs = dayStartMs,
@@ -171,13 +136,11 @@ private fun LocalDate.startOfDayMs(): Long = atStartOfDay(ZoneId.systemDefault()
 
 @Composable
 private fun HrZoneBreakdownCard(uiState: HeartRateDetailUiState) {
-    Card(
+    NeutralCard(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
-        shape = MaterialTheme.shapes.large,
-        colors = neutralCardColors(),
     ) {
         Column(
             modifier = Modifier.padding(MaterialTheme.spacing.medium),
@@ -218,14 +181,10 @@ private fun zoneRanges(uiState: HeartRateDetailUiState): List<String> =
 @Composable
 private fun HrStatCard(
     label: String,
-    value: String,
+    bpm: Int?,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        modifier = modifier.heightIn(min = 72.dp),
-        shape = MaterialTheme.shapes.medium,
-        colors = neutralCardColors(),
-    ) {
+    NeutralCard(modifier = modifier.heightIn(min = 72.dp)) {
         Column(
             modifier =
                 Modifier
@@ -241,7 +200,11 @@ private fun HrStatCard(
             )
             Spacer(Modifier.height(MaterialTheme.spacing.hairline))
             Text(
-                text = value,
+                text =
+                    valueWithUnit(
+                        bpm?.toString() ?: stringResource(CoreUiR.string.metric_value_unavailable),
+                        CoreUiR.string.unit_bpm,
+                    ),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )

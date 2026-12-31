@@ -192,24 +192,6 @@ abstract class DashboardVisualizationRegressionTestBase {
             textBounds.bottom <= barBounds.top + 20.0,
         )
     }
-
-    protected fun assertTextIsBelowBar(text: String) {
-        val textBounds =
-            composeRule
-                .onNodeWithText(text, useUnmergedTree = true)
-                .fetchSemanticsNode()
-                .boundsInRoot
-        val barBounds =
-            composeRule
-                .onNodeWithTag(UNIVERSAL_BAR_TAG, useUnmergedTree = true)
-                .fetchSemanticsNode()
-                .boundsInRoot
-        // Allow overlap because M3 components expand their semantic bounds to 48dp minimum.
-        assertTrue(
-            "$text must stay below the Bar track: text=$textBounds, bar=$barBounds",
-            textBounds.top >= barBounds.bottom - 20.0,
-        )
-    }
 }
 
 @androidx.compose.runtime.Composable

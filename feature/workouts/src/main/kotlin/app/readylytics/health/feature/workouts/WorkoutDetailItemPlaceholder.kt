@@ -3,15 +3,14 @@ package app.readylytics.health.feature.workouts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.ui.components.CardTitle
+import app.readylytics.health.core.ui.components.NeutralCard
 
 /**
  * Rendered in edit mode for a detail item that has no data for the current workout, so the
@@ -22,11 +21,7 @@ fun WorkoutDetailItemPlaceholder(
     label: String,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = neutralCardColors(),
-        shape = MaterialTheme.shapes.large,
-    ) {
+    NeutralCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(MaterialTheme.spacing.medium),
         ) {

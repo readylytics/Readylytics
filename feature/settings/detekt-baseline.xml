@@ -12,7 +12,6 @@
     <ID>LongMethod:FallbackThemeColorSelector.kt$@Composable fun FallbackThemeColorSelector( selectedColor: FallbackThemeColor, onColorSelected: (FallbackThemeColor) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
     <ID>LongMethod:HeartRateSettings.kt$@Composable fun HeartRateZoneSection( uiState: HeartRateZonesState, physiologyState: PhysiologySettingsState, onEvent: (SettingsEvent) -&gt; Unit, onPhysiologyEvent: (SettingsEvent) -&gt; Unit, isResyncing: Boolean = false, )</ID>
     <ID>LongMethod:HeartRateSettings.kt$@Composable fun ZoneEditingSection( uiState: HeartRateZonesState, onEvent: (SettingsEvent) -&gt; Unit, enabled: Boolean = true, )</ID>
-    <ID>LongMethod:IssueReportDialog.kt$@Composable fun IssueReportDialog( reportType: GitHubIssueType, hasCrashReport: Boolean, onDismiss: () -&gt; Unit, onSubmit: (IssueReportRequest) -&gt; Unit, )</ID>
     <ID>LongMethod:LocalBackupSettings.kt$@Composable fun LocalBackupSection( uiState: LocalBackupState, onEvent: (SettingsEvent) -&gt; Unit, )</ID>
     <ID>LongMethod:LocalBackupSettings.kt$@Composable private fun BackupPasswordSection( uiState: LocalBackupState, onEvent: (SettingsEvent) -&gt; Unit, )</ID>
     <ID>LongMethod:LocalBackupSettings.kt$@Composable private fun SetPasswordDialog( onDismiss: () -&gt; Unit, onConfirm: (String) -&gt; Unit, )</ID>

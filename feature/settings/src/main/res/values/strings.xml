@@ -260,8 +260,6 @@
 <string name="settings_item_report_bug">Bug Report</string>
 <string name="settings_item_request_feature">Feature Request</string>
 <string name="settings_issue_dialog_body">How would you like to send this?</string>
-<string name="settings_issue_dialog_send_email">Email</string>
-<string name="settings_issue_dialog_send_github">GitHub Issue</string>
 <string name="settings_issue_dialog_channel_help">Email is private and only seen by the developer. GitHub Issues are public.</string>
 <string name="settings_issue_dialog_logcat_toggle">Include recent app logs</string>
 <string name="settings_issue_dialog_logcat_help">Attaches technical diagnostic logs from this app session to help debug the issue. Shared with the channel you chose above.</string>

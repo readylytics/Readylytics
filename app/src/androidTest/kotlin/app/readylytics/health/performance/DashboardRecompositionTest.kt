@@ -20,6 +20,7 @@ import app.readylytics.health.core.ui.components.metriccard.UniversalMetricCard
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricCardSpec
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricPresentation
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricVisual
+import app.readylytics.health.feature.dashboard.DashboardActions
 import app.readylytics.health.feature.dashboard.DashboardNavigationCallbacks
 import app.readylytics.health.feature.dashboard.DashboardScreen
 import app.readylytics.health.feature.dashboard.DashboardUiState
@@ -61,8 +62,7 @@ class DashboardRecompositionTest {
             DashboardScreen(
                 uiState = uiState.value,
                 snackbarHostState = SnackbarHostState(),
-                onPreviousDay = {},
-                onNextDay = {},
+                actions = DashboardActions(),
                 navigationCallbacks =
                     DashboardNavigationCallbacks(
                         onNavigateToSleep = {},
@@ -70,12 +70,6 @@ class DashboardRecompositionTest {
                         onNavigateToRhr = {},
                         onNavigateToSteps = {},
                     ),
-                onToggleCardManagement = {},
-                onCancelCardManagement = {},
-                onCardVisibilityChanged = { _, _ -> },
-                onReorderCards = {},
-                onResetToDefaults = {},
-                onCardDisplayModeChanged = { _, _ -> },
             )
         }
         composeRule.waitForIdle()
@@ -97,8 +91,7 @@ class DashboardRecompositionTest {
             DashboardScreen(
                 uiState = uiState.value,
                 snackbarHostState = SnackbarHostState(),
-                onPreviousDay = {},
-                onNextDay = {},
+                actions = DashboardActions(),
                 navigationCallbacks =
                     DashboardNavigationCallbacks(
                         onNavigateToSleep = {},
@@ -106,12 +99,6 @@ class DashboardRecompositionTest {
                         onNavigateToRhr = {},
                         onNavigateToSteps = {},
                     ),
-                onToggleCardManagement = {},
-                onCancelCardManagement = {},
-                onCardVisibilityChanged = { _, _ -> },
-                onReorderCards = {},
-                onResetToDefaults = {},
-                onCardDisplayModeChanged = { _, _ -> },
             )
         }
         composeRule.waitForIdle()

@@ -85,4 +85,15 @@ class ScoreDeltaFormatterTest {
             assessDeltaOutcome(currentRounded = 79, previousRounded = 81, direction = DeltaDirection.NEUTRAL),
         )
     }
+
+    @Test
+    fun assessDeltaOutcome_ofAKnownDelta_followsTheDirection() {
+        assertNull(assessDeltaOutcome(delta = null, direction = DeltaDirection.HIGHER_IS_BETTER))
+        assertEquals(DeltaOutcome.NEUTRAL, assessDeltaOutcome(0, DeltaDirection.HIGHER_IS_BETTER))
+        assertEquals(DeltaOutcome.NEUTRAL, assessDeltaOutcome(3, DeltaDirection.NEUTRAL))
+        assertEquals(DeltaOutcome.IMPROVED, assessDeltaOutcome(3, DeltaDirection.HIGHER_IS_BETTER))
+        assertEquals(DeltaOutcome.WORSENED, assessDeltaOutcome(-3, DeltaDirection.HIGHER_IS_BETTER))
+        assertEquals(DeltaOutcome.WORSENED, assessDeltaOutcome(3, DeltaDirection.LOWER_IS_BETTER))
+        assertEquals(DeltaOutcome.IMPROVED, assessDeltaOutcome(-3, DeltaDirection.LOWER_IS_BETTER))
+    }
 }

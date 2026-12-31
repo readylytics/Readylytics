@@ -29,7 +29,8 @@ import app.readylytics.health.core.model.domain.sleep.SleepTopCardConfiguration
 import app.readylytics.health.core.model.domain.sleep.SleepTopCardId
 import app.readylytics.health.core.scoring.domain.scoring.CircadianConsistencyResult
 import app.readylytics.health.core.ui.common.TimeRange
-import app.readylytics.health.core.ui.components.EditModeFab
+import app.readylytics.health.core.ui.components.CustomizeButton
+import app.readylytics.health.core.ui.components.EditModeToolbar
 import app.readylytics.health.core.ui.components.StatusLegend
 import app.readylytics.health.core.ui.components.rememberManageLayoutState
 import app.readylytics.health.core.ui.dashboard.DateSwitcher
@@ -147,16 +148,19 @@ fun SleepScreen(
             StatusLegend()
 
             if (!uiState.isManagingSleepLayout) {
-                CustomizeSleepButton(onClick = layoutCallbacks.onToggleManagement)
+                CustomizeButton(
+                    onClick = layoutCallbacks.onToggleManagement,
+                    modifier = Modifier.padding(horizontal = MaterialTheme.spacing.pageHorizontal),
+                )
             }
         }
 
-        EditModeFab(
+        EditModeToolbar(
             isVisible = uiState.isManagingSleepLayout,
             onDoneClick = layoutCallbacks.onToggleManagement,
             onCancelClick = layoutCallbacks.onCancelManagement,
             onManageClick = manageState.openManage,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(MaterialTheme.spacing.pageHorizontal),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(MaterialTheme.spacing.pageHorizontal),
         )
     }
 }

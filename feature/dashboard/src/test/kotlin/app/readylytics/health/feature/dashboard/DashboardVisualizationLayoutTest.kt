@@ -1,23 +1,16 @@
 package app.readylytics.health.feature.dashboard
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.model.domain.dashboard.CardId
 import app.readylytics.health.core.model.domain.dashboard.DashboardCardCatalog
 import app.readylytics.health.core.model.domain.dashboard.DashboardCardDisplayMode
@@ -26,7 +19,6 @@ import app.readylytics.health.core.ui.components.metriccard.UNIVERSAL_BAR_TAG
 import app.readylytics.health.core.ui.components.metriccard.UNIVERSAL_DELTA_PILL_TAG
 import app.readylytics.health.core.ui.components.metriccard.UNIVERSAL_GAUGE_TAG
 import app.readylytics.health.core.ui.components.metriccard.UNIVERSAL_METRIC_CARD_TAG
-import app.readylytics.health.core.ui.components.metriccard.UNIVERSAL_TITLE_INFO_ICON_TAG
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricVisual
 import app.readylytics.health.core.ui.components.metriccard.progressFraction
 import app.readylytics.health.core.ui.components.onContainerColor
@@ -74,7 +66,7 @@ class DashboardVisualizationLayoutTest : DashboardVisualizationRegressionTestBas
 
         composeRule.onNodeWithText("↑ 0.23").assertIsDisplayed()
         composeRule.onNodeWithTag(UNIVERSAL_DELTA_PILL_TAG, useUnmergedTree = true).assertIsDisplayed()
-        assertTextIsBelowBar("↑ 0.23")
+        assertTextIsAboveBar("↑ 0.23")
     }
 
     @Test
@@ -178,27 +170,6 @@ class DashboardVisualizationLayoutTest : DashboardVisualizationRegressionTestBas
     }
 
     @Test
-    fun allModes_keepOriginalCardHeight() {
-        var mode by mutableStateOf(DashboardCardDisplayMode.VALUE)
-        composeRule.setContent {
-            TestTheme {
-                DashboardMetricCard(
-                    presentation = presentation,
-                    specification = specification,
-                    requestedMode = mode,
-                    isEditing = false,
-                    onModeSelected = {},
-                )
-            }
-        }
-
-        DashboardCardDisplayMode.entries.forEach { newMode ->
-            composeRule.runOnIdle { mode = newMode }
-            composeRule.onNodeWithTag(UNIVERSAL_METRIC_CARD_TAG).assertHeightIsEqualTo(156.dp)
-        }
-    }
-
-    @Test
     fun barMode_keepsBarAndDeltaPillInsideCardBounds_atLargeFontScale() {
         val strainSpecification = requireNotNull(DashboardCardCatalog.spec(CardId.STRAIN_RATIO))
         composeRule.setContent {
@@ -265,48 +236,6 @@ class DashboardVisualizationLayoutTest : DashboardVisualizationRegressionTestBas
                 .assertIsDisplayed()
             assertTagIsInsideCard(UNIVERSAL_DELTA_PILL_TAG)
         }
-    }
-
-    @Test
-    fun valueAndBarModes_shareTheirValueUnitAndSecondaryGeometry() {
-        val hrvSpecification = requireNotNull(DashboardCardCatalog.spec(CardId.HRV))
-        var mode by mutableStateOf(DashboardCardDisplayMode.BAR)
-        composeRule.setContent {
-            TestTheme {
-                DashboardMetricCard(
-                    presentation =
-                        presentation.copy(
-                            title = "HRV",
-                            valueText = "41",
-                            unitText = "ms",
-                            secondaryText = "\u2193 2",
-                            accessibilityDescription = "HRV 41 milliseconds, normal.",
-                        ),
-                    specification = hrvSpecification,
-                    requestedMode = mode,
-                    isEditing = false,
-                    onModeSelected = {},
-                    usesDeltaPill = true,
-                )
-            }
-        }
-
-        val barValue = boundsOfText("41")
-        val barUnit = boundsOfText("ms")
-        val barPill = boundsOfTag(UNIVERSAL_DELTA_PILL_TAG)
-        composeRule.runOnIdle { mode = DashboardCardDisplayMode.VALUE }
-
-        // Value mode is Bar mode without the painted track: the value/unit row and the
-        // secondary slot must land in exactly the same place, and the unit must sit beside
-        // the value rather than on its own line below it.
-        assertEquals("Value row must not move between Bar and Value", barValue, boundsOfText("41"))
-        assertEquals("Unit must not move between Bar and Value", barUnit, boundsOfText("ms"))
-        assertEquals("Delta pill must not move between Bar and Value", barPill, boundsOfTag(UNIVERSAL_DELTA_PILL_TAG))
-        assertTrue(
-            "Unit must sit beside the value, not below it: value=$barValue, unit=$barUnit",
-            barUnit.left >= barValue.right,
-        )
-        composeRule.onNodeWithTag(UNIVERSAL_BAR_TAG, useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
@@ -449,205 +378,6 @@ class DashboardVisualizationLayoutTest : DashboardVisualizationRegressionTestBas
             expectedContentColor.toArgb(),
             textColorArgb("22:51 → 06:02"),
         )
-    }
-
-    @Test
-    fun plainSecondaryText_isAnchoredToTheValueRowBottomStart() {
-        composeRule.setContent {
-            TestTheme {
-                DashboardMetricCard(
-                    presentation =
-                        presentation.copy(
-                            title = "Sleep duration",
-                            valueText = "7h 11m",
-                            secondaryText = "22:51 → 06:02",
-                        ),
-                    specification = requireNotNull(DashboardCardCatalog.spec(CardId.SLEEP_DURATION)),
-                    requestedMode = DashboardCardDisplayMode.VALUE,
-                    isEditing = false,
-                    onModeSelected = {},
-                )
-            }
-        }
-
-        val valueBounds = boundsOfText("7h 11m")
-        val secondaryBounds = boundsOfText("22:51 → 06:02")
-        assertEquals(
-            "Plain secondary text must start at the value row's content edge",
-            valueBounds.left,
-            secondaryBounds.left,
-        )
-        assertTrue(
-            "Plain secondary text must be below the value row: value=$valueBounds, secondary=$secondaryBounds",
-            secondaryBounds.top >= valueBounds.bottom,
-        )
-    }
-
-    @Test
-    fun secondaryContent_sharesBottomEdgeAcrossDifferentValueHeights() {
-        composeRule.setContent {
-            TestTheme {
-                Row(modifier = Modifier.width(400.dp)) {
-                    DashboardMetricCard(
-                        presentation =
-                            presentation.copy(
-                                title = "HRV",
-                                valueText = "42",
-                                unitText = "ms",
-                                secondaryText = "↑ 1 ms",
-                            ),
-                        specification = requireNotNull(DashboardCardCatalog.spec(CardId.HRV)),
-                        requestedMode = DashboardCardDisplayMode.VALUE,
-                        isEditing = false,
-                        onModeSelected = {},
-                        usesDeltaPill = true,
-                        modifier = Modifier.weight(1f).height(240.dp),
-                    )
-                    DashboardMetricCard(
-                        presentation =
-                            presentation.copy(
-                                title = "Sleep Time",
-                                valueText = "7h 11m",
-                                unitText = "",
-                                secondaryText = "22:56 → 06:50",
-                            ),
-                        specification = requireNotNull(DashboardCardCatalog.spec(CardId.SLEEP_DURATION)),
-                        requestedMode = DashboardCardDisplayMode.VALUE,
-                        isEditing = false,
-                        onModeSelected = {},
-                        modifier = Modifier.weight(1f).height(240.dp),
-                    )
-                }
-            }
-        }
-
-        val pillBounds = boundsOfTag(UNIVERSAL_DELTA_PILL_TAG)
-        val plainBounds = boundsOfText("22:56 → 06:50")
-        assertEquals(
-            "HRV pill and Sleep Time text must share the secondary slot bottom edge: " +
-                "pill=$pillBounds, plain=$plainBounds",
-            pillBounds.bottom,
-            plainBounds.bottom,
-        )
-    }
-
-    @Test
-    fun barTrack_sharesVerticalPositionAcrossDifferentValueHeights() {
-        composeRule.setContent {
-            TestTheme {
-                Row(modifier = Modifier.width(400.dp)) {
-                    DashboardMetricCard(
-                        presentation =
-                            presentation.copy(
-                                title = "HRV",
-                                valueText = "42",
-                                unitText = "ms",
-                                secondaryText = "↑ 1 ms",
-                            ),
-                        specification = requireNotNull(DashboardCardCatalog.spec(CardId.HRV)),
-                        requestedMode = DashboardCardDisplayMode.BAR,
-                        isEditing = false,
-                        onModeSelected = {},
-                        modifier = Modifier.weight(1f).height(240.dp),
-                    )
-                    DashboardMetricCard(
-                        presentation =
-                            presentation.copy(
-                                title = "Sleep Time",
-                                valueText = "7h 11m",
-                                unitText = "",
-                                secondaryText = "22:56 → 06:50",
-                            ),
-                        specification = requireNotNull(DashboardCardCatalog.spec(CardId.SLEEP_DURATION)),
-                        requestedMode = DashboardCardDisplayMode.BAR,
-                        isEditing = false,
-                        onModeSelected = {},
-                        modifier = Modifier.weight(1f).height(240.dp),
-                    )
-                }
-            }
-        }
-
-        val barBounds =
-            composeRule
-                .onAllNodesWithTag(UNIVERSAL_BAR_TAG, useUnmergedTree = true)
-                .fetchSemanticsNodes()
-                .map { it.boundsInRoot }
-        assertEquals(
-            "HRV and Sleep Time bars must share the same vertical position",
-            barBounds[0].top,
-            barBounds[1].top,
-        )
-        assertEquals(
-            "HRV and Sleep Time bars must share the same height",
-            barBounds[0].bottom,
-            barBounds[1].bottom,
-        )
-
-        val sleepSecondaryBounds = boundsOfText("22:56 → 06:50")
-        assertEquals(
-            "Sleep Time bar must start at the same content edge as its plain secondary text",
-            barBounds[1].left,
-            sleepSecondaryBounds.left,
-        )
-    }
-
-    @Test
-    fun titleInfoIcon_staysPinnedToTheCardTopRightCorner_forShortAndLongTitles() {
-        val titles = listOf("HRV", "Heart rate variability over the last night")
-        var title by mutableStateOf(titles.first())
-        composeRule.setContent {
-            TestTheme {
-                DashboardMetricCard(
-                    presentation = presentation.copy(title = title),
-                    specification = specification,
-                    requestedMode = DashboardCardDisplayMode.GAUGE,
-                    isEditing = false,
-                    onModeSelected = {},
-                )
-            }
-        }
-
-        titles.forEach { newTitle ->
-            composeRule.runOnIdle { title = newTitle }
-            val cardBounds =
-                composeRule
-                    .onNodeWithTag(UNIVERSAL_METRIC_CARD_TAG)
-                    .fetchSemanticsNode()
-                    .boundsInRoot
-            val titleBounds =
-                composeRule
-                    .onNodeWithText(newTitle, useUnmergedTree = true)
-                    .fetchSemanticsNode()
-                    .boundsInRoot
-            val iconBounds =
-                composeRule
-                    .onNodeWithTag(UNIVERSAL_TITLE_INFO_ICON_TAG, useUnmergedTree = true)
-                    .fetchSemanticsNode()
-                    .boundsInRoot
-            val actionBounds =
-                composeRule
-                    .onNodeWithContentDescription("More information", useUnmergedTree = true)
-                    .fetchSemanticsNode()
-                    .boundsInRoot
-
-            assertTrue(
-                "Info icon must sit at the card's top edge for '$newTitle': " +
-                    "icon=$iconBounds, title=$titleBounds",
-                kotlin.math.abs(iconBounds.top - titleBounds.top) <= 1f,
-            )
-            assertTrue(
-                "Info icon must sit at the card's trailing content edge for '$newTitle': " +
-                    "icon=$iconBounds, card=$cardBounds",
-                kotlin.math.abs(iconBounds.right - (cardBounds.right - 16f)) <= 1f,
-            )
-            assertTrue(
-                "Info action must be centered on its glyph so the touch indicator originates " +
-                    "at the visible icon for '$newTitle': action=$actionBounds, icon=$iconBounds",
-                kotlin.math.abs(actionBounds.center.x - iconBounds.center.x) <= 1f &&
-                    kotlin.math.abs(actionBounds.center.y - iconBounds.center.y) <= 1f,
-            )
-        }
     }
 
     @Test

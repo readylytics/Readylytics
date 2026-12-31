@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,13 +28,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
+import app.readylytics.health.core.ui.common.valueWithUnit
 import app.readylytics.health.core.ui.components.CardTitle
 import app.readylytics.health.core.ui.components.ChartDefaults
 import app.readylytics.health.core.ui.components.DataPointTooltip
 import app.readylytics.health.core.ui.components.DataPointTooltipData
 import app.readylytics.health.core.ui.components.InvisibleMarker
+import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.core.ui.components.VicoChartTooltipOverlay
 import app.readylytics.health.core.ui.components.dismissOnMultiTouch
 import app.readylytics.health.core.ui.components.rememberChartMarkerVisibilityListener
@@ -70,11 +70,7 @@ fun TrimpBreakdownChart(
     durationMinutes: Int,
     parentScrollInProgress: () -> Boolean = { false },
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = neutralCardColors(),
-    ) {
+    NeutralCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(MaterialTheme.spacing.medium)) {
             CardTitle(text = stringResource(CoreUiR.string.heart_rate_title))
             Spacer(Modifier.height(MaterialTheme.spacing.medium))
@@ -179,8 +175,8 @@ private fun HrChart(
                 isVisible = true,
                 data =
                     DataPointTooltipData(
-                        valueText = "${bpm.toInt()} bpm",
-                        dateText = "${minute.toInt()} min",
+                        valueText = valueWithUnit(bpm.toInt().toString(), CoreUiR.string.unit_bpm),
+                        dateText = valueWithUnit(minute.toInt().toString(), CoreUiR.string.unit_minutes),
                         offset = IntOffset(offset.x.toInt(), offset.y.toInt()),
                     ),
                 onDismissRequest = selection::clear,
@@ -199,8 +195,8 @@ private fun Modifier.hrChartSemantics(selection: HrChartSelection): Modifier {
         selection.point?.let { (minute, bpm) ->
             stringResource(
                 R.string.chart_accessibility_selected_trimp,
-                "${bpm.toInt()} bpm",
-                "${minute.toInt()} min",
+                valueWithUnit(bpm.toInt().toString(), CoreUiR.string.unit_bpm),
+                valueWithUnit(minute.toInt().toString(), CoreUiR.string.unit_minutes),
             )
         } ?: stringResource(CoreUiR.string.chart_accessibility_no_selection)
     val actions =
@@ -263,14 +259,16 @@ private fun rememberHrLineLayer(chartData: List<Pair<Double, Double>>): LineCart
 private val WholeNumberFormatter = CartesianValueFormatter { _, value, _ -> value.roundToInt().toString() }
 
 @Composable
-private fun rememberBpmAxis(): VerticalAxis<Axis.Position.Vertical.Start> =
-    VerticalAxis.rememberStart(
+private fun rememberBpmAxis(): VerticalAxis<Axis.Position.Vertical.Start> {
+    val bpmLabel = stringResource(CoreUiR.string.unit_bpm)
+    return VerticalAxis.rememberStart(
         label = ChartDefaults.labelTextComponent(),
-        title = { "bpm" },
+        title = { bpmLabel },
         titleComponent = ChartDefaults.axisLabelTextComponent(),
         guideline = ChartDefaults.guidelineComponent(),
         valueFormatter = WholeNumberFormatter,
     )
+}
 
 @Composable
 private fun rememberMinutesAxis(durationMinutes: Int): HorizontalAxis<Axis.Position.Horizontal.Bottom> {

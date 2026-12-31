@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PieChart
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,11 +31,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.scoring.domain.workouts.weekly.TrainingMixItem
 import app.readylytics.health.core.scoring.domain.workouts.weekly.WeeklyTrainingStats
 import app.readylytics.health.core.ui.common.SkeletonCard
+import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.core.ui.components.SectionHeader
 import kotlin.math.roundToInt
 
@@ -80,13 +79,11 @@ private fun TrainingMixSkeleton() {
 
 @Composable
 private fun TrainingMixEmptyCard() {
-    Card(
+    NeutralCard(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
-        shape = MaterialTheme.shapes.large,
-        colors = neutralCardColors(),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -140,14 +137,12 @@ private fun TrainingMixCard(stats: WeeklyTrainingStats) {
         }
     val accessibilitySummary = stringResource(R.string.training_mix_accessibility_summary, totalText, itemsSummary)
 
-    Card(
+    NeutralCard(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = MaterialTheme.spacing.pageHorizontal)
                 .semantics { contentDescription = accessibilitySummary },
-        shape = MaterialTheme.shapes.large,
-        colors = neutralCardColors(),
     ) {
         Row(
             modifier =

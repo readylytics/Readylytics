@@ -34,16 +34,12 @@ import app.readylytics.health.core.scoring.domain.scoring.toTimeString
 import app.readylytics.health.core.ui.common.CardLoader
 import app.readylytics.health.core.ui.common.MetricCardSkeleton
 import app.readylytics.health.core.ui.common.ScoreDialSkeleton
-import app.readylytics.health.core.ui.common.formatRoundedScoreDelta
-import app.readylytics.health.core.ui.common.resolveOrNull
 import app.readylytics.health.core.ui.components.StepsCard
 import app.readylytics.health.core.ui.components.metriccard.UniversalDisplayModeMenu
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricCard
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricPresentation
-import app.readylytics.health.core.ui.components.metriccard.UniversalMetricVisual
 import app.readylytics.health.core.ui.components.metriccard.toDashboardMode
 import app.readylytics.health.core.ui.components.metriccard.toUniversalMode
-import kotlin.math.roundToInt
 import app.readylytics.health.core.ui.R as UiR
 
 private data class DashboardCardContext(
@@ -220,14 +216,9 @@ private fun registerSleepCards(
 ) {
     cardMap[CardId.SLEEP_SCORE] = { configuration ->
         val sleepScoreCard = ctx.uiState.cardDataMap[CardId.SLEEP_SCORE]
-        val deltaText =
-            formatRoundedScoreDelta(
-                currentRounded = (sleepScoreCard?.visual as? UniversalMetricVisual.Score)?.rawValue?.roundToInt(),
-                previousRounded = ctx.uiState.yesterdaySleepScoreRounded,
-            ).resolveOrNull()
         ConfigurableMetricCard(
             cardId = CardId.SLEEP_SCORE,
-            presentation = deltaText?.let { sleepScoreCard?.copy(secondaryText = it) } ?: sleepScoreCard,
+            presentation = sleepScoreCard?.withScoreDelta(ctx.uiState.yesterdaySleepScoreRounded),
             configuration = configuration,
             ctx = ctx,
             skeleton = { ScoreDialSkeleton() },
@@ -283,15 +274,9 @@ private fun registerWorkoutCards(
 ) {
     cardMap[CardId.READINESS] = { configuration ->
         val readinessCard = ctx.uiState.cardDataMap[CardId.READINESS]
-        val readinessVal = (readinessCard?.visual as? UniversalMetricVisual.Score)?.rawValue
-        val readinessDelta =
-            formatRoundedScoreDelta(
-                currentRounded = readinessVal?.roundToInt(),
-                previousRounded = ctx.uiState.yesterdayReadiness?.toInt(),
-            ).resolveOrNull()
         ConfigurableMetricCard(
             cardId = CardId.READINESS,
-            presentation = readinessDelta?.let { readinessCard?.copy(secondaryText = it) } ?: readinessCard,
+            presentation = readinessCard?.withScoreDelta(ctx.uiState.yesterdayReadiness?.toInt()),
             configuration = configuration,
             ctx = ctx,
             skeleton = { ScoreDialSkeleton() },

@@ -25,6 +25,7 @@ import app.readylytics.health.core.model.domain.dashboard.CardId
 import app.readylytics.health.core.model.domain.model.InsightType
 import app.readylytics.health.core.scoring.domain.insights.InsightParams
 import app.readylytics.health.core.scoring.domain.insights.detail.DailyInsightContext
+import app.readylytics.health.feature.dashboard.DashboardNavigationCallbacks
 import app.readylytics.health.feature.dashboard.DashboardRoute
 import app.readylytics.health.feature.dashboard.DashboardUiState
 import app.readylytics.health.feature.dashboard.InsightCard
@@ -49,18 +50,26 @@ private fun DashboardDestination(navController: NavHostController) {
     var selectedInsightParams by remember { mutableStateOf<InsightParams>(InsightParams.None) }
     var selectedInsightContext by remember { mutableStateOf<DailyInsightContext?>(null) }
     DashboardRoute(
-        onNavigateToSleep = { navigateToTab(navController, TabDestination.Sleep) },
-        onNavigateToWorkouts = { navigateToTab(navController, TabDestination.Workouts) },
-        onNavigateToRhr = { navigateToTab(navController, TabDestination.Vitals) },
-        onNavigateToSteps = { navController.navigate(AppDestination.StepDetail) },
-        onNavigateToHeartRate = { navController.navigate(AppDestination.HeartRateDetail) },
-        onNavigateToHrv = { navigateToTab(navController, TabDestination.Vitals) },
-        onNavigateToWeight = { navController.navigate(AppDestination.WeightDetail) },
-        onNavigateToBodyFat = { navController.navigate(AppDestination.BodyFatDetail) },
-        onNavigateToBloodPressure = { navController.navigate(AppDestination.BloodPressureDetail) },
-        onNavigateToVitals = { navigateToTab(navController, TabDestination.Vitals) },
-        onNavigateToCardioFitness = { navController.navigate(AppDestination.CardioFitnessDetail) },
-        onWorkoutClick = { workoutId -> navController.navigate(AppDestination.WorkoutDetail(workoutId)) },
+        navigationCallbacks =
+            DashboardNavigationCallbacks(
+                onNavigateToSleep = { navigateToTab(navController, TabDestination.Sleep) },
+                onNavigateToWorkouts = { navigateToTab(navController, TabDestination.Workouts) },
+                onNavigateToRhr = { navigateToTab(navController, TabDestination.Vitals) },
+                onNavigateToSteps = { navController.navigate(AppDestination.StepDetail) },
+                onNavigateToHeartRate = { navController.navigate(AppDestination.HeartRateDetail) },
+                onNavigateToHrv = { navigateToTab(navController, TabDestination.Vitals) },
+                onNavigateToWeight = { navController.navigate(AppDestination.WeightDetail) },
+                onNavigateToBodyFat = { navController.navigate(AppDestination.BodyFatDetail) },
+                onNavigateToBloodPressure = { navController.navigate(AppDestination.BloodPressureDetail) },
+                onNavigateToVitals = { navigateToTab(navController, TabDestination.Vitals) },
+                onNavigateToCardioFitness = { navController.navigate(AppDestination.CardioFitnessDetail) },
+                onWorkoutClick = { workoutId -> navController.navigate(AppDestination.WorkoutDetail(workoutId)) },
+                workoutRecommendationCard = { uiState, onWorkoutClick ->
+                    DashboardWorkoutRecommendationCardContent(uiState = uiState, onWorkoutClick = onWorkoutClick)
+                },
+                cardTitleOverrides =
+                    mapOf(CardId.WORKOUT_RECOMMENDATION to stringResource(R.string.card_title_workout_recommendation)),
+            ),
         onOpenInsight = { selectedInsightParams = it },
         insightDetail = {
             val selected = selectedInsightForDetails
@@ -91,11 +100,6 @@ private fun DashboardDestination(navController: NavHostController) {
                 },
             )
         },
-        workoutRecommendationCard = { uiState, onWorkoutClick ->
-            DashboardWorkoutRecommendationCardContent(uiState = uiState, onWorkoutClick = onWorkoutClick)
-        },
-        cardTitleOverrides =
-            mapOf(CardId.WORKOUT_RECOMMENDATION to stringResource(R.string.card_title_workout_recommendation)),
     )
 }
 

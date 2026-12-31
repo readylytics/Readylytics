@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -25,10 +24,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import app.readylytics.health.core.designsystem.dimens
-import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.ui.components.CardTitle
 import app.readylytics.health.core.ui.components.MetricTooltip
+import app.readylytics.health.core.ui.components.NeutralCard
 
 /**
  * Dashboard card showing the day's HRV-guided workout recommendation.
@@ -46,11 +45,7 @@ fun WorkoutRecommendationCard(
     presentation: WorkoutRecommendationPresentation,
     onWorkoutClick: (String) -> Unit,
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = neutralCardColors(),
-    ) {
+    NeutralCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier =
                 Modifier

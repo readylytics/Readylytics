@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,7 +18,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.display.MetricFormatter
 import app.readylytics.health.core.ui.common.DailyDataPoint
@@ -28,6 +26,7 @@ import app.readylytics.health.core.ui.components.AutoDismissChartSelection
 import app.readylytics.health.core.ui.components.CardTitle
 import app.readylytics.health.core.ui.components.ChartDefaults
 import app.readylytics.health.core.ui.components.DataPointTooltip
+import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.core.ui.components.rememberBoundsTrackingMarker
 import app.readylytics.health.core.ui.components.rememberCountItemPlacer
 import app.readylytics.health.core.ui.components.rememberCubicLineCartesianLayer
@@ -56,11 +55,7 @@ internal fun AcwrChartCard(
     modifier: Modifier = Modifier,
     parentScrollInProgress: () -> Boolean = { false },
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = neutralCardColors(),
-    ) {
+    NeutralCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
             CardTitle(text = stringResource(R.string.acwr_training_load))
             Spacer(Modifier.height(MaterialTheme.spacing.small))

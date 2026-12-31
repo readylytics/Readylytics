@@ -15,6 +15,7 @@ import app.readylytics.health.core.model.domain.sleep.SleepMetricCardConfigurati
 import app.readylytics.health.core.model.domain.sleep.SleepMetricCardId
 import app.readylytics.health.core.scoring.domain.scoring.CircadianConsistencyResult
 import app.readylytics.health.core.ui.common.DateFormatUtils
+import app.readylytics.health.core.ui.common.DeltaOutcome
 import app.readylytics.health.core.ui.components.metriccard.UniversalCardDisplayMode
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricCard
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricCardSpec
@@ -158,6 +159,7 @@ internal fun SleepMetricCard(
     rawValue: Float? = null,
     maxScore: Float = 100f,
     deltaText: String? = null,
+    deltaOutcome: DeltaOutcome? = null,
     supportedModes: List<UniversalCardDisplayMode> = VALUE_ONLY_MODES,
     requestedMode: UniversalCardDisplayMode = UniversalCardDisplayMode.VALUE,
     isEditing: Boolean = false,
@@ -172,6 +174,7 @@ internal fun SleepMetricCard(
                 valueText = valueText,
                 unitText = unitText,
                 secondaryText = secondary,
+                deltaOutcome = deltaOutcome,
                 status = status,
                 tooltip = tooltipDescription ?: tooltip,
                 accessibilityDescription = "$title: $valueText",

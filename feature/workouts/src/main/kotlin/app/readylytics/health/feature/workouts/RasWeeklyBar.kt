@@ -2,17 +2,13 @@ package app.readylytics.health.feature.workouts
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,7 +22,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.cardContainer
 import app.readylytics.health.core.designsystem.dimens
-import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.model.MetricStatus
 import app.readylytics.health.core.scoring.domain.util.roundToPercentInt
@@ -34,6 +29,8 @@ import app.readylytics.health.core.ui.components.CardTitle
 import app.readylytics.health.core.ui.components.GOAL_FILL_CAP_FRACTION
 import app.readylytics.health.core.ui.components.M3MetricBar
 import app.readylytics.health.core.ui.components.MetricTooltip
+import app.readylytics.health.core.ui.components.NeutralCard
+import app.readylytics.health.core.ui.components.compactTouchTarget
 import app.readylytics.health.core.ui.components.contentColor
 import app.readylytics.health.core.ui.components.metricVisualizationTrackColor
 import app.readylytics.health.feature.workouts.R
@@ -134,11 +131,7 @@ fun RasWeeklyCard(
     totalRas: Int?,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = neutralCardColors(),
-    ) {
+    NeutralCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier =
                 Modifier.padding(
@@ -151,7 +144,7 @@ fun RasWeeklyCard(
             Row(
                 modifier = Modifier.fillMaxWidth().semantics { heading() },
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 CardTitle(
                     text = stringResource(R.string.workout_stats_ras_title),
@@ -159,7 +152,7 @@ fun RasWeeklyCard(
                 )
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
-                    verticalAlignment = Alignment.Top,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     totalRas?.let { total ->
                         Text(
@@ -168,17 +161,10 @@ fun RasWeeklyCard(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(MaterialTheme.dimens.iconStandard)
-                                .wrapContentSize(align = Alignment.TopEnd, unbounded = true),
-                    ) {
-                        MetricTooltip(
-                            description = stringResource(CoreUiR.string.tooltip_ras),
-                            modifier = Modifier.offset(x = 12.dp, y = (-12).dp),
-                        )
-                    }
+                    MetricTooltip(
+                        description = stringResource(CoreUiR.string.tooltip_ras),
+                        modifier = Modifier.compactTouchTarget(),
+                    )
                 }
             }
             Spacer(Modifier.height(MaterialTheme.spacing.smallMedium))

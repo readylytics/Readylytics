@@ -5,11 +5,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -21,12 +18,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import app.readylytics.health.core.designsystem.dimens
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.scoring.SleepScoreWeightProfile
+import app.readylytics.health.core.ui.common.valueWithUnit
 import app.readylytics.health.core.ui.components.MetricTooltip
+import app.readylytics.health.core.ui.components.TonalIconAction
 import app.readylytics.health.feature.settings.R
 import kotlin.math.roundToInt
+import app.readylytics.health.core.ui.R as CoreUiR
 
 @Composable
 fun ActivitySettingsSection(
@@ -47,7 +46,8 @@ fun ActivitySettingsSection(
             MetricTooltip(description = stringResource(R.string.settings_step_goal_tooltip))
             Spacer(modifier = Modifier.weight(1f))
             Text(
-                text = "${currentStepGoal.roundToInt()} steps",
+                text =
+                    valueWithUnit(currentStepGoal.roundToInt().toString(), CoreUiR.string.unit_steps),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -95,17 +95,13 @@ fun ThresholdSliderItem(
                 color = MaterialTheme.colorScheme.primary,
             )
             if (onReset != null) {
-                IconButton(
+                TonalIconAction(
+                    icon = Icons.Filled.Refresh,
+                    contentDescription = stringResource(R.string.action_reset_to_default),
                     onClick = onReset,
                     enabled = enabled,
-                    modifier = Modifier.size(MaterialTheme.dimens.iconContainerLarge),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Refresh,
-                        contentDescription = stringResource(R.string.action_reset_to_default),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
+                    contentColor = MaterialTheme.colorScheme.primary,
+                )
             }
         }
         Slider(

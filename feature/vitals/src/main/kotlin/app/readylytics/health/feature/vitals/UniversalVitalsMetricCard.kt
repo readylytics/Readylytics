@@ -3,6 +3,7 @@ package app.readylytics.health.feature.vitals
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.readylytics.health.core.model.domain.model.MetricStatus
+import app.readylytics.health.core.ui.common.DeltaOutcome
 import app.readylytics.health.core.ui.components.metriccard.UniversalCardDisplayMode
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricCard
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricCardSpec
@@ -16,12 +17,13 @@ internal fun UniversalVitalsMetricCard(
     status: MetricStatus,
     tooltip: String,
     rawValue: Float?,
-    maxValue: Float,
-    supportedModes: List<UniversalCardDisplayMode>,
     requestedMode: UniversalCardDisplayMode,
     modifier: Modifier = Modifier,
+    maxValue: Float = 1f,
+    supportedModes: List<UniversalCardDisplayMode> = listOf(requestedMode),
     unitText: String = "",
     secondaryText: String? = null,
+    deltaOutcome: DeltaOutcome? = null,
     usesDeltaPill: Boolean = secondaryText != null,
     isEditing: Boolean = false,
     onModeSelected: (UniversalCardDisplayMode) -> Unit = {},
@@ -34,6 +36,7 @@ internal fun UniversalVitalsMetricCard(
                 valueText = valueText,
                 unitText = unitText,
                 secondaryText = secondaryText,
+                deltaOutcome = deltaOutcome,
                 status = status,
                 tooltip = tooltip,
                 accessibilityDescription = "$title: $valueText $unitText",

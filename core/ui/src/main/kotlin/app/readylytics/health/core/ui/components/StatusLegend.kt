@@ -1,28 +1,22 @@
 package app.readylytics.health.core.ui.components
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material3.Card
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,31 +24,26 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import app.readylytics.health.core.designsystem.LocalExtendedColors
+import androidx.compose.ui.res.stringResource
 import app.readylytics.health.core.designsystem.dimens
-import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
+import app.readylytics.health.core.model.domain.model.MetricStatus
+import app.readylytics.health.core.ui.R
 
-private data class StatusItem(
-    val label: String,
-    val color: Color,
-)
+private val LEGEND_ITEMS =
+    listOf(
+        MetricStatus.OPTIMAL to R.string.metric_status_optimal,
+        MetricStatus.NEUTRAL to R.string.metric_status_neutral,
+        MetricStatus.WARNING to R.string.metric_status_warning,
+        MetricStatus.POOR to R.string.metric_status_poor,
+    )
 
+/** Collapsible key to the status colours, shown in the same pills and tints that the cards use. */
 @Composable
 fun StatusLegend(modifier: Modifier = Modifier) {
     var isExpanded by rememberSaveable { mutableStateOf(value = false) }
-    val colorScheme = MaterialTheme.colorScheme
 
-    val items =
-        listOf(
-            StatusItem("Optimal", colorScheme.primary),
-            StatusItem("Neutral", colorScheme.onSurfaceVariant),
-            StatusItem("Warning", LocalExtendedColors.current.warning),
-            StatusItem("Poor", colorScheme.error),
-        )
-
-    Card(
+    NeutralCard(
         modifier =
             modifier
                 .fillMaxWidth()
@@ -62,75 +51,22 @@ fun StatusLegend(modifier: Modifier = Modifier) {
                     horizontal = MaterialTheme.spacing.pageHorizontal,
                     vertical = MaterialTheme.spacing.pageSectionGapSmall,
                 ),
-        colors = neutralCardColors(),
     ) {
         Column(modifier = Modifier.animateContentSize()) {
-            StatusLegendHeader(
-                isExpanded = isExpanded,
-                colorScheme = colorScheme,
-                onToggle = { isExpanded = !isExpanded },
-            )
+            StatusLegendHeader(isExpanded = isExpanded, onToggle = { isExpanded = !isExpanded })
             if (isExpanded) {
-                StatusLegendExpandedContent(items = items, outlineVariant = colorScheme.outlineVariant)
-            }
-        }
-    }
-}
-
-@Composable
-private fun StatusLegendHeader(
-    isExpanded: Boolean,
-    colorScheme: ColorScheme,
-    onToggle: () -> Unit,
-) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onToggle)
-                .padding(MaterialTheme.spacing.smallMedium),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = Icons.Default.Info,
-            contentDescription = null,
-            modifier = Modifier.size(MaterialTheme.dimens.iconMedium),
-            tint = colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.width(MaterialTheme.spacing.small))
-        Text(
-            text = "Status Guide",
-            style = MaterialTheme.typography.titleSmall,
-            color = colorScheme.onSurface,
-        )
-        Spacer(Modifier.weight(1f))
-        Icon(
-            imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-            contentDescription = if (isExpanded) "Collapse" else "Expand",
-            tint = colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun StatusLegendExpandedContent(
-    items: List<StatusItem>,
-    outlineVariant: Color,
-) {
-    HorizontalDivider(color = outlineVariant)
-    Column(
-        modifier = Modifier.padding(MaterialTheme.spacing.smallMedium),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-    ) {
-        val chunks = items.chunked(2)
-        chunks.forEach { chunk ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smallMedium),
-            ) {
-                chunk.forEach { item ->
-                    Box(modifier = Modifier.weight(1f)) {
-                        LegendItemRow(item)
+                FlowRow(
+                    modifier =
+                        Modifier.padding(
+                            start = MaterialTheme.spacing.medium,
+                            end = MaterialTheme.spacing.medium,
+                            bottom = MaterialTheme.spacing.medium,
+                        ),
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+                ) {
+                    LEGEND_ITEMS.forEach { (status, labelRes) ->
+                        StatusPill(label = stringResource(labelRes), status = status)
                     }
                 }
             }
@@ -139,19 +75,31 @@ private fun StatusLegendExpandedContent(
 }
 
 @Composable
-private fun LegendItemRow(item: StatusItem) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier =
-                Modifier
-                    .size(MaterialTheme.dimens.indicatorDot)
-                    .background(item.color, CircleShape),
+private fun StatusLegendHeader(
+    isExpanded: Boolean,
+    onToggle: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggle)
+                .heightIn(min = MaterialTheme.dimens.minTouchTarget)
+                .padding(horizontal = MaterialTheme.spacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Info,
+            contentDescription = null,
+            modifier = Modifier.size(MaterialTheme.dimens.iconMedium),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.width(MaterialTheme.spacing.extraSmallMedium))
-        Text(
-            text = item.label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+        CardTitle(text = stringResource(R.string.status_guide_title), modifier = Modifier.weight(1f))
+        Icon(
+            imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+            contentDescription = stringResource(if (isExpanded) R.string.action_collapse else R.string.action_expand),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

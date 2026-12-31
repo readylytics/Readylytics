@@ -6,6 +6,8 @@ import app.readylytics.health.core.model.domain.model.PersonalBaselineAssessment
 import app.readylytics.health.core.model.domain.model.assessRhr
 import app.readylytics.health.core.model.domain.sleep.SleepCardCatalog
 import app.readylytics.health.core.model.domain.sleep.SleepMetricCardConfiguration
+import app.readylytics.health.core.ui.common.DeltaDirection
+import app.readylytics.health.core.ui.common.assessDeltaOutcome
 import app.readylytics.health.core.ui.components.metriccard.UniversalCardDisplayMode
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricCard
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricCardSpec
@@ -44,6 +46,7 @@ internal fun SleepHrCard(
                 valueText = valueText,
                 unitText = unit,
                 secondaryText = deltaText,
+                deltaOutcome = assessDeltaOutcome(assessment.delta, DeltaDirection.LOWER_IS_BETTER),
                 status = assessment.status,
                 tooltip = sleepHrTooltip(assessment),
                 accessibilityDescription = "$title: $valueText $unit",

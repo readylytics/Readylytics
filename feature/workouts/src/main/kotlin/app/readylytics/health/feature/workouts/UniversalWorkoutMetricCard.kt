@@ -3,6 +3,7 @@ package app.readylytics.health.feature.workouts
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.readylytics.health.core.model.domain.model.MetricStatus
+import app.readylytics.health.core.ui.common.DeltaOutcome
 import app.readylytics.health.core.ui.components.metriccard.UniversalCardDisplayMode
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricCard
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricCardSpec
@@ -19,6 +20,7 @@ internal fun UniversalWorkoutMetricCard(
     modifier: Modifier = Modifier,
     unitText: String = "",
     secondaryText: String? = null,
+    deltaOutcome: DeltaOutcome? = null,
     rawValue: Float? = null,
     maxValue: Float = 100f,
     mode: UniversalCardDisplayMode = UniversalCardDisplayMode.VALUE,
@@ -34,6 +36,7 @@ internal fun UniversalWorkoutMetricCard(
                 valueText = valueText,
                 unitText = unitText,
                 secondaryText = secondaryText,
+                deltaOutcome = deltaOutcome,
                 status = status,
                 tooltip = tooltip,
                 accessibilityDescription = "$title: $valueText",
@@ -47,7 +50,7 @@ internal fun UniversalWorkoutMetricCard(
         specification =
             UniversalMetricCardSpec(
                 supportedModes = supportedModes,
-                usesDeltaPill = mode == UniversalCardDisplayMode.GAUGE && secondaryText != null,
+                usesDeltaPill = secondaryText != null,
             ),
         requestedMode = mode,
         isEditing = isEditing,

@@ -39,7 +39,7 @@ import kotlin.math.sin
 
 private const val TRACK_ALPHA = 0.2f
 private val GAUGE_VALUE_MIN_FONT_SIZE = 16.sp
-private val GAUGE_UNIT_MIN_FONT_SIZE = 9.sp
+private val GAUGE_UNIT_MIN_FONT_SIZE = 11.sp
 
 @Composable
 fun metricVisualizationTrackColor(activeColor: Color = MaterialTheme.colorScheme.onSurfaceVariant): Color =
@@ -268,7 +268,7 @@ private fun GaugeValueOverlayText(
         text = valueText,
         modifier = modifier,
         style =
-            MaterialTheme.typography.headlineMedium.copy(
+            MaterialTheme.typography.displaySmallEmphasized.copy(
                 lineHeightStyle =
                     LineHeightStyle(
                         alignment = LineHeightStyle.Alignment.Center,
@@ -281,7 +281,7 @@ private fun GaugeValueOverlayText(
         autoSize =
             TextAutoSize.StepBased(
                 minFontSize = GAUGE_VALUE_MIN_FONT_SIZE,
-                maxFontSize = MaterialTheme.typography.headlineMedium.fontSize,
+                maxFontSize = MaterialTheme.typography.displaySmallEmphasized.fontSize,
                 stepSize = 1.sp,
             ),
     )
@@ -297,7 +297,7 @@ private fun GaugeUnitOverlayText(
         text = unitText,
         modifier = modifier,
         style =
-            MaterialTheme.typography.labelSmall.copy(
+            MaterialTheme.typography.labelLarge.copy(
                 textAlign = TextAlign.Center,
                 lineHeightStyle =
                     LineHeightStyle(
@@ -311,7 +311,7 @@ private fun GaugeUnitOverlayText(
         autoSize =
             TextAutoSize.StepBased(
                 minFontSize = GAUGE_UNIT_MIN_FONT_SIZE,
-                maxFontSize = MaterialTheme.typography.labelSmall.fontSize,
+                maxFontSize = MaterialTheme.typography.labelLarge.fontSize,
                 stepSize = 1.sp,
             ),
     )
