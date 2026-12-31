@@ -158,6 +158,8 @@ internal fun UserPreferences.withDevicesAndBackups(proto: UserPreferencesProto):
                 DashboardCardDisplayModeProto.DASHBOARD_CARD_DISPLAY_MODE_GAUGE -> DashboardCardDisplayMode.GAUGE
                 DashboardCardDisplayModeProto.DASHBOARD_CARD_DISPLAY_MODE_BAR -> DashboardCardDisplayMode.BAR
                 DashboardCardDisplayModeProto.DASHBOARD_CARD_DISPLAY_MODE_TREND -> DashboardCardDisplayMode.TREND
+                DashboardCardDisplayModeProto.DASHBOARD_CARD_DISPLAY_MODE_DAILY_BARS ->
+                    DashboardCardDisplayMode.DAILY_BARS
                 else -> null
             },
     )

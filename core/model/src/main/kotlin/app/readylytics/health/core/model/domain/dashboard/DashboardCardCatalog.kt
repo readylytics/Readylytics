@@ -9,7 +9,8 @@ object DashboardCardCatalog {
 
     /**
      * Dashboard-tab variant of [spec]: cards with a per-day history additionally offer
-     * [DashboardCardDisplayMode.TREND]. Other tabs sharing these card ids do not.
+     * [DashboardCardDisplayMode.TREND] and [DashboardCardDisplayMode.DAILY_BARS]. Other tabs sharing
+     * these card ids do not.
      */
     fun dashboardSpec(cardId: CardId): ModeSpec? = dashboardOverrides[cardId] ?: spec(cardId)
 
@@ -75,8 +76,10 @@ object DashboardCardCatalog {
             CardId.TSB to ModeSpec(DashboardCardDisplayMode.VALUE, ALL_MODES),
         )
 
-    /** Cards whose value is stored per day, so a trend line can be drawn for them. */
-    private val TREND_CARDS =
+    private val HISTORY_MODES = listOf(DashboardCardDisplayMode.TREND, DashboardCardDisplayMode.DAILY_BARS)
+
+    /** Cards whose value is stored per day, so their last days can be drawn. */
+    private val HISTORY_CARDS =
         listOf(
             CardId.SLEEP_SCORE,
             CardId.READINESS,
@@ -98,9 +101,9 @@ object DashboardCardCatalog {
         )
 
     private val dashboardOverrides: Map<CardId, ModeSpec> =
-        TREND_CARDS.associateWith { cardId ->
+        HISTORY_CARDS.associateWith { cardId ->
             val base = specs.getValue(cardId)
-            base.copy(supportedModes = base.supportedModes + DashboardCardDisplayMode.TREND)
+            base.copy(supportedModes = base.supportedModes + HISTORY_MODES)
         }
 
     private val workoutsOverrides: Map<CardId, ModeSpec> =

@@ -33,6 +33,8 @@ internal class UIPreferences
                                 DashboardCardDisplayModeProto.DASHBOARD_CARD_DISPLAY_MODE_BAR
                             DashboardCardDisplayMode.TREND ->
                                 DashboardCardDisplayModeProto.DASHBOARD_CARD_DISPLAY_MODE_TREND
+                            DashboardCardDisplayMode.DAILY_BARS ->
+                                DashboardCardDisplayModeProto.DASHBOARD_CARD_DISPLAY_MODE_DAILY_BARS
                             null -> DashboardCardDisplayModeProto.DASHBOARD_CARD_DISPLAY_MODE_UNSET
                         },
                     ).build()

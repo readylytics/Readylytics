@@ -61,7 +61,7 @@ class DashboardCardCatalogTest {
     }
 
     @Test
-    fun `trend is offered on the dashboard only`() {
+    fun `history modes are offered on the dashboard only`() {
         val config = CardConfiguration(CardId.HRV, requestedDisplayMode = DashboardCardDisplayMode.TREND)
 
         assertEquals(DashboardCardDisplayMode.TREND, DashboardCardCatalog.dashboardRequestedMode(config))
@@ -70,9 +70,9 @@ class DashboardCardCatalogTest {
     }
 
     @Test
-    fun `dashboard steps switches between bar and trend`() {
+    fun `dashboard steps switches between bar, trend and daily bars`() {
         assertEquals(
-            listOf(DashboardCardDisplayMode.BAR, DashboardCardDisplayMode.TREND),
+            listOf(DashboardCardDisplayMode.BAR, DashboardCardDisplayMode.TREND, DashboardCardDisplayMode.DAILY_BARS),
             DashboardCardCatalog.dashboardSpec(CardId.STEPS)?.supportedModes,
         )
     }
@@ -85,9 +85,9 @@ class DashboardCardCatalogTest {
             CardId.HEART_RATE,
             CardId.BLOOD_PRESSURE,
         ).forEach { cardId ->
-            assertFalse(
-                DashboardCardDisplayMode.TREND in DashboardCardCatalog.dashboardSpec(cardId)!!.supportedModes,
-            )
+            val modes = DashboardCardCatalog.dashboardSpec(cardId)!!.supportedModes
+            assertFalse(DashboardCardDisplayMode.TREND in modes)
+            assertFalse(DashboardCardDisplayMode.DAILY_BARS in modes)
         }
     }
 

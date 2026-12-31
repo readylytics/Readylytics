@@ -5,4 +5,5 @@ enum class UniversalCardDisplayMode {
     BAR,
     VALUE,
     TREND,
+    DAILY_BARS,
 }

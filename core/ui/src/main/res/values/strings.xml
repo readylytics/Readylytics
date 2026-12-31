@@ -247,7 +247,11 @@
     <string name="mode_bar">Bar</string>
     <string name="mode_value">Value</string>
     <string name="mode_trend">Trend</string>
+    <string name="mode_daily_bars">Daily bars</string>
     <string name="trend_not_enough_data">Not enough data</string>
+    <string name="history_day_today">Today</string>
+    <string name="history_thousands_format">%1$.1fk</string>
+    <string name="semantics_daily_bars_available">, daily bars for the last %1$d days</string>
     <string name="semantics_trend_available">, trend over the last %1$d days</string>
     <string name="semantics_trend_unavailable">, not enough data for a trend</string>
     <string name="display_mode_label">Display mode</string>

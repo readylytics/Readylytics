@@ -81,4 +81,5 @@ private fun modeLabel(mode: DashboardCardDisplayMode): String =
         DashboardCardDisplayMode.BAR -> stringResource(R.string.mode_bar)
         DashboardCardDisplayMode.VALUE -> stringResource(R.string.mode_value)
         DashboardCardDisplayMode.TREND -> stringResource(R.string.mode_trend)
+        DashboardCardDisplayMode.DAILY_BARS -> stringResource(R.string.mode_daily_bars)
     }
