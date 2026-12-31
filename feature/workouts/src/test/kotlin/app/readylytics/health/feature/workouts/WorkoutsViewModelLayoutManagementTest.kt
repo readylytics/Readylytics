@@ -16,6 +16,7 @@ import app.readylytics.health.core.model.domain.workouts.WorkoutChartId
 import app.readylytics.health.core.model.domain.workouts.WorkoutHistoryId
 import app.readylytics.health.core.model.domain.workouts.WorkoutsLayoutRepository
 import app.readylytics.health.core.scoring.domain.cardio.TrainingStressBalanceCalculator
+import app.readylytics.health.core.scoring.domain.dashboard.BuildMetricHistoriesUseCase
 import app.readylytics.health.core.scoring.domain.scoring.GetWorkoutDisplayMetricsUseCase
 import app.readylytics.health.core.scoring.domain.scoring.ScoringCalculator
 import app.readylytics.health.core.scoring.domain.workouts.weekly.ComputeWeeklyTrainingStatsUseCase
@@ -127,6 +128,7 @@ class WorkoutsViewModelLayoutManagementTest {
                     app.readylytics.health.core.scoring.domain.scoring
                         .GenerateResidualFatigueCurveUseCase(),
                     WorkoutsDistancePermissionGate { true },
+                    BuildMetricHistoriesUseCase(TrainingStressBalanceCalculator()),
                 ),
             clock = Clock.systemDefaultZone(),
         )
@@ -138,6 +140,27 @@ class WorkoutsViewModelLayoutManagementTest {
                 viewModel.viewModelScope.coroutineContext[Job]?.cancelAndJoin()
             }
             Dispatchers.resetMain()
+        }
+
+    @Test
+    fun `card histories end on the selected date`() =
+        runTest(testDispatcher) {
+            summariesFlow.value =
+                listOf(
+                    DailySummary(date = LocalDate.now(), readinessWorkoutOnly = 71f),
+                    DailySummary(date = LocalDate.now().minusDays(2), readinessWorkoutOnly = 64f),
+                )
+            viewModel = createViewModel()
+            val collector = backgroundScope.launch { viewModel.uiState.collect() }
+            advanceUntilIdle()
+
+            val history =
+                viewModel.uiState.value.cardHistories
+                    .getValue(CardId.READINESS)
+
+            assertEquals(LocalDate.now(), history.endDate)
+            assertEquals(listOf(null, null, null, null, 64f, null, 71f), history.values)
+            collector.cancel()
         }
 
     @Test

@@ -16,6 +16,8 @@ import app.readylytics.health.core.model.domain.sync.ForegroundSyncGateway
 import app.readylytics.health.core.model.domain.vitals.VitalsChartConfiguration
 import app.readylytics.health.core.model.domain.vitals.VitalsChartId
 import app.readylytics.health.core.model.domain.vitals.VitalsLayoutRepository
+import app.readylytics.health.core.scoring.domain.cardio.TrainingStressBalanceCalculator
+import app.readylytics.health.core.scoring.domain.dashboard.BuildMetricHistoriesUseCase
 import app.readylytics.health.core.testing.FakeUserPreferencesReader
 import app.readylytics.health.feature.vitals.usecase.ObserveVitalsOverviewUseCase
 import io.mockk.coEvery
@@ -135,6 +137,7 @@ abstract class VitalsViewModelTestBase {
                     clock = Clock.systemDefaultZone(),
                     ioDispatcher = testDispatcher,
                 ),
+            buildMetricHistories = BuildMetricHistoriesUseCase(TrainingStressBalanceCalculator()),
             selectedDateRepository = selectedDateStore,
             foregroundSyncController = foregroundSyncGateway,
             savedStateHandle = SavedStateHandle(),

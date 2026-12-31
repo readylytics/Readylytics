@@ -1,32 +1,31 @@
-package app.readylytics.health.feature.vitals
+package app.readylytics.health.core.ui.components.metriccard
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.readylytics.health.core.model.domain.model.MetricStatus
 import app.readylytics.health.core.ui.common.DeltaOutcome
-import app.readylytics.health.core.ui.components.metriccard.UniversalCardDisplayMode
-import app.readylytics.health.core.ui.components.metriccard.UniversalMetricCard
-import app.readylytics.health.core.ui.components.metriccard.UniversalMetricCardSpec
-import app.readylytics.health.core.ui.components.metriccard.UniversalMetricPresentation
-import app.readylytics.health.core.ui.components.metriccard.UniversalMetricScalePreparer
 
+/**
+ * A [UniversalMetricCard] for a value on a scale from zero to [maxValue], which is what the gauge
+ * and bar modes fill.
+ *
+ * @param usesDeltaPill whether [secondaryText] sits in a pill beside the value or below it as a caption.
+ * @param onClick ignored while the card is being edited.
+ */
 @Composable
-internal fun UniversalVitalsMetricCard(
+fun ScaleMetricCard(
     title: String,
     valueText: String,
     status: MetricStatus,
     tooltip: String,
-    rawValue: Float?,
-    requestedMode: UniversalCardDisplayMode,
     modifier: Modifier = Modifier,
-    maxValue: Float = 1f,
-    supportedModes: List<UniversalCardDisplayMode> = listOf(requestedMode),
     unitText: String = "",
     secondaryText: String? = null,
     deltaOutcome: DeltaOutcome? = null,
     usesDeltaPill: Boolean = secondaryText != null,
-    isEditing: Boolean = false,
-    onModeSelected: (UniversalCardDisplayMode) -> Unit = {},
+    rawValue: Float? = null,
+    maxValue: Float = 100f,
+    modeState: CardModeState = CardModeState(),
     onClick: (() -> Unit)? = null,
 ) {
     UniversalMetricCard(
@@ -39,18 +38,19 @@ internal fun UniversalVitalsMetricCard(
                 deltaOutcome = deltaOutcome,
                 status = status,
                 tooltip = tooltip,
-                accessibilityDescription = "$title: $valueText $unitText",
+                accessibilityDescription = "$title: $valueText $unitText".trimEnd(),
                 visual = UniversalMetricScalePreparer.score(rawValue, 0f, maxValue),
             ),
         specification =
             UniversalMetricCardSpec(
-                supportedModes = supportedModes,
+                supportedModes = modeState.supportedModes,
                 usesDeltaPill = usesDeltaPill,
             ),
-        requestedMode = requestedMode,
-        isEditing = isEditing,
-        onModeSelected = onModeSelected,
+        requestedMode = modeState.requestedMode,
+        isEditing = modeState.isEditing,
+        onModeSelected = modeState.onModeSelected,
+        history = modeState.history,
         modifier = modifier,
-        onClick = if (isEditing) null else onClick,
+        onClick = if (modeState.isEditing) null else onClick,
     )
 }

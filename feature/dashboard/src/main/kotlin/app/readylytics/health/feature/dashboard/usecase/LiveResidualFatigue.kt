@@ -1,5 +1,8 @@
 package app.readylytics.health.feature.dashboard.usecase
 
+import app.readylytics.health.core.model.domain.dashboard.CardId
+import app.readylytics.health.core.model.domain.model.DailySeries
+
 /**
  * Outcome of the dashboard's live residual-fatigue lookup.
  *
@@ -26,4 +29,16 @@ sealed interface LiveResidualFatigue {
     data class Value(
         val fatigue: Float,
     ) : LiveResidualFatigue
+}
+
+/** The card shows the fatigue decayed to now, so its series has to end on the same number. */
+internal fun Map<CardId, DailySeries>.endingOnLiveResidualFatigue(
+    live: LiveResidualFatigue,
+): Map<CardId, DailySeries> {
+    val series = get(CardId.RESIDUAL_FATIGUE) ?: return this
+    return when (live) {
+        is LiveResidualFatigue.Value -> this + (CardId.RESIDUAL_FATIGUE to series.withLastValue(live.fatigue))
+        LiveResidualFatigue.Unavailable -> this + (CardId.RESIDUAL_FATIGUE to series.withLastValue(null))
+        LiveResidualFatigue.NotApplicable -> this
+    }
 }

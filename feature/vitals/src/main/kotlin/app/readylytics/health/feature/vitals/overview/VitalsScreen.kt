@@ -112,11 +112,12 @@ fun VitalsScreen(
     val manageState = rememberManageLayoutState()
 
     val vitalsCardDataMap =
-        remember(uiState.presentation, uiState.isManagingVitalsCards) {
+        remember(uiState.presentation, uiState.cardHistories, uiState.isManagingVitalsCards) {
             CardDataMap(
                 buildVitalsCardDataMap(
                     presentation = uiState.presentation,
                     isEditing = uiState.isManagingVitalsCards,
+                    histories = uiState.cardHistories,
                     onNavigateToHrv = onNavigateToHrv,
                     onNavigateToRhr = onNavigateToRhr,
                     onNavigateToCardioFitness = onNavigateToCardioFitness,

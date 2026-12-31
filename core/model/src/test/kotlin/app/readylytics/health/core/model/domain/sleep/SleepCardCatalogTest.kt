@@ -16,11 +16,7 @@ class SleepCardCatalogTest {
     @Test
     fun `gauge top cards support all modes with gauge default`() {
         assertEquals(
-            listOf(
-                DashboardCardDisplayMode.GAUGE,
-                DashboardCardDisplayMode.BAR,
-                DashboardCardDisplayMode.VALUE,
-            ),
+            DashboardCardDisplayMode.entries,
             SleepCardCatalog.topCardSpec(SleepTopCardId.SLEEP_SCORE)?.supportedModes,
         )
         assertEquals(
@@ -46,6 +42,21 @@ class SleepCardCatalogTest {
             SleepCardCatalog.metricCardSpec(SleepMetricCardId.DEEP_SLEEP)?.supportedModes,
         )
         assertEquals(DashboardCardDisplayMode.VALUE, SleepCardCatalog.requestedMetricCardMode(metricDeep))
+    }
+
+    @Test
+    fun `only cards with a value stored per day offer the history modes`() {
+        val topCards =
+            SleepTopCardId.entries.filter {
+                SleepCardCatalog.topCardSpec(it)?.supportedModes?.contains(DashboardCardDisplayMode.TREND) == true
+            }
+        val metricCards =
+            SleepMetricCardId.entries.filter {
+                SleepCardCatalog.metricCardSpec(it)?.supportedModes?.contains(DashboardCardDisplayMode.TREND) == true
+            }
+
+        assertEquals(listOf(SleepTopCardId.SLEEP_SCORE, SleepTopCardId.SLEEP_DURATION_GAUGE), topCards)
+        assertEquals(listOf(SleepMetricCardId.SLEEP_HR), metricCards)
     }
 
     @Test

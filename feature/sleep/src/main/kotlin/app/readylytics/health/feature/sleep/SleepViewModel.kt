@@ -7,9 +7,11 @@ import app.readylytics.health.core.model.domain.date.SelectedDateStore
 import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
 import app.readylytics.health.core.model.domain.sleep.SleepLayoutRepository
 import app.readylytics.health.core.model.domain.sync.ForegroundSyncGateway
+import app.readylytics.health.core.scoring.domain.dashboard.BuildMetricHistoriesUseCase
 import app.readylytics.health.core.scoring.domain.scoring.CircadianConsistencyRepository
 import app.readylytics.health.core.scoring.domain.scoring.CircadianConsistencyResult
 import app.readylytics.health.core.ui.common.TimeRange
+import app.readylytics.health.core.ui.components.metriccard.toCardHistories
 import app.readylytics.health.feature.sleep.usecase.ObserveSleepDayUseCase
 import app.readylytics.health.feature.sleep.usecase.SleepDay
 import app.readylytics.health.feature.sleep.usecase.SleepDayRequest
@@ -36,6 +38,7 @@ class SleepViewModel
     @Inject
     constructor(
         private val observeSleepDay: ObserveSleepDayUseCase,
+        private val buildMetricHistories: BuildMetricHistoriesUseCase,
         private val circadianRepository: CircadianConsistencyRepository,
         sleepLayoutRepository: SleepLayoutRepository,
         private val settingsRepo: UserPreferencesReader,
@@ -72,9 +75,10 @@ class SleepViewModel
                 sleepScoringPrefsFlow,
             ) { date, range, prefs -> range to SleepDayRequest(date, trendDayCount = range.days, prefs = prefs) }
                 .flatMapLatest { (range, request) ->
-                    observeSleepDay(request)
-                        .map { day -> day.toUiState(request, range) }
-                        .distinctUntilChanged()
+                    combine(observeSleepDay(request), settingsRepo.userPreferences) { day, preferences ->
+                        val histories = buildMetricHistories(request.date, day.recentSummaries, preferences)
+                        day.toUiState(request, range).copy(cardHistories = histories.toCardHistories())
+                    }.distinctUntilChanged()
                 }.flowOn(defaultDispatcher)
 
         val uiState: StateFlow<SleepUiState> =
@@ -172,7 +176,11 @@ private fun SleepDay.toUiState(
                 summary = summary,
                 goalSleepHours = prefs.goalSleepHours,
             ),
-        yesterdaySleepScoreRounded = previousDaySummary?.sleepScore?.roundToInt(),
+        yesterdaySleepScoreRounded =
+            recentSummaries
+                .firstOrNull { it.date == request.date.minusDays(1) }
+                ?.sleepScore
+                ?.roundToInt(),
         sleepHrSamples = night.heartRate.points,
         sleepHrResolution = night.heartRate.resolution,
         sleepHrvSamples = night.hrvSamples,

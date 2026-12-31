@@ -1,4 +1,4 @@
-package app.readylytics.health.feature.dashboard.presentation
+package app.readylytics.health.core.scoring.domain.dashboard
 
 import app.readylytics.health.core.model.data.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.dashboard.CardId
@@ -7,23 +7,19 @@ import app.readylytics.health.core.model.domain.dashboard.DashboardCardDisplayMo
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.scoring.LoadSourceMode
 import app.readylytics.health.core.scoring.domain.cardio.TrainingStressBalanceCalculator
-import app.readylytics.health.core.ui.components.metriccard.HistoryScale
-import app.readylytics.health.feature.dashboard.usecase.LiveResidualFatigue
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDate
 
-class DashboardMetricHistoryFactoryTest {
-    private val factory = DashboardMetricHistoryFactory(TrainingStressBalanceCalculator())
+class BuildMetricHistoriesUseCaseTest {
+    private val buildHistories = BuildMetricHistoriesUseCase(TrainingStressBalanceCalculator())
     private val date = LocalDate.of(2026, 3, 10)
 
     private fun build(
         summaries: List<DailySummary>,
         preferences: UserPreferences = UserPreferences(),
         bodyTempBaseline: Float? = null,
-        live: LiveResidualFatigue = LiveResidualFatigue.NotApplicable,
-    ) = factory.build(date, summaries, preferences, bodyTempBaseline, live)
+    ) = buildHistories(date, summaries, preferences, bodyTempBaseline)
 
     @Test
     fun `series covers the seven days ending on the selected date with gaps as null`() {
@@ -45,7 +41,7 @@ class DashboardMetricHistoryFactoryTest {
         val offered =
             CardId.entries.filter {
                 DashboardCardCatalog
-                    .dashboardSpec(it)
+                    .spec(it)
                     ?.supportedModes
                     ?.contains(DashboardCardDisplayMode.TREND) == true
             }
@@ -54,13 +50,8 @@ class DashboardMetricHistoryFactoryTest {
     }
 
     @Test
-    fun `totals start at zero and measurements follow their data range`() {
-        val histories = build(emptyList())
-
-        assertEquals(HistoryScale.FROM_ZERO, histories.getValue(CardId.STEPS).scale)
-        assertEquals(HistoryScale.FROM_ZERO, histories.getValue(CardId.TSB).scale)
-        assertEquals(HistoryScale.DATA_RANGE, histories.getValue(CardId.WEIGHT).scale)
-        assertEquals(date, histories.getValue(CardId.WEIGHT).endDate)
+    fun `every series ends on the selected date`() {
+        assertEquals(setOf(date), build(emptyList()).values.map { it.endDate }.toSet())
     }
 
     @Test
@@ -121,17 +112,5 @@ class DashboardMetricHistoryFactoryTest {
         assertEquals(listOf(57f, null, 55f), reference(CardId.RESTING_HR))
         assertEquals(listOf(55f, null, 53f), reference(CardId.SLEEP_RHR))
         assertEquals(listOf(47f, null, 45f), reference(CardId.HRV))
-    }
-
-    @Test
-    fun `residual fatigue ends on the live value shown by the card`() {
-        val summaries = listOf(DailySummary(date = date, residualFatigue = 40f))
-
-        fun lastValue(live: LiveResidualFatigue) =
-            build(summaries, live = live).getValue(CardId.RESIDUAL_FATIGUE).values.last()
-
-        assertEquals(12f, lastValue(LiveResidualFatigue.Value(12f)))
-        assertNull(lastValue(LiveResidualFatigue.Unavailable))
-        assertEquals(40f, lastValue(LiveResidualFatigue.NotApplicable))
     }
 }

@@ -23,9 +23,10 @@ import app.readylytics.health.core.ui.components.ChartDefaults
 import app.readylytics.health.core.ui.components.LabeledPeriodAverage
 import app.readylytics.health.core.ui.components.PeriodAverageSummaryGroup
 import app.readylytics.health.core.ui.components.ScrollingDetailScaffold
+import app.readylytics.health.core.ui.components.metriccard.CardModeState
+import app.readylytics.health.core.ui.components.metriccard.ScaleMetricCard
 import app.readylytics.health.core.ui.components.metriccard.UniversalCardDisplayMode
 import app.readylytics.health.feature.vitals.R
-import app.readylytics.health.feature.vitals.UniversalVitalsMetricCard
 import app.readylytics.health.feature.vitals.common.DetailCardRow
 import app.readylytics.health.feature.vitals.common.DetailTrendSection
 import app.readylytics.health.feature.vitals.common.computeBloodPressureDelta
@@ -116,7 +117,7 @@ private fun BloodPressureCards(uiState: BloodPressureDetailUiState) {
         if (uiState.isLoading) {
             repeat(2) { ScoreDialSkeleton(modifier = Modifier.weight(1f)) }
         } else {
-            UniversalVitalsMetricCard(
+            ScaleMetricCard(
                 modifier = Modifier.weight(1f),
                 title = stringResource(R.string.label_systolic),
                 rawValue = uiState.latestSystolic?.toFloat(),
@@ -124,7 +125,7 @@ private fun BloodPressureCards(uiState: BloodPressureDetailUiState) {
                     uiState.latestSystolic?.toString() ?: stringResource(CoreUiR.string.metric_value_unavailable),
                 unitText = stringResource(CoreUiR.string.unit_mmHg),
                 maxValue = 200f,
-                requestedMode = UniversalCardDisplayMode.GAUGE,
+                modeState = CardModeState.fixed(UniversalCardDisplayMode.GAUGE),
                 status = uiState.systolicStatus,
                 secondaryText =
                     computeBloodPressureDelta(
@@ -133,7 +134,7 @@ private fun BloodPressureCards(uiState: BloodPressureDetailUiState) {
                     )?.let { formatBloodPressureDelta(it) },
                 tooltip = stringResource(R.string.tooltip_blood_pressure_systolic),
             )
-            UniversalVitalsMetricCard(
+            ScaleMetricCard(
                 modifier = Modifier.weight(1f),
                 title = stringResource(R.string.label_diastolic),
                 rawValue = uiState.latestDiastolic?.toFloat(),
@@ -141,7 +142,7 @@ private fun BloodPressureCards(uiState: BloodPressureDetailUiState) {
                     uiState.latestDiastolic?.toString() ?: stringResource(CoreUiR.string.metric_value_unavailable),
                 unitText = stringResource(CoreUiR.string.unit_mmHg),
                 maxValue = 120f,
-                requestedMode = UniversalCardDisplayMode.GAUGE,
+                modeState = CardModeState.fixed(UniversalCardDisplayMode.GAUGE),
                 status = uiState.diastolicStatus,
                 secondaryText =
                     computeBloodPressureDelta(

@@ -66,12 +66,12 @@ private fun ConfigurableMetricCard(
         isLoading = ctx.isLoading,
         skeleton = skeleton,
         content = {
-            val spec = DashboardCardCatalog.dashboardSpec(cardId)
+            val spec = DashboardCardCatalog.spec(cardId)
             if (presentation != null && spec != null) {
                 UniversalMetricCard(
                     presentation = presentation,
                     specification = spec.toUniversalSpec(cardId.usesDeltaPill()),
-                    requestedMode = DashboardCardCatalog.dashboardRequestedMode(configuration).toUniversalMode(),
+                    requestedMode = DashboardCardCatalog.requestedMode(configuration).toUniversalMode(),
                     isEditing = ctx.isEditing,
                     onModeSelected = { mode -> ctx.onCardDisplayModeChanged(cardId, mode.toDashboardMode()) },
                     onClick = if (ctx.isEditing) null else onClick,
@@ -93,8 +93,8 @@ private fun DashboardStepsCard(
         isLoading = ctx.isLoading,
         skeleton = { MetricCardSkeleton() },
         content = {
-            val spec = DashboardCardCatalog.dashboardSpec(CardId.STEPS) ?: return@CardLoader
-            val mode = DashboardCardCatalog.dashboardRequestedMode(configuration)
+            val spec = DashboardCardCatalog.spec(CardId.STEPS) ?: return@CardLoader
+            val mode = DashboardCardCatalog.requestedMode(configuration)
             val menu: @Composable () -> Unit = {
                 UniversalDisplayModeMenu(
                     specification = spec.toUniversalSpec(usesDeltaPill = false),

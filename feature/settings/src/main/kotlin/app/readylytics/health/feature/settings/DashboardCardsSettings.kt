@@ -29,6 +29,7 @@ import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.dashboard.DashboardCardDisplayMode
 import app.readylytics.health.core.ui.components.DropdownPreferenceItem
 import app.readylytics.health.core.ui.components.SectionHeader
+import app.readylytics.health.core.ui.components.displayModeLabels
 
 @Composable
 fun DashboardCardsSettingsSection(
@@ -36,7 +37,7 @@ fun DashboardCardsSettingsSection(
     onEvent: (SettingsEvent) -> Unit,
 ) {
     var selectedMode by remember(uiState.currentGlobalMode) { mutableStateOf(uiState.currentGlobalMode) }
-    val modeLabels = dashboardCardDisplayModeLabels()
+    val modeLabels = displayModeLabels()
 
     Column {
         SectionHeader(stringResource(R.string.dashboard_cards_section_header))
@@ -51,6 +52,8 @@ fun DashboardCardsSettingsSection(
                         DashboardCardDisplayMode.VALUE,
                         DashboardCardDisplayMode.GAUGE,
                         DashboardCardDisplayMode.BAR,
+                        DashboardCardDisplayMode.TREND,
+                        DashboardCardDisplayMode.DAILY_BARS,
                     ),
                 onOptionSelected = { selectedMode = it },
                 optionLabel = { modeLabels.getValue(it) },
@@ -114,14 +117,6 @@ private fun DashboardGlobalModeApplyResetRow(
         }
     }
 }
-
-@Composable
-private fun dashboardCardDisplayModeLabels(): Map<DashboardCardDisplayMode, String> =
-    mapOf(
-        DashboardCardDisplayMode.GAUGE to stringResource(R.string.dashboard_cards_mode_gauge),
-        DashboardCardDisplayMode.BAR to stringResource(R.string.dashboard_cards_mode_bar),
-        DashboardCardDisplayMode.VALUE to stringResource(R.string.dashboard_cards_mode_value),
-    )
 
 @Composable
 private fun GlobalDisplayModeConfirmDialog(

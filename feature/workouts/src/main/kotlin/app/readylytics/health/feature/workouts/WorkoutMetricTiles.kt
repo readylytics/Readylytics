@@ -10,6 +10,7 @@ import app.readylytics.health.core.model.domain.repository.WorkoutData
 import app.readylytics.health.core.model.domain.util.PaceSpeedCalculator
 import app.readylytics.health.core.model.domain.util.UnitConverter
 import app.readylytics.health.core.scoring.domain.scoring.WorkoutLoadClassification
+import app.readylytics.health.core.ui.components.metriccard.ScaleMetricCard
 import app.readylytics.health.feature.workouts.R
 import kotlin.math.roundToInt
 
@@ -19,7 +20,7 @@ fun TrainingLoadTile(
     workout: WorkoutData,
     modifier: Modifier = Modifier,
 ) {
-    UniversalWorkoutMetricCard(
+    ScaleMetricCard(
         title = stringResource(R.string.workout_metric_training_load),
         valueText = (computedTrimp ?: MetricFormatter.roundTrimp(workout.trimp)).toString(),
         secondaryText = stringResource(R.string.workout_metric_trimp),
@@ -34,7 +35,7 @@ fun AvgPulseTile(
     workout: WorkoutData,
     modifier: Modifier = Modifier,
 ) {
-    UniversalWorkoutMetricCard(
+    ScaleMetricCard(
         title = stringResource(R.string.workout_metric_avg_pulse),
         valueText =
             if (workout.avgHr >
@@ -57,7 +58,7 @@ fun GainedStrainTile(
     gainedStrainDisplay: String,
     modifier: Modifier = Modifier,
 ) {
-    UniversalWorkoutMetricCard(
+    ScaleMetricCard(
         title = stringResource(R.string.workout_metric_gained_strain),
         valueText =
             gainedStrain?.let { gainedStrainDisplay } ?: stringResource(
@@ -75,7 +76,7 @@ fun RasTile(
     ras: Float?,
     modifier: Modifier = Modifier,
 ) {
-    UniversalWorkoutMetricCard(
+    ScaleMetricCard(
         title = stringResource(R.string.workout_metric_ras),
         valueText = MetricFormatter.formatRas(ras),
         secondaryText = stringResource(R.string.workout_metric_points),
@@ -90,7 +91,7 @@ fun OverallLoadTile(
     classification: WorkoutLoadClassification?,
     modifier: Modifier = Modifier,
 ) {
-    UniversalWorkoutMetricCard(
+    ScaleMetricCard(
         title = stringResource(R.string.workout_metric_overall_load),
         valueText =
             classification
@@ -113,7 +114,7 @@ fun IntensityTile(
     classification: WorkoutLoadClassification?,
     modifier: Modifier = Modifier,
 ) {
-    UniversalWorkoutMetricCard(
+    ScaleMetricCard(
         title = stringResource(R.string.workout_metric_intensity),
         valueText =
             classification
@@ -139,7 +140,7 @@ fun DistanceTile(
 ) {
     val distanceParts =
         workout.totalDistanceMeters?.let { UnitConverter.distanceParts(it, unitSystem) }
-    UniversalWorkoutMetricCard(
+    ScaleMetricCard(
         title = stringResource(R.string.workout_metric_distance),
         valueText =
             distanceParts?.value
@@ -169,7 +170,7 @@ fun AvgPaceSpeedTile(
                 UnitConverter.speedParts(kmh, unitSystem)
             }
         }
-    UniversalWorkoutMetricCard(
+    ScaleMetricCard(
         title =
             if (isPace) {
                 stringResource(R.string.workout_metric_avg_pace)
@@ -199,7 +200,7 @@ fun ElevationGainTile(
 ) {
     val elevationParts =
         elevationGainMeters?.let { UnitConverter.elevationParts(it, unitSystem) }
-    UniversalWorkoutMetricCard(
+    ScaleMetricCard(
         title = stringResource(R.string.workout_metric_elevation_gain),
         valueText =
             elevationParts?.value

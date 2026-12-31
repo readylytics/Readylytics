@@ -32,6 +32,10 @@ class DashboardCardCatalogTest {
             CardId.TRAINING_READINESS to DashboardCardDisplayMode.GAUGE,
         )
 
+    private val dialModes =
+        listOf(DashboardCardDisplayMode.GAUGE, DashboardCardDisplayMode.BAR, DashboardCardDisplayMode.VALUE)
+    private val historyModes = listOf(DashboardCardDisplayMode.TREND, DashboardCardDisplayMode.DAILY_BARS)
+
     @Test
     fun `catalog has correct legacy defaults and supported modes`() {
         expectedDefaults.forEach { (cardId, defaultMode) ->
@@ -44,37 +48,24 @@ class DashboardCardCatalogTest {
                     assertEquals(listOf(DashboardCardDisplayMode.VALUE), spec.supportedModes)
                 }
                 CardId.STEPS -> {
-                    assertEquals(listOf(DashboardCardDisplayMode.BAR), spec.supportedModes)
+                    assertEquals(listOf(DashboardCardDisplayMode.BAR) + historyModes, spec.supportedModes)
+                }
+                CardId.CIRCADIAN_CONSISTENCY, CardId.SLEEP_EFFICIENCY -> {
+                    assertEquals(dialModes, spec.supportedModes)
                 }
                 else -> {
-                    assertEquals(
-                        listOf(
-                            DashboardCardDisplayMode.GAUGE,
-                            DashboardCardDisplayMode.BAR,
-                            DashboardCardDisplayMode.VALUE,
-                        ),
-                        spec.supportedModes,
-                    )
+                    assertEquals(dialModes + historyModes, spec.supportedModes)
                 }
             }
         }
     }
 
     @Test
-    fun `history modes are offered on the dashboard only`() {
+    fun `history modes are offered on every tab that shows the card`() {
         val config = CardConfiguration(CardId.HRV, requestedDisplayMode = DashboardCardDisplayMode.TREND)
 
-        assertEquals(DashboardCardDisplayMode.TREND, DashboardCardCatalog.dashboardRequestedMode(config))
-        assertEquals(DashboardCardDisplayMode.VALUE, DashboardCardCatalog.requestedMode(config))
-        assertEquals(DashboardCardDisplayMode.VALUE, DashboardCardCatalog.workoutsRequestedMode(config))
-    }
-
-    @Test
-    fun `dashboard steps switches between bar, trend and daily bars`() {
-        assertEquals(
-            listOf(DashboardCardDisplayMode.BAR, DashboardCardDisplayMode.TREND, DashboardCardDisplayMode.DAILY_BARS),
-            DashboardCardCatalog.dashboardSpec(CardId.STEPS)?.supportedModes,
-        )
+        assertEquals(DashboardCardDisplayMode.TREND, DashboardCardCatalog.requestedMode(config))
+        assertEquals(DashboardCardDisplayMode.TREND, DashboardCardCatalog.workoutsRequestedMode(config))
     }
 
     @Test
@@ -85,7 +76,7 @@ class DashboardCardCatalogTest {
             CardId.HEART_RATE,
             CardId.BLOOD_PRESSURE,
         ).forEach { cardId ->
-            val modes = DashboardCardCatalog.dashboardSpec(cardId)!!.supportedModes
+            val modes = DashboardCardCatalog.spec(cardId)!!.supportedModes
             assertFalse(DashboardCardDisplayMode.TREND in modes)
             assertFalse(DashboardCardDisplayMode.DAILY_BARS in modes)
         }
@@ -210,19 +201,13 @@ class DashboardCardCatalogTest {
         val spec = DashboardCardCatalog.spec(CardId.RESIDUAL_FATIGUE)
         assertNotNull(spec)
         assertEquals(DashboardCardDisplayMode.GAUGE, spec?.legacyDefaultMode)
-        assertEquals(
-            listOf(DashboardCardDisplayMode.GAUGE, DashboardCardDisplayMode.BAR, DashboardCardDisplayMode.VALUE),
-            spec?.supportedModes,
-        )
+        assertEquals(dialModes + historyModes, spec?.supportedModes)
     }
 
     @Test
     fun `training readiness dashboard card is default hidden and supports readiness display modes`() {
-        val allModes =
-            listOf(DashboardCardDisplayMode.GAUGE, DashboardCardDisplayMode.BAR, DashboardCardDisplayMode.VALUE)
-
         assertEquals(
-            ModeSpec(DashboardCardDisplayMode.GAUGE, allModes),
+            ModeSpec(DashboardCardDisplayMode.GAUGE, dialModes + historyModes),
             DashboardCardCatalog.spec(CardId.TRAINING_READINESS),
         )
         assertFalse(
@@ -249,7 +234,7 @@ class DashboardCardCatalogTest {
             listOf(DashboardCardDisplayMode.VALUE),
             DashboardCardCatalog.workoutsSpec(CardId.RAS_DAILY)?.supportedModes,
         )
-        assertEquals(3, DashboardCardCatalog.spec(CardId.RAS_DAILY)?.supportedModes?.size)
+        assertEquals(dialModes + historyModes, DashboardCardCatalog.spec(CardId.RAS_DAILY)?.supportedModes)
         assertEquals(
             DashboardCardCatalog.spec(CardId.STRAIN_RATIO),
             DashboardCardCatalog.workoutsSpec(CardId.STRAIN_RATIO),

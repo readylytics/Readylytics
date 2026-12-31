@@ -2,6 +2,7 @@ package app.readylytics.health.feature.sleep
 
 import androidx.compose.runtime.Immutable
 import app.readylytics.health.core.model.data.preferences.SettingsDefaults
+import app.readylytics.health.core.model.domain.dashboard.CardId
 import app.readylytics.health.core.model.domain.model.DailyMetrics
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.repository.HeartRateRecordData
@@ -16,6 +17,7 @@ import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepTrendDay
 import app.readylytics.health.core.ui.common.DailyDataPoint
 import app.readylytics.health.core.ui.common.PeriodAverageSummary
 import app.readylytics.health.core.ui.common.TimeRange
+import app.readylytics.health.core.ui.components.metriccard.UniversalMetricHistory
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -51,6 +53,7 @@ data class SleepUiState(
             goalSleepHours = SettingsDefaults.GOAL_SLEEP_HOURS,
         ),
     val yesterdaySleepScoreRounded: Int? = null,
+    val cardHistories: Map<CardId, UniversalMetricHistory> = emptyMap(),
     val sleepTopCardConfigurations: List<SleepTopCardConfiguration> = SettingsDefaults.DEFAULT_SLEEP_TOP_CARDS,
     val isManagingSleepTopCards: Boolean = false,
     val sleepChartConfigurations: List<SleepChartConfiguration> = SettingsDefaults.DEFAULT_SLEEP_CHARTS,

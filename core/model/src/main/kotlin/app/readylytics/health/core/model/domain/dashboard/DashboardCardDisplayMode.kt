@@ -24,7 +24,7 @@ enum class DashboardCardDisplayMode {
     BAR,
     VALUE,
 
-    /** Line over the last days. Only offered by [DashboardCardCatalog.dashboardSpec]. */
+    /** Line over the last days. Only offered by cards that keep a value per day. */
     TREND,
 
     /** One bar per day over the same days as [TREND], offered by the same cards. */

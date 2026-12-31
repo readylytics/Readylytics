@@ -1,5 +1,6 @@
 package app.readylytics.health.feature.workouts
 
+import app.readylytics.health.core.scoring.domain.dashboard.BuildMetricHistoriesUseCase
 import app.readylytics.health.core.scoring.domain.scoring.GenerateResidualFatigueCurveUseCase
 import app.readylytics.health.core.scoring.domain.scoring.GetWorkoutDisplayMetricsUseCase
 import app.readylytics.health.core.scoring.domain.workouts.weekly.ComputeWeeklyTrainingStatsUseCase
@@ -16,4 +17,5 @@ class WorkoutsUseCases
         val computeWeeklyTrainingStats: ComputeWeeklyTrainingStatsUseCase,
         val generateResidualFatigueCurve: GenerateResidualFatigueCurveUseCase,
         val distancePermissionGate: WorkoutsDistancePermissionGate,
+        val buildMetricHistories: BuildMetricHistoriesUseCase,
     )

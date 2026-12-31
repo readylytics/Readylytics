@@ -25,9 +25,10 @@ import app.readylytics.health.core.ui.common.resolveOrNull
 import app.readylytics.health.core.ui.components.ChartDefaults
 import app.readylytics.health.core.ui.components.ScrollingDetailScaffold
 import app.readylytics.health.core.ui.components.TrendChart
+import app.readylytics.health.core.ui.components.metriccard.CardModeState
+import app.readylytics.health.core.ui.components.metriccard.ScaleMetricCard
 import app.readylytics.health.core.ui.components.metriccard.UniversalCardDisplayMode
 import app.readylytics.health.feature.vitals.R
-import app.readylytics.health.feature.vitals.UniversalVitalsMetricCard
 import app.readylytics.health.feature.vitals.common.DetailCardRow
 import app.readylytics.health.feature.vitals.common.DetailTrendSection
 import java.util.Locale
@@ -145,10 +146,10 @@ private fun WeightCard(
     modifier: Modifier = Modifier,
 ) {
     val unitLabel = stringResource(uiState.unitSystem.weightUnitRes)
-    UniversalVitalsMetricCard(
+    ScaleMetricCard(
         modifier = modifier,
         title = stringResource(R.string.label_weight_unit_format, unitLabel),
-        requestedMode = UniversalCardDisplayMode.GAUGE,
+        modeState = CardModeState.fixed(UniversalCardDisplayMode.GAUGE),
         rawValue = uiState.latestWeight,
         valueText = uiState.weightDisplay ?: stringResource(CoreUiR.string.metric_value_unavailable),
         unitText = unitLabel,
@@ -169,10 +170,10 @@ private fun BmiCard(
     uiState: WeightDetailUiState,
     modifier: Modifier = Modifier,
 ) {
-    UniversalVitalsMetricCard(
+    ScaleMetricCard(
         modifier = modifier,
         title = stringResource(R.string.label_bmi),
-        requestedMode = UniversalCardDisplayMode.GAUGE,
+        modeState = CardModeState.fixed(UniversalCardDisplayMode.GAUGE),
         rawValue = uiState.bmi,
         valueText = uiState.bmiDisplay ?: stringResource(CoreUiR.string.metric_value_unavailable),
         maxValue = MAX_BMI,

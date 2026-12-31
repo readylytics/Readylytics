@@ -74,6 +74,11 @@ fun DisplayModeDropdownSelector(
     }
 }
 
+/** Labels of all display modes, for pickers whose option label can't be composable. */
+@Composable
+fun displayModeLabels(): Map<DashboardCardDisplayMode, String> =
+    DashboardCardDisplayMode.entries.associateWith { modeLabel(it) }
+
 @Composable
 private fun modeLabel(mode: DashboardCardDisplayMode): String =
     when (mode) {

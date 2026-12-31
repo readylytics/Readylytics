@@ -22,9 +22,10 @@ import app.readylytics.health.core.ui.common.resolveOrNull
 import app.readylytics.health.core.ui.components.ChartDefaults
 import app.readylytics.health.core.ui.components.ScrollingDetailScaffold
 import app.readylytics.health.core.ui.components.TrendChart
+import app.readylytics.health.core.ui.components.metriccard.CardModeState
+import app.readylytics.health.core.ui.components.metriccard.ScaleMetricCard
 import app.readylytics.health.core.ui.components.metriccard.UniversalCardDisplayMode
 import app.readylytics.health.feature.vitals.R
-import app.readylytics.health.feature.vitals.UniversalVitalsMetricCard
 import app.readylytics.health.feature.vitals.common.DetailTrendSection
 import app.readylytics.health.feature.vitals.common.detailCardPadding
 import app.readylytics.health.core.ui.R as CoreUiR
@@ -114,11 +115,10 @@ private fun BodyFatCard(uiState: BodyFatDetailUiState) {
         return
     }
     if (uiState.referenceAxisMaximum <= 0f) return
-    UniversalVitalsMetricCard(
+    ScaleMetricCard(
         modifier = Modifier.detailCardPadding(),
         title = stringResource(R.string.label_body_fat),
-        supportedModes = listOf(UniversalCardDisplayMode.GAUGE),
-        requestedMode = UniversalCardDisplayMode.GAUGE,
+        modeState = CardModeState.fixed(UniversalCardDisplayMode.GAUGE),
         rawValue = uiState.latestBodyFat,
         valueText = uiState.bodyFatDisplay ?: stringResource(CoreUiR.string.metric_value_unavailable),
         unitText = stringResource(CoreUiR.string.unit_percent),

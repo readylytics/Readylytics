@@ -120,9 +120,6 @@
 <string name="dashboard_cards_global_mode_reset">Reset</string>
 <string name="dashboard_cards_global_mode_desc">Sets the display mode for every dashboard and Vitals card at once. Cards
         that don\'t support the chosen mode keep their current mode.</string>
-<string name="dashboard_cards_mode_gauge">Gauge</string>
-<string name="dashboard_cards_mode_bar">Bar</string>
-<string name="dashboard_cards_mode_value">Value</string>
 <string name="dashboard_cards_override_dialog_title">Override custom card settings?</string>
 <string name="dashboard_cards_override_dialog_apply_body">This replaces any display mode you\'ve set for individual
         dashboard or Vitals cards.</string>

@@ -13,9 +13,12 @@ import app.readylytics.health.core.ui.common.DeltaDirection
 import app.readylytics.health.core.ui.common.assessDeltaOutcome
 import app.readylytics.health.core.ui.common.formatRoundedScoreDelta
 import app.readylytics.health.core.ui.common.resolveOrNull
-import app.readylytics.health.core.ui.components.metriccard.toDashboardMode
-import app.readylytics.health.core.ui.components.metriccard.toUniversalMode
+import app.readylytics.health.core.ui.components.metriccard.CardModeState
+import app.readylytics.health.core.ui.components.metriccard.ScaleMetricCard
+import app.readylytics.health.core.ui.components.metriccard.cardModeState
 import app.readylytics.health.core.ui.R as CoreUiR
+
+private typealias WorkoutsModeState = (CardConfiguration) -> CardModeState
 
 private const val MIN_VISIBLE_STRAIN_INCREASE = 0.005f
 
@@ -23,10 +26,19 @@ fun buildWorkoutsCardDataMap(
     uiState: WorkoutsUiState,
     isEditing: Boolean,
     onWorkoutsCardDisplayModeChanged: (CardId, DashboardCardDisplayMode) -> Unit = { _, _ -> },
-): Map<CardId, @Composable (CardConfiguration) -> Unit> =
-    mapOf(
-        CardId.STRAIN_RATIO to strainRatioCardContent(uiState, isEditing, onWorkoutsCardDisplayModeChanged),
-        CardId.READINESS to readinessCardContent(uiState, isEditing, onWorkoutsCardDisplayModeChanged),
+): Map<CardId, @Composable (CardConfiguration) -> Unit> {
+    val modeState: WorkoutsModeState = { configuration ->
+        cardModeState(
+            spec = DashboardCardCatalog.workoutsSpec(configuration.cardId),
+            requested = DashboardCardCatalog.workoutsRequestedMode(configuration),
+            isEditing = isEditing,
+            history = uiState.cardHistories[configuration.cardId],
+            onModeSelected = { onWorkoutsCardDisplayModeChanged(configuration.cardId, it) },
+        )
+    }
+    return mapOf(
+        CardId.STRAIN_RATIO to strainRatioCardContent(uiState, modeState),
+        CardId.READINESS to readinessCardContent(uiState, modeState),
         // Always the weekly breakdown card: RAS on Workouts is pinned to VALUE and ignores
         // global/per-card display modes (see DashboardCardCatalog.workoutsSpec).
         CardId.RAS_DAILY to {
@@ -36,39 +48,30 @@ fun buildWorkoutsCardDataMap(
             )
         },
     )
+}
 
 private fun strainRatioCardContent(
     uiState: WorkoutsUiState,
-    isEditing: Boolean,
-    onWorkoutsCardDisplayModeChanged: (CardId, DashboardCardDisplayMode) -> Unit,
+    modeState: WorkoutsModeState,
 ): @Composable (CardConfiguration) -> Unit =
     { configuration ->
-        val spec = DashboardCardCatalog.spec(CardId.STRAIN_RATIO)
-        if (spec != null) {
-            val strainRatio = uiState.latestMetrics?.strainRatioRaw
-            val strainStatus = strainRatio?.strainRatioStatus() ?: MetricStatus.CALIBRATING
-            val requestedMode = DashboardCardCatalog.requestedMode(configuration)
-            val strainDelta = strainDeltaText(uiState.todayStrainIncrease)
-            UniversalWorkoutMetricCard(
-                title = stringResource(CardId.STRAIN_RATIO.displayNameResId),
-                rawValue = strainRatio,
-                maxValue = 2.0f,
-                valueText =
-                    uiState.latestMetrics?.strainRatioDisplay ?: stringResource(
-                        CoreUiR.string.metric_value_unavailable,
-                    ),
-                unitText = "",
-                status = strainStatus,
-                secondaryText = strainDelta,
-                tooltip = stringResource(CoreUiR.string.tooltip_strain_ratio),
-                mode = requestedMode.toUniversalMode(),
-                supportedModes = spec.supportedModes.map { it.toUniversalMode() },
-                isEditing = isEditing,
-                onModeSelected = { mode ->
-                    onWorkoutsCardDisplayModeChanged(CardId.STRAIN_RATIO, mode.toDashboardMode())
-                },
-            )
-        }
+        val strainRatio = uiState.latestMetrics?.strainRatioRaw
+        val strainStatus = strainRatio?.strainRatioStatus() ?: MetricStatus.CALIBRATING
+        val strainDelta = strainDeltaText(uiState.todayStrainIncrease)
+        ScaleMetricCard(
+            title = stringResource(CardId.STRAIN_RATIO.displayNameResId),
+            rawValue = strainRatio,
+            maxValue = 2.0f,
+            valueText =
+                uiState.latestMetrics?.strainRatioDisplay ?: stringResource(
+                    CoreUiR.string.metric_value_unavailable,
+                ),
+            unitText = "",
+            status = strainStatus,
+            secondaryText = strainDelta,
+            tooltip = stringResource(CoreUiR.string.tooltip_strain_ratio),
+            modeState = modeState(configuration),
+        )
     }
 
 @Composable
@@ -86,43 +89,35 @@ private fun strainDeltaText(increase: Float?): String? =
 
 private fun readinessCardContent(
     uiState: WorkoutsUiState,
-    isEditing: Boolean,
-    onWorkoutsCardDisplayModeChanged: (CardId, DashboardCardDisplayMode) -> Unit,
+    modeState: WorkoutsModeState,
 ): @Composable (CardConfiguration) -> Unit =
     { configuration ->
-        val spec = DashboardCardCatalog.spec(CardId.READINESS)
-        if (spec != null) {
-            val readinessVal = uiState.latestMetrics?.readinessRounded?.toFloat()
-            val readinessStatus = readinessStatus(readinessVal)
-            val requestedMode = DashboardCardCatalog.requestedMode(configuration)
-            val readinessDelta =
-                formatRoundedScoreDelta(
+        val readinessVal = uiState.latestMetrics?.readinessRounded?.toFloat()
+        val readinessStatus = readinessStatus(readinessVal)
+        val readinessDelta =
+            formatRoundedScoreDelta(
+                currentRounded = uiState.latestMetrics?.readinessRounded,
+                previousRounded = uiState.yesterdayReadiness?.toInt(),
+            ).resolveOrNull()
+        ScaleMetricCard(
+            title = stringResource(CardId.READINESS.displayNameResId),
+            rawValue = readinessVal,
+            maxValue = 100f,
+            valueText =
+                uiState.latestMetrics?.readinessRounded?.toString()
+                    ?: stringResource(CoreUiR.string.metric_value_unavailable),
+            unitText = "",
+            status = readinessStatus,
+            secondaryText = readinessDelta,
+            deltaOutcome =
+                assessDeltaOutcome(
                     currentRounded = uiState.latestMetrics?.readinessRounded,
                     previousRounded = uiState.yesterdayReadiness?.toInt(),
-                ).resolveOrNull()
-            UniversalWorkoutMetricCard(
-                title = stringResource(CardId.READINESS.displayNameResId),
-                rawValue = readinessVal,
-                maxValue = 100f,
-                valueText =
-                    uiState.latestMetrics?.readinessRounded?.toString()
-                        ?: stringResource(CoreUiR.string.metric_value_unavailable),
-                unitText = "",
-                status = readinessStatus,
-                secondaryText = readinessDelta,
-                deltaOutcome =
-                    assessDeltaOutcome(
-                        currentRounded = uiState.latestMetrics?.readinessRounded,
-                        previousRounded = uiState.yesterdayReadiness?.toInt(),
-                        direction = DeltaDirection.HIGHER_IS_BETTER,
-                    ),
-                tooltip = stringResource(CoreUiR.string.tooltip_readiness),
-                mode = requestedMode.toUniversalMode(),
-                supportedModes = spec.supportedModes.map { it.toUniversalMode() },
-                isEditing = isEditing,
-                onModeSelected = { mode -> onWorkoutsCardDisplayModeChanged(CardId.READINESS, mode.toDashboardMode()) },
-            )
-        }
+                    direction = DeltaDirection.HIGHER_IS_BETTER,
+                ),
+            tooltip = stringResource(CoreUiR.string.tooltip_readiness),
+            modeState = modeState(configuration),
+        )
     }
 
 private fun readinessStatus(readiness: Float?): MetricStatus =

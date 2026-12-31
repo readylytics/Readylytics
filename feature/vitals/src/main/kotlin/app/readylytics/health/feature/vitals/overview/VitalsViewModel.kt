@@ -10,7 +10,9 @@ import app.readylytics.health.core.model.domain.preferences.scoringZone
 import app.readylytics.health.core.model.domain.repository.HealthConnectPermissionChecker
 import app.readylytics.health.core.model.domain.sync.ForegroundSyncGateway
 import app.readylytics.health.core.model.domain.vitals.VitalsLayoutRepository
+import app.readylytics.health.core.scoring.domain.dashboard.BuildMetricHistoriesUseCase
 import app.readylytics.health.core.ui.common.TimeRange
+import app.readylytics.health.core.ui.components.metriccard.toCardHistories
 import app.readylytics.health.feature.vitals.usecase.ObserveVitalsOverviewUseCase
 import app.readylytics.health.feature.vitals.usecase.VitalsChartPreferences
 import app.readylytics.health.feature.vitals.usecase.VitalsHistory
@@ -39,6 +41,8 @@ private data class VitalsSelection(
 
 private data class VitalsContentState(
     val latestSummary: DailySummary?,
+    /** The stored summaries of the chart range, which always covers the card charts. */
+    val summaries: List<DailySummary>,
     val chartSeries: VitalsChartSeries,
     val selection: VitalsSelection,
     val rangeStartMs: Long,
@@ -49,6 +53,7 @@ class VitalsViewModel
     @Inject
     constructor(
         private val observeVitalsOverview: ObserveVitalsOverviewUseCase,
+        private val buildMetricHistories: BuildMetricHistoriesUseCase,
         private val selectedDateRepository: SelectedDateStore,
         private val foregroundSyncController: ForegroundSyncGateway,
         private val savedStateHandle: SavedStateHandle,
@@ -108,6 +113,7 @@ class VitalsViewModel
                 layout.cardStateFlow,
                 layout.chartStateFlow,
             ) { content, inputs, isSyncing, cardState, chartState ->
+                val bodyTempBaseline = inputs.bodyTemperatureBaseline.valueFor(content.selection.date)
                 VitalsUiState(
                     latestSummary = content.latestSummary,
                     chartSeries = content.chartSeries,
@@ -116,9 +122,15 @@ class VitalsViewModel
                             metrics = inputs.metrics.valueFor(content.selection.date),
                             summary = content.latestSummary,
                             prefs = inputs.preferences,
-                            bodyTemperatureBaselineCelsius =
-                                inputs.bodyTemperatureBaseline.valueFor(content.selection.date),
+                            bodyTemperatureBaselineCelsius = bodyTempBaseline,
                         ),
+                    cardHistories =
+                        buildMetricHistories(
+                            content.selection.date,
+                            content.summaries,
+                            inputs.preferences,
+                            bodyTempBaseline,
+                        ).toCardHistories(),
                     selectedRange = content.selection.range,
                     selectedDate = content.selection.date,
                     rangeStartMs = content.rangeStartMs,
@@ -179,6 +191,7 @@ private fun VitalsHistory.toContentState(
     chartPrefs: VitalsChartPreferences,
 ) = VitalsContentState(
     latestSummary = latestSummary,
+    summaries = summaries,
     chartSeries =
         buildVitalsChartSeries(
             summaries,
