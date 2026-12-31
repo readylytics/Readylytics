@@ -316,11 +316,11 @@ class DashboardScreenTest {
             )
         }
 
-        // Only HRV is catalog-configurable (Gauge/Bar/Value); Heart Rate, Blood Pressure, Steps
-        // and Insights must not contribute a selector.
+        // Steps and HRV are configurable on the dashboard; Heart Rate, Blood Pressure and Insights
+        // must not contribute a selector.
         composeRule
             .onAllNodesWithContentDescription("Change visualization style")
-            .assertCountEquals(1)
+            .assertCountEquals(2)
     }
 
     @Test
@@ -354,7 +354,8 @@ class DashboardScreenTest {
             )
         }
 
-        composeRule.onNodeWithContentDescription("Change visualization style").performClick()
+        // Selectors follow card order: Steps first, then HRV.
+        composeRule.onAllNodesWithContentDescription("Change visualization style")[1].performClick()
         composeRule.onNodeWithText("Bar").performClick()
 
         assertEquals(CardId.HRV, receivedCardId)
@@ -362,7 +363,7 @@ class DashboardScreenTest {
     }
 
     @Test
-    fun stepsAndInsights_remainFixedAndCustom_withNoSelector() {
+    fun stepsKeepsItsOwnCard_andInsightsHasNoSelector() {
         composeRule.setContent {
             DashboardScreen(
                 uiState = createConfigurableTestUiState(isManagingCards = true),
@@ -386,13 +387,13 @@ class DashboardScreenTest {
             )
         }
 
-        // Steps keeps its fixed full-width Bar (StepsCard); Insights keeps its bespoke content.
+        // Steps renders through its own full-width StepsCard; Insights keeps its bespoke content.
         composeRule.onNodeWithText("Daily Steps").assertIsDisplayed()
         composeRule.onNodeWithText("insights-content").assertIsDisplayed()
-        // Neither contributes a selector: exactly one exists (HRV's).
+        // Insights contributes no selector: only Steps and HRV have one.
         composeRule
             .onAllNodesWithContentDescription("Change visualization style")
-            .assertCountEquals(1)
+            .assertCountEquals(2)
     }
 
     @Test
