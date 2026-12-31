@@ -127,7 +127,7 @@ private fun DrawScope.drawDailyBars(
             if (isSelected) drawSelectedDot(fill, colors.dotColor)
         }
     }
-    geometry.referenceY?.let { drawReferenceLine(it, colors.contentColor.copy(alpha = REFERENCE_ALPHA)) }
+    drawReferenceLine(geometry.reference, colors.contentColor.copy(alpha = REFERENCE_ALPHA))
 }
 
 // A fill standing on the bottom is rounded only at its top: the track's own outline rounds its foot.

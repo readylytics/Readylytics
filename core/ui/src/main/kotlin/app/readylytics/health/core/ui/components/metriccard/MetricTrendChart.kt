@@ -41,27 +41,29 @@ fun MetricTrendChart(
         // Large font scales can leave no room for the chart; drawing then would spill over the text.
         if (size.height <= 2 * TREND_DOT_RADIUS.toPx()) return@Canvas
         val geometry = trendGeometry(history, size, TREND_DOT_RADIUS.toPx())
-        geometry.referenceY?.let { drawReferenceLine(it, referenceColor) }
+        drawReferenceLine(geometry.reference, referenceColor)
         geometry.runs.forEach { drawRun(it, lineColor) }
         geometry.selectedDay?.let { drawCircle(lineColor, TREND_DOT_RADIUS.toPx(), it) }
     }
 }
 
 internal fun DrawScope.drawReferenceLine(
-    y: Float,
+    points: List<Offset>,
     color: Color,
 ) {
+    if (points.isEmpty()) return
     val dash = REFERENCE_DASH_LENGTH.toPx()
-    drawLine(
+    drawPath(
+        path = smoothPath(points),
         color = color,
-        start = Offset(0f, y),
-        end = Offset(size.width, y),
-        strokeWidth = REFERENCE_WIDTH.toPx(),
-        pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
+        style =
+            Stroke(
+                width = REFERENCE_WIDTH.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
+            ),
     )
 }
 
-// Cubic segments with horizontal control points: smooth, and never overshooting a day's value.
 private fun DrawScope.drawRun(
     points: List<Offset>,
     color: Color,
@@ -70,10 +72,15 @@ private fun DrawScope.drawRun(
         drawCircle(color, TREND_LINE_WIDTH.toPx(), points.first())
         return
     }
-    val path = Path().apply { moveTo(points.first().x, points.first().y) }
-    points.zipWithNext { from, to ->
-        val middle = (from.x + to.x) / 2f
-        path.cubicTo(middle, from.y, middle, to.y, to.x, to.y)
-    }
-    drawPath(path, color, style = Stroke(width = TREND_LINE_WIDTH.toPx(), cap = StrokeCap.Round))
+    drawPath(smoothPath(points), color, style = Stroke(width = TREND_LINE_WIDTH.toPx(), cap = StrokeCap.Round))
 }
+
+// Cubic segments with horizontal control points: smooth, and never overshooting a day's value.
+private fun smoothPath(points: List<Offset>): Path =
+    Path().apply {
+        moveTo(points.first().x, points.first().y)
+        points.zipWithNext { from, to ->
+            val middle = (from.x + to.x) / 2f
+            cubicTo(middle, from.y, middle, to.y, to.x, to.y)
+        }
+    }

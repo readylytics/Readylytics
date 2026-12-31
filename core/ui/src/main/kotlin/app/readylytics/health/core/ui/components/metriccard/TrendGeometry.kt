@@ -7,10 +7,11 @@ import androidx.compose.ui.geometry.Size
  * Pixel positions of the Trend line of a [UniversalMetricHistory].
  *
  * @property runs consecutive days with data; a missing day ends a run, so it shows as a gap.
+ * @property reference points of the dashed reference line, see [referencePoints]; empty without one.
  */
 internal data class TrendGeometry(
     val runs: List<List<Offset>>,
-    val referenceY: Float?,
+    val reference: List<Offset>,
     val selectedDay: Offset?,
 )
 
@@ -19,8 +20,8 @@ internal fun trendGeometry(
     size: Size,
     inset: Float,
 ): TrendGeometry {
-    val bounds = listOfNotNull(history.reference) + history.values.filterNotNull()
-    if (bounds.isEmpty()) return TrendGeometry(emptyList(), null, null)
+    val bounds = history.reference.filterNotNull() + history.values.filterNotNull()
+    if (bounds.isEmpty()) return TrendGeometry(emptyList(), emptyList(), null)
     val low = bounds.min()
     val high = bounds.max()
     val span = maxOf(high - low, history.minimumSpan)
@@ -28,9 +29,11 @@ internal fun trendGeometry(
     val height = size.height - 2 * inset
     val stepX = (size.width - 2 * inset) / (history.values.size - 1).coerceAtLeast(1)
 
+    fun x(index: Int): Float = inset + index * stepX
+
     fun y(value: Float): Float = if (span > 0f) inset + height * (1f - (value - bottom) / span) else size.height / 2f
 
-    val points = history.values.mapIndexed { index, value -> value?.let { Offset(inset + index * stepX, y(it)) } }
+    val points = history.values.mapIndexed { index, value -> value?.let { Offset(x(index), y(it)) } }
     val runs = mutableListOf<List<Offset>>()
     var run = mutableListOf<Offset>()
     for (point in points + null) {
@@ -41,5 +44,5 @@ internal fun trendGeometry(
             run = mutableListOf()
         }
     }
-    return TrendGeometry(runs, history.reference?.let(::y), points.lastOrNull())
+    return TrendGeometry(runs, referencePoints(history.reference, size.width, ::x, ::y), points.lastOrNull())
 }

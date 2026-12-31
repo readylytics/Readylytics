@@ -83,22 +83,44 @@ class DashboardMetricHistoryFactoryTest {
     }
 
     @Test
-    fun `reference lines use the selected day's baseline and the goals`() {
+    fun `goals and the body temperature baseline are the same for every day`() {
         val histories =
             build(
-                summaries =
-                    listOf(
-                        DailySummary(date = date, rhrBpm = 55.4f, baselineCalculatedAtDate = date),
-                    ),
+                summaries = listOf(DailySummary(date = date.minusDays(1)), DailySummary(date = date)),
                 preferences = UserPreferences(stepGoal = 9000, goalSleepHours = 7.5f),
                 bodyTempBaseline = 36.5f,
             )
 
-        assertEquals(55f, histories.getValue(CardId.RESTING_HR).reference)
-        assertEquals(9000f, histories.getValue(CardId.STEPS).reference)
-        assertEquals(450f, histories.getValue(CardId.SLEEP_DURATION).reference)
-        assertEquals(36.5f, histories.getValue(CardId.BODY_TEMPERATURE).reference)
-        assertNull(histories.getValue(CardId.WEIGHT).reference)
+        fun reference(cardId: CardId) = histories.getValue(cardId).reference.filterNotNull()
+
+        assertEquals(listOf(9000f, 9000f), reference(CardId.STEPS))
+        assertEquals(listOf(450f, 450f), reference(CardId.SLEEP_DURATION))
+        assertEquals(listOf(36.5f, 36.5f), reference(CardId.BODY_TEMPERATURE))
+        assertEquals(emptyList<Float>(), reference(CardId.WEIGHT))
+    }
+
+    @Test
+    fun `personal baselines move with the day they were stored for`() {
+        fun day(
+            daysBack: Long,
+            baseline: Float,
+        ) = date.minusDays(daysBack).let {
+            DailySummary(
+                date = it,
+                rhrBpm = baseline,
+                sleepingHrBaselineBpm = baseline - 2f,
+                hrvBaseline = baseline.toInt() - 10,
+                baselineCalculatedAtDate = it,
+            )
+        }
+
+        val histories = build(listOf(day(2, 57f), day(0, 55f)))
+
+        fun reference(cardId: CardId) = histories.getValue(cardId).reference.takeLast(3)
+
+        assertEquals(listOf(57f, null, 55f), reference(CardId.RESTING_HR))
+        assertEquals(listOf(55f, null, 53f), reference(CardId.SLEEP_RHR))
+        assertEquals(listOf(47f, null, 45f), reference(CardId.HRV))
     }
 
     @Test

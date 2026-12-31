@@ -1,8 +1,8 @@
 package app.readylytics.health.core.ui.components.metriccard
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DailyBarGeometryTest {
@@ -20,10 +20,17 @@ class DailyBarGeometryTest {
 
     @Test
     fun `a goal above every value keeps the bars below its line`() {
-        val result = geometry(UniversalMetricHistory(listOf(5f), reference = 10f))
+        val result = geometry(UniversalMetricHistory(listOf(5f), reference = listOf(10f)))
 
-        assertEquals(0f, result.referenceY)
+        assertEquals(listOf(0f, 0f, 0f), result.reference.map { it.y })
         assertEquals(50f, result.fills.single()?.top)
+    }
+
+    @Test
+    fun `a moving reference passes through the centre of each day`() {
+        val line = geometry(UniversalMetricHistory(listOf(10f, 10f), reference = listOf(5f, 10f))).reference
+
+        assertEquals(listOf(Offset(0f, 50f), Offset(25f, 50f), Offset(75f, 0f), Offset(100f, 0f)), line)
     }
 
     @Test
@@ -59,6 +66,6 @@ class DailyBarGeometryTest {
 
         assertEquals(2, result.tracks.size)
         assertEquals(listOf(null, null), result.fills)
-        assertNull(result.referenceY)
+        assertEquals(emptyList<Offset>(), result.reference)
     }
 }
