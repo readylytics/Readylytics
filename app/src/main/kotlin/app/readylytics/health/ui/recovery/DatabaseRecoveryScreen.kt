@@ -170,7 +170,7 @@ private fun RecoveryActions(
         body = stringResource(R.string.recovery_recommended_body),
         titleColor = colors.primary,
     ) {
-        Button(onClick = onRestore, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = onRestore, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.recovery_restore_button))
         }
     }
@@ -182,6 +182,7 @@ private fun RecoveryActions(
     ) {
         OutlinedButton(
             onClick = onReset,
+            shapes = ButtonDefaults.shapes(),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.error),
             modifier = Modifier.fillMaxWidth(),
         ) {

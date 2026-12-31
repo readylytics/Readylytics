@@ -1,7 +1,6 @@
 package app.readylytics.health.core.ui.dashboard
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -17,6 +16,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -121,7 +121,11 @@ private fun NavIconButton(
     FilledIconButton(
         onClick = onClick,
         enabled = enabled,
-        shape = MaterialTheme.shapes.large,
+        shapes =
+            IconButtonDefaults.shapes(
+                shape = MaterialTheme.shapes.large,
+                pressedShape = MaterialTheme.shapes.small,
+            ),
         colors =
             IconButtonDefaults.filledIconButtonColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -184,12 +188,13 @@ private fun DateSwitcherPickerDialog(
                     }
                     onDismiss()
                 },
+                shapes = ButtonDefaults.shapes(),
             ) {
                 Text(stringResource(android.R.string.ok))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(android.R.string.cancel))
             }
         },
@@ -232,10 +237,11 @@ private fun DatePill(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
             AnimatedContent(
                 targetState = selectedDate,
                 transitionSpec = {
-                    fadeIn(animationSpec = tween(200)) togetherWith fadeOut(animationSpec = tween(200))
+                    fadeIn(fade) togetherWith fadeOut(fade)
                 },
                 label = "date_pill_content",
             ) { date ->

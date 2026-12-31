@@ -1,8 +1,6 @@
 package app.readylytics.health.ui.scaffold
 
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -10,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import app.readylytics.health.core.model.domain.sync.RecalcProgress
+import app.readylytics.health.core.ui.navigation.rememberScreenTransitions
 import app.readylytics.health.crashreport.GithubIssueIntentResult
 import app.readylytics.health.ui.navigation.TabDestination
 
@@ -73,28 +72,18 @@ fun MainNavHost(
     // the graph and every "Continue in background" would immediately bounce back to SyncProgress.
     val resyncScreenDismissed = rememberSaveable { mutableStateOf(false) }
 
+    val transitions = rememberScreenTransitions()
+
     NavHost(
         navController = navController,
         startDestination = TabDestination.Dashboard,
         modifier = modifier,
-        enterTransition = { calculateEnterTransition(this) },
-        exitTransition = { calculateExitTransition(this) },
-        popEnterTransition = {
-            fadeIn(animationSpec = tween(300)) +
-                slideIntoContainer(
-                    androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection.End,
-                    tween(300),
-                )
-        },
-        popExitTransition = {
-            fadeOut(animationSpec = tween(300)) +
-                slideOutOfContainer(
-                    androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection.End,
-                    tween(300),
-                )
-        },
-        predictivePopEnterTransition = { _: Int -> predictivePopEnter() },
-        predictivePopExitTransition = { _: Int -> predictivePopExit() },
+        enterTransition = { transitions.enterTransition(this) },
+        exitTransition = { transitions.exitTransition(this) },
+        popEnterTransition = { with(transitions) { slideIn(SlideDirection.End) } },
+        popExitTransition = { with(transitions) { slideOut(SlideDirection.End) } },
+        predictivePopEnterTransition = { transitions.predictivePopEnter() },
+        predictivePopExitTransition = { transitions.predictivePopExit() },
     ) {
         dashboardDestinations(navController)
         vitalsAndSleepDestinations(navController)

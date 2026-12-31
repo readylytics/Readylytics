@@ -113,7 +113,7 @@ private fun ReportDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSend(selectedChannel) }) {
+            TextButton(onClick = { onSend(selectedChannel) }, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.crash_report_dialog_send))
             }
         },
@@ -121,11 +121,12 @@ private fun ReportDialog(
             FlowRow {
                 TextButton(
                     onClick = onClear,
+                    shapes = ButtonDefaults.shapes(),
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) {
                     Text(stringResource(R.string.crash_report_dialog_clear))
                 }
-                TextButton(onClick = onDismiss) {
+                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.crash_report_dialog_dismiss))
                 }
             }

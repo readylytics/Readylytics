@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,7 +67,7 @@ private fun PasswordStatusRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        TextButton(onClick = onChange) {
+        TextButton(onClick = onChange, shapes = ButtonDefaults.shapes()) {
             Text(stringResource(if (isPasswordSet) R.string.action_change else R.string.action_set))
         }
     }
@@ -99,6 +100,7 @@ private fun PasswordCheck(
         }
         TextButton(
             onClick = { onEvent(SettingsEvent.VerifyBackupPassword(password)) },
+            shapes = ButtonDefaults.shapes(),
             enabled = password.isNotEmpty(),
         ) {
             Text(stringResource(R.string.action_verify))
@@ -139,13 +141,14 @@ internal fun SetPasswordDialog(
         confirmButton = {
             Button(
                 onClick = { onConfirm(password) },
+                shapes = ButtonDefaults.shapes(),
                 enabled = password.isNotEmpty() && isMatch,
             ) {
                 Text(stringResource(R.string.action_save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(CoreUiR.string.action_cancel))
             }
         },

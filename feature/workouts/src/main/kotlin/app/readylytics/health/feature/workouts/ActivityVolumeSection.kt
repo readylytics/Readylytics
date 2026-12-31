@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -126,7 +127,7 @@ private fun DistancePermissionBanner(modifier: Modifier = Modifier) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { openHealthConnectPermissions(context) }) {
+            TextButton(onClick = { openHealthConnectPermissions(context) }, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.activity_volume_distance_permission_action))
             }
         }
@@ -209,7 +210,7 @@ private fun ActivityVolumeRows(
         trailingContent =
             if (hasMore) {
                 {
-                    TextButton(onClick = onShowAll) {
+                    TextButton(onClick = onShowAll, shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(R.string.activity_volume_view_all))
                     }
                 }

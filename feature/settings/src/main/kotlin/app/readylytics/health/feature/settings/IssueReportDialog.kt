@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -70,23 +71,26 @@ fun IssueReportDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                onSubmit(
-                    IssueReportRequest(
-                        issueType = reportType,
-                        channel = selectedChannel,
-                        hasCrashReport = hasCrash,
-                        includeLogcat = canOfferLogcat && includeLogcat,
-                        logcatDurationMinutes = logcatDurationMinutes.roundToInt(),
-                    ),
-                )
-                onDismiss()
-            }) {
+            TextButton(
+                onClick = {
+                    onSubmit(
+                        IssueReportRequest(
+                            issueType = reportType,
+                            channel = selectedChannel,
+                            hasCrashReport = hasCrash,
+                            includeLogcat = canOfferLogcat && includeLogcat,
+                            logcatDurationMinutes = logcatDurationMinutes.roundToInt(),
+                        ),
+                    )
+                    onDismiss()
+                },
+                shapes = ButtonDefaults.shapes(),
+            ) {
                 Text(stringResource(R.string.settings_issue_dialog_submit))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(app.readylytics.health.core.ui.R.string.action_cancel))
             }
         },

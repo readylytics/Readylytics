@@ -192,7 +192,7 @@ fun FitDashboardTheme(
     ) {
         MaterialExpressiveTheme(
             colorScheme = themeHolder.colorScheme,
-            motionScheme = MotionScheme.standard(),
+            motionScheme = MotionScheme.expressive(),
             shapes = AppShapes,
             typography = Typography,
             content = content,

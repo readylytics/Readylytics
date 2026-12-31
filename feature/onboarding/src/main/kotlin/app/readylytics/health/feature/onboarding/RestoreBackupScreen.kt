@@ -16,9 +16,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -112,6 +114,7 @@ private fun RestoreFileSection(
 ) {
     FilledTonalButton(
         onClick = { filePickerLauncher.launch(arrayOf("*/*")) },
+        shapes = ButtonDefaults.shapes(),
         enabled = !isBusy,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -126,7 +129,7 @@ private fun RestoreHeader(
     onBack: () -> Unit,
     isBusy: Boolean,
 ) {
-    IconButton(onClick = onBack, enabled = !isBusy) {
+    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes(), enabled = !isBusy) {
         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(CoreR.string.back))
     }
     Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapSmall))

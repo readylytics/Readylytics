@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
@@ -94,7 +95,7 @@ private fun SettingsSearchBar(
         },
         trailingIcon = {
             if (searchQuery.isNotEmpty()) {
-                IconButton(onClick = { onSearchQueryChanged("") }) {
+                IconButton(onClick = { onSearchQueryChanged("") }, shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.accessibility_clear))
                 }
             }

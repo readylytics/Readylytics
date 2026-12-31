@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,7 +22,7 @@ fun ProgressButton(
     isInProgress: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Button(onClick = onClick, enabled = enabled, modifier = modifier) {
+    Button(onClick = onClick, shapes = ButtonDefaults.shapes(), enabled = enabled, modifier = modifier) {
         if (isInProgress) {
             CircularProgressIndicator(
                 modifier = Modifier.size(MaterialTheme.dimens.iconSmall),

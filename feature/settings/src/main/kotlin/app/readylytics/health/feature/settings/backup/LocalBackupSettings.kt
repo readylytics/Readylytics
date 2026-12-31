@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -113,7 +114,7 @@ private fun BackupDirectoryItem(
             )
         },
         trailingContent = {
-            TextButton(onClick = { launcher.launch(null) }) {
+            TextButton(onClick = { launcher.launch(null) }, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.action_change))
             }
         },

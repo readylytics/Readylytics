@@ -1,6 +1,7 @@
 package app.readylytics.health.core.ui.components
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,7 +28,7 @@ fun DismissibleError(
             color = MaterialTheme.colorScheme.error,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onDismiss) {
+        TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
             Text(stringResource(R.string.action_dismiss))
         }
     }

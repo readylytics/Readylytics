@@ -20,6 +20,7 @@ fun CustomizeButton(
 ) {
     FilledTonalButton(
         onClick = onClick,
+        shapes = ButtonDefaults.shapes(),
         colors =
             ButtonDefaults.filledTonalButtonColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

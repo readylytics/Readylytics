@@ -1,16 +1,14 @@
 package app.readylytics.health.core.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -33,29 +31,30 @@ fun TonalIconAction(
     contentColor: Color = LocalContentColor.current,
     enabled: Boolean = true,
 ) {
-    val iconColor = if (enabled) contentColor else contentColor.copy(alpha = DISABLED_ALPHA)
-    IconButton(
+    val containerColor = contentColor.copy(alpha = TONAL_CONTAINER_ALPHA)
+    FilledTonalIconButton(
         onClick = onClick,
+        shapes =
+            IconButtonDefaults.shapes(
+                shape = IconButtonDefaults.extraSmallRoundShape,
+                pressedShape = IconButtonDefaults.extraSmallPressedShape,
+            ),
         enabled = enabled,
+        colors =
+            IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = containerColor,
+                contentColor = contentColor,
+                disabledContainerColor = containerColor,
+                disabledContentColor = contentColor.copy(alpha = DISABLED_ALPHA),
+            ),
         modifier =
             modifier
-                .size(MaterialTheme.dimens.minTouchTarget)
-                .semantics { this.contentDescription = contentDescription },
+                // Outermost, so accessibility services see the whole touch target and not only the circle.
+                .semantics(mergeDescendants = true) { this.contentDescription = contentDescription }
+                .minimumInteractiveComponentSize()
+                .size(MaterialTheme.dimens.iconContainerLarge),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier =
-                Modifier
-                    .size(MaterialTheme.dimens.iconContainerLarge)
-                    .background(contentColor.copy(alpha = TONAL_CONTAINER_ALPHA), CircleShape),
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = iconColor,
-                modifier = Modifier.size(MaterialTheme.dimens.iconMedium),
-            )
-        }
+        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(MaterialTheme.dimens.iconMedium))
     }
 }
 

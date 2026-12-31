@@ -3,6 +3,7 @@ package app.readylytics.health.feature.settings.category
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -235,12 +236,12 @@ private fun Vo2MaxMethodConfirmationDialog(
         title = { Text(stringResource(R.string.vo2_max_method_dialog_title)) },
         text = { Text(bodyText) },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
+            TextButton(onClick = onConfirm, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.vo2_max_method_dialog_confirm))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(CoreUiR.string.action_cancel))
             }
         },

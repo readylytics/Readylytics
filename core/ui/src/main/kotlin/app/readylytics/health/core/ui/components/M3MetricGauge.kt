@@ -1,8 +1,7 @@
 package app.readylytics.health.core.ui.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -70,15 +69,7 @@ fun M3MetricGauge(
 
     val animatedProgress by animateFloatAsState(
         targetValue = clampedFraction ?: 0f,
-        animationSpec =
-            if (animateMarker) {
-                tween(
-                    durationMillis = 800,
-                    easing = FastOutSlowInEasing,
-                )
-            } else {
-                tween(durationMillis = 0)
-            },
+        animationSpec = if (animateMarker) MetricProgressSpec else snap(),
         label = "gauge_progress",
     )
 

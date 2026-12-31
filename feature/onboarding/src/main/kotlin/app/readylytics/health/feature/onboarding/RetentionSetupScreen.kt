@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -114,6 +115,7 @@ private fun RetentionActionButtons(
 ) {
     Button(
         onClick = { onContinueClick(retentionDays) },
+        shapes = ButtonDefaults.shapes(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(stringResource(R.string.onboarding_grant_access))
@@ -123,6 +125,7 @@ private fun RetentionActionButtons(
 
     TextButton(
         onClick = onOpenSettingsClick,
+        shapes = ButtonDefaults.shapes(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(stringResource(R.string.onboarding_open_hc_settings))

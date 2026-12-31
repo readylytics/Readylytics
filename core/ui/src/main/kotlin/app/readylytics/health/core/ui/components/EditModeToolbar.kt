@@ -17,6 +17,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -47,20 +48,24 @@ fun EditModeToolbar(
     ) {
         HorizontalFloatingToolbar(expanded = true) {
             if (onManageClick != null) {
-                IconButton(onClick = onManageClick) {
+                IconButton(onClick = onManageClick, shapes = IconButtonDefaults.shapes()) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.List,
                         contentDescription = stringResource(R.string.action_manage_menu),
                     )
                 }
             }
-            IconButton(onClick = onCancelClick) {
+            IconButton(onClick = onCancelClick, shapes = IconButtonDefaults.shapes()) {
                 Icon(
                     imageVector = Icons.Filled.Close,
                     contentDescription = stringResource(R.string.action_cancel_editing),
                 )
             }
-            Button(onClick = onDoneClick, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+            Button(
+                onClick = onDoneClick,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+            ) {
                 Icon(
                     imageVector = Icons.Filled.Check,
                     contentDescription = stringResource(R.string.action_done_editing),

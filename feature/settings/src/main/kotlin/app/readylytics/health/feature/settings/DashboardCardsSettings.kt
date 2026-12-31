@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -96,6 +97,7 @@ private fun DashboardGlobalModeApplyResetRow(
     Row(modifier = Modifier.fillMaxWidth()) {
         Button(
             onClick = onApply,
+            shapes = ButtonDefaults.shapes(),
             enabled = applyEnabled,
             modifier = Modifier.weight(1f),
         ) {
@@ -104,6 +106,7 @@ private fun DashboardGlobalModeApplyResetRow(
         Spacer(modifier = Modifier.width(MaterialTheme.spacing.small))
         OutlinedButton(
             onClick = onReset,
+            shapes = ButtonDefaults.shapes(),
             enabled = resetEnabled,
             modifier = Modifier.weight(1f),
         ) {
@@ -163,7 +166,7 @@ private fun GlobalDisplayModeConfirmDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(dontShowAgain) }) {
+            TextButton(onClick = { onConfirm(dontShowAgain) }, shapes = ButtonDefaults.shapes()) {
                 Text(
                     stringResource(
                         if (isReset) {
@@ -176,7 +179,7 @@ private fun GlobalDisplayModeConfirmDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(app.readylytics.health.core.ui.R.string.action_cancel))
             }
         },

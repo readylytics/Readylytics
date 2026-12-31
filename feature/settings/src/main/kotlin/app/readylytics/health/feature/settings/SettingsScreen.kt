@@ -2,17 +2,11 @@ package app.readylytics.health.feature.settings
 
 import android.content.Context
 import android.content.Intent
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,19 +17,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.readylytics.health.core.model.domain.githubissue.GitHubIssueType
 import app.readylytics.health.core.model.domain.githubissue.IssueReportRequest
+import app.readylytics.health.core.ui.navigation.rememberScreenTransitions
 import app.readylytics.health.feature.settings.LocalBackupViewModel.SideEffect
 import app.readylytics.health.feature.settings.R
 import app.readylytics.health.feature.settings.category.BackupRestoreCategoryScreen
@@ -53,49 +46,6 @@ import app.readylytics.health.feature.settings.nav.SettingsHomeScreen
 import com.google.android.gms.oss.licenses.v2.OssLicensesMenuActivity
 import kotlinx.coroutines.flow.collectLatest
 import app.readylytics.health.core.ui.R as CoreUiR
-
-private const val TRANSITION_DURATION_MS = 300
-private const val PREDICTIVE_POP_SCALE = 0.9f
-
-internal val settingsEnterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-    fadeIn(animationSpec = tween(TRANSITION_DURATION_MS)) +
-        slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(TRANSITION_DURATION_MS))
-}
-
-internal val settingsExitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-    fadeOut(animationSpec = tween(TRANSITION_DURATION_MS)) +
-        slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(TRANSITION_DURATION_MS))
-}
-
-internal val settingsPopEnterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-    fadeIn(animationSpec = tween(TRANSITION_DURATION_MS)) +
-        slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(TRANSITION_DURATION_MS))
-}
-
-internal val settingsPopExitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-    fadeOut(animationSpec = tween(TRANSITION_DURATION_MS)) +
-        slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(TRANSITION_DURATION_MS))
-}
-
-internal val settingsPredictivePopEnterTransition:
-    AnimatedContentTransitionScope<NavBackStackEntry>.(Int) -> EnterTransition =
-    { _: Int ->
-        scaleIn(
-            initialScale = PREDICTIVE_POP_SCALE,
-            transformOrigin = TransformOrigin.Center,
-            animationSpec = tween(TRANSITION_DURATION_MS),
-        ) + fadeIn(animationSpec = tween(TRANSITION_DURATION_MS))
-    }
-
-internal val settingsPredictivePopExitTransition:
-    AnimatedContentTransitionScope<NavBackStackEntry>.(Int) -> ExitTransition =
-    { _: Int ->
-        scaleOut(
-            targetScale = PREDICTIVE_POP_SCALE,
-            transformOrigin = TransformOrigin.Center,
-            animationSpec = tween(TRANSITION_DURATION_MS),
-        ) + fadeOut(animationSpec = tween(TRANSITION_DURATION_MS))
-    }
 
 private fun openOssLicenses(
     context: Context,
@@ -131,141 +81,70 @@ fun SettingsRoute(
     onNavigateToAbout: () -> Unit = {},
     onSendIssueReport: (IssueReportRequest) -> Unit = {},
 ) {
-    val thresholdState by thresholdViewModel.consolidatedState.collectAsStateWithLifecycle()
-    val sleepState by sleepViewModel.uiState.collectAsStateWithLifecycle()
-    val physiologyState by physiologyViewModel.uiState.collectAsStateWithLifecycle()
-    val heartRateState by heartRateViewModel.uiState.collectAsStateWithLifecycle()
-    val localBackupState by localBackupViewModel.uiState.collectAsStateWithLifecycle()
-    val syncState by syncViewModel.uiState.collectAsStateWithLifecycle()
-    val uiState by uiViewModel.uiState.collectAsStateWithLifecycle()
-    val dashboardCardsState by dashboardCardsViewModel.uiState.collectAsStateWithLifecycle()
-    val hasCrashReport by crashReportViewModel.hasCrashReport.collectAsStateWithLifecycle()
-
     val context = LocalContext.current
     val licensesTitle = stringResource(R.string.settings_item_licenses_title)
 
-    LaunchedEffect(localBackupViewModel.sideEffect) {
-        localBackupViewModel.sideEffect.collectLatest { effect ->
+    LocalBackupSideEffects(localBackupViewModel)
+    SettingsScreen(
+        states =
+            SettingsStates(
+                thresholdState = thresholdViewModel.consolidatedState.collectAsStateWithLifecycle().value,
+                sleepState = sleepViewModel.uiState.collectAsStateWithLifecycle().value,
+                physiologyState = physiologyViewModel.uiState.collectAsStateWithLifecycle().value,
+                heartRateState = heartRateViewModel.uiState.collectAsStateWithLifecycle().value,
+                localBackupState = localBackupViewModel.uiState.collectAsStateWithLifecycle().value,
+                syncState = syncViewModel.uiState.collectAsStateWithLifecycle().value,
+                uiState = uiViewModel.uiState.collectAsStateWithLifecycle().value,
+                dashboardCardsState = dashboardCardsViewModel.uiState.collectAsStateWithLifecycle().value,
+                hasCrashReport = crashReportViewModel.hasCrashReport.collectAsStateWithLifecycle().value,
+            ),
+        intents =
+            SettingsIntents(
+                onThresholdEvent = thresholdViewModel::onEvent,
+                onSleepEvent = sleepViewModel::onEvent,
+                onPhysiologyEvent = physiologyViewModel::onEvent,
+                onHeartRateEvent = heartRateViewModel::onEvent,
+                onLocalBackupEvent = localBackupViewModel::onEvent,
+                onSyncEvent = syncViewModel::onEvent,
+                onUIEvent = uiViewModel::onEvent,
+                onDashboardCardsEvent = dashboardCardsViewModel::onEvent,
+                onNavigateToAbout = onNavigateToAbout,
+                onNavigateToLicenses = { openOssLicenses(context, licensesTitle) },
+                onOpenPrivacyPolicy = { openPrivacyPolicy(context) },
+                onOpenSourceCode = { openSourceCode(context) },
+                onSendIssueReport = { request ->
+                    onSendIssueReport(request)
+                    if (request.hasCrashReport) crashReportViewModel.markSent()
+                },
+            ),
+    )
+}
+
+@Composable
+private fun LocalBackupSideEffects(viewModel: LocalBackupViewModel) {
+    val context = LocalContext.current
+    LaunchedEffect(viewModel.sideEffect) {
+        viewModel.sideEffect.collectLatest { effect ->
             when (effect) {
-                SideEffect.RestartApp -> {
-                    val restartIntent =
-                        context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                        }
-                    if (restartIntent != null) {
-                        context.startActivity(restartIntent)
-                    }
-                }
-                is SideEffect.TakePersistableUriPermission -> {
-                    val uri = effect.uri.toUri()
+                SideEffect.RestartApp -> restartApp(context)
+                is SideEffect.TakePersistableUriPermission ->
                     context.contentResolver.takePersistableUriPermission(
-                        uri,
+                        effect.uri.toUri(),
                         Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
                     )
-                }
             }
         }
     }
+}
 
-    SettingsScreen(
-        thresholdState = thresholdState,
-        sleepState = sleepState,
-        physiologyState = physiologyState,
-        heartRateState = heartRateState,
-        localBackupState = localBackupState,
-        syncState = syncState,
-        uiState = uiState,
-        dashboardCardsState = dashboardCardsState,
-        onThresholdEvent = thresholdViewModel::onEvent,
-        onSleepEvent = sleepViewModel::onEvent,
-        onPhysiologyEvent = physiologyViewModel::onEvent,
-        onHeartRateEvent = heartRateViewModel::onEvent,
-        onLocalBackupEvent = localBackupViewModel::onEvent,
-        onSyncEvent = syncViewModel::onEvent,
-        onUIEvent = uiViewModel::onEvent,
-        onDashboardCardsEvent = dashboardCardsViewModel::onEvent,
-        onNavigateToAbout = onNavigateToAbout,
-        onNavigateToLicenses = {
-            openOssLicenses(context, licensesTitle)
-        },
-        onOpenPrivacyPolicy = {
-            openPrivacyPolicy(context)
-        },
-        onOpenSourceCode = {
-            openSourceCode(context)
-        },
-        hasCrashReport = hasCrashReport,
-        onSendIssueReport = { request ->
-            onSendIssueReport(request)
-            if (request.hasCrashReport) crashReportViewModel.markSent()
-        },
-    )
+private fun restartApp(context: Context) {
+    val restartIntent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+    restartIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    context.startActivity(restartIntent)
 }
 
 @Composable
-fun SettingsScreen(
-    thresholdState: ThresholdSettingsState,
-    sleepState: SleepSettingsState,
-    physiologyState: PhysiologySettingsState,
-    heartRateState: HeartRateZonesState,
-    localBackupState: LocalBackupState,
-    syncState: SyncSettingsState,
-    uiState: UIState,
-    dashboardCardsState: DashboardCardsSettingsState,
-    onThresholdEvent: (SettingsEvent) -> Unit,
-    onSleepEvent: (SettingsEvent) -> Unit,
-    onPhysiologyEvent: (SettingsEvent) -> Unit,
-    onHeartRateEvent: (SettingsEvent) -> Unit,
-    onLocalBackupEvent: (SettingsEvent) -> Unit,
-    onSyncEvent: (SettingsEvent) -> Unit,
-    onUIEvent: (SettingsEvent) -> Unit,
-    onDashboardCardsEvent: (SettingsEvent) -> Unit,
-    modifier: Modifier = Modifier,
-    onNavigateToAbout: () -> Unit = {},
-    onNavigateToLicenses: () -> Unit = {},
-    onOpenPrivacyPolicy: () -> Unit = {},
-    onOpenSourceCode: () -> Unit = {},
-    hasCrashReport: Boolean = false,
-    onSendIssueReport: (IssueReportRequest) -> Unit = {},
-) {
-    val states =
-        SettingsStates(
-            thresholdState = thresholdState,
-            sleepState = sleepState,
-            physiologyState = physiologyState,
-            heartRateState = heartRateState,
-            localBackupState = localBackupState,
-            syncState = syncState,
-            uiState = uiState,
-            dashboardCardsState = dashboardCardsState,
-            hasCrashReport = hasCrashReport,
-        )
-    val intents =
-        SettingsIntents(
-            onThresholdEvent = onThresholdEvent,
-            onSleepEvent = onSleepEvent,
-            onPhysiologyEvent = onPhysiologyEvent,
-            onHeartRateEvent = onHeartRateEvent,
-            onLocalBackupEvent = onLocalBackupEvent,
-            onSyncEvent = onSyncEvent,
-            onUIEvent = onUIEvent,
-            onDashboardCardsEvent = onDashboardCardsEvent,
-            onNavigateToAbout = onNavigateToAbout,
-            onNavigateToLicenses = onNavigateToLicenses,
-            onOpenPrivacyPolicy = onOpenPrivacyPolicy,
-            onOpenSourceCode = onOpenSourceCode,
-            onSendIssueReport = onSendIssueReport,
-        )
-
-    SettingsScreenContent(
-        states = states,
-        intents = intents,
-        modifier = modifier,
-    )
-}
-
-@Composable
-private fun SettingsScreenContent(
+internal fun SettingsScreen(
     states: SettingsStates,
     intents: SettingsIntents,
     modifier: Modifier = Modifier,
@@ -273,6 +152,7 @@ private fun SettingsScreenContent(
     var pendingReportType by remember { mutableStateOf<GitHubIssueType?>(null) }
     val controlsEnabled = resyncGateEnabled(states.syncState.isResyncing)
     val navController = rememberNavController()
+    val transitions = rememberScreenTransitions()
     var searchQuery by rememberSaveable { mutableStateOf("") }
 
     RestoreConfirmDialog(states = states, intents = intents)
@@ -287,12 +167,12 @@ private fun SettingsScreenContent(
         navController = navController,
         startDestination = SettingsDestination.Home,
         modifier = modifier.fillMaxSize(),
-        enterTransition = settingsEnterTransition,
-        exitTransition = settingsExitTransition,
-        popEnterTransition = settingsPopEnterTransition,
-        popExitTransition = settingsPopExitTransition,
-        predictivePopEnterTransition = settingsPredictivePopEnterTransition,
-        predictivePopExitTransition = settingsPredictivePopExitTransition,
+        enterTransition = { with(transitions) { slideIn(SlideDirection.Start) } },
+        exitTransition = { with(transitions) { slideOut(SlideDirection.Start) } },
+        popEnterTransition = { with(transitions) { slideIn(SlideDirection.End) } },
+        popExitTransition = { with(transitions) { slideOut(SlideDirection.End) } },
+        predictivePopEnterTransition = { transitions.predictivePopEnter() },
+        predictivePopExitTransition = { transitions.predictivePopExit() },
     ) {
         composable<SettingsDestination.Home> {
             SettingsHomeScreen(
@@ -365,12 +245,18 @@ private fun RestoreConfirmDialog(
                 Text(stringResource(R.string.dialog_restore_backup_body, filename))
             },
             confirmButton = {
-                Button(onClick = { intents.onLocalBackupEvent(SettingsEvent.RestoreConfirmed) }) {
+                Button(
+                    onClick = { intents.onLocalBackupEvent(SettingsEvent.RestoreConfirmed) },
+                    shapes = ButtonDefaults.shapes(),
+                ) {
                     Text(stringResource(R.string.action_restore))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { intents.onLocalBackupEvent(SettingsEvent.RestoreDismissed) }) {
+                TextButton(
+                    onClick = { intents.onLocalBackupEvent(SettingsEvent.RestoreDismissed) },
+                    shapes = ButtonDefaults.shapes(),
+                ) {
                     Text(stringResource(CoreUiR.string.action_cancel))
                 }
             },

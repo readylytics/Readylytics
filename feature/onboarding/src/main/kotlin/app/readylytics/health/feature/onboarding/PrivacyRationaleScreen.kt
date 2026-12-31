@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +40,7 @@ fun PrivacyRationaleContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(MaterialTheme.spacing.extraLarge))
-        Button(onClick = onBackClick) {
+        Button(onClick = onBackClick, shapes = ButtonDefaults.shapes()) {
             Text(stringResource(app.readylytics.health.core.ui.R.string.back))
         }
     }

@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -118,11 +120,12 @@ private fun BackupFileItem(
         },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onRestore, enabled = enabled) {
+                TextButton(onClick = onRestore, shapes = ButtonDefaults.shapes(), enabled = enabled) {
                     Text(stringResource(R.string.action_restore))
                 }
                 IconButton(
                     onClick = onDelete,
+                    shapes = IconButtonDefaults.shapes(),
                     enabled = enabled,
                 ) {
                     Icon(

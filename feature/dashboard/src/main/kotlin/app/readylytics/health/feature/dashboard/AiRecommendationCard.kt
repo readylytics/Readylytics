@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -60,12 +61,14 @@ fun AiRecommendationCard(
             ) {
                 OutlinedButton(
                     onClick = onCopySetupPrompt,
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.weight(1f),
                 ) {
                     Text(text = stringResource(R.string.ai_recommendation_copy_setup_button))
                 }
                 OutlinedButton(
                     onClick = onCopyDailyPrompt,
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.weight(1f),
                 ) {
                     Text(text = stringResource(R.string.ai_recommendation_copy_daily_button))

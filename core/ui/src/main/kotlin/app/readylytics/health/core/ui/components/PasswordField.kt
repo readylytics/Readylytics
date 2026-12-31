@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,7 +61,7 @@ private fun VisibilityButton(
 ) {
     val descriptionRes =
         if (isVisible) R.string.accessibility_password_hide else R.string.accessibility_password_show
-    IconButton(onClick = onClick) {
+    IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
         Icon(
             imageVector = if (isVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
             contentDescription = stringResource(descriptionRes),

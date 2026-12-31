@@ -1,8 +1,6 @@
 package app.readylytics.health.core.ui.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -55,7 +53,7 @@ fun M3MetricBar(
         if (animateProgress) {
             val animated by animateFloatAsState(
                 targetValue = clamped,
-                animationSpec = tween(durationMillis = 800, easing = FastOutSlowInEasing),
+                animationSpec = MetricProgressSpec,
                 label = "bar_progress",
             )
             animated

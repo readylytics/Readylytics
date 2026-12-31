@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -65,6 +66,7 @@ fun SyncErrorScreen(
         Spacer(modifier = Modifier.height(MaterialTheme.spacing.pageSectionGapLarge))
         Button(
             onClick = onRetry,
+            shapes = ButtonDefaults.shapes(),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(text = stringResource(R.string.onboarding_sync_error_retry))
@@ -72,6 +74,7 @@ fun SyncErrorScreen(
         Spacer(modifier = Modifier.height(MaterialTheme.spacing.small))
         OutlinedButton(
             onClick = onReportIssue,
+            shapes = ButtonDefaults.shapes(),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(text = stringResource(R.string.onboarding_sync_error_report))
@@ -79,6 +82,7 @@ fun SyncErrorScreen(
         Spacer(modifier = Modifier.height(MaterialTheme.spacing.pageSectionGapSmall))
         TextButton(
             onClick = onSkip,
+            shapes = ButtonDefaults.shapes(),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(text = stringResource(R.string.onboarding_sync_error_skip))

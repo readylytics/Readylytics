@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -172,6 +173,7 @@ internal fun ProfileSetupSubmitButton(
 
     Button(
         onClick = onSubmit,
+        shapes = ButtonDefaults.shapes(),
         modifier = Modifier.fillMaxWidth(),
         enabled = isInputValid,
     ) {

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,6 +71,7 @@ internal fun ZoneEditingSection(
         if (validBounds != null) {
             Button(
                 onClick = { onEvent(validBounds.toZoneBpmsChanged()) },
+                shapes = ButtonDefaults.shapes(),
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth(),
             ) {

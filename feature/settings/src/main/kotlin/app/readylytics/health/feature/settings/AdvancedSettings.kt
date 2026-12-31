@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -105,6 +106,7 @@ private fun BaselineOverrideField(
                         text = ""
                         onCleared()
                     },
+                    shapes = IconButtonDefaults.shapes(),
                     enabled = controlsEnabled,
                 ) {
                     Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.accessibility_clear))

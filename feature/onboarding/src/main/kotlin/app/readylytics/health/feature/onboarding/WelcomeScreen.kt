@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -116,6 +117,7 @@ private fun WelcomeActionButtons(
 ) {
     Button(
         onClick = onNext,
+        shapes = ButtonDefaults.shapes(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(stringResource(R.string.onboarding_get_started))
@@ -125,6 +127,7 @@ private fun WelcomeActionButtons(
 
     TextButton(
         onClick = onRestoreFromBackupClick,
+        shapes = ButtonDefaults.shapes(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(stringResource(R.string.onboarding_restore_backup_button))

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -66,10 +67,10 @@ fun DatabaseMigrationScreen(
                         readiness is DatabaseReadiness.Failed
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
-                            Button(onClick = onRetry) {
+                            Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
                                 Text(stringResource(R.string.database_migration_retry))
                             }
-                            OutlinedButton(onClick = onSendDiagnostics) {
+                            OutlinedButton(onClick = onSendDiagnostics, shapes = ButtonDefaults.shapes()) {
                                 Text(stringResource(R.string.database_migration_send_diagnostics))
                             }
                         }
