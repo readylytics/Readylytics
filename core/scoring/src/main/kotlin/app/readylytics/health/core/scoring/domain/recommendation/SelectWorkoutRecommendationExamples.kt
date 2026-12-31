@@ -18,10 +18,10 @@ import app.readylytics.health.core.model.domain.scoring.WorkoutLoadLevel
  *    before `throughMs` (excludes in-progress/future sessions), and its end is strictly after its
  *    start (excludes zero/negative-duration records).
  * 2. **Load match.** [WorkoutRecommendationState.EASY] only draws from [WorkoutLoadLevel.VERY_LIGHT]/
- *    [WorkoutLoadLevel.LIGHT] history; [WorkoutRecommendationState.HARDER] only draws from
- *    [WorkoutLoadLevel.MODERATE]/[WorkoutLoadLevel.HARD]/[WorkoutLoadLevel.VERY_HARD]. Every other
- *    state (REST and the unavailable states) has no allowed load levels, so it always yields no
- *    examples.
+ *    [WorkoutLoadLevel.LIGHT] history; [WorkoutRecommendationState.MODERATE] only draws from
+ *    [WorkoutLoadLevel.MODERATE]; [WorkoutRecommendationState.HARDER] only draws from
+ *    [WorkoutLoadLevel.HARD]/[WorkoutLoadLevel.VERY_HARD]. Every other state (REST and the
+ *    unavailable states) has no allowed load levels, so it always yields no examples.
  * 3. **Dedup + ordering.** Candidates are sorted by end time (newest first), then start time
  *    (newest first), then `workoutId` (ascending) as a final deterministic tiebreaker so the result
  *    never depends on input order. Exactly one example is kept per distinct `exerciseType` — the
@@ -54,8 +54,8 @@ class SelectWorkoutRecommendationExamples {
     private fun allowedLoadLevels(state: WorkoutRecommendationState): Set<WorkoutLoadLevel> =
         when (state) {
             WorkoutRecommendationState.EASY -> setOf(WorkoutLoadLevel.VERY_LIGHT, WorkoutLoadLevel.LIGHT)
-            WorkoutRecommendationState.HARDER ->
-                setOf(WorkoutLoadLevel.MODERATE, WorkoutLoadLevel.HARD, WorkoutLoadLevel.VERY_HARD)
+            WorkoutRecommendationState.MODERATE -> setOf(WorkoutLoadLevel.MODERATE)
+            WorkoutRecommendationState.HARDER -> setOf(WorkoutLoadLevel.HARD, WorkoutLoadLevel.VERY_HARD)
             WorkoutRecommendationState.REST,
             WorkoutRecommendationState.NO_SLEEP,
             WorkoutRecommendationState.NO_HRV,

@@ -1182,6 +1182,7 @@ out of `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/
 | `ScoringRepository` (interface)   | `core/model/src/main/kotlin/app/readylytics/health/core/model/domain/repository/ScoringRepository.kt`   | Contract for daily computation in domain types: `computeDailySummary(day): DailySummary`, `persist(summary)`, `computeAndPersistDailySummary(day, steps?)`, `toReadinessResult(summary)`. Domain callers never depend on Room entity shapes; targetDate is explicit (no ambient `LocalDate.now()` defaults) and date resolution uses injected `Clock`. |
 | `ScoringDayDataLoader`            | `core/database/src/main/kotlin/app/readylytics/health/core/database/data/repository/ScoringDayDataLoader.kt` | Single data loader owning all 10 Room DAOs for scoring pipeline data access: loads workouts, exercise HR samples, hot/warm merged minute buckets, sleep sessions, latest body metrics, historical daily summaries, and TRIMP points; handles `workout_records.modelTrimp` write-backs and daily summary persistence. `ScoringRepositoryImpl` (`core/scoring/.../domain/dailysummary`, bound to `ScoringRepository` in `app/di/RepositoryModule`) reaches SQLite only through this loader and its siblings. The scoring loaders return domain types only (`ScoringWorkout`, `SleepSession`, `DomainHeartRateSample`, `DailyRasValues`, `Vo2MaxReading`), never Room entities. `ScoringWorkout` is a partial view of a workout row, so the `modelTrimp` write-back re-reads the stored rows inside the publication transaction and changes only the model-TRIMP columns. The assemblers and computers reach the four loaders through ports in `core/model/.../domain/repository`: `ScoringDayStore` (`ScoringDayDataLoader`), `ScoringSeriesSource` (`ScoringSeriesLoader`), `ScoringHeartRateSource` (`ScoringHeartRateDataLoader`) and `ScoringBodyMetricsSource` (`BodyMetricsDataLoader`), bound in `ScoringInputBindingsModule`. The captured publication crosses `ScoringDayStore` as an opaque `DayPublicationHandle`. |
 | `ReadinessSummaryCoordinator`     | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/ReadinessSummaryCoordinator.kt` | Coordinates sleep aggregation (`resolveSleepAggregation`) and calibrated/uncalibrated daily summary finalization (`computeUncalibratedSummary`, `computeCalibratedSummary`). It is `suspend` and reads through the `ScoringDayStore`, `ScoringSeriesSource` and `ScoringHistoryRepository` ports; the pure part of the sleep aggregation is `aggregateSleepDay` in `SleepAggregation.kt` next to it; hence the `Coordinator` suffix rather than `*UseCase`. Internal parameter-object decomposition (pure relocation, no new data hop): both compute methods now take a shared `ReadinessBaseInputs` (session, currentSessionIds, baseSummary, avgSpo2, avgBodyTemp); `computeCalibratedSummary` additionally takes `CalibratedScoringContext` (targetDate, zoneId, nextDayMidnightMs, dailyTrimpRaw, trimpEverydayHr, initialBaselines, scoringConfig, prefs, sleepDayPolicy, trimpContext, baselineContext, runContext) and its trimp-bucketing preamble was extracted into the private `resolveTrimpSeries` helper. Formulas unchanged. |
+| `LoadSeriesResolver` | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/LoadSeriesResolver.kt` | Resolves the 84-day TRIMP history (walk-forward context or `ScoringSeriesSource` query) and tracking start, substitutes the caller's TRIMP for the target day, and runs `BuildLoadSeriesUseCase`. The readiness pass supplies the day's real TRIMP; `MorningRecoveryLoader` supplies zero (§2.11.2) |
 | `RasTotalsComputer`               | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/RasTotalsComputer.kt` | Internal decomposition of `ScoringRepositoryImpl` (extracted from `computeRas`/`sumRasLastSixDays`): computes daily RAS and total-RAS fields (workout-only and everyday-HR) from raw TRIMP + frozen/session scaling factor, summing the previous six days' summaries via `ScoringSeriesLoader.loadPreviousDaysRas`. Pure relocation — no new data source, no schema change, formulas identical. |
 | `ScoringDayContextResolver`       | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/ScoringDayContextResolver.kt` | Internal decomposition of `ScoringRepositoryImpl`: resolves the per-day `ScoringDayContext` (scoring zone, midnight boundaries, `SleepDayPolicy`, prior `DailySummary`, frozen `InitialBaselines`, `ScoringConfig`) via `scoringConfigFactory` + `ResolveDailyBaselinesUseCase` + `ScoringHistoryRepository`. Pure relocation. |
 | `DayAssembler`                    | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/DayAssembler.kt` | Hilt-injected `@Singleton` decomposition of `ScoringRepositoryImpl`: assembles one scoring day without persisting (`computeDay` → `ScoringDayContextResolver` → `DailyTrimpComputer` → `ReadinessSummaryCoordinator.resolveSleepAggregation` → `RasTotalsComputer` → `FinalSummaryAssembler` → telemetry + `MorningRecommendationAssembler` via `finalizeAssembly`), returning a `ComputedDay` (the `DayAssembly`, staged `modelTrimp` updates, and a `commitWalkForwardContexts` lambda the repository invokes only after a successful persist -- or, on the non-persisting `computeDailySummary` path, after confirming a genuine candidate -- never speculatively). Runs on the injected `@DefaultDispatcher`. Pure relocation. |
@@ -1382,7 +1383,12 @@ the full retention window through today may advance it. A killed or failed pass 
 the version unchanged, so a later full/unbounded run (or another launch's startup gate) still converges
 it.
 
-Splitting resting HR from sleeping HR (§2.2) raises the current scoring version to **9**: RHR, its
+Workout recommendation rule version 2 (§2.11: Readiness input, `MODERATE` tier, stricter `HARDER`)
+raises the current scoring version to **10**. No score changes. `WorkoutRecommendationCodec` rejects
+snapshots stored under rule version 1, so those days read as "not calculated yet" until the startup
+gate's local recompute reaches them. Health Connect is not read again.
+
+Splitting resting HR from sleeping HR (§2.2) raised the scoring version to **9**: RHR, its
 baseline, TRIMP, RAS, load and estimated VO2 Max change for every day, so the startup gate described
 below recomputes the retained history once. Health Connect is not read again.
 
@@ -2122,7 +2128,7 @@ Training Stress Balance (TSB) represents readiness based on training load, calcu
 
 ### 2.11 Workout Recommendation (HRV-guided)
 
-A daily HRV-guided workout recommendation (Rest / Easy / Harder, plus several "unavailable"
+A daily HRV-guided workout recommendation (Rest / Easy / Moderate / Harder, plus several "unavailable"
 states) is decided by the pure `ComputeWorkoutRecommendationUseCase` (`core/scoring/.../domain/recommendation/`).
 The evaluator is described first; §2.11.1–§2.11.4 then describe how a morning snapshot is
 assembled around it. Snapshot persistence and Dashboard presentation are separate, later tasks.
@@ -2131,7 +2137,8 @@ assembled around it. Snapshot persistence and Dashboard presentation are separat
 no reads, clock access, Health Connect/Room lookups, or string localization — every field of
 `WorkoutRecommendationInput` (`core/scoring/.../domain/recommendation/`) is a value the caller has
 already resolved for the day in question (nightly HRV, HRV z-score plus its baseline low/high
-bounds, sleep score, residual fatigue plus its configured gain, circadian-baseline availability,
+bounds, HRV card status, sleep score, wake-time Readiness, residual fatigue plus its configured gain,
+circadian-baseline availability,
 the day's calibration flag, and the day's `RecoveryFlag` set). A `null` or non-finite number is
 always "unknown", never coerced to a value that happens to read as in-range (e.g. a missing HRV
 z-score is never treated as zero deviation). `WorkoutRecommendationState` and
@@ -2149,7 +2156,7 @@ model without pulling in `core:scoring`.
 5. HRV z-score or either bound missing/non-finite, or the bounds not strictly ordered
    (`lowHrvBound < highHrvBound`) → `NO_HRV_BASELINE`.
 
-**Reason collection (only once available), in this fixed order — all are preserved, never short-circuited:**
+**Limiting reasons (only once available), in this fixed order — all are preserved, never short-circuited:**
 1. `RecoveryFlag.ILLNESS_ONSET` present → `POSSIBLE_ILLNESS`. Other `RecoveryFlag` values (strong
    recovery signal, rest-day success, etc.) do not affect the recommendation.
 2. HRV z-score strictly below `lowHrvBound` → `HRV_LOW`; strictly above `highHrvBound` → `HRV_HIGH`;
@@ -2157,15 +2164,24 @@ model without pulling in `core:scoring`.
 3. Sleep score classified via the existing shared `Float?.scoreStatus()` (`core/model/.../domain/model/MetricStatusExtensions.kt`):
    `POOR`/`WARNING` → `SLEEP_LOW`; `CALIBRATING` (null/non-finite input) → `SLEEP_SCORE_MISSING`;
    `NEUTRAL`/`OPTIMAL` → no reason.
-4. Residual fatigue classified via the shared `ResidualFatigueThresholds.classify(residualFatigue, fatigueGain)`
+4. Readiness through the same `scoreStatus()` bands: `POOR`/`WARNING` (below 60) → `READINESS_LOW`;
+   null/non-finite → `READINESS_MISSING`.
+5. Residual fatigue classified via the shared `ResidualFatigueThresholds.classify(residualFatigue, fatigueGain)`
    (§2.8): `WARNING` → `FATIGUE_HIGH`; `NO_DATA` (null/non-finite/negative value or invalid gain) →
    `FATIGUE_MISSING`; `OPTIMAL`/`NEUTRAL` → no reason.
 
 **State derivation.** `POSSIBLE_ILLNESS` in the collected reasons → `REST` (still carrying every
-other collected reason, not just illness). Otherwise any non-empty reason list → `EASY`. An empty
-reason list → `HARDER`, and the decision's `reasons` becomes the single-element
-`[WITHIN_USUAL_RANGE]` rather than staying empty, so a Rest/Easy/Harder decision always carries at
-least one reason for display.
+other collected reason, not just illness). Otherwise any non-empty reason list → `EASY`. With no
+limiting reason, the day is `HARDER` only when Readiness and Sleep Score both reach
+`HARDER_MIN_SCORE` (a private constant of the use case) *and* the HRV card status is `OPTIMAL`; its
+sole reason is `ALL_SIGNALS_STRONG`. Any shortfall makes it `MODERATE`, carrying each of
+`READINESS_NOT_HIGH`, `SLEEP_NOT_HIGH`, and `HRV_NOT_OPTIMAL` that applies. Every available decision
+therefore carries at least one reason for display.
+
+`HRV_HIGH` still outranks an Optimal HRV card. The two use different scales (z-score vs. ratio to
+baseline), so a user with very low night-to-night HRV variation can cross the upper z bound before
+reaching the default 110% ratio, which leaves `HARDER` unreachable until they lower
+`hrvOptimalThreshold`. This is accepted behaviour, stated in `ABOUT.md`.
 
 #### 2.11.1 Morning snapshot & date anchoring
 
@@ -2198,7 +2214,7 @@ the end of one selected sleep record:
    no longer exists triggers a fresh selection. With no circadian baseline at all, the snapshot still
    names a source (earliest end, then id) so the unavailable state can be explained — but that
    degenerate pick is **not** retained: only a `wakeSessionId` that backed an *available*
-   (Rest/Easy/Harder) decision survives the retention rule. Otherwise a day whose baseline later
+   (Rest/Easy/Moderate/Harder) decision survives the retention rule. Otherwise a day whose baseline later
    becomes resolvable through backfill would stay anchored to a fallback session (e.g. the 03:00
    segment of a split night) instead of re-running proper wake-time selection.
 5. No sleep record ending on the date → `wakeSessionId`/`wakeTimeMs` are null and the evaluator is
@@ -2223,6 +2239,12 @@ narrowed `SleepMetricsRequest`:
   nextDayMidnight)`, a window that deliberately includes the day's own later sessions, and it becomes
   `baselineSleepingHr` → `zRhr` → `isRhrOptimal` → `RecoveryFlag.ILLNESS_ONSET` → Rest. The loader calls the
   same method with `toMs = wakeTime` and falls back to `DEFAULT_RHR_BPM`, like `ResolveDailyBaselinesUseCase`;
+- `loadScore`/`loadScoreEverydayHr` **re-derived** by `LoadSeriesResolver` with the target day's own
+  TRIMP set to zero, i.e. the load as it stood before any of the day's training. The stored row's load
+  score cannot be used: it is absent on a day's first run (reading as a worst-case 0) and on later runs
+  already includes workouts recorded after waking. The resolver is the same one
+  `ReadinessSummaryCoordinator` uses with the day's real TRIMP, and it reads the prefetched
+  `WalkForwardTrimpContext` during a walk-forward;
 - `forceLiveBaselines = true`, which keeps the pass on live, `dayEndMs`-bounded windows even after the day's
   baseline has been frozen (below).
 
@@ -2249,7 +2271,7 @@ all. But that snapshot was itself computed with `dayEndMs = next-day midnight`. 
 that honoured it would silently switch bounding regimes the instant a day froze, so the *first* assembly of
 a day and every *later* replay of the same day could disagree — defeating the reproducibility this section
 exists to guarantee. `SleepMetricsRequest.forceLiveBaselines` (default `false`) and
-`BaselineComputer.computeHrvWindowsBetween`/`computeSleepingHrBaselineBetween`'s `ignoreFrozenSnapshot`
+`BaselineComputer.computeHrvWindowsBetween`/`computeSleepingHrBaselineBetween`/`computeHrvBaselineBetween`'s `ignoreFrozenSnapshot`
 (default `false`) are the opt-outs that keep the recommendation on one regime. They are only sound because
 the recomputed values feed the evaluator alone and are never written back into `daily_summaries`'s frozen
 baseline columns (`hrv_mu_mssd`, `hrv_sigma_mssd`, `rhr_bpm`, `rhr_sigma`, …) or any TRIMP/readiness field —
@@ -2270,6 +2292,14 @@ did later gain `core: CoreRecoveryInput` for WP-14/C4 — see §2.4.1 — but th
 degenerate single-session `CoreRecoveryInput.fromSingleSession(...)` rather than a new bounding regime: this
 path has no core/nap cluster context of its own, so `session` is treated as its own core.)
 
+Readiness is the output of that same pass, selected by `LoadSourceSelector.selectReadiness` for the
+user's `strainLoadSourceMode`. It can differ from the Readiness card later in the day, because the card
+moves with new training and this value deliberately does not.
+
+The HRV card status is `assessHrv(...)` with the user's `hrvOptimalThreshold`/`hrvWarningThreshold`,
+against `BaselineComputer.computeHrvBaselineBetween` closed at the wake time (scored night included, as
+on the card) with `ignoreFrozenSnapshot = true`.
+
 The remaining inputs: HRV deviation bounds are `EmergencyFlagThresholds.illnessZHrvThreshold` /
 `.strongRecoveryZHrvThreshold` from the **frozen** profile (`DailySummary.snapshotProfile`, rebuilt
 through `ScoringConfigFactory` when it differs from the live preference), so switching profile later
@@ -2283,7 +2313,7 @@ computation; `CancellationException` still propagates throughout.
 
 #### 2.11.3 Historical examples (`WorkoutExampleLoader` → `SelectWorkoutRecommendationExamples`)
 
-Only `EASY` and `HARDER` decisions load examples. The window is `wakeTime − 30 days` through
+Only `EASY`, `MODERATE`, and `HARDER` decisions load examples. The window is `wakeTime − 30 days` through
 `wakeTime`. `WorkoutExampleLoader` narrows candidate rows first (duration > 15 min, non-blank
 exercise type, fully inside the window), fetches the 42-day summary history once per window rather
 than per workout, and runs `GetWorkoutDisplayMetricsUseCase.execute` afresh on every load.
@@ -2306,7 +2336,7 @@ as the workout does elsewhere; rows with no classification are dropped, and a no
 non-positive average HR is omitted rather than reported as zero.
 
 The pure `SelectWorkoutRecommendationExamples` then filters by allowed load level (`EASY` →
-`VERY_LIGHT`/`LIGHT`; `HARDER` → `MODERATE`/`HARD`/`VERY_HARD`), sorts by end time descending with
+`VERY_LIGHT`/`LIGHT`; `MODERATE` → `MODERATE`; `HARDER` → `HARD`/`VERY_HARD`), sorts by end time descending with
 `workoutId` as the final tiebreak, de-duplicates by exercise type, and takes at most three.
 
 #### 2.11.4 Determinism
@@ -2378,7 +2408,7 @@ reason) -- a hand-duplicated copy would let a future rule-version or example-cou
 silently desync from the other, so every snapshot written by the new build decodes as absent with no
 error anywhere. `decode` treats any unrecognized `ruleVersion`, any wake-session/wake-time nullness
 mismatch, more than three examples, examples sharing an `exerciseType` (the producer keeps at most one
-example per type), or examples attached to a non-`EASY`/`HARDER` state as **absent** (`null`) rather
+example per type), or examples attached to a non-`EASY`/`MODERATE`/`HARDER` state as **absent** (`null`) rather
 than coercing it into a decision — a corrupt or future-version row must read back as "not calculated
 yet," never as a guessed `HARDER`. `DailySummaryMapper` calls the codec both ways (`toDomain`/
 `toEntity`), so the recommendation travels through the same single upsert as every other computed
@@ -2402,7 +2432,7 @@ day this adds: a bounded `getInRange` sleep-history query (~60 days — it was a
 which made this cost quadratic in retained history rather than per-day constant; see §2.11.3), a full sleep-metrics pass with
 `forceLiveBaselines = true` (bypassing the frozen-baseline short-circuit ordinary scoring uses once a
 day is frozen), a `CalibrationGate` evaluation, a residual-fatigue evaluation, and — for any day whose
-decision lands on EASY/HARDER — a 30-day workout-example load plus its bounded 42-day summary read
+decision lands on EASY/MODERATE/HARDER — a 30-day workout-example load plus its bounded 42-day summary read
 (also formerly an unbounded `getSince`, and the worse of the two: `DailySummaryRepositoryImpl.getSince`
 reads preferences and maps every returned row through `DailySummaryMapper`, JSON decode included, so
 the waste compounded as the backfill populated the very rows it was redundantly re-fetching). Both
@@ -2664,6 +2694,7 @@ Feature paths and ViewModels maintain strict ownership of time queries by accept
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/recompute/RecomputeTodayUseCase.kt`                              | Scoring — settings recompute implementation         | executes under `HealthMutationCoordinator.withMutation`; defers via worker during maintenance |
 | `core/database/src/main/kotlin/app/readylytics/health/core/database/data/repository/ScoringDayDataLoader.kt`                               | Processing — scoring data loader                    | encapsulates 10 DAOs, loads/persists scoring entities                                   |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/ReadinessSummaryCoordinator.kt`                         | Processing — readiness summary coordinator          | coordinates sleep aggregation & calibrated/uncalibrated summary assembly               |
+| `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/LoadSeriesResolver.kt` | Processing — load series input resolution | TRIMP history + tracking start → `BuildLoadSeriesUseCase`; shared by the readiness pass and the morning recommendation (§2.11.2) |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/ScoringRepositoryImpl.kt`                                 | Processing — scoring orchestrator                   | serializes day scoring, persist-then-commit; delegates to `DayAssembler`/`WalkForwardContextLoader` |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/dailysummary/DayAssembler.kt`                                          | Processing — scoring day assembler                  | TRIMP/RAS → final summary (via `FinalSummaryAssembler`) → morning recommendation         |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/scoring/sleep/WakeRestingHrCalculator.kt` | Processing — resting HR | **RHR around waking** (median, default 30 min before to 10 min after) |
@@ -2697,7 +2728,7 @@ Feature paths and ViewModels maintain strict ownership of time queries by accept
 | `core/model/src/main/kotlin/app/readylytics/health/core/model/domain/scoring/ResidualFatigueThresholds.kt` | Domain — shared fatigue classification (pure) | gain-scaled 30/70 `classify(value, gain)`; null/non-finite/negative value or invalid gain → NO_DATA; shared by the Dashboard card and `ComputeWorkoutRecommendationUseCase` (§2.8, §2.11) |
 | `core/model/src/main/kotlin/app/readylytics/health/core/model/domain/recommendation/WorkoutRecommendation.kt` | Domain — recommendation model | `WorkoutRecommendationState`/`WorkoutRecommendationReason`/`WorkoutRecommendationDecision` (§2.11) |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/recommendation/WorkoutRecommendationInput.kt` | Processing — recommendation input | fully-resolved parameter object, no reads/clock (§2.11) |
-| `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/recommendation/ComputeWorkoutRecommendationUseCase.kt` | Processing — workout recommendation (pure) | availability gate + ordered reason collection → Rest/Easy/Harder decision (§2.11) |
+| `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/recommendation/ComputeWorkoutRecommendationUseCase.kt` | Processing — workout recommendation (pure) | availability gate + ordered limiting reasons + strength check → Rest/Easy/Moderate/Harder decision (§2.11) |
 | `core/model/src/main/kotlin/app/readylytics/health/core/model/domain/recommendation/WorkoutRecommendationExample.kt` | Domain — recommendation example | one past workout offered as an example; carries the canonical `finalLoad` (§2.11.3) |
 | `core/model/src/main/kotlin/app/readylytics/health/core/model/domain/recommendation/WorkoutRecommendationSnapshot.kt` | Domain — recommendation snapshot | `ruleVersion` + wake anchor + decision + examples for one local day (§2.11.1) |
 | `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/recommendation/SelectWorkoutRecommendationExamples.kt` | Processing — example selection (pure) | allowed-load filter, end-time-desc sort with stable id tiebreak, dedup by exercise type, cap 3 (§2.11.3) |

@@ -1,15 +1,21 @@
 package app.readylytics.health.core.scoring.domain.dailysummary.recommendation
 
 import app.readylytics.health.core.model.domain.model.DailySummary
+import app.readylytics.health.core.model.domain.model.LoadSourceSelector
+import app.readylytics.health.core.model.domain.model.MetricStatus
 import app.readylytics.health.core.model.domain.model.Result
 import app.readylytics.health.core.model.domain.model.SleepSession
+import app.readylytics.health.core.model.domain.model.assessHrv
 import app.readylytics.health.core.model.domain.preferences.PhysiologyProfile
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
 import app.readylytics.health.core.model.domain.repository.SleepSessionRepository
-import app.readylytics.health.core.model.domain.repository.WalkForwardFatigueContext
+import app.readylytics.health.core.model.domain.repository.WalkForwardContexts
+import app.readylytics.health.core.model.domain.repository.WalkForwardTrimpContext
 import app.readylytics.health.core.model.domain.scoring.ScoringConstants
 import app.readylytics.health.core.model.domain.util.logW
 import app.readylytics.health.core.scoring.domain.dailysummary.CalibrationGate
+import app.readylytics.health.core.scoring.domain.dailysummary.LoadSeriesRequest
+import app.readylytics.health.core.scoring.domain.dailysummary.LoadSeriesResolver
 import app.readylytics.health.core.scoring.domain.dailysummary.ResidualFatigueComputer
 import app.readylytics.health.core.scoring.domain.dailysummary.ScoringDayContext
 import app.readylytics.health.core.scoring.domain.dailysummary.toSleepDaySegment
@@ -28,6 +34,7 @@ import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.roundToInt
 
 /** Sleep history the circadian baseline needs, expressed in milliseconds. */
 internal const val CIRCADIAN_HISTORY_WINDOW_MS =
@@ -105,7 +112,8 @@ private fun resolvePreviousCoreEndZoneOffsetSeconds(
  * copying the completed day's stored `zLnHrv`, sleep score, and flags, because those are computed
  * at next-day midnight and a nap recorded later the same day can still move them. The re-run is the
  * *same* [ComputeSleepMetricsUseCase] with the same formulas — only its request bounds differ (see
- * [SleepMetricsRequest]). Residual fatigue uses the caller's resolved [ScoringDayContext.runContext]
+ * [SleepMetricsRequest]). Readiness comes out of that same pass, fed the load score as it stood on
+ * waking. Residual fatigue uses the caller's resolved [ScoringDayContext.runContext]
  * retention boundary and never reads wall time.
  */
 // Injected by Hilt (singleton).
@@ -120,6 +128,7 @@ class MorningRecoveryLoader
         private val scoringConfigFactory: ScoringConfigFactory,
         private val baselineComputer: BaselineComputer,
         private val calibrationGate: CalibrationGate,
+        private val loadSeriesResolver: LoadSeriesResolver,
     ) {
         /**
          * [sessions] is the caller's already-loaded sleep history covering at least
@@ -134,7 +143,7 @@ class MorningRecoveryLoader
             context: ScoringDayContext,
             session: SleepSession,
             sessions: List<SleepSessionData>? = null,
-            fatigueContext: WalkForwardFatigueContext? = null,
+            contexts: WalkForwardContexts = WalkForwardContexts(),
         ): WorkoutRecommendationInput? {
             val prefs = context.prefs
             val wakeTimeMs = session.endTime
@@ -148,7 +157,8 @@ class MorningRecoveryLoader
                 CircadianWakeBaseline.resolve(priorHistory, prefs.consistencyBaselineDays, context.zoneId) != null
 
             val boundedSessions = history.filter { it.endTime <= wakeTimeMs }.map { it.toDomainSession() }
-            val morningSummary = computeMorningSleepMetrics(context, session, boundedSessions) ?: return null
+            val morningSummary =
+                computeMorningSleepMetrics(context, session, boundedSessions, contexts.trimp) ?: return null
             val hrv = hrvResolver.resolve(session, setOf(session.id))
             val thresholds = emergencyThresholds(context)
             // `ComputeSleepMetricsUseCase` never stamps `isCalibrating` on the summary it returns
@@ -162,17 +172,6 @@ class MorningRecoveryLoader
                     hasSession = true,
                 )
 
-            val residualFatigue =
-                if (fatigueContext != null && wakeTimeMs > fatigueContext.morningCursor.lastEvaluationTimeMs) {
-                    fatigueContext.morningCursor.previewThrough(wakeTimeMs).fatigue
-                } else {
-                    residualFatigueComputer.computeAt(
-                        evaluationTimeMs = wakeTimeMs,
-                        prefs = prefs,
-                        retentionStartMs = context.runContext.retentionStartMs,
-                    )
-                }
-
             return WorkoutRecommendationInput(
                 hasSleep = true,
                 nightlyHrv = hrv.mean,
@@ -181,12 +180,82 @@ class MorningRecoveryLoader
                 zLnHrv = morningSummary.zLnHrv,
                 lowHrvBound = thresholds.illnessZHrvThreshold,
                 highHrvBound = thresholds.strongRecoveryZHrvThreshold,
+                hrvStatus = morningHrvStatus(context, wakeTimeMs, hrv.mean, boundedSessions),
                 sleepScore = morningSummary.sleepScore,
-                residualFatigue = residualFatigue,
+                readiness = LoadSourceSelector.selectReadiness(morningSummary, prefs.strainLoadSourceMode),
+                residualFatigue = morningResidualFatigue(context, wakeTimeMs, contexts),
                 fatigueGain = prefs.residualFatigueGain,
                 recoveryFlags = morningSummary.recoveryFlags,
             )
         }
+
+        private suspend fun morningResidualFatigue(
+            context: ScoringDayContext,
+            wakeTimeMs: Long,
+            contexts: WalkForwardContexts,
+        ): Float? {
+            val morningCursor = contexts.fatigue?.morningCursor
+            return if (morningCursor != null && wakeTimeMs > morningCursor.lastEvaluationTimeMs) {
+                morningCursor.previewThrough(wakeTimeMs).fatigue
+            } else {
+                residualFatigueComputer.computeAt(
+                    evaluationTimeMs = wakeTimeMs,
+                    prefs = context.prefs,
+                    retentionStartMs = context.runContext.retentionStartMs,
+                )
+            }
+        }
+
+        /**
+         * The status the HRV card shows for this night: same rounded values, same ratio thresholds,
+         * same 30-day median baseline, but with the baseline window closed at the wake time.
+         */
+        private suspend fun morningHrvStatus(
+            context: ScoringDayContext,
+            wakeTimeMs: Long,
+            nightlyHrv: Float?,
+            boundedSessions: List<SleepSession>,
+        ): MetricStatus {
+            val baseline =
+                baselineComputer.computeHrvBaselineBetween(
+                    fromMs = context.dayMidnightMs,
+                    // The upper bound is exclusive and the card's baseline includes the scored night.
+                    toMs = wakeTimeMs + 1,
+                    hrvBaselineOverride = context.prefs.hrvBaselineOverride,
+                    zoneId = context.zoneId,
+                    sleepDayPolicy = context.sleepDayPolicy,
+                    prefetchedSessions = boundedSessions,
+                    ignoreFrozenSnapshot = true,
+                    nightCache = context.nightCache,
+                )
+            return assessHrv(
+                value = nightlyHrv?.takeIf { it.isFinite() }?.roundToInt(),
+                baseline = baseline,
+                optimalRatio = context.prefs.hrvOptimalThreshold,
+                warningRatio = context.prefs.hrvWarningThreshold,
+            ).status
+        }
+
+        /**
+         * The day's load series before any of its own training: today's TRIMP is taken as zero.
+         *
+         * The stored summary's load score cannot be used. It is absent on the first run of a day,
+         * which would read as a worst-case 0, and on later runs it already includes workouts
+         * recorded after waking, which must never move the morning's guidance.
+         */
+        private suspend fun morningLoadSeries(
+            context: ScoringDayContext,
+            trimpContext: WalkForwardTrimpContext?,
+        ) = loadSeriesResolver.resolve(
+            LoadSeriesRequest(
+                targetDate = context.targetDate,
+                zoneId = context.zoneId,
+                nextDayMidnightMs = context.nextDayMidnightMs,
+                dailyTrimp = 0f,
+                everydayTrimp = 0f,
+                trimpContext = trimpContext,
+            ),
+        )
 
         /**
          * `null` when the pass failed.
@@ -207,8 +276,10 @@ class MorningRecoveryLoader
             context: ScoringDayContext,
             session: SleepSession,
             boundedSessions: List<SleepSession>,
+            trimpContext: WalkForwardTrimpContext?,
         ): DailySummary? {
             val wakeTimeMs = session.endTime
+            val loadSeries = morningLoadSeries(context, trimpContext)
             val baseSummary = context.dailySummary ?: DailySummary(date = context.targetDate)
             // This morning-anchored path has no core/nap cluster context of its own -- [session] is
             // already the single, wake-time-bounded record the caller resolved, so it is treated as
@@ -238,8 +309,8 @@ class MorningRecoveryLoader
                     targetDate = context.targetDate,
                     prefs = context.prefs,
                     summary = baseSummary,
-                    loadScore = baseSummary.loadScoreWorkoutOnly ?: 0f,
-                    loadScoreEverydayHr = baseSummary.loadScoreEverydayHr,
+                    loadScore = loadSeries.loadScore,
+                    loadScoreEverydayHr = loadSeries.loadScoreEverydayHr,
                     zoneId = context.zoneId,
                     sleepingHrBaselineValue = morningSleepingHrBaseline(context, wakeTimeMs, boundedSessions),
                     dayEndMs = wakeTimeMs,

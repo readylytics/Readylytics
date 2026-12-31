@@ -88,6 +88,7 @@ private fun categoryFor(
     when (state) {
         WorkoutRecommendationState.REST -> context.getString(R.string.workout_recommendation_category_rest)
         WorkoutRecommendationState.EASY -> context.getString(R.string.workout_recommendation_category_easy)
+        WorkoutRecommendationState.MODERATE -> context.getString(R.string.workout_recommendation_category_moderate)
         WorkoutRecommendationState.HARDER -> context.getString(R.string.workout_recommendation_category_harder)
         WorkoutRecommendationState.NO_SLEEP -> context.getString(R.string.workout_recommendation_category_no_sleep)
         WorkoutRecommendationState.NO_HRV -> context.getString(R.string.workout_recommendation_category_no_hrv)
@@ -106,6 +107,7 @@ private fun explanationFor(
     when (decision.state) {
         WorkoutRecommendationState.REST,
         WorkoutRecommendationState.EASY,
+        WorkoutRecommendationState.MODERATE,
         WorkoutRecommendationState.HARDER,
         -> decision.reasons.joinToString(separator = " ") { reasonText(it, context) }
         WorkoutRecommendationState.NO_SLEEP -> context.getString(R.string.workout_recommendation_explanation_no_sleep)
@@ -128,14 +130,24 @@ private fun reasonText(
         WorkoutRecommendationReason.HRV_LOW -> context.getString(R.string.workout_recommendation_reason_hrv_low)
         WorkoutRecommendationReason.HRV_HIGH -> context.getString(R.string.workout_recommendation_reason_hrv_high)
         WorkoutRecommendationReason.SLEEP_LOW -> context.getString(R.string.workout_recommendation_reason_sleep_low)
+        WorkoutRecommendationReason.READINESS_LOW ->
+            context.getString(R.string.workout_recommendation_reason_readiness_low)
         WorkoutRecommendationReason.FATIGUE_HIGH ->
             context.getString(R.string.workout_recommendation_reason_fatigue_high)
         WorkoutRecommendationReason.SLEEP_SCORE_MISSING ->
             context.getString(R.string.workout_recommendation_reason_sleep_score_missing)
+        WorkoutRecommendationReason.READINESS_MISSING ->
+            context.getString(R.string.workout_recommendation_reason_readiness_missing)
         WorkoutRecommendationReason.FATIGUE_MISSING ->
             context.getString(R.string.workout_recommendation_reason_fatigue_missing)
-        WorkoutRecommendationReason.WITHIN_USUAL_RANGE ->
-            context.getString(R.string.workout_recommendation_reason_within_usual_range)
+        WorkoutRecommendationReason.READINESS_NOT_HIGH ->
+            context.getString(R.string.workout_recommendation_reason_readiness_not_high)
+        WorkoutRecommendationReason.SLEEP_NOT_HIGH ->
+            context.getString(R.string.workout_recommendation_reason_sleep_not_high)
+        WorkoutRecommendationReason.HRV_NOT_OPTIMAL ->
+            context.getString(R.string.workout_recommendation_reason_hrv_not_optimal)
+        WorkoutRecommendationReason.ALL_SIGNALS_STRONG ->
+            context.getString(R.string.workout_recommendation_reason_all_signals_strong)
     }
 
 private fun WorkoutRecommendationExample.toPresentation(context: Context): WorkoutRecommendationExamplePresentation {

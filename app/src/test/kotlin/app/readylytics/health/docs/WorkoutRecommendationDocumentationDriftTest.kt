@@ -36,9 +36,11 @@ class WorkoutRecommendationDocumentationDriftTest {
         val requiredRecommendationPhrases =
             listOf(
                 "## Workout Recommendation",
-                "Rest, Easy workout, or Push",
+                "Rest, Easy workout, Train as usual, or Push harder",
                 "±1.2 Athlete / ±1.5 Active / ±2.0 Sedentary",
                 "a score below 60 caps guidance at Easy",
+                "a score below 60 also caps guidance at Easy",
+                "if Readiness and Sleep Score are both 80 or higher *and* your HRV is Optimal",
                 "a Residual Fatigue value above 70 × your configured gain",
                 "at least seven valid nights of data exist",
                 "a missing HRV reading takes priority over any illness signal",
@@ -99,6 +101,14 @@ class WorkoutRecommendationDocumentationDriftTest {
         assertTrue(
             normalized.contains("your recent training fatigue"),
             "workout_recommendation_info_body must name recent training fatigue as an input",
+        )
+        assertTrue(
+            normalized.contains("your readiness as of waking up"),
+            "workout_recommendation_info_body must name wake-time readiness as an input",
+        )
+        assertTrue(
+            normalized.contains("readiness and sleep are both 80 or higher and your HRV is optimal"),
+            "workout_recommendation_info_body must state what earns the push-harder guidance",
         )
         assertTrue(
             normalized.contains("against your own usual range"),

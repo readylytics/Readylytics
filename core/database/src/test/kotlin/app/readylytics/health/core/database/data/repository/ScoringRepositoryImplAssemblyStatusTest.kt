@@ -40,6 +40,7 @@ import app.readylytics.health.core.scoring.domain.dailysummary.DayAssemblyUnavai
 import app.readylytics.health.core.scoring.domain.dailysummary.ReadinessSummaryCoordinator
 import app.readylytics.health.core.scoring.domain.dailysummary.ScoringRepositoryImpl
 import app.readylytics.health.core.scoring.domain.dailysummary.ScoringRuntime
+import app.readylytics.health.core.scoring.domain.dailysummary.recommendation.RULE_VERSION
 import app.readylytics.health.core.scoring.domain.scoring.AssembleDailySummaryUseCase
 import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
 import app.readylytics.health.core.scoring.domain.scoring.BuildLoadSeriesUseCase
@@ -196,7 +197,7 @@ class ScoringRepositoryImplAssemblyStatusTest {
                 ),
             workoutRecommendation =
                 WorkoutRecommendationSnapshot(
-                    ruleVersion = 1,
+                    ruleVersion = RULE_VERSION,
                     wakeSessionId = "old-session",
                     wakeTimeMs = 1_000L,
                     decision = WorkoutRecommendationDecision(WorkoutRecommendationState.EASY, emptyList()),

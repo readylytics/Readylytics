@@ -4,6 +4,7 @@ import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.model.RecoveryFlag
 import app.readylytics.health.core.model.domain.model.Result
 import app.readylytics.health.core.model.domain.model.SleepSession
+import app.readylytics.health.core.model.domain.model.TimestampedTrimp
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.recommendation.WorkoutRecommendationDecision
 import app.readylytics.health.core.model.domain.recommendation.WorkoutRecommendationReason
@@ -13,17 +14,22 @@ import app.readylytics.health.core.model.domain.repository.DailySummaryRepositor
 import app.readylytics.health.core.model.domain.repository.FatigueWorkoutInput
 import app.readylytics.health.core.model.domain.repository.ScoringDayStore
 import app.readylytics.health.core.model.domain.repository.ScoringHistoryRepository
+import app.readylytics.health.core.model.domain.repository.ScoringSeriesSource
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
 import app.readylytics.health.core.model.domain.repository.SleepSessionRepository
 import app.readylytics.health.core.model.domain.repository.WorkoutData
 import app.readylytics.health.core.model.domain.repository.WorkoutRepository
+import app.readylytics.health.core.model.domain.scoring.LoadSourceMode
 import app.readylytics.health.core.model.domain.scoring.WorkoutIntensityLevel
 import app.readylytics.health.core.model.domain.scoring.WorkoutLoadLevel
 import app.readylytics.health.core.model.domain.sync.ScoringRunContext
 import app.readylytics.health.core.scoring.domain.dailysummary.CalibrationGate
+import app.readylytics.health.core.scoring.domain.dailysummary.LoadSeriesResolver
 import app.readylytics.health.core.scoring.domain.dailysummary.ResidualFatigueComputer
 import app.readylytics.health.core.scoring.domain.dailysummary.ScoringDayContext
 import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
+import app.readylytics.health.core.scoring.domain.scoring.BuildLoadSeriesUseCase
+import app.readylytics.health.core.scoring.domain.scoring.CompositeScoringCalculator
 import app.readylytics.health.core.scoring.domain.scoring.ComputeResidualFatigueUseCase
 import app.readylytics.health.core.scoring.domain.scoring.ComputeSleepMetricsUseCase
 import app.readylytics.health.core.scoring.domain.scoring.GetWorkoutDisplayMetricsUseCase
@@ -34,6 +40,9 @@ import app.readylytics.health.core.scoring.domain.scoring.WorkoutDisplayMetrics
 import app.readylytics.health.core.scoring.domain.scoring.WorkoutLoadClassification
 import app.readylytics.health.core.scoring.domain.scoring.sleep.CurrentNightHrvResolver
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDayPolicy
+import app.readylytics.health.core.scoring.domain.scoring.strategies.LoadScoringStrategy
+import app.readylytics.health.core.scoring.domain.scoring.strategies.RasScoringStrategy
+import app.readylytics.health.core.scoring.domain.scoring.strategies.SleepScoringStrategy
 import io.mockk.CapturingSlot
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -82,6 +91,7 @@ class MorningRecommendationAssemblerTest {
     private val displayMetrics = mockk<GetWorkoutDisplayMetricsUseCase>()
     private val baselineComputer = mockk<BaselineComputer>()
     private val scoringHistoryRepository = mockk<ScoringHistoryRepository>()
+    private val seriesSource = mockk<ScoringSeriesSource>()
 
     private val morningSession =
         sleepData("main", endMs = wakeMs, durationMinutes = 480)
@@ -140,7 +150,10 @@ class MorningRecommendationAssemblerTest {
         avgHr = avgHr,
     )
 
-    private fun context(summary: DailySummary? = null): ScoringDayContext =
+    private fun context(
+        summary: DailySummary? = null,
+        prefs: UserPreferences = this.prefs,
+    ): ScoringDayContext =
         ScoringDayContext(
             targetDate = date,
             zoneId = zone,
@@ -180,6 +193,9 @@ class MorningRecommendationAssemblerTest {
      * Stubs the sleep-metrics pass so its answer depends on the request bounds: any prefetched
      * session ending after the request's [SleepMetricsRequest.dayEndMs] poisons the result with a
      * strongly negative z-score, which would flip the decision to Rest/Easy.
+     *
+     * Readiness follows the real weighting from the load score the request carries, so a load
+     * score of zero or one inflated by the day's own workouts drops it below 60.
      */
     private fun stubSleepMetrics(
         zLnHrv: Float? = 0.1f,
@@ -204,10 +220,33 @@ class MorningRecommendationAssemblerTest {
                     date = req.targetDate,
                     zLnHrv = if (widened) LEAKED_Z else zLnHrv,
                     sleepScore = if (widened) LEAKED_SLEEP_SCORE else sleepScore,
+                    readinessWorkoutOnly = readinessFor(sleepScore, req.loadScore),
+                    readinessEverydayHr = readinessFor(sleepScore, req.loadScoreEverydayHr),
                     recoveryFlags = flags,
                 ),
             )
         }
+    }
+
+    private fun readinessFor(
+        sleepScore: Float?,
+        loadScore: Float?,
+    ): Float = 0.4f * RESTORATION + 0.3f * (sleepScore ?: STRONG_SLEEP_SCORE) + 0.3f * (loadScore ?: 0f)
+
+    /**
+     * Steady training on every prior day, plus [workoutToday] on the target day itself. The
+     * everyday series can be given a spike the day before.
+     */
+    private fun stubLoadHistory(
+        workoutToday: Float = 0f,
+        everydayYesterday: Float = STEADY_TRIMP,
+    ) {
+        val prior = (1L..84L).map { TimestampedTrimp(wakeMs - it * DAY_MS, STEADY_TRIMP) }
+        val today = TimestampedTrimp(wakeMs + 11 * HOUR_MS, workoutToday)
+        coEvery { seriesSource.loadWorkoutTrimpPoints(any(), any()) } returns prior + today
+        coEvery { seriesSource.loadEverydayTrimpPoints(any(), any()) } returns
+            prior.drop(1) + TimestampedTrimp(wakeMs - DAY_MS, everydayYesterday) + today
+        coEvery { seriesSource.loadTrackingStartDate(any(), any()) } returns date.minusDays(84)
     }
 
     /**
@@ -216,6 +255,23 @@ class MorningRecommendationAssemblerTest {
      * loader passes, so widening either window changes the value the sleep-metrics stub sees.
      */
     private fun stubBaselines(validHistoricalDayCount: Int = 6) {
+        stubLoadHistory()
+        coEvery {
+            baselineComputer.computeHrvBaselineBetween(
+                fromMs = any(),
+                toMs = any(),
+                hrvBaselineOverride = any(),
+                zoneId = any(),
+                sleepDayPolicy = any(),
+                prefetchedSessions = any(),
+                ignoreFrozenSnapshot = true,
+                nightCache = any(),
+            )
+        } answers {
+            // One leaked later session is enough to lift the baseline out of reach of Optimal.
+            val leaked = arg<List<SleepSession>?>(5).orEmpty().count { it.endTime > wakeMs }
+            HRV_BASELINE + leaked
+        }
         coEvery {
             baselineComputer.computeSleepingHrBaselineBetween(
                 fromMs = any(),
@@ -281,7 +337,7 @@ class MorningRecommendationAssemblerTest {
         coEvery { dailySummaryRepository.getInRange(any(), any()) } returns emptyList()
         coEvery { displayMetrics.execute(any(), any(), any(), any()) } answers {
             val w = firstArg<WorkoutData>()
-            metricsFor(if (w.id == "run") WorkoutLoadLevel.MODERATE else WorkoutLoadLevel.HARD)
+            metricsFor(if (w.id == "run") WorkoutLoadLevel.VERY_HARD else WorkoutLoadLevel.HARD)
         }
     }
 
@@ -303,6 +359,15 @@ class MorningRecommendationAssemblerTest {
                 ),
         )
 
+    private fun scoringCalculator(): CompositeScoringCalculator {
+        val loadStrategy = LoadScoringStrategy()
+        return CompositeScoringCalculator(
+            sleepStrategy = SleepScoringStrategy(loadStrategy),
+            rasStrategy = RasScoringStrategy(),
+            loadStrategy = loadStrategy,
+        )
+    }
+
     private fun assembler(): MorningRecommendationAssembler {
         val fatigueComputer = ResidualFatigueComputer(fatigueDataLoader, ComputeResidualFatigueUseCase())
         return MorningRecommendationAssembler(
@@ -316,6 +381,7 @@ class MorningRecommendationAssemblerTest {
                     scoringConfigFactory = ScoringConfigFactory(),
                     baselineComputer = baselineComputer,
                     calibrationGate = CalibrationGate(scoringHistoryRepository),
+                    loadSeriesResolver = LoadSeriesResolver(seriesSource, BuildLoadSeriesUseCase(scoringCalculator())),
                 ),
             exampleLoader =
                 WorkoutExampleLoader(
@@ -356,7 +422,9 @@ class MorningRecommendationAssemblerTest {
 
             stubFatigue(listOf(seedWorkout, eveningWorkout))
             stubSessions(priorNights + morningSession + afternoonNap)
-            val endOfDay = assembler().assembleSnapshot(context())
+            stubLoadHistory(workoutToday = eveningWorkout.trimp)
+            // The stored row the day's later runs start from already carries that workout's load.
+            val endOfDay = assembler().assembleSnapshot(context(DailySummary(date = date, loadScoreWorkoutOnly = 0f)))
 
             assertEquals(morningOnly, endOfDay)
             assertEquals(WorkoutRecommendationState.HARDER, morningOnly.decision.state)
@@ -783,7 +851,74 @@ class MorningRecommendationAssemblerTest {
             assertNull(assembler().assemble(context()))
         }
 
+    @Test
+    fun `a day's first run judges readiness on real load rather than a missing stored score`() =
+        runTest {
+            val captured = slot<SleepMetricsRequest>()
+            stubSleepMetrics(request = captured)
+            stubHrv()
+            stubWorkouts(emptyList())
+            stubFatigue(listOf(seedWorkout))
+            stubSessions(priorNights + morningSession)
+
+            val snapshot = assembler().assembleSnapshot(context(summary = null))
+
+            assertEquals(100f, captured.captured.loadScore)
+            assertEquals(WorkoutRecommendationState.HARDER, snapshot.decision.state)
+        }
+
+    @Test
+    fun `readiness follows the user's active load source`() =
+        runTest {
+            stubSleepMetrics()
+            stubHrv()
+            stubWorkouts(emptyList())
+            stubFatigue(listOf(seedWorkout))
+            stubSessions(priorNights + morningSession)
+            stubLoadHistory(everydayYesterday = 900f)
+
+            val workoutOnly =
+                assembler().assembleSnapshot(
+                    context(prefs = prefs.copy(strainLoadSourceMode = LoadSourceMode.WORKOUT_ONLY)),
+                )
+            val everyday =
+                assembler().assembleSnapshot(
+                    context(prefs = prefs.copy(strainLoadSourceMode = LoadSourceMode.EVERYDAY_HEART_RATE)),
+                )
+
+            assertEquals(WorkoutRecommendationState.HARDER, workoutOnly.decision.state)
+            assertEquals(WorkoutRecommendationState.EASY, everyday.decision.state)
+            assertEquals(listOf(WorkoutRecommendationReason.READINESS_LOW), everyday.decision.reasons)
+        }
+
+    @Test
+    fun `hrv below the user's optimal threshold is moderate, with only moderate examples`() =
+        runTest {
+            stubSleepMetrics()
+            stubHrv(mean = 52f)
+            stubWorkouts(listOf(runningWorkout, cyclingWorkout))
+            coEvery { displayMetrics.execute(any(), any(), any(), any()) } answers {
+                val isRun = firstArg<WorkoutData>().id == "run"
+                metricsFor(if (isRun) WorkoutLoadLevel.MODERATE else WorkoutLoadLevel.HARD)
+            }
+            stubFatigue(listOf(seedWorkout))
+            stubSessions(priorNights + morningSession)
+
+            val snapshot = assembler().assembleSnapshot(context())
+            val lowerThreshold =
+                assembler().assembleSnapshot(context(prefs = prefs.copy(hrvOptimalThreshold = 1.04f)))
+
+            assertEquals(WorkoutRecommendationState.MODERATE, snapshot.decision.state)
+            assertEquals(listOf(WorkoutRecommendationReason.HRV_NOT_OPTIMAL), snapshot.decision.reasons)
+            assertEquals(listOf("run"), snapshot.examples.map { it.workoutId })
+            assertEquals(WorkoutRecommendationState.HARDER, lowerThreshold.decision.state)
+        }
+
     private companion object {
+        const val RESTORATION = 75f
+        const val STRONG_SLEEP_SCORE = 80f
+        const val STEADY_TRIMP = 60f
+        const val HRV_BASELINE = 50
         const val LEAKED_Z = -9f
         const val LEAKED_SLEEP_SCORE = 10f
         const val BOUNDED_RHR_BASELINE = 50f

@@ -12,7 +12,6 @@ import app.readylytics.health.core.model.domain.repository.ScoringSeriesSource
 import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
 import app.readylytics.health.core.model.domain.repository.WalkForwardTrimpContext
 import app.readylytics.health.core.model.domain.repository.scopedTo
-import app.readylytics.health.core.model.domain.scoring.ScoringConstants
 import app.readylytics.health.core.model.domain.sync.ScoringRunContext
 import app.readylytics.health.core.scoring.domain.scoring.AssembleDailySummaryUseCase
 import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
@@ -21,7 +20,6 @@ import app.readylytics.health.core.scoring.domain.scoring.ComputeSleepMetricsUse
 import app.readylytics.health.core.scoring.domain.scoring.ResolveDailyBaselinesUseCase
 import app.readylytics.health.core.scoring.domain.scoring.ScoringConfig
 import app.readylytics.health.core.scoring.domain.scoring.SleepMetricsRequest
-import app.readylytics.health.core.scoring.domain.scoring.TrimpDateBucketer
 import app.readylytics.health.core.scoring.domain.scoring.sleep.CoreRecoveryInput
 import app.readylytics.health.core.scoring.domain.scoring.sleep.CoreSleepSpan
 import app.readylytics.health.core.scoring.domain.scoring.sleep.SleepDayPolicy
@@ -36,15 +34,16 @@ class ReadinessSummaryCoordinator
     @Inject
     constructor(
         private val dataLoader: ScoringDayStore,
-        private val seriesLoader: ScoringSeriesSource,
+        seriesLoader: ScoringSeriesSource,
         private val scoringHistoryRepository: ScoringHistoryRepository,
         private val baselineComputer: BaselineComputer,
-        private val buildLoadSeriesUseCase: BuildLoadSeriesUseCase,
+        buildLoadSeriesUseCase: BuildLoadSeriesUseCase,
         private val computeSleepMetricsUseCase: ComputeSleepMetricsUseCase,
         private val resolveDailyBaselinesUseCase: ResolveDailyBaselinesUseCase,
         private val assembleDailySummaryUseCase: AssembleDailySummaryUseCase,
         private val nightHeartRates: NightHeartRateCalculators,
     ) {
+        private val loadSeriesResolver = LoadSeriesResolver(seriesLoader, buildLoadSeriesUseCase)
 
         suspend fun resolveSleepAggregation(
             targetDate: LocalDate,
@@ -143,49 +142,6 @@ class ReadinessSummaryCoordinator
             )
         }
 
-        private suspend fun resolveTrimpSeries(
-            context: CalibratedScoringContext,
-        ): Pair<Map<LocalDate, Float>, Map<LocalDate, Float>> {
-            val fromDate = context.targetDate.minusDays(ScoringConstants.LOAD_LOOKBACK_DAYS)
-            val dailyTrimpByDate = (
-                context.trimpContext?.dailyTrimpByDate?.subMap(fromDate, true, context.targetDate, true)
-                    ?: TrimpDateBucketer.bucket(
-                        seriesLoader.loadWorkoutTrimpPoints(
-                            fromDate.atStartOfDay(context.zoneId).toInstant().toEpochMilli(),
-                            context.nextDayMidnightMs,
-                        ),
-                        context.zoneId,
-                    )
-            ).toMutableMap().apply { put(context.targetDate, context.dailyTrimpRaw) }
-
-            val everydayTrimpByDate = (
-                context.trimpContext?.everydayTrimpByDate?.subMap(fromDate, true, context.targetDate, true)
-                    ?: TrimpDateBucketer.bucket(
-                        seriesLoader.loadEverydayTrimpPoints(
-                            fromDate.atStartOfDay(context.zoneId).toInstant().toEpochMilli(),
-                            context.nextDayMidnightMs,
-                        ),
-                        context.zoneId,
-                    )
-            ).toMutableMap().apply { put(context.targetDate, context.trimpEverydayHr) }
-            return Pair(dailyTrimpByDate, everydayTrimpByDate)
-        }
-
-        /**
-         * First-data day for the minimum-history guard. A walk-forward context carries it (a null
-         * there definitively means "no data yet", so it is never re-queried per day); the
-         * single-day path queries, skipping the workout lookup once the summary date alone proves
-         * the guard satisfied.
-         */
-        private suspend fun resolveTrackingStart(context: CalibratedScoringContext): LocalDate? {
-            val trimpContext = context.trimpContext
-            if (trimpContext != null) return trimpContext.trackingStartDate
-            return seriesLoader.loadTrackingStartDate(
-                context.zoneId,
-                satisfiedBefore = context.targetDate.minusDays(ScoringConstants.Strain.MIN_HISTORY_DAYS_FOR_LOAD - 1L),
-            )
-        }
-
         private fun DailySummary.withLoad(loadSeries: BuildLoadSeriesUseCase.LoadSeriesResult): DailySummary =
             copy(
                 atlWorkoutOnly = loadSeries.atl,
@@ -202,13 +158,16 @@ class ReadinessSummaryCoordinator
             base: ReadinessBaseInputs,
             context: CalibratedScoringContext,
         ): DailySummary {
-            val (dailyTrimpByDate, everydayTrimpByDate) = resolveTrimpSeries(context)
             val loadSeries =
-                buildLoadSeriesUseCase.execute(
-                    context.targetDate,
-                    dailyTrimpByDate,
-                    everydayTrimpByDate,
-                    resolveTrackingStart(context),
+                loadSeriesResolver.resolve(
+                    LoadSeriesRequest(
+                        targetDate = context.targetDate,
+                        zoneId = context.zoneId,
+                        nextDayMidnightMs = context.nextDayMidnightMs,
+                        dailyTrimp = context.dailyTrimpRaw,
+                        everydayTrimp = context.trimpEverydayHr,
+                        trimpContext = context.trimpContext,
+                    ),
                 )
             val withLoadSummary = base.baseSummary.withLoad(loadSeries)
 

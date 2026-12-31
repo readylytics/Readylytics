@@ -384,10 +384,11 @@ You can view your TSB on the Workouts tab (via a toggle) and optionally enable i
 
 ## Workout Recommendation
 
-An optional, default-visible Dashboard card that turns this morning's HRV, last night's sleep, and
-your recent training fatigue into one qualitative daily signal: **Rest, Easy workout, or Push
-harder**. It reuses the same profile-tuned HRV deviation bounds and illness-detection logic your
-Readiness score already uses (see Emergency signals, above) — no new coefficients, no separate model.
+An optional, default-visible Dashboard card that turns this morning's HRV, last night's sleep, your
+Readiness, and your recent training fatigue into one qualitative daily signal: **Rest, Easy workout,
+Train as usual, or Push harder**. It reuses the same profile-tuned HRV deviation bounds and
+illness-detection logic your Readiness score already uses (see Emergency signals, above) and the same
+score bands your cards use. The only threshold of its own is the 80-point bar for Push harder.
 
 **What decides the recommendation**
 
@@ -397,17 +398,28 @@ Readiness score already uses (see Emergency signals, above) — no new coefficie
 - **Possible illness signals** — the same emergency-flag logic described under Readiness caps
   guidance to Rest.
 - **Last night's Sleep Score** — a score below 60 caps guidance at Easy, even when HRV looks fine.
+- **Your Readiness as of waking up** — a score below 60 also caps guidance at Easy. This is the
+  standard Readiness score for your chosen Strain / Training Load source, taken before any of today's
+  training, so a workout later in the day never changes the morning's guidance.
 - **Recent training fatigue** — a Residual Fatigue value above 70 × your configured gain (the same
   Warning threshold your Residual Fatigue card already uses) also caps guidance at Easy.
+- **Push harder has to be earned** — when nothing above holds you back, guidance is Push harder only
+  if Readiness and Sleep Score are both 80 or higher *and* your HRV is Optimal (by default, at least
+  110% of your baseline; you can change this in Settings). Every other day is Train as usual, and the
+  card says which signal fell short.
 - **Calibration** — like your other scores, guidance stays "Calibrating" until at least seven valid
   nights of data exist.
+
+**Very stable HRV.** HRV far above your usual range still caps guidance at Easy. If your HRV barely
+varies from night to night, it can reach that upper limit before it reaches 110% of your baseline, and
+Push harder will then not appear. Lowering the HRV Optimal threshold in Settings resolves this.
 
 **Missing-data precedence.** If we can't find last night's sleep at all, or this morning's HRV
 reading is missing, we say so directly ("Sleep data missing" / "HRV data missing") rather than
 guessing — a missing HRV reading takes priority over any illness signal, since illness detection
 itself depends on HRV.
 
-**Past examples, when guidance is Easy or Push harder.** We show up to three of your own past
+**Past examples, when guidance is Easy, Train as usual, or Push harder.** We show up to three of your own past
 workouts from the preceding 30 days that matched a similar effort level — one per distinct workout
 type, each longer than 15 minutes, most recent first. Tapping one opens that exact recorded workout.
 Rest and "no data" days never show examples; if fewer than three workouts qualify, we show fewer.
@@ -549,7 +561,7 @@ Your scores are computed against a stored scoring timezone, so the same underlyi
 
 7. **Heart-rate history older than 90 days is stored as a compact per-minute summary (min/max/average plus a five-point percentile sketch) rather than every raw sample.** With the same inputs, settings, and storage tier, a historical replay is repeatable in the stored scoring timezone. Heart-rate history that has moved from raw samples to minute summaries is a measured approximation, so raw-to-minute-summary recomputation can differ slightly; replays are repeatable within the same storage tier. Each minute is read from either the raw samples or its summary, never both, so nothing is double-counted; and when a session is corrected the summaries are re-derived from the stored per-device record. Summaries created before that record existed cannot be re-derived at all — they stay marked approximate and are left untouched. No in-app action repairs them today: "Resync Health Connect data" does not replace them, so that part of your history stays approximate.
 
-8. **The Workout Recommendation is not a safe, optimal, or validated training prescription.** It is a qualitative Rest/Easy/Push-harder signal derived from the same recovery-adjacent HRV, sleep, and fatigue thresholds used elsewhere in this app — not a strength or endurance program, not a numeric load target, and not medical or training advice. Treat it the same way you would treat any other single-day score: informative, not authoritative.
+8. **The Workout Recommendation is not a safe, optimal, or validated training prescription.** It is a qualitative Rest/Easy/Train-as-usual/Push-harder signal derived from the same recovery-adjacent HRV, sleep, Readiness, and fatigue signals used elsewhere in this app — not a strength or endurance program, not a numeric load target, and not medical or training advice. Treat it the same way you would treat any other single-day score: informative, not authoritative.
 
 ---
 

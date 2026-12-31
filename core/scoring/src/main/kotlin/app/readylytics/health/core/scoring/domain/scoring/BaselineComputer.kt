@@ -110,7 +110,7 @@ class BaselineComputer
          * Freeze enforcement (US-B6): a day whose baseline is already frozen must not have it
          * recomputed, because the stored snapshot is what the user was scored against.
          *
-         * The `ignoreFrozenSnapshot` opt-out on the two `*Between` methods exists for callers that
+         * The `ignoreFrozenSnapshot` opt-out on the `*Between` methods exists for callers that
          * are *not* re-deriving the day's stored baseline — currently only the morning
          * workout-recommendation path, which needs the same windows evaluated at a different upper
          * bound (wake time instead of next-day midnight) and never persists what it computes.
@@ -172,14 +172,16 @@ class BaselineComputer
             zoneId: ZoneId,
             sleepDayPolicy: SleepDayPolicy? = null,
             prefetchedSessions: List<SleepSession>? = null,
+            ignoreFrozenSnapshot: Boolean = false,
             nightCache: NightCacheScope? = null,
         ): Int? =
             hrvBaselineOverride?.roundToInt() ?: run {
                 val frozenSummary =
-                    scoringHistoryRepository.getDailySummaryByDate(
-                        fromMs,
-                        zoneId,
-                    )
+                    if (ignoreFrozenSnapshot) {
+                        null
+                    } else {
+                        scoringHistoryRepository.getDailySummaryByDate(fromMs, zoneId)
+                    }
                 if (frozenSummary?.baselineCalculatedAtDate != null) {
                     frozenSummary.hrvBaseline
                 } else {

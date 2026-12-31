@@ -223,6 +223,34 @@ class WorkoutRecommendationCardContentTest {
     }
 
     @Test
+    fun moderateExplainsEverySignalThatFellShort() {
+        val snapshot =
+            WorkoutRecommendationSnapshot(
+                wakeSessionId = "sleep-1",
+                wakeTimeMs = 1_000L,
+                decision =
+                    WorkoutRecommendationDecision(
+                        state = WorkoutRecommendationState.MODERATE,
+                        reasons =
+                            listOf(
+                                WorkoutRecommendationReason.READINESS_NOT_HIGH,
+                                WorkoutRecommendationReason.SLEEP_NOT_HIGH,
+                                WorkoutRecommendationReason.HRV_NOT_OPTIMAL,
+                            ),
+                    ),
+            )
+
+        val presentation = buildWorkoutRecommendationPresentation(snapshot, context)
+
+        assertEquals(context.getString(R.string.workout_recommendation_category_moderate), presentation.category)
+        listOf(
+            R.string.workout_recommendation_reason_readiness_not_high,
+            R.string.workout_recommendation_reason_sleep_not_high,
+            R.string.workout_recommendation_reason_hrv_not_optimal,
+        ).forEach { assertTrue(presentation.explanation.contains(context.getString(it))) }
+    }
+
+    @Test
     fun mappingIsIndependentOfWhichDayIsBeingViewed() {
         // The mapper takes no date/clock input at all — it is a pure function of the stored
         // snapshot for whichever day's DailySummary the caller passes in. Viewing a past day on
@@ -234,7 +262,7 @@ class WorkoutRecommendationCardContentTest {
                 decision =
                     WorkoutRecommendationDecision(
                         state = WorkoutRecommendationState.HARDER,
-                        reasons = listOf(WorkoutRecommendationReason.WITHIN_USUAL_RANGE),
+                        reasons = listOf(WorkoutRecommendationReason.ALL_SIGNALS_STRONG),
                     ),
             )
 

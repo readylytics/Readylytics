@@ -1,11 +1,12 @@
 package app.readylytics.health.core.scoring.domain.dailysummary.recommendation
 
+import app.readylytics.health.core.model.domain.model.MetricStatus
 import app.readylytics.health.core.model.domain.model.SleepSession
 import app.readylytics.health.core.model.domain.recommendation.WorkoutRecommendationSnapshot
 import app.readylytics.health.core.model.domain.recommendation.WorkoutRecommendationState
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
 import app.readylytics.health.core.model.domain.repository.SleepSessionRepository
-import app.readylytics.health.core.model.domain.repository.WalkForwardFatigueContext
+import app.readylytics.health.core.model.domain.repository.WalkForwardContexts
 import app.readylytics.health.core.model.domain.util.SyncStep
 import app.readylytics.health.core.model.domain.util.timedScoringStep
 import app.readylytics.health.core.scoring.domain.dailysummary.ScoringDayContext
@@ -25,7 +26,7 @@ import javax.inject.Singleton
  * the *same* constant on read-back, rather than a hand-duplicated copy that could silently drift out
  * of sync with a future rule-version bump here.
  */
-const val RULE_VERSION = 1
+const val RULE_VERSION = 2
 
 /** How far back examples are drawn from, relative to the wake time. */
 private const val EXAMPLE_WINDOW_DAYS = 30L
@@ -40,6 +41,7 @@ private val AVAILABLE_STATES =
     setOf(
         WorkoutRecommendationState.REST,
         WorkoutRecommendationState.EASY,
+        WorkoutRecommendationState.MODERATE,
         WorkoutRecommendationState.HARDER,
     )
 
@@ -50,7 +52,11 @@ private val AVAILABLE_STATES =
  * snapshot's examples against this same set rather than a duplicated copy.
  */
 val EXAMPLE_STATES =
-    setOf(WorkoutRecommendationState.EASY, WorkoutRecommendationState.HARDER)
+    setOf(
+        WorkoutRecommendationState.EASY,
+        WorkoutRecommendationState.MODERATE,
+        WorkoutRecommendationState.HARDER,
+    )
 
 /**
  * Composes the morning workout guidance for one local day.
@@ -94,7 +100,7 @@ class MorningRecommendationAssembler
         suspend fun assemble(
             context: ScoringDayContext,
             previous: WorkoutRecommendationSnapshot? = null,
-            fatigueContext: WalkForwardFatigueContext? = null,
+            contexts: WalkForwardContexts = WalkForwardContexts(),
         ): WorkoutRecommendationSnapshot? {
             val history = sleepSessionRepository.loadCircadianHistory(context)
             val session = resolveMorningSession(context, history, previous)
@@ -106,7 +112,7 @@ class MorningRecommendationAssembler
                     decision = evaluator.compute(noSleepInput(context)),
                 )
             } else {
-                assembleForSession(context, session, history, fatigueContext)
+                assembleForSession(context, session, history, contexts)
             }
         }
 
@@ -115,10 +121,10 @@ class MorningRecommendationAssembler
             context: ScoringDayContext,
             session: SleepSession,
             history: List<SleepSessionData>,
-            fatigueContext: WalkForwardFatigueContext? = null,
+            contexts: WalkForwardContexts,
         ): WorkoutRecommendationSnapshot? {
             val wakeTimeMs = session.endTime
-            val recovery = recoveryLoader.load(context, session, history, fatigueContext) ?: return null
+            val recovery = recoveryLoader.load(context, session, history, contexts) ?: return null
 
             val decision = evaluator.compute(recovery)
             val examples =
@@ -212,7 +218,9 @@ class MorningRecommendationAssembler
                 zLnHrv = null,
                 lowHrvBound = null,
                 highHrvBound = null,
+                hrvStatus = MetricStatus.NO_DATA,
                 sleepScore = null,
+                readiness = null,
                 residualFatigue = null,
                 fatigueGain = context.prefs.residualFatigueGain,
                 recoveryFlags = emptySet(),
