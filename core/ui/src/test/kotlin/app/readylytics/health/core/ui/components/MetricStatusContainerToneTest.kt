@@ -6,8 +6,8 @@ import org.junit.Test
 
 class MetricStatusContainerToneTest {
     @Test
-    fun neutralStatusUsesNeutralContainerTone() {
-        assertEquals(MetricContainerTone.NEUTRAL, MetricStatus.NEUTRAL.containerTone())
+    fun neutralStatusSharesTheDefaultCardContainerTone() {
+        assertEquals(MetricContainerTone.DEFAULT_CARD, MetricStatus.NEUTRAL.containerTone())
     }
 
     @Test

@@ -138,13 +138,16 @@ private fun SleepTrendChartCard(
         SleepTrendSkeleton()
     } else {
         SleepTrendCard(
-            selectedRange = uiState.selectedTrendRange,
-            startOffsetPoints = uiState.trendStartOffsetPoints,
-            durationSpanPoints = uiState.trendDurationSpanPoints,
-            actualDurationPoints = uiState.trendActualDurationPoints,
-            trendDays = uiState.trendDays,
-            rangeStartMs = uiState.trendRangeStartMs,
-            scoringZoneId = uiState.trendScoringZoneId,
+            chartData =
+                SleepTrendChartData(
+                    selectedRange = uiState.selectedTrendRange,
+                    startOffsetPoints = uiState.trendStartOffsetPoints,
+                    durationSpanPoints = uiState.trendDurationSpanPoints,
+                    actualDurationPoints = uiState.trendActualDurationPoints,
+                    trendDays = uiState.trendDays,
+                    rangeStartMs = uiState.trendRangeStartMs,
+                    scoringZoneId = uiState.trendScoringZoneId,
+                ),
             scrollState = chartScrollState,
             zoomState = chartZoomState,
             parentScrollInProgress = { pageScrollState.isScrollInProgress },

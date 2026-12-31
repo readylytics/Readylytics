@@ -24,15 +24,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.readylytics.health.core.designsystem.cardContainer
 import app.readylytics.health.core.designsystem.dimens
+import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.model.MetricStatus
 import app.readylytics.health.core.scoring.domain.util.roundToPercentInt
 import app.readylytics.health.core.ui.components.GOAL_FILL_CAP_FRACTION
 import app.readylytics.health.core.ui.components.M3MetricBar
 import app.readylytics.health.core.ui.components.MetricTooltip
-import app.readylytics.health.core.ui.components.containerColor
-import app.readylytics.health.core.ui.components.gaugeColor
+import app.readylytics.health.core.ui.components.contentColor
+import app.readylytics.health.core.ui.components.metricVisualizationTrackColor
 import app.readylytics.health.feature.workouts.R
 import app.readylytics.health.core.ui.R as CoreUiR
 
@@ -58,8 +60,8 @@ fun RasWeeklyBar(
             totalRas >= 50f -> MetricStatus.WARNING
             else -> MetricStatus.POOR
         }
-    val fillColor = status.gaugeColor()
-    val trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+    val fillColor = status.contentColor()
+    val trackColor = metricVisualizationTrackColor()
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
 
     if (dailyBreakdown.isEmpty()) return
@@ -72,7 +74,7 @@ fun RasWeeklyBar(
             activeColor = fillColor,
             trackColor = trackColor,
             barHeight = MaterialTheme.dimens.miniBarHeight,
-            markerColor = status.containerColor(),
+            markerColor = MaterialTheme.colorScheme.cardContainer,
             showMarker = true,
             animateProgress = false,
             modifier =
@@ -134,6 +136,7 @@ fun RasWeeklyCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
+        colors = neutralCardColors(),
     ) {
         Column(
             modifier =

@@ -3,7 +3,9 @@ package app.readylytics.health.core.designsystem
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
@@ -15,6 +17,8 @@ import androidx.compose.ui.platform.LocalContext
 import app.readylytics.health.core.model.data.preferences.AppTheme
 import app.readylytics.health.core.model.data.preferences.FallbackThemeColor
 import app.readylytics.health.core.model.data.preferences.SettingsDefaults
+
+private val AppShapes = Shapes()
 
 private data class ThemeHolder(
     val colorScheme: ColorScheme,
@@ -40,19 +44,9 @@ data class StatusColors(
     val poor: Color,
 )
 
-// Fallback only. Live, theme-aware values (dark/light + dynamic color) are always supplied by
-// [FitDashboardTheme]. A `staticCompositionLocalOf` default cannot read the runtime ColorScheme,
-// so this mirrors the provider's light branch as a coherent fallback for the rare read outside
-// the theme (e.g. an unwrapped @Preview) rather than the previous mismatched hardcoded values.
-val LocalStatusColors =
-    staticCompositionLocalOf {
-        StatusColors(
-            optimal = SuccessGreenLight,
-            neutral = Color(0xFF0061A4), // M3 Blue 40 — matches FitDashboardTheme light branch
-            warning = WarningOrangeLight,
-            poor = Color(0xFFBA1A1A), // M3 Error 40
-        )
-    }
+// Fallback only. Live, theme-aware values are always supplied by [FitDashboardTheme]. These defaults
+// serve the rare read outside the theme (e.g. an unwrapped @Preview): the light default preset.
+val LocalStatusColors = staticCompositionLocalOf { fallbackThemeHolder.semanticColors }
 
 data class ExtendedColors(
     val success: Color,
@@ -67,23 +61,40 @@ data class ExtendedColors(
     val onNeutralContainer: Color,
 )
 
-// Fallback only — see [LocalStatusColors]. Mirrors [FitDashboardTheme]'s light branch; the
-// previous default used Dark variants, which is incoherent as a theme-agnostic fallback.
-val LocalExtendedColors =
-    staticCompositionLocalOf {
-        ExtendedColors(
-            success = SuccessGreenLight,
-            onSuccess = OnSuccessGreenLight,
-            successContainer = SuccessGreenContainerLight,
-            onSuccessContainer = OnSuccessGreenContainerLight,
-            warning = WarningOrangeLight,
-            onWarning = OnWarningOrangeLight,
-            warningContainer = WarningOrangeContainerLight,
-            onWarningContainer = OnWarningOrangeContainerLight,
-            neutralContainer = PrimaryContainerLight,
-            onNeutralContainer = OnPrimaryContainerLight,
-        )
-    }
+val LocalExtendedColors = staticCompositionLocalOf { fallbackThemeHolder.extendedColors }
+
+private val fallbackThemeHolder: ThemeHolder by lazy {
+    buildThemeHolder(presetColorScheme(FallbackThemeColor.GREEN_PERFORMANCE, isDark = false), isDark = false)
+}
+
+internal fun presetColorScheme(
+    preset: FallbackThemeColor,
+    isDark: Boolean,
+): ColorScheme =
+    expressiveColorScheme(
+        seed = Color(preset.primaryColor),
+        secondarySeed = Color(preset.secondaryColor),
+        tertiarySeed = Color(preset.tertiaryColor),
+        isDark = isDark,
+    )
+
+private fun buildThemeHolder(
+    colorScheme: ColorScheme,
+    isDark: Boolean,
+): ThemeHolder {
+    val extendedColors = resolveExtendedColors(isDark, colorScheme)
+    return ThemeHolder(
+        colorScheme = colorScheme,
+        semanticColors =
+            StatusColors(
+                optimal = extendedColors.success,
+                neutral = colorScheme.onSurfaceVariant,
+                warning = extendedColors.warning,
+                poor = colorScheme.error,
+            ),
+        extendedColors = extendedColors,
+    )
+}
 
 private fun resolveColorScheme(params: ColorSchemeParams): ColorScheme {
     val secondarySeed =
@@ -107,119 +118,37 @@ private fun resolveColorScheme(params: ColorSchemeParams): ColorScheme {
             }
         }
 
-        matchingPreset != null -> {
-            if (params.darkTheme) {
-                fallbackDarkScheme(
-                    seed = Color(matchingPreset.primaryColor),
-                    secondarySeed = Color(matchingPreset.secondaryColor),
-                    tertiarySeed = Color(matchingPreset.tertiaryColor),
-                ).copy(
-                    primary = Color(matchingPreset.primaryColor),
-                    secondary = Color(matchingPreset.secondaryColor),
-                    tertiary = Color(matchingPreset.tertiaryColor),
-                )
-            } else {
-                fallbackLightScheme(
-                    seed = Color(matchingPreset.primaryColor),
-                    secondarySeed = Color(matchingPreset.secondaryColor),
-                    tertiarySeed = Color(matchingPreset.tertiaryColor),
-                ).copy(
-                    primary = Color(matchingPreset.primaryColor),
-                    secondary = Color(matchingPreset.secondaryColor),
-                    tertiary = Color(matchingPreset.tertiaryColor),
-                )
-            }
-        }
+        matchingPreset != null -> presetColorScheme(matchingPreset, params.darkTheme)
 
-        else -> {
-            mcuColorScheme(
-                seedColor = Color(params.customPrimaryColor),
-                secondaryColor = secondarySeed,
-                tertiaryColor = tertiarySeed,
+        else ->
+            expressiveColorScheme(
+                seed = Color(params.customPrimaryColor),
+                secondarySeed = secondarySeed,
+                tertiarySeed = tertiarySeed,
                 isDark = params.darkTheme,
             )
-        }
     }
 }
 
-private fun resolveSemanticColors(
-    dynamicColor: Boolean,
-    darkTheme: Boolean,
-    colorScheme: ColorScheme,
-): StatusColors =
-    if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        StatusColors(
-            optimal = colorScheme.primary,
-            neutral = colorScheme.secondary,
-            warning = colorScheme.tertiary,
-            poor = colorScheme.error,
-        )
-    } else {
-        if (darkTheme) {
-            StatusColors(
-                optimal = SuccessGreenDark,
-                neutral = Color(0xFFD1E4FF), // M3 Blue 80
-                warning = WarningOrangeDark,
-                poor = colorScheme.error,
-            )
-        } else {
-            StatusColors(
-                optimal = SuccessGreenLight,
-                neutral = Color(0xFF0061A4), // M3 Blue 40
-                warning = WarningOrangeLight,
-                poor = colorScheme.error,
-            )
-        }
-    }
-
-private fun resolveBaseExtendedColors(
-    darkTheme: Boolean,
-    colorScheme: ColorScheme,
-): ExtendedColors =
-    if (darkTheme) {
-        ExtendedColors(
-            success = SuccessGreenDark,
-            onSuccess = OnSuccessGreenDark,
-            successContainer = SuccessGreenContainerDark,
-            onSuccessContainer = OnSuccessGreenContainerDark,
-            warning = WarningOrangeDark,
-            onWarning = OnWarningOrangeDark,
-            warningContainer = WarningOrangeContainerDark,
-            onWarningContainer = OnWarningOrangeContainerDark,
-            neutralContainer = colorScheme.primaryContainer,
-            onNeutralContainer = colorScheme.onPrimaryContainer,
-        )
-    } else {
-        ExtendedColors(
-            success = SuccessGreenLight,
-            onSuccess = OnSuccessGreenLight,
-            successContainer = SuccessGreenContainerLight,
-            onSuccessContainer = OnSuccessGreenContainerLight,
-            warning = WarningOrangeLight,
-            onWarning = OnWarningOrangeLight,
-            warningContainer = WarningOrangeContainerLight,
-            onWarningContainer = OnWarningOrangeContainerLight,
-            neutralContainer = colorScheme.primaryContainer,
-            onNeutralContainer = colorScheme.onPrimaryContainer,
-        )
-    }
-
 private fun resolveExtendedColors(
-    dynamicColor: Boolean,
+    darkTheme: Boolean,
     colorScheme: ColorScheme,
-    baseExtended: ExtendedColors,
-): ExtendedColors =
-    if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val p = colorScheme.primary
-        baseExtended.copy(
-            success = baseExtended.success.harmonizeWith(p),
-            successContainer = baseExtended.successContainer.harmonizeWith(p),
-            warning = baseExtended.warning.harmonizeWith(p),
-            warningContainer = baseExtended.warningContainer.harmonizeWith(p),
-        )
-    } else {
-        baseExtended
-    }
+): ExtendedColors {
+    val success = statusRoles(SuccessSeed, colorScheme.primary, darkTheme)
+    val warning = statusRoles(WarningSeed, colorScheme.primary, darkTheme)
+    return ExtendedColors(
+        success = success.color,
+        onSuccess = success.onColor,
+        successContainer = success.container,
+        onSuccessContainer = success.onContainer,
+        warning = warning.color,
+        onWarning = warning.onColor,
+        warningContainer = warning.container,
+        onWarningContainer = warning.onContainer,
+        neutralContainer = colorScheme.primaryContainer,
+        onNeutralContainer = colorScheme.onPrimaryContainer,
+    )
+}
 
 @Composable
 fun FitDashboardTheme(
@@ -239,59 +168,18 @@ fun FitDashboardTheme(
             AppTheme.SYSTEM -> isSystemInDarkTheme()
         }
 
-    val context = LocalContext.current
-
-    val themeHolder =
-        remember(
-            darkTheme,
-            dynamicColor,
-            fallbackThemeColor,
-            customPrimaryColor,
-            customSecondaryColor,
-            customTertiaryColor,
-            isCustomPaletteEnabled,
-            context,
-        ) {
-            val colorScheme =
-                resolveColorScheme(
-                    ColorSchemeParams(
-                        dynamicColor = dynamicColor,
-                        darkTheme = darkTheme,
-                        customPrimaryColor = customPrimaryColor,
-                        customSecondaryColor = customSecondaryColor,
-                        customTertiaryColor = customTertiaryColor,
-                        isCustomPaletteEnabled = isCustomPaletteEnabled,
-                        fallbackThemeColor = fallbackThemeColor,
-                        context = context,
-                    ),
-                )
-
-            val semanticColors =
-                resolveSemanticColors(
-                    dynamicColor = dynamicColor,
-                    darkTheme = darkTheme,
-                    colorScheme = colorScheme,
-                )
-
-            val baseExtended =
-                resolveBaseExtendedColors(
-                    darkTheme = darkTheme,
-                    colorScheme = colorScheme,
-                )
-
-            val extendedColors =
-                resolveExtendedColors(
-                    dynamicColor = dynamicColor,
-                    colorScheme = colorScheme,
-                    baseExtended = baseExtended,
-                )
-
-            ThemeHolder(
-                colorScheme = colorScheme,
-                semanticColors = semanticColors,
-                extendedColors = extendedColors,
-            )
-        }
+    val params =
+        ColorSchemeParams(
+            dynamicColor = dynamicColor,
+            darkTheme = darkTheme,
+            customPrimaryColor = customPrimaryColor,
+            customSecondaryColor = customSecondaryColor,
+            customTertiaryColor = customTertiaryColor,
+            isCustomPaletteEnabled = isCustomPaletteEnabled,
+            fallbackThemeColor = fallbackThemeColor,
+            context = LocalContext.current,
+        )
+    val themeHolder = remember(params) { buildThemeHolder(resolveColorScheme(params), darkTheme) }
 
     val spacing = remember { Spacing() }
     val dimens = remember { Dimens() }
@@ -302,8 +190,10 @@ fun FitDashboardTheme(
         LocalSpacing provides spacing,
         LocalDimens provides dimens,
     ) {
-        MaterialTheme(
+        MaterialExpressiveTheme(
             colorScheme = themeHolder.colorScheme,
+            motionScheme = MotionScheme.standard(),
+            shapes = AppShapes,
             typography = Typography,
             content = content,
         )

@@ -177,20 +177,20 @@ private fun DataPointTooltipSurface(
             Text(
                 text = data.dateText,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.9f),
+                color = MaterialTheme.colorScheme.inverseOnSurface,
             )
             data.preDateLines.forEach { line ->
                 Text(
                     text = line,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.9f),
+                    color = MaterialTheme.colorScheme.inverseOnSurface,
                 )
             }
             data.extraLine?.let { extra ->
                 Text(
                     text = extra,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.85f),
+                    color = MaterialTheme.colorScheme.inverseOnSurface,
                 )
             }
         }

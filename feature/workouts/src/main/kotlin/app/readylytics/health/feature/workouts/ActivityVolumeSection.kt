@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.HealthConnectClient
 import app.readylytics.health.core.designsystem.LocalStatusColors
+import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.preferences.UnitSystem
 import app.readylytics.health.core.scoring.domain.workouts.weekly.ActivityMetricType
@@ -174,6 +175,7 @@ private fun ActivityVolumeEmptyCard() {
                 .fillMaxWidth()
                 .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
         shape = MaterialTheme.shapes.large,
+        colors = neutralCardColors(),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -225,6 +227,7 @@ private fun ActivityVolumeRows(
                 .fillMaxWidth()
                 .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
         shape = MaterialTheme.shapes.large,
+        colors = neutralCardColors(),
     ) {
         Column {
             rows.forEachIndexed { index, volume ->

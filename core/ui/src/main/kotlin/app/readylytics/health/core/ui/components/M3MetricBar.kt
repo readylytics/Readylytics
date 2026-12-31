@@ -73,7 +73,7 @@ fun M3MetricBar(
     activeColor: Color,
     trackColor: Color,
     modifier: Modifier = Modifier,
-    tickColor: Color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
+    tickColor: Color = activeColor,
     barHeight: Dp = MaterialTheme.dimens.metricTrackThickness,
     markerColor: Color = activeColor,
     markerDiameter: Dp = MaterialTheme.dimens.metricGaugeMarkerDiameter,

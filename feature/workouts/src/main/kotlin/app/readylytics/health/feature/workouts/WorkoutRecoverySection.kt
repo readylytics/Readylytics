@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.ui.components.MetricTooltip
 import app.readylytics.health.feature.workouts.R
@@ -25,6 +26,7 @@ fun WorkoutRecoverySection(uiState: WorkoutDetailUiState) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
+        colors = neutralCardColors(),
     ) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
             Row(

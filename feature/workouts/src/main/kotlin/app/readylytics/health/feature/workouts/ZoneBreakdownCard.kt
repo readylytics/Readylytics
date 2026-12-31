@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.LocalStatusColors
+import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.repository.WorkoutData
 import app.readylytics.health.feature.workouts.R
@@ -47,6 +48,7 @@ fun ZoneBreakdownCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
+        colors = neutralCardColors(),
     ) {
         Column(Modifier.padding(MaterialTheme.spacing.medium)) {
             Text(

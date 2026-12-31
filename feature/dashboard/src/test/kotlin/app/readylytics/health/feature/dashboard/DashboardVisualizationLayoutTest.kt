@@ -336,7 +336,7 @@ class DashboardVisualizationLayoutTest : DashboardVisualizationRegressionTestBas
 
         assertEquals(
             "Gauge unit text must follow the card's status content color",
-            expectedContentColor.copy(alpha = 0.8f).toArgb(),
+            expectedContentColor.toArgb(),
             textColorArgb("ms"),
         )
         assertEquals(
@@ -446,7 +446,7 @@ class DashboardVisualizationLayoutTest : DashboardVisualizationRegressionTestBas
 
         assertEquals(
             "Bar plain secondary text must follow the card's status content color",
-            expectedContentColor.copy(alpha = 0.8f).toArgb(),
+            expectedContentColor.toArgb(),
             textColorArgb("22:51 → 06:02"),
         )
     }

@@ -17,12 +17,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import app.readylytics.health.core.designsystem.LocalExtendedColors
 import app.readylytics.health.core.designsystem.dimens
+import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 
 private data class StatusItem(
@@ -49,12 +49,12 @@ fun StatusLegend(modifier: Modifier = Modifier) {
     val items =
         listOf(
             StatusItem("Optimal", colorScheme.primary),
-            StatusItem("Neutral", colorScheme.outline),
+            StatusItem("Neutral", colorScheme.onSurfaceVariant),
             StatusItem("Warning", LocalExtendedColors.current.warning),
             StatusItem("Poor", colorScheme.error),
         )
 
-    OutlinedCard(
+    Card(
         modifier =
             modifier
                 .fillMaxWidth()
@@ -62,7 +62,7 @@ fun StatusLegend(modifier: Modifier = Modifier) {
                     horizontal = MaterialTheme.spacing.pageHorizontal,
                     vertical = MaterialTheme.spacing.pageSectionGapSmall,
                 ),
-        colors = CardDefaults.outlinedCardColors(containerColor = colorScheme.surfaceContainerLow),
+        colors = neutralCardColors(),
     ) {
         Column(modifier = Modifier.animateContentSize()) {
             StatusLegendHeader(

@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.ui.common.MetricCardSkeleton
 import app.readylytics.health.core.ui.common.SkeletonCard
@@ -43,6 +44,7 @@ import app.readylytics.health.core.ui.components.SectionHeader
 import app.readylytics.health.feature.vitals.R
 import app.readylytics.health.feature.vitals.common.formatDurationToMinutes
 import app.readylytics.health.feature.vitals.common.zoneColor
+import java.time.LocalDate
 import java.time.ZoneId
 import app.readylytics.health.core.ui.R as CoreUiR
 
@@ -66,23 +68,6 @@ fun HeartRateDetailScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val today = uiState.today
-    val dayStartMs =
-        remember(uiState.selectedDate) {
-            uiState.selectedDate
-                .atStartOfDay(ZoneId.systemDefault())
-                .toInstant()
-                .toEpochMilli()
-        }
-    val dayEndMs =
-        remember(uiState.selectedDate) {
-            uiState.selectedDate
-                .plusDays(1)
-                .atStartOfDay(ZoneId.systemDefault())
-                .toInstant()
-                .toEpochMilli()
-        }
-
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -108,165 +93,127 @@ fun HeartRateDetailScreen(
                     .verticalScroll(scrollState)
                     .padding(vertical = MaterialTheme.spacing.pageBottom),
         ) {
-            if (uiState.isLoading) {
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.pageSectionGapSmall),
-                ) {
-                    MetricCardSkeleton(modifier = Modifier.weight(1f), height = 72.dp)
-                    MetricCardSkeleton(modifier = Modifier.weight(1f), height = 72.dp)
-                    MetricCardSkeleton(modifier = Modifier.weight(1f), height = 72.dp)
-                }
-            } else if (uiState.minBpm != null && uiState.maxBpm != null) {
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.pageSectionGapSmall),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    HrStatCard(stringResource(CoreUiR.string.label_min), "${uiState.minBpm} bpm", Modifier.weight(1f))
-                    HrStatCard(stringResource(CoreUiR.string.label_max), "${uiState.maxBpm} bpm", Modifier.weight(1f))
-                    HrStatCard(
-                        label = stringResource(CoreUiR.string.label_avg),
-                        value = "${uiState.avgBpm} bpm",
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+            HrStatsRow(uiState)
 
             Spacer(Modifier.height(MaterialTheme.spacing.small))
-
             SectionHeader(title = stringResource(CoreUiR.string.label_timeline))
             Spacer(Modifier.height(MaterialTheme.spacing.extraSmall))
-
-            if (uiState.isLoading) {
-                SkeletonCard(
-                    height = 300.dp,
-                    modifier = Modifier.padding(horizontal = MaterialTheme.spacing.pageHorizontal),
-                )
-            } else {
-                Card(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
-                    shape = MaterialTheme.shapes.large,
-                ) {
-                    HrTimelineChart(
-                        samples = uiState.samples,
-                        dayStartMs = dayStartMs,
-                        dayEndMs = dayEndMs,
-                        zoneBounds =
-                            HrZoneBounds(
-                                zone1MinBpm = uiState.zone1MinBpm,
-                                zone1MaxBpm = uiState.zone1MaxBpm,
-                                zone2MaxBpm = uiState.zone2MaxBpm,
-                                zone3MaxBpm = uiState.zone3MaxBpm,
-                                zone4MaxBpm = uiState.zone4MaxBpm,
-                            ),
-                        resolution = uiState.resolution,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(MaterialTheme.spacing.smallMedium),
-                    )
-                }
-            }
+            HrTimelineSection(uiState)
 
             Spacer(Modifier.height(MaterialTheme.spacing.small))
-
             SectionHeader(title = stringResource(CoreUiR.string.label_zone_breakdown))
             Spacer(Modifier.height(MaterialTheme.spacing.extraSmall))
-
-            Card(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
-                shape = MaterialTheme.shapes.large,
-            ) {
-                Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
-                    val zoneDefs =
-                        listOf(
-                            Triple(
-                                0,
-                                stringResource(CoreUiR.string.hr_zone_n, 0),
-                                stringResource(R.string.hr_zone_0_range, uiState.zone1MinBpm),
-                            ),
-                            Triple(
-                                1,
-                                stringResource(CoreUiR.string.hr_zone_n, 1),
-                                stringResource(
-                                    R.string.hr_zone_inner_range,
-                                    uiState.zone1MinBpm,
-                                    uiState.zone1MaxBpm,
-                                ),
-                            ),
-                            Triple(
-                                2,
-                                stringResource(CoreUiR.string.hr_zone_n, 2),
-                                stringResource(
-                                    R.string.hr_zone_inner_range,
-                                    uiState.zone1MaxBpm + 1,
-                                    uiState.zone2MaxBpm,
-                                ),
-                            ),
-                            Triple(
-                                3,
-                                stringResource(CoreUiR.string.hr_zone_n, 3),
-                                stringResource(
-                                    R.string.hr_zone_inner_range,
-                                    uiState.zone2MaxBpm + 1,
-                                    uiState.zone3MaxBpm,
-                                ),
-                            ),
-                            Triple(
-                                4,
-                                stringResource(CoreUiR.string.hr_zone_n, 4),
-                                stringResource(
-                                    R.string.hr_zone_inner_range,
-                                    uiState.zone3MaxBpm + 1,
-                                    uiState.zone4MaxBpm,
-                                ),
-                            ),
-                            Triple(
-                                5,
-                                stringResource(CoreUiR.string.hr_zone_n, 5),
-                                stringResource(R.string.hr_zone_above_range, uiState.zone4MaxBpm),
-                            ),
-                        )
-
-                    if (uiState.zoneTotals.isEmpty()) {
-                        Text(
-                            text = stringResource(app.readylytics.health.core.ui.R.string.dashboard_no_data),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    } else {
-                        zoneDefs.forEachIndexed { index, (zone, label, range) ->
-                            if (index > 0) {
-                                Spacer(Modifier.height(MaterialTheme.spacing.small))
-                            }
-                            ZoneRow(
-                                zoneNumber = zone,
-                                label = label,
-                                range = range,
-                                total = uiState.zoneTotals[zone],
-                            )
-                        }
-                    }
-                }
-            }
+            HrZoneBreakdownCard(uiState)
 
             Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapLarge))
         }
     }
 }
+
+@Composable
+private fun HrStatsRow(uiState: HeartRateDetailUiState) {
+    val hasStats = uiState.minBpm != null && uiState.maxBpm != null
+    if (!uiState.isLoading && !hasStats) return
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.pageSectionGapSmall),
+        verticalAlignment = Alignment.Top,
+    ) {
+        if (uiState.isLoading) {
+            repeat(3) { MetricCardSkeleton(modifier = Modifier.weight(1f), height = 72.dp) }
+        } else {
+            HrStatCard(stringResource(CoreUiR.string.label_min), "${uiState.minBpm} bpm", Modifier.weight(1f))
+            HrStatCard(stringResource(CoreUiR.string.label_max), "${uiState.maxBpm} bpm", Modifier.weight(1f))
+            HrStatCard(stringResource(CoreUiR.string.label_avg), "${uiState.avgBpm} bpm", Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun HrTimelineSection(uiState: HeartRateDetailUiState) {
+    val sectionModifier = Modifier.padding(horizontal = MaterialTheme.spacing.pageHorizontal)
+    if (uiState.isLoading) {
+        SkeletonCard(height = 300.dp, modifier = sectionModifier)
+        return
+    }
+    val dayStartMs = remember(uiState.selectedDate) { uiState.selectedDate.startOfDayMs() }
+    val dayEndMs = remember(uiState.selectedDate) { uiState.selectedDate.plusDays(1).startOfDayMs() }
+    Card(
+        modifier = sectionModifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = neutralCardColors(),
+    ) {
+        HrTimelineChart(
+            samples = uiState.samples,
+            dayStartMs = dayStartMs,
+            dayEndMs = dayEndMs,
+            zoneBounds =
+                HrZoneBounds(
+                    zone1MinBpm = uiState.zone1MinBpm,
+                    zone1MaxBpm = uiState.zone1MaxBpm,
+                    zone2MaxBpm = uiState.zone2MaxBpm,
+                    zone3MaxBpm = uiState.zone3MaxBpm,
+                    zone4MaxBpm = uiState.zone4MaxBpm,
+                ),
+            resolution = uiState.resolution,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(MaterialTheme.spacing.smallMedium),
+        )
+    }
+}
+
+private fun LocalDate.startOfDayMs(): Long = atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+@Composable
+private fun HrZoneBreakdownCard(uiState: HeartRateDetailUiState) {
+    Card(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
+        shape = MaterialTheme.shapes.large,
+        colors = neutralCardColors(),
+    ) {
+        Column(
+            modifier = Modifier.padding(MaterialTheme.spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+        ) {
+            if (uiState.zoneTotals.isEmpty()) {
+                Text(
+                    text = stringResource(CoreUiR.string.dashboard_no_data),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                zoneRanges(uiState).forEachIndexed { zone, range ->
+                    ZoneRow(
+                        zoneNumber = zone,
+                        label = stringResource(CoreUiR.string.hr_zone_n, zone),
+                        range = range,
+                        total = uiState.zoneTotals[zone],
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** BPM range texts of zones 0 to 5, in order. */
+@Composable
+private fun zoneRanges(uiState: HeartRateDetailUiState): List<String> =
+    listOf(
+        stringResource(R.string.hr_zone_0_range, uiState.zone1MinBpm),
+        stringResource(R.string.hr_zone_inner_range, uiState.zone1MinBpm, uiState.zone1MaxBpm),
+        stringResource(R.string.hr_zone_inner_range, uiState.zone1MaxBpm + 1, uiState.zone2MaxBpm),
+        stringResource(R.string.hr_zone_inner_range, uiState.zone2MaxBpm + 1, uiState.zone3MaxBpm),
+        stringResource(R.string.hr_zone_inner_range, uiState.zone3MaxBpm + 1, uiState.zone4MaxBpm),
+        stringResource(R.string.hr_zone_above_range, uiState.zone4MaxBpm),
+    )
 
 @Composable
 private fun HrStatCard(
@@ -277,6 +224,7 @@ private fun HrStatCard(
     Card(
         modifier = modifier.heightIn(min = 72.dp),
         shape = MaterialTheme.shapes.medium,
+        colors = neutralCardColors(),
     ) {
         Column(
             modifier =

@@ -21,6 +21,7 @@ import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.ui.R
 import app.readylytics.health.core.ui.components.containerColor
 import app.readylytics.health.core.ui.components.gaugeColor
+import app.readylytics.health.core.ui.components.supportingColor
 
 private const val MAX_FONT_SCALE_WITH_CAPTION = 1.3f
 
@@ -70,7 +71,7 @@ internal fun UniversalHistoryRenderer(
             Text(
                 text = secondaryText,
                 style = MaterialTheme.typography.bodySmall,
-                color = contentColor.copy(alpha = 0.8f),
+                color = presentation.colorStatus.supportingColor(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -100,7 +101,7 @@ private fun HistoryValueRow(
             Text(
                 text = presentation.unitText,
                 style = MaterialTheme.typography.labelSmall,
-                color = contentColor.copy(alpha = 0.8f),
+                color = presentation.colorStatus.supportingColor(),
                 maxLines = 1,
                 modifier = Modifier.alignByBaseline(),
             )
@@ -123,7 +124,7 @@ internal fun HistoryEmptyState(
         Text(
             text = stringResource(R.string.trend_not_enough_data),
             style = MaterialTheme.typography.bodySmall,
-            color = contentColor.copy(alpha = 0.8f),
+            color = contentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

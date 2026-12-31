@@ -15,13 +15,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 
 @Composable
@@ -61,11 +61,7 @@ fun SkeletonCard(
     Card(
         modifier = modifier.fillMaxWidth().height(height),
         shape = MaterialTheme.shapes.large,
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f),
-            ),
+        colors = neutralCardColors(),
     ) {
         Box(
             modifier =
@@ -90,11 +86,7 @@ fun MetricCardSkeleton(
     Card(
         modifier = modifier.fillMaxWidth().height(height),
         shape = MaterialTheme.shapes.large,
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f),
-            ),
+        colors = neutralCardColors(),
     ) {
         Column(
             modifier =
@@ -140,11 +132,7 @@ fun ScoreDialSkeleton(
     Card(
         modifier = modifier.fillMaxWidth().height(height),
         shape = MaterialTheme.shapes.large,
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f),
-            ),
+        colors = neutralCardColors(),
     ) {
         Box(
             modifier =

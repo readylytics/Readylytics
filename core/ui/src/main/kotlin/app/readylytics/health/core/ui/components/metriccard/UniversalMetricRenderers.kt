@@ -32,6 +32,7 @@ import app.readylytics.health.core.ui.components.gaugeColor
 import app.readylytics.health.core.ui.components.metricVisualizationTrackColor
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricPresentation
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricVisual
+import app.readylytics.health.core.ui.components.supportingColor
 
 const val UNIVERSAL_METRIC_CARD_TAG = "dashboard_metric_card"
 const val UNIVERSAL_GAUGE_TAG = "dashboard_metric_gauge"
@@ -97,9 +98,10 @@ fun UniversalGaugeRenderer(
             markerColor = presentation.colorStatus.containerColor(),
             valueText = presentation.gaugeValueText,
             unitText = presentation.gaugeUnitText,
-            valueColor = activeColor,
-            unitColor = contentColor.copy(alpha = 0.8f),
+            valueColor = contentColor,
+            unitColor = presentation.colorStatus.supportingColor(),
             animateMarker = animateMarker,
+            trackColor = metricVisualizationTrackColor(activeColor),
             modifier = Modifier.fillMaxWidth().weight(1f),
         )
 
@@ -119,7 +121,7 @@ fun UniversalGaugeRenderer(
                     Text(
                         text = deltaText,
                         style = MaterialTheme.typography.bodySmall,
-                        color = contentColor.copy(alpha = 0.8f),
+                        color = presentation.colorStatus.supportingColor(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.secondaryTextVerticalInset(),
@@ -144,7 +146,7 @@ fun UniversalBarRenderer(
         } else {
             presentation.colorStatus.gaugeColor()
         }
-    val trackColor = metricVisualizationTrackColor()
+    val trackColor = metricVisualizationTrackColor(activeColor)
 
     UniversalValueUnitColumn(
         presentation = presentation,
@@ -204,7 +206,7 @@ private fun UniversalValueUnitColumn(
                 Text(
                     text = presentation.unitText,
                     style = MaterialTheme.typography.labelSmall,
-                    color = contentColor.copy(alpha = 0.8f),
+                    color = presentation.colorStatus.supportingColor(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.alignByBaseline(),
@@ -237,7 +239,7 @@ private fun UniversalValueUnitColumn(
                     Text(
                         text = deltaText,
                         style = MaterialTheme.typography.bodySmall,
-                        color = contentColor.copy(alpha = 0.8f),
+                        color = presentation.colorStatus.supportingColor(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.secondaryTextVerticalInset(),

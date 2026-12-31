@@ -28,11 +28,12 @@ import app.readylytics.health.core.ui.components.ZoneBandDecoration
 import app.readylytics.health.core.ui.components.fixedXRangeProvider
 import app.readylytics.health.core.ui.components.rememberLongPressMarkerController
 import app.readylytics.health.core.ui.components.rememberOrdinalRemappedPoints
-import app.readylytics.health.core.ui.components.rememberPeriodAxisFormatter
+import app.readylytics.health.core.ui.components.rememberPeriodDateAxis
 import app.readylytics.health.core.ui.components.rememberPeriodLabels
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.VicoScrollState
 import com.patrykandpatrick.vico.compose.cartesian.VicoZoomState
+import com.patrykandpatrick.vico.compose.cartesian.axis.Axis
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
@@ -162,8 +163,7 @@ private fun rememberTsbLine(): LineCartesianLayer.Line {
 
 private data class TsbChartHostConfig(
     val rangeProvider: CartesianLayerRangeProvider,
-    val xAxisFormatter: CartesianValueFormatter,
-    val itemPlacer: HorizontalAxis.ItemPlacer,
+    val bottomAxis: HorizontalAxis<Axis.Position.Horizontal.Bottom>,
     val modelProducer: CartesianChartModelProducer,
     val hasData: Boolean,
     val decorations: List<Decoration>,
@@ -202,13 +202,7 @@ private fun TsbChartHost(
                             title = { tsbTitle },
                             guideline = guidelineComponent,
                         ),
-                    bottomAxis =
-                        HorizontalAxis.rememberBottom(
-                            label = labelComponent,
-                            valueFormatter = config.xAxisFormatter,
-                            itemPlacer = config.itemPlacer,
-                            guideline = guidelineComponent,
-                        ),
+                    bottomAxis = config.bottomAxis,
                     decorations = config.decorations,
                     marker = InvisibleMarker,
                     markerVisibilityListener = config.tooltipState.markerVisibilityListener,
@@ -264,7 +258,6 @@ internal fun TsbChart(
     val decorations = rememberTsbDecorations(minY, maxY)
     val modelProducer = rememberTsbModelProducer(remappedPoints)
     val periodLabels = rememberPeriodLabels(tsbPoints, rangeStartMs, granularity)
-    val xAxisFormatter = rememberPeriodAxisFormatter(periodLabels, rangeStartMs, granularity)
     val tooltipState =
         rememberTsbTooltipState(
             remappedPoints = remappedPoints,
@@ -275,27 +268,20 @@ internal fun TsbChart(
             parentScrollInProgress = parentScrollInProgress,
         )
 
-    val itemPlacer =
-        ChartDefaults.rememberTrendAxisItemPlacer(
-            rangeDays = xAxisRangeDays,
-            granularity = granularity,
-            rangeStartMs = rangeStartMs,
-            explicitPointOffsets =
-                if (granularity == TrendGranularity.DAILY) {
-                    emptyList()
-                } else {
-                    remappedPoints.map { it.dayOffset }.distinct().sorted()
-                },
-        )
-
     val hasData = remember(remappedPoints) { remappedPoints.any { it.value != null } }
 
     TsbChartHost(
         config =
             TsbChartHostConfig(
                 rangeProvider = rangeProvider,
-                xAxisFormatter = xAxisFormatter,
-                itemPlacer = itemPlacer,
+                bottomAxis =
+                    rememberPeriodDateAxis(
+                        remappedPoints = remappedPoints,
+                        periodLabels = periodLabels,
+                        rangeStartMs = rangeStartMs,
+                        granularity = granularity,
+                        xAxisRangeDays = xAxisRangeDays,
+                    ),
                 modelProducer = modelProducer,
                 hasData = hasData,
                 decorations = decorations,

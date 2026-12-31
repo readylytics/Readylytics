@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,11 +25,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.util.ProjectedPoint
 
@@ -70,10 +72,7 @@ fun RouteContourCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        colors =
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            ),
+        colors = neutralCardColors(),
     ) {
         Column(
             modifier =
@@ -89,183 +88,181 @@ fun RouteContourCard(
             )
 
             when (uiState.state) {
-                RouteDataState.PermissionRequired -> {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = MaterialTheme.spacing.small),
-                        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.workout_route_permission_required_desc),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Button(
-                            onClick = onGrantPermissionClick,
-                            shape = MaterialTheme.shapes.medium,
-                        ) {
-                            Text(stringResource(R.string.workout_route_grant_permission))
-                        }
-                    }
-                }
-                RouteDataState.Available -> {
-                    BoxWithConstraints(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(1.4f)
-                                .padding(MaterialTheme.spacing.small),
-                    ) {
-                        val routeColor = MaterialTheme.colorScheme.primary
-                        val startColor = Color(0xFF4CAF50)
-                        val endColor = MaterialTheme.colorScheme.error
-                        val gridColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.20f)
-
-                        // RouteProjector emits an aspect-ratio-preserving [0,1] box, so both axes
-                        // must share one scale factor. Mapping x across the full (wider) canvas
-                        // would stretch the contour by the 1.4 aspect ratio.
-                        val contourSideDp =
-                            (minOf(maxWidth, maxHeight) - CONTOUR_PADDING * 2).coerceAtLeast(0.dp)
-                        val gridDescription =
-                            stringResource(
-                                R.string.workout_route_grid_content_description,
-                                uiState.scaleLabel,
-                            )
-
-                        Canvas(
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .semantics { contentDescription = gridDescription },
-                        ) {
-                            val points = uiState.projectedPoints
-                            if (points.size < 2) return@Canvas
-
-                            val paddingPx = CONTOUR_PADDING.toPx()
-                            val side = minOf(size.width, size.height) - 2 * paddingPx
-                            if (side <= 0f) return@Canvas
-                            val originX = paddingPx + (size.width - 2 * paddingPx - side) / 2f
-                            val originY = paddingPx + (size.height - 2 * paddingPx - side) / 2f
-
-                            fun offsetFor(p: ProjectedPoint) = Offset(originX + p.x * side, originY + p.y * side)
-
-                            // Distance grid. RouteProjector normalises by the route's longest
-                            // dimension, so the contour square's side IS that dimension -- a cell of
-                            // `side * scaleWidthFraction` therefore measures exactly `scaleLabel` on
-                            // both axes. Lines are anchored to the contour origin and extended across
-                            // the whole canvas so the reader can step off distance anywhere, not just
-                            // inside the square.
-                            val cell = side * uiState.scaleWidthFraction
-                            if (cell >= MIN_GRID_CELL.toPx()) {
-                                val gridStroke = 1.dp.toPx() / 2f
-                                var x = originX
-                                while (x >= 0f) {
-                                    drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), gridStroke)
-                                    x -= cell
-                                }
-                                x = originX + cell
-                                while (x <= size.width) {
-                                    drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), gridStroke)
-                                    x += cell
-                                }
-                                var y = originY
-                                while (y >= 0f) {
-                                    drawLine(gridColor, Offset(0f, y), Offset(size.width, y), gridStroke)
-                                    y -= cell
-                                }
-                                y = originY + cell
-                                while (y <= size.height) {
-                                    drawLine(gridColor, Offset(0f, y), Offset(size.width, y), gridStroke)
-                                    y += cell
-                                }
-                            }
-
-                            val path = Path()
-                            points.forEachIndexed { i, p ->
-                                val o = offsetFor(p)
-                                if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y)
-                            }
-
-                            drawPath(
-                                path = path,
-                                color = routeColor,
-                                style =
-                                    Stroke(
-                                        width = 4.dp.toPx(),
-                                        cap = StrokeCap.Round,
-                                        join = StrokeJoin.Round,
-                                    ),
-                            )
-
-                            // Start point dot
-                            drawCircle(
-                                color = startColor,
-                                radius = 5.dp.toPx(),
-                                center = offsetFor(points.first()),
-                            )
-
-                            // End point dot
-                            drawCircle(
-                                color = endColor,
-                                radius = 5.dp.toPx(),
-                                center = offsetFor(points.last()),
-                            )
-                        }
-
-                        // Scale bar
-                        if (uiState.scaleLabel.isNotEmpty() && uiState.scaleWidthFraction > 0f) {
-                            Column(
-                                modifier =
-                                    Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .padding(8.dp),
-                                horizontalAlignment = Alignment.End,
-                            ) {
-                                // The decorative mini-grid that used to sit behind this label is
-                                // gone -- the real grid now spans the canvas, so the legend only
-                                // needs an opaque backdrop to stay readable on top of it.
-                                Column(
-                                    modifier =
-                                        Modifier
-                                            .background(
-                                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                                shape = MaterialTheme.shapes.small,
-                                            ).padding(horizontal = 6.dp, vertical = 4.dp),
-                                    horizontalAlignment = Alignment.End,
-                                ) {
-                                    Text(
-                                        text =
-                                            stringResource(
-                                                R.string.workout_route_grid_legend,
-                                                uiState.scaleLabel,
-                                            ),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Spacer(Modifier.height(2.dp))
-                                    // Exactly one grid cell wide, so the label, the bar and a
-                                    // square on the map all state the same distance.
-                                    Box(
-                                        modifier =
-                                            Modifier
-                                                .width(contourSideDp * uiState.scaleWidthFraction)
-                                                .height(3.dp)
-                                                .padding(top = 1.dp),
-                                    ) {
-                                        Canvas(Modifier.fillMaxSize()) {
-                                            drawLine(
-                                                color = routeColor,
-                                                start = Offset(0f, size.height / 2),
-                                                end = Offset(size.width, size.height / 2),
-                                                strokeWidth = 2.dp.toPx(),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                RouteDataState.PermissionRequired -> RoutePermissionPrompt(onGrantPermissionClick)
+                RouteDataState.Available -> RouteContour(uiState)
                 RouteDataState.NotAvailable -> Unit
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoutePermissionPrompt(onGrantPermissionClick: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = MaterialTheme.spacing.small),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+    ) {
+        Text(
+            text = stringResource(R.string.workout_route_permission_required_desc),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Button(
+            onClick = onGrantPermissionClick,
+            shape = MaterialTheme.shapes.medium,
+        ) {
+            Text(stringResource(R.string.workout_route_grant_permission))
+        }
+    }
+}
+
+@Composable
+private fun RouteContour(uiState: RouteUiState) {
+    BoxWithConstraints(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(1.4f)
+                .padding(MaterialTheme.spacing.small),
+    ) {
+        val colors =
+            RouteContourColors(
+                route = MaterialTheme.colorScheme.primary,
+                start = Color(0xFF4CAF50),
+                end = MaterialTheme.colorScheme.error,
+                grid = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.20f),
+            )
+        val gridDescription = stringResource(R.string.workout_route_grid_content_description, uiState.scaleLabel)
+        Canvas(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .semantics { contentDescription = gridDescription },
+        ) {
+            drawRouteContour(uiState.projectedPoints, uiState.scaleWidthFraction, colors)
+        }
+
+        if (uiState.scaleLabel.isNotEmpty() && uiState.scaleWidthFraction > 0f) {
+            val contourSide = (minOf(maxWidth, maxHeight) - CONTOUR_PADDING * 2).coerceAtLeast(0.dp)
+            RouteScaleLegend(
+                scaleLabel = uiState.scaleLabel,
+                cellWidth = contourSide * uiState.scaleWidthFraction,
+                barColor = colors.route,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
+            )
+        }
+    }
+}
+
+private data class RouteContourColors(
+    val route: Color,
+    val start: Color,
+    val end: Color,
+    val grid: Color,
+)
+
+private fun DrawScope.drawRouteContour(
+    points: List<ProjectedPoint>,
+    gridCellFraction: Float,
+    colors: RouteContourColors,
+) {
+    // RouteProjector emits an aspect-ratio-preserving [0,1] box, so both axes must share one scale
+    // factor. Mapping x across the full (wider) canvas would stretch the contour by the 1.4 aspect
+    // ratio.
+    val side = minOf(size.width, size.height) - 2 * CONTOUR_PADDING.toPx()
+    if (points.size < 2 || side <= 0f) return
+    val origin = Offset((size.width - side) / 2f, (size.height - side) / 2f)
+
+    fun offsetFor(p: ProjectedPoint) = Offset(origin.x + p.x * side, origin.y + p.y * side)
+
+    drawDistanceGrid(origin, cell = side * gridCellFraction, color = colors.grid)
+
+    val path = Path()
+    points.map(::offsetFor).forEachIndexed { i, o ->
+        if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y)
+    }
+    drawPath(
+        path = path,
+        color = colors.route,
+        style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+    )
+    drawCircle(color = colors.start, radius = 5.dp.toPx(), center = offsetFor(points.first()))
+    drawCircle(color = colors.end, radius = 5.dp.toPx(), center = offsetFor(points.last()))
+}
+
+/**
+ * RouteProjector normalises by the route's longest dimension, so the contour square's side IS that
+ * dimension -- a [cell] of `side * scaleWidthFraction` therefore measures exactly `scaleLabel` on both
+ * axes. Lines are anchored to the contour [origin] and extended across the whole canvas so the reader
+ * can step off distance anywhere, not just inside the square.
+ */
+private fun DrawScope.drawDistanceGrid(
+    origin: Offset,
+    cell: Float,
+    color: Color,
+) {
+    if (cell < MIN_GRID_CELL.toPx()) return
+    val stroke = 1.dp.toPx() / 2f
+    gridPositions(origin.x, cell, size.width).forEach { x ->
+        drawLine(color, Offset(x, 0f), Offset(x, size.height), stroke)
+    }
+    gridPositions(origin.y, cell, size.height).forEach { y ->
+        drawLine(color, Offset(0f, y), Offset(size.width, y), stroke)
+    }
+}
+
+/** Every position within `0..length` that lies a whole number of [cell]s from [origin]. */
+private fun gridPositions(
+    origin: Float,
+    cell: Float,
+    length: Float,
+): Sequence<Float> = generateSequence(origin.mod(cell)) { it + cell }.takeWhile { it <= length }
+
+@Composable
+private fun RouteScaleLegend(
+    scaleLabel: String,
+    cellWidth: Dp,
+    barColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    // The decorative mini-grid that used to sit behind this label is
+    // gone -- the real grid now spans the canvas, so the legend only
+    // needs an opaque backdrop to stay readable on top of it.
+    Column(
+        modifier =
+            modifier
+                .background(
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shape = MaterialTheme.shapes.small,
+                ).padding(horizontal = 6.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.End,
+    ) {
+        Text(
+            text =
+                stringResource(
+                    R.string.workout_route_grid_legend,
+                    scaleLabel,
+                ),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(2.dp))
+        // Exactly one grid cell wide, so the label, the bar and a
+        // square on the map all state the same distance.
+        Box(
+            modifier =
+                Modifier
+                    .width(cellWidth)
+                    .height(3.dp)
+                    .padding(top = 1.dp),
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                drawLine(
+                    color = barColor,
+                    start = Offset(0f, size.height / 2),
+                    end = Offset(size.width, size.height / 2),
+                    strokeWidth = 2.dp.toPx(),
+                )
             }
         }
     }

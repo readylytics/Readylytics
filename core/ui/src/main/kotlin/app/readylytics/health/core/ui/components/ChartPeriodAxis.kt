@@ -7,6 +7,8 @@ import app.readylytics.health.core.ui.common.DailyDataPoint
 import app.readylytics.health.core.ui.common.TrendGranularity
 import app.readylytics.health.core.ui.common.periodLabelFor
 import app.readylytics.health.core.ui.common.rememberPeriodOrdinalLabel
+import com.patrykandpatrick.vico.compose.cartesian.axis.Axis
+import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.common.data.ExtraStore
@@ -77,6 +79,41 @@ fun rememberPeriodAxisFormatter(
     } else {
         remember(periodLabels) { periodLabelFormatter(periodLabels) }
     }
+
+/**
+ * Date axis for [remappedPoints] (see [rememberOrdinalRemappedPoints]): daily ranges get evenly spaced
+ * dates, coarser ones a label from [periodLabels] under each period.
+ */
+@Composable
+fun rememberPeriodDateAxis(
+    remappedPoints: List<DailyDataPoint>,
+    periodLabels: List<String>,
+    rangeStartMs: Long,
+    granularity: TrendGranularity,
+    xAxisRangeDays: Int,
+    zoneId: ZoneId = ZoneId.systemDefault(),
+): HorizontalAxis<Axis.Position.Horizontal.Bottom> {
+    val pointOffsets =
+        remember(remappedPoints, granularity) {
+            if (granularity == TrendGranularity.DAILY) {
+                emptyList()
+            } else {
+                remappedPoints.map { it.dayOffset }.distinct().sorted()
+            }
+        }
+    return HorizontalAxis.rememberBottom(
+        label = ChartDefaults.labelTextComponent(),
+        valueFormatter = rememberPeriodAxisFormatter(periodLabels, rangeStartMs, granularity, zoneId),
+        itemPlacer =
+            ChartDefaults.rememberTrendAxisItemPlacer(
+                rangeDays = xAxisRangeDays,
+                granularity = granularity,
+                rangeStartMs = rangeStartMs,
+                explicitPointOffsets = pointOffsets,
+            ),
+        guideline = ChartDefaults.guidelineComponent(),
+    )
+}
 
 /** Range provider with x pinned to `0..(xAxisRangeDays - 1)` and y delegated to [minYOf] / [maxYOf]. */
 fun fixedXRangeProvider(

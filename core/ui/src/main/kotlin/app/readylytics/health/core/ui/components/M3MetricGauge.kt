@@ -37,11 +37,13 @@ import app.readylytics.health.core.designsystem.dimens
 import kotlin.math.cos
 import kotlin.math.sin
 
+private const val TRACK_ALPHA = 0.2f
 private val GAUGE_VALUE_MIN_FONT_SIZE = 16.sp
 private val GAUGE_UNIT_MIN_FONT_SIZE = 9.sp
 
 @Composable
-fun metricVisualizationTrackColor(): Color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+fun metricVisualizationTrackColor(activeColor: Color = MaterialTheme.colorScheme.onSurfaceVariant): Color =
+    activeColor.copy(alpha = TRACK_ALPHA)
 
 @Composable
 fun M3MetricGauge(
@@ -50,14 +52,15 @@ fun M3MetricGauge(
     markerColor: Color,
     modifier: Modifier = Modifier,
     animateMarker: Boolean = true,
+    trackColor: Color = metricVisualizationTrackColor(),
 ) {
     val clampedFraction = markerFraction?.coerceIn(0f, 1f)
     val colors =
         GaugeColors(
-            trackColor = metricVisualizationTrackColor(),
+            trackColor = trackColor,
             activeColor = activeColor,
             markerColor = markerColor,
-            tickColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
+            tickColor = activeColor,
         )
     val dimensions =
         GaugeDimensions(
@@ -207,6 +210,7 @@ fun M3MetricGaugeWithValue(
     unitColor: Color,
     modifier: Modifier = Modifier,
     animateMarker: Boolean = true,
+    trackColor: Color = metricVisualizationTrackColor(),
 ) {
     BoxWithConstraints(
         modifier = modifier,
@@ -235,6 +239,7 @@ fun M3MetricGaugeWithValue(
             activeColor = activeColor,
             markerColor = markerColor,
             animateMarker = animateMarker,
+            trackColor = trackColor,
             modifier = Modifier.fillMaxSize(),
         )
 

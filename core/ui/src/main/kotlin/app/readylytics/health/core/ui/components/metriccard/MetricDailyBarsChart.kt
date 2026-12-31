@@ -41,7 +41,6 @@ private val SELECTED_DOT_RADIUS = 2.5.dp
 private const val TRACK_ALPHA = 0.14f
 private const val OTHER_DAY_ALPHA = 0.5f
 private const val REFERENCE_ALPHA = 0.6f
-private const val DIMMED_TEXT_ALPHA = 0.7f
 private const val THOUSAND = 1000f
 
 /** Colours of the Daily bars; [dotColor] marks the selected day inside its bar. */
@@ -171,7 +170,7 @@ private fun DayTextRow(
                 text = text.orEmpty(),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                color = if (isSelected) contentColor else contentColor.copy(alpha = DIMMED_TEXT_ALPHA),
+                color = contentColor,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 // At large font sizes "Today" is a little wider than its bar; let it overhang.

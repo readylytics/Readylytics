@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.model.MetricStatus
 
@@ -23,7 +24,7 @@ fun StatusPill(
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.medium,
-        color = status.containerColor(),
+        color = status.pillContainerColor(),
     ) {
         Text(
             text = label,
@@ -49,6 +50,7 @@ fun HistoryCardLayout(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
+        colors = neutralCardColors(),
     ) {
         ListItem(
             supportingContent = {

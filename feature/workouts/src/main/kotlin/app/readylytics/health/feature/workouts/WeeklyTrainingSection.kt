@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.LocalStatusColors
+import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.scoring.domain.workouts.weekly.WeeklyTrainingStats
 import app.readylytics.health.core.ui.common.DeltaDirection
@@ -129,6 +130,7 @@ private fun WeeklyStatCard(
     Card(
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
+        colors = neutralCardColors(),
     ) {
         Column(
             modifier = Modifier.padding(MaterialTheme.spacing.medium),

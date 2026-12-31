@@ -220,8 +220,6 @@ private fun DatePill(
         enabled = enabled,
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 2.dp,
-        shadowElevation = 1.dp,
         modifier =
             modifier
                 .fillMaxWidth()

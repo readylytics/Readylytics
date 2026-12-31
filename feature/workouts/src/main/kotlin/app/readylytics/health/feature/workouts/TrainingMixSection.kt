@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.scoring.domain.workouts.weekly.TrainingMixItem
 import app.readylytics.health.core.scoring.domain.workouts.weekly.WeeklyTrainingStats
@@ -86,6 +87,7 @@ private fun TrainingMixEmptyCard() {
                 .fillMaxWidth()
                 .padding(horizontal = MaterialTheme.spacing.pageHorizontal),
         shape = MaterialTheme.shapes.large,
+        colors = neutralCardColors(),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -146,6 +148,7 @@ private fun TrainingMixCard(stats: WeeklyTrainingStats) {
                 .padding(horizontal = MaterialTheme.spacing.pageHorizontal)
                 .semantics { contentDescription = accessibilitySummary },
         shape = MaterialTheme.shapes.large,
+        colors = neutralCardColors(),
     ) {
         Row(
             modifier =

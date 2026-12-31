@@ -4,8 +4,6 @@
   <CurrentIssues>
     <ID>CyclomaticComplexMethod:CustomColorPicker.kt$@Composable fun CustomColorPicker( label: String, selectedColor: Color, onColorSelected: (Color) -&gt; Unit, enabled: Boolean, modifier: Modifier = Modifier, onReset: (() -&gt; Unit)? = null, showPresets: Boolean = true, )</ID>
     <ID>CyclomaticComplexMethod:DataSettings.kt$@Composable fun DataSourceSettingsSection(viewModel: DataSourceSettingsViewModel = hiltViewModel())</ID>
-    <ID>LongMethod:CircadianThresholdSettingsSection.kt$@Composable fun CircadianThresholdSettingsSection( profile: PhysiologyProfile, currentOverride: Int?, onOverrideChanged: (Int?) -&gt; Unit, modifier: Modifier = Modifier, isLoading: Boolean = false, error: String? = null, onErrorDismissed: () -&gt; Unit = {}, enabled: Boolean = true, )</ID>
-    <ID>LongMethod:CircadianThresholdSettingsSection.kt$@Composable private fun ThresholdSlider( value: Float, profileDefault: Int, onValueChanged: (Float) -&gt; Unit, onReset: () -&gt; Unit, modifier: Modifier = Modifier, enabled: Boolean = true, )</ID>
     <ID>LongMethod:CustomColorPicker.kt$@Composable fun CustomColorPicker( label: String, selectedColor: Color, onColorSelected: (Color) -&gt; Unit, enabled: Boolean, modifier: Modifier = Modifier, onReset: (() -&gt; Unit)? = null, showPresets: Boolean = true, )</ID>
     <ID>LongMethod:DashboardCardsSettingsViewModel.kt$DashboardCardsSettingsViewModel$fun onEvent(event: SettingsEvent)</ID>
     <ID>LongMethod:DashboardCardsSettingsViewModelTest.kt$DashboardCardsSettingsViewModelTest$@Test fun `apply and reset share one in-flight guard`()</ID>

@@ -1,3 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Background of the default preset, so the splash screen fades into the app. -->
+    <color name="splash_background">#F7FAF4</color>
 </resources>
