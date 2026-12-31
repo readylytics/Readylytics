@@ -39,7 +39,9 @@ class LoadSeriesResolverTest {
         (1L..60L).associate { date.minusDays(it) to steady } + (date to 900f)
 
     private fun points(series: Map<LocalDate, Float>): List<TimestampedTrimp> =
-        series.map { (day, trimp) -> TimestampedTrimp(day.atTime(12, 0).atZone(zone).toInstant().toEpochMilli(), trimp) }
+        series.map { (day, trimp) ->
+            TimestampedTrimp(day.atTime(12, 0).atZone(zone).toInstant().toEpochMilli(), trimp)
+        }
 
     private fun request(
         trimp: Float,
