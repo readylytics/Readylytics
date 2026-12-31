@@ -1,5 +1,6 @@
 package app.readylytics.health.feature.onboarding
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -9,26 +10,32 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.readylytics.health.core.designsystem.cardContainer
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.feature.onboarding.R
+
+private val WELCOME_ICON_SIZE = 56.dp
 
 @Composable
 internal fun WelcomeScreen(
@@ -60,12 +67,17 @@ internal fun WelcomeScreen(
 
 @Composable
 private fun WelcomeIcon() {
-    Icon(
-        imageVector = Icons.Filled.Favorite,
-        contentDescription = null,
-        modifier = Modifier.size(80.dp),
-        tint = MaterialTheme.colorScheme.primary,
-    )
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Favorite,
+            contentDescription = null,
+            modifier = Modifier.padding(MaterialTheme.spacing.large).size(WELCOME_ICON_SIZE),
+        )
+    }
 }
 
 @Composable
@@ -121,46 +133,41 @@ private fun WelcomeActionButtons(
 
 @Composable
 private fun WelcomeFeatureHighlights() {
-    FeatureItem(
-        icon = { Icon(Icons.Filled.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-        title = stringResource(R.string.onboarding_feature_sleep_title),
-        description = stringResource(R.string.onboarding_feature_sleep_desc),
-    )
-    HorizontalDivider(modifier = Modifier.padding(vertical = MaterialTheme.spacing.extraSmall))
-    FeatureItem(
-        icon = {
-            Icon(
-                Icons.Filled.FavoriteBorder,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.secondary,
-            )
-        },
-        title = stringResource(R.string.onboarding_feature_hrv_title),
-        description = stringResource(R.string.onboarding_feature_hrv_desc),
-    )
-    HorizontalDivider(modifier = Modifier.padding(vertical = MaterialTheme.spacing.extraSmall))
-    FeatureItem(
-        icon = {
-            Icon(
-                Icons.Filled.Notifications,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.tertiary,
-            )
-        },
-        title = stringResource(R.string.onboarding_feature_training_title),
-        description = stringResource(R.string.onboarding_feature_training_desc),
-    )
+    val features = WelcomeFeature.entries
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        features.forEachIndexed { index, feature ->
+            SegmentedListItem(
+                shapes = ListItemDefaults.segmentedShapes(index = index, count = features.size),
+                leadingContent = {
+                    Icon(feature.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                },
+                supportingContent = { Text(stringResource(feature.descriptionRes)) },
+                colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.cardContainer),
+            ) {
+                Text(stringResource(feature.titleRes))
+            }
+        }
+    }
 }
 
-@Composable
-private fun FeatureItem(
-    icon: @Composable () -> Unit,
-    title: String,
-    description: String,
+private enum class WelcomeFeature(
+    val icon: ImageVector,
+    @StringRes val titleRes: Int,
+    @StringRes val descriptionRes: Int,
 ) {
-    ListItem(
-        leadingContent = icon,
-        supportingContent = { Text(description, style = MaterialTheme.typography.bodySmall) },
-        content = { Text(title, style = MaterialTheme.typography.titleSmall) },
-    )
+    SLEEP(
+        Icons.Filled.Favorite,
+        R.string.onboarding_feature_sleep_title,
+        R.string.onboarding_feature_sleep_desc,
+    ),
+    HRV(
+        Icons.Filled.FavoriteBorder,
+        R.string.onboarding_feature_hrv_title,
+        R.string.onboarding_feature_hrv_desc,
+    ),
+    TRAINING(
+        Icons.Filled.Notifications,
+        R.string.onboarding_feature_training_title,
+        R.string.onboarding_feature_training_desc,
+    ),
 }

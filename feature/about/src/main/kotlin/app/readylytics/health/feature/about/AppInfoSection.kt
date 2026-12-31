@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -18,7 +17,7 @@ import app.readylytics.health.feature.about.R
 @Composable
 fun AppInfoSection() {
     Column {
-        SectionHeader(stringResource(R.string.about_header_scores))
+        PageTitle(stringResource(R.string.about_header_scores))
         BodyText(stringResource(R.string.about_scores_intro))
         BodyText(stringResource(R.string.about_scores_honesty))
 
@@ -30,32 +29,15 @@ fun AppInfoSection() {
         SectionDivider()
 
         SubHeader(stringResource(R.string.about_scores_at_glance_header))
-        ScoreTable()
+        HighlightBox { ScoreTable() }
         BodyText(stringResource(R.string.about_scores_outro))
     }
 }
 
 @Composable
 private fun ScoreTable() {
-    Surface(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = MaterialTheme.spacing.pageHorizontal,
-                    vertical = MaterialTheme.spacing.pageSectionGapSmall,
-                ),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = MaterialTheme.shapes.large,
-    ) {
-        ScoreTableContent()
-    }
-}
-
-@Composable
-private fun ScoreTableContent() {
     Column(
-        modifier = Modifier.padding(MaterialTheme.spacing.small),
+        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
     ) {
         ScoreTableHeader()

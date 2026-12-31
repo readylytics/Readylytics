@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -17,13 +16,14 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import app.readylytics.health.core.designsystem.spacing
+import app.readylytics.health.core.ui.components.NeutralCard
 
 @Composable
-fun SectionHeader(text: String) {
+fun PageTitle(text: String) {
     val cleanText = text.removePrefix("# ").trim()
     Text(
         text = cleanText,
-        style = MaterialTheme.typography.headlineMediumEmphasized,
+        style = MaterialTheme.typography.headlineSmallEmphasized,
         color = MaterialTheme.colorScheme.primary,
         modifier =
             Modifier
@@ -96,7 +96,7 @@ fun BulletItem(text: String) {
 
 @Composable
 fun HighlightBox(content: @Composable () -> Unit) {
-    Surface(
+    NeutralCard(
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -104,8 +104,6 @@ fun HighlightBox(content: @Composable () -> Unit) {
                     horizontal = MaterialTheme.spacing.pageHorizontal,
                     vertical = MaterialTheme.spacing.pageSectionGapSmall,
                 ),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = MaterialTheme.shapes.large,
     ) {
         Column(modifier = Modifier.padding(vertical = MaterialTheme.spacing.pageSectionGapSmall)) { content() }
     }

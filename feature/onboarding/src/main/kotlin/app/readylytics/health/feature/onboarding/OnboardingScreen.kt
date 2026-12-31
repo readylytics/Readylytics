@@ -1,15 +1,13 @@
 package app.readylytics.health.feature.onboarding
 
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,13 +17,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.data.preferences.PhysiologyProfile
 import app.readylytics.health.core.model.data.preferences.UnitSystem
 import app.readylytics.health.core.model.domain.validation.BirthdayBounds
+import app.readylytics.health.core.ui.components.ConnectedChoiceRow
 import app.readylytics.health.core.ui.components.SettingsToggleItem
 import app.readylytics.health.core.ui.components.settings.BirthdayDatePickerField
 import app.readylytics.health.core.ui.settings.common.UnitSystemSelector
@@ -34,6 +32,14 @@ import java.time.LocalDate
 import app.readylytics.health.core.ui.R as CoreR
 
 private const val DEFAULT_AGE_YEARS = 30L
+
+/** Stored gender values with the label shown for each. */
+private val GenderLabels =
+    mapOf(
+        "Male" to CoreR.string.gender_male,
+        "Female" to CoreR.string.gender_female,
+        "Other" to CoreR.string.gender_other,
+    )
 
 @Composable
 fun OnboardingScreen(
@@ -150,7 +156,7 @@ internal fun ProfileSetupHeader() {
     Spacer(Modifier.height(MaterialTheme.spacing.large))
     Text(
         text = stringResource(R.string.onboarding_activity_profile_label),
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.titleSmallEmphasized,
         modifier = Modifier.fillMaxWidth(),
     )
 }
@@ -196,22 +202,16 @@ internal fun BirthdayAndGenderFields(
 
     Text(
         text = stringResource(CoreR.string.label_gender),
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.titleSmallEmphasized,
         modifier = Modifier.fillMaxWidth(),
     )
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = gender == "Male", onClick = { onGenderChange("Male") })
-        Text(stringResource(CoreR.string.gender_male), style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.width(MaterialTheme.spacing.pageSectionGapSmall))
-        RadioButton(selected = gender == "Female", onClick = { onGenderChange("Female") })
-        Text(stringResource(CoreR.string.gender_female), style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.width(MaterialTheme.spacing.pageSectionGapSmall))
-        RadioButton(selected = gender == "Other", onClick = { onGenderChange("Other") })
-        Text(stringResource(CoreR.string.gender_other), style = MaterialTheme.typography.bodyMedium)
-    }
+    ConnectedChoiceRow(
+        options = GenderLabels.keys.toList(),
+        selected = gender,
+        onSelected = onGenderChange,
+        label = { stringResource(GenderLabels.getValue(it)) },
+        modifier = Modifier.padding(top = MaterialTheme.spacing.extraSmall),
+    )
 }
 
 @Composable
@@ -223,7 +223,7 @@ internal fun AppearanceAndUnitsFields(
 ) {
     Text(
         text = stringResource(R.string.onboarding_appearance_label),
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.titleSmallEmphasized,
         modifier = Modifier.fillMaxWidth(),
     )
     Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapSmall))
@@ -240,7 +240,7 @@ internal fun AppearanceAndUnitsFields(
 
     Text(
         text = stringResource(R.string.onboarding_units_label),
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.titleSmallEmphasized,
         modifier = Modifier.fillMaxWidth(),
     )
     Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapSmall))

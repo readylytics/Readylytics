@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -25,9 +23,13 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.readylytics.health.R
+import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.migration.DatabaseMigrationProgress
 import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
+import app.readylytics.health.core.ui.components.NeutralCard
 import java.text.NumberFormat
+
+private val MAX_CARD_WIDTH = 560.dp
 
 @Composable
 fun DatabaseMigrationScreen(
@@ -43,20 +45,13 @@ fun DatabaseMigrationScreen(
                 Modifier
                     .fillMaxSize()
                     .padding(contentPadding)
-                    .padding(24.dp),
+                    .padding(MaterialTheme.spacing.large),
             contentAlignment = Alignment.Center,
         ) {
-            Card(
-                modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp),
-                shape = MaterialTheme.shapes.large,
-                colors =
-                    CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    ),
-            ) {
+            NeutralCard(modifier = Modifier.fillMaxWidth().widthIn(max = MAX_CARD_WIDTH)) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(MaterialTheme.spacing.large),
+                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
                 ) {
                     Text(
                         text = stringResource(R.string.database_migration_title),
@@ -70,7 +65,7 @@ fun DatabaseMigrationScreen(
                     if (readiness is DatabaseReadiness.InsufficientSpace ||
                         readiness is DatabaseReadiness.Failed
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
                             Button(onClick = onRetry) {
                                 Text(stringResource(R.string.database_migration_retry))
                             }
