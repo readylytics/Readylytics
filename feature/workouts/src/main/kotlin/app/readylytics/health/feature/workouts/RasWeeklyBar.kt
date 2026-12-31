@@ -30,6 +30,7 @@ import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.model.MetricStatus
 import app.readylytics.health.core.scoring.domain.util.roundToPercentInt
+import app.readylytics.health.core.ui.components.CardTitle
 import app.readylytics.health.core.ui.components.GOAL_FILL_CAP_FRACTION
 import app.readylytics.health.core.ui.components.M3MetricBar
 import app.readylytics.health.core.ui.components.MetricTooltip
@@ -152,10 +153,8 @@ fun RasWeeklyCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top,
             ) {
-                Text(
+                CardTitle(
                     text = stringResource(R.string.workout_stats_ras_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 Row(
@@ -165,8 +164,8 @@ fun RasWeeklyCard(
                     totalRas?.let { total ->
                         Text(
                             text = total.toString(),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.titleMediumEmphasized,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                     Box(

@@ -24,7 +24,6 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -168,8 +167,12 @@ private fun DayTextRow(
             val isSelected = index == texts.lastIndex
             Text(
                 text = text.orEmpty(),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                style =
+                    if (isSelected) {
+                        MaterialTheme.typography.labelSmallEmphasized
+                    } else {
+                        MaterialTheme.typography.labelSmall
+                    },
                 color = contentColor,
                 textAlign = TextAlign.Center,
                 maxLines = 1,

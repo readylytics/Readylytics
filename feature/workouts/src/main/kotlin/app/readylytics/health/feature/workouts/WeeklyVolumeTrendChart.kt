@@ -33,6 +33,7 @@ import app.readylytics.health.core.scoring.domain.workouts.weekly.WeeklyTraining
 import app.readylytics.health.core.ui.common.ChartUtils
 import app.readylytics.health.core.ui.common.DailyDataPoint
 import app.readylytics.health.core.ui.common.SkeletonCard
+import app.readylytics.health.core.ui.components.CardTitle
 import app.readylytics.health.core.ui.components.ChartDefaults
 import app.readylytics.health.core.ui.components.DataPointTooltip
 import app.readylytics.health.core.ui.components.DataPointTooltipData
@@ -91,11 +92,7 @@ fun WeeklyVolumeTrendChartCard(
         colors = neutralCardColors(),
     ) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
-            Text(
-                text = stringResource(R.string.weekly_volume_trend_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            CardTitle(text = stringResource(R.string.weekly_volume_trend_title))
             Spacer(Modifier.height(MaterialTheme.spacing.medium))
             val daily = stats.cumulativeDailyTraining
             val hasAnyData =

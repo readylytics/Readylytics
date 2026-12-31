@@ -133,7 +133,7 @@ private fun WeeklyStatCard(
         colors = neutralCardColors(),
     ) {
         Column(
-            modifier = Modifier.padding(MaterialTheme.spacing.medium),
+            modifier = Modifier.padding(MaterialTheme.spacing.smallMedium),
             horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
         ) {
@@ -149,10 +149,13 @@ private fun WeeklyStatCard(
             )
             Text(
                 text = value,
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineSmallEmphasized,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
-                autoSize = TextAutoSize.StepBased(maxFontSize = MaterialTheme.typography.headlineSmall.fontSize),
+                autoSize =
+                    TextAutoSize.StepBased(
+                        maxFontSize = MaterialTheme.typography.headlineSmallEmphasized.fontSize,
+                    ),
             )
             Text(
                 text = stringResource(R.string.workout_stats_weekly_vs_last_week),

@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
+import app.readylytics.health.core.ui.components.CardTitle
 
 /**
  * Rendered in edit mode for a detail item that has no data for the current workout, so the
@@ -29,10 +30,7 @@ fun WorkoutDetailItemPlaceholder(
         Column(
             modifier = Modifier.fillMaxWidth().padding(MaterialTheme.spacing.medium),
         ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.titleMedium,
-            )
+            CardTitle(label)
             Text(
                 text = stringResource(R.string.workout_detail_item_unavailable),
                 style = MaterialTheme.typography.bodySmall,

@@ -23,7 +23,6 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.sp
 import app.readylytics.health.core.model.domain.repository.HeartRateRecordData
 import app.readylytics.health.core.model.domain.repository.HeartRateResolution
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
@@ -83,8 +82,8 @@ internal fun rememberSleepHrChartStyle(timeFormatter: DateTimeFormatter): SleepH
         axisLineColor = MaterialTheme.colorScheme.outlineVariant,
         trendColor = MaterialTheme.colorScheme.tertiary,
         textMeasurer = rememberTextMeasurer(),
-        labelStyle = TextStyle(color = axisTextColor, fontSize = 10.sp),
-        axisTitleStyle = TextStyle(color = axisTextColor, fontSize = 12.sp),
+        labelStyle = MaterialTheme.typography.labelSmall.copy(color = axisTextColor),
+        axisTitleStyle = MaterialTheme.typography.labelMedium.copy(color = axisTextColor),
         timeFormatter = timeFormatter,
         bpmUnitLabel = stringResource(CoreUiR.string.unit_bpm),
     )

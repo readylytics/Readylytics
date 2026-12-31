@@ -60,7 +60,7 @@ fun DatabaseMigrationScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.database_migration_title),
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.headlineSmallEmphasized,
                     )
                     Text(
                         text = guidanceText(readiness),

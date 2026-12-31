@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import app.readylytics.health.core.designsystem.dimens
 import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
+import app.readylytics.health.core.ui.components.CardTitle
 import app.readylytics.health.core.ui.R as CoreUiR
 
 @Composable
@@ -58,11 +59,7 @@ fun InsightCard(
             Column(
                 modifier = Modifier.weight(1f),
             ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                CardTitle(text = title)
                 Text(
                     text = body,
                     style = MaterialTheme.typography.bodySmall,

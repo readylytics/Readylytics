@@ -131,7 +131,7 @@ private fun ManagementHeader(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineSmallEmphasized,
         )
         IconButton(onClick = onResetToDefaults) {
             Icon(

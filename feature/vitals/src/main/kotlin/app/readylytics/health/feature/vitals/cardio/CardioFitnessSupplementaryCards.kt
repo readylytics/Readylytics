@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.scoring.domain.cardio.CooperCategory
+import app.readylytics.health.core.ui.components.CardTitle
 import app.readylytics.health.feature.vitals.R
 import java.util.Locale
 import app.readylytics.health.core.ui.R as CoreUiR
@@ -35,10 +36,7 @@ internal fun CooperLadderCard(
         colors = neutralCardColors(),
     ) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
-            Text(
-                text = stringResource(R.string.label_cooper_normative_ladder),
-                style = MaterialTheme.typography.titleMedium,
-            )
+            CardTitle(stringResource(R.string.label_cooper_normative_ladder))
             Spacer(Modifier.height(MaterialTheme.spacing.small))
 
             val rows =
@@ -95,10 +93,7 @@ internal fun MethodologyCard(modifier: Modifier = Modifier) {
         colors = neutralCardColors(),
     ) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
-            Text(
-                text = stringResource(R.string.label_scientific_methodology),
-                style = MaterialTheme.typography.titleMedium,
-            )
+            CardTitle(stringResource(R.string.label_scientific_methodology))
             Spacer(Modifier.height(MaterialTheme.spacing.small))
             Text(
                 text = stringResource(R.string.cardio_fitness_methodology_body),

@@ -16,7 +16,6 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.sp
 import app.readylytics.health.core.model.domain.repository.HrvRecordData
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
 import app.readylytics.health.core.ui.components.DayTimelineScale
@@ -48,8 +47,8 @@ internal fun rememberSleepHrvChartStyle(timeFormatter: DateTimeFormatter): Sleep
         axisLineColor = MaterialTheme.colorScheme.outlineVariant,
         avgColor = MaterialTheme.colorScheme.tertiary,
         textMeasurer = rememberTextMeasurer(),
-        labelStyle = TextStyle(color = axisTextColor, fontSize = 10.sp),
-        axisTitleStyle = TextStyle(color = axisTextColor, fontSize = 12.sp),
+        labelStyle = MaterialTheme.typography.labelSmall.copy(color = axisTextColor),
+        axisTitleStyle = MaterialTheme.typography.labelMedium.copy(color = axisTextColor),
         timeFormatter = timeFormatter,
         msUnitLabel = stringResource(CoreUiR.string.unit_ms),
     )

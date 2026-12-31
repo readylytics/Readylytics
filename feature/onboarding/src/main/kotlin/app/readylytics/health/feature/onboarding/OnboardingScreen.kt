@@ -138,7 +138,7 @@ private fun ProfileSetupScreen(
 internal fun ProfileSetupHeader() {
     Text(
         text = stringResource(R.string.onboarding_profile_title),
-        style = MaterialTheme.typography.headlineSmall,
+        style = MaterialTheme.typography.headlineSmallEmphasized,
         modifier = Modifier.fillMaxWidth(),
     )
     Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapSmall))

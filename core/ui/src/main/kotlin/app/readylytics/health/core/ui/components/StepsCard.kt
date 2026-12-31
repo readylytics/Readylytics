@@ -95,11 +95,7 @@ private fun StepsCardContent(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = stringResource(app.readylytics.health.core.ui.R.string.label_daily_steps),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            CardTitle(text = stringResource(app.readylytics.health.core.ui.R.string.label_daily_steps))
             headerAction?.let { action ->
                 // Unbounded so the 48dp touch target does not make the header row taller.
                 Box(

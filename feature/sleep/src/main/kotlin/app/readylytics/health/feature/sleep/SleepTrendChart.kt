@@ -37,6 +37,7 @@ import app.readylytics.health.core.ui.common.SkeletonCard
 import app.readylytics.health.core.ui.common.TimeRange
 import app.readylytics.health.core.ui.common.TrendGranularity
 import app.readylytics.health.core.ui.components.AutoDismissChartSelection
+import app.readylytics.health.core.ui.components.CardTitle
 import app.readylytics.health.core.ui.components.ChartDefaults
 import app.readylytics.health.core.ui.components.DataPointTooltip
 import app.readylytics.health.core.ui.components.DataPointTooltipData
@@ -94,11 +95,7 @@ fun SleepTrendCard(
         colors = neutralCardColors(),
     ) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
-            Text(
-                text = stringResource(R.string.sleep_trend_title),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            CardTitle(text = stringResource(R.string.sleep_trend_title))
             Spacer(Modifier.height(MaterialTheme.spacing.medium))
             SleepTrendChart(
                 chartData = chartData,

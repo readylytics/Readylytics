@@ -247,7 +247,7 @@ private fun DatePill(
                     )
                     Text(
                         text = date.format(dateFormatter),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMediumEmphasized,
                     )
                 }
             }

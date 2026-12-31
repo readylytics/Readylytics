@@ -52,7 +52,7 @@ fun SyncErrorScreen(
         Spacer(modifier = Modifier.height(MaterialTheme.spacing.pageSectionGap))
         Text(
             text = stringResource(R.string.onboarding_sync_error_title),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineSmallEmphasized,
             textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(MaterialTheme.spacing.small))

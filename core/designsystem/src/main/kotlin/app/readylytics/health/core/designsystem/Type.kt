@@ -7,7 +7,6 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import app.readylytics.health.core.designsystem.R
 
 @OptIn(ExperimentalTextApi::class)
@@ -40,9 +39,28 @@ val GoogleSansFlex =
         ),
     )
 
+/** Heavier cut with rounded terminals, for the emphasized styles: large values, titles and headers. */
+@OptIn(ExperimentalTextApi::class)
+private val GoogleSansFlexEmphasized =
+    FontFamily(
+        listOf(FontWeight.Medium, FontWeight.SemiBold).map { weight ->
+            Font(
+                resId = R.font.google_sans_flex,
+                weight = weight,
+                variationSettings =
+                    FontVariation.Settings(
+                        FontVariation.weight(weight.weight),
+                        FontVariation.Setting("ROND", 100f),
+                    ),
+            )
+        },
+    )
+
+private fun TextStyle.emphasized(weight: FontWeight = FontWeight.Medium): TextStyle =
+    copy(fontFamily = GoogleSansFlexEmphasized, fontWeight = weight)
+
 private val defaultTypography = Typography()
 
-// Set of Material typography styles to start with
 val Typography =
     Typography(
         displayLarge = defaultTypography.displayLarge.copy(fontFamily = GoogleSansFlex),
@@ -53,25 +71,26 @@ val Typography =
         headlineSmall = defaultTypography.headlineSmall.copy(fontFamily = GoogleSansFlex),
         titleLarge = defaultTypography.titleLarge.copy(fontFamily = GoogleSansFlex),
         titleMedium = defaultTypography.titleMedium.copy(fontFamily = GoogleSansFlex),
-        titleSmall =
-            TextStyle(
-                fontFamily = GoogleSansFlex,
-                fontWeight = FontWeight.Medium,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-                letterSpacing = 0.1.sp,
-            ),
-        bodyLarge =
-            TextStyle(
-                fontFamily = GoogleSansFlex,
-                fontWeight = FontWeight.Normal,
-                fontSize = 16.sp,
-                lineHeight = 24.sp,
-                letterSpacing = 0.5.sp,
-            ),
+        titleSmall = defaultTypography.titleSmall.copy(fontFamily = GoogleSansFlex),
+        bodyLarge = defaultTypography.bodyLarge.copy(fontFamily = GoogleSansFlex),
         bodyMedium = defaultTypography.bodyMedium.copy(fontFamily = GoogleSansFlex),
         bodySmall = defaultTypography.bodySmall.copy(fontFamily = GoogleSansFlex),
         labelLarge = defaultTypography.labelLarge.copy(fontFamily = GoogleSansFlex),
         labelMedium = defaultTypography.labelMedium.copy(fontFamily = GoogleSansFlex),
         labelSmall = defaultTypography.labelSmall.copy(fontFamily = GoogleSansFlex),
+        displayLargeEmphasized = defaultTypography.displayLargeEmphasized.emphasized(),
+        displayMediumEmphasized = defaultTypography.displayMediumEmphasized.emphasized(),
+        displaySmallEmphasized = defaultTypography.displaySmallEmphasized.emphasized(),
+        headlineLargeEmphasized = defaultTypography.headlineLargeEmphasized.emphasized(),
+        headlineMediumEmphasized = defaultTypography.headlineMediumEmphasized.emphasized(),
+        headlineSmallEmphasized = defaultTypography.headlineSmallEmphasized.emphasized(),
+        titleLargeEmphasized = defaultTypography.titleLargeEmphasized.emphasized(),
+        titleMediumEmphasized = defaultTypography.titleMediumEmphasized.emphasized(),
+        titleSmallEmphasized = defaultTypography.titleSmallEmphasized.emphasized(FontWeight.SemiBold),
+        bodyLargeEmphasized = defaultTypography.bodyLargeEmphasized.emphasized(),
+        bodyMediumEmphasized = defaultTypography.bodyMediumEmphasized.emphasized(),
+        bodySmallEmphasized = defaultTypography.bodySmallEmphasized.emphasized(),
+        labelLargeEmphasized = defaultTypography.labelLargeEmphasized.emphasized(FontWeight.SemiBold),
+        labelMediumEmphasized = defaultTypography.labelMediumEmphasized.emphasized(FontWeight.SemiBold),
+        labelSmallEmphasized = defaultTypography.labelSmallEmphasized.emphasized(FontWeight.SemiBold),
     )

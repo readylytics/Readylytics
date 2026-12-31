@@ -72,7 +72,7 @@ private fun WelcomeIcon() {
 private fun WelcomeTitle() {
     Text(
         text = stringResource(R.string.onboarding_welcome_title),
-        style = MaterialTheme.typography.headlineMedium,
+        style = MaterialTheme.typography.headlineMediumEmphasized,
         textAlign = TextAlign.Center,
     )
 }

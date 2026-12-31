@@ -4,7 +4,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.ui.common.TrendGranularity
 import app.readylytics.health.core.ui.common.allBucketOffsets
@@ -74,13 +73,13 @@ object ChartDefaults {
     @Composable
     fun labelTextComponent(): TextComponent =
         rememberTextComponent(
-            style = TextStyle(color = MaterialTheme.colorScheme.onSurface),
+            style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurface),
         )
 
     @Composable
     fun axisLabelTextComponent(): TextComponent =
         rememberTextComponent(
-            style = TextStyle(color = MaterialTheme.colorScheme.onSurfaceVariant),
+            style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
         )
 
     @Composable
@@ -91,13 +90,9 @@ object ChartDefaults {
         )
 
     @Composable
-    fun rememberDayOffsetFormatter(rangeStartMs: Long): CartesianValueFormatter =
-        rememberDayOffsetFormatter(rangeStartMs, ZoneId.systemDefault())
-
-    @Composable
     fun rememberDayOffsetFormatter(
         rangeStartMs: Long,
-        zoneId: ZoneId,
+        zoneId: ZoneId = ZoneId.systemDefault(),
     ): CartesianValueFormatter =
         remember(rangeStartMs, zoneId) {
             val labels = DayOffsetLabelCache(rangeStartMs, zoneId)

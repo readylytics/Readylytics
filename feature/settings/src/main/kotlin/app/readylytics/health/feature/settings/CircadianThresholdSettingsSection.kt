@@ -242,9 +242,8 @@ private fun ThresholdSliderRange(value: Float) {
         )
         Text(
             stringResource(R.string.circadian_current_value, value.toInt()),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.labelLargeEmphasized,
             color = MaterialTheme.colorScheme.primary,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
         )
         Text(
             stringResource(R.string.circadian_range_max),

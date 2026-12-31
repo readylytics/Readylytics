@@ -8,13 +8,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.preferences.UnitSystem
+import app.readylytics.health.core.ui.components.CardTitle
 
 @Composable
 fun WorkoutPerformanceCharts(
@@ -105,11 +105,7 @@ private fun PerformanceChartCard(
         colors = neutralCardColors(),
     ) {
         Column(Modifier.padding(MaterialTheme.spacing.medium)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            CardTitle(text = title)
             Spacer(Modifier.height(MaterialTheme.spacing.medium))
             content()
         }

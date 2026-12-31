@@ -53,7 +53,7 @@ fun PermissionsRequiredScreen(
 private fun PermissionsHeader() {
     Text(
         text = stringResource(R.string.onboarding_permissions_required_title),
-        style = MaterialTheme.typography.headlineSmall,
+        style = MaterialTheme.typography.headlineSmallEmphasized,
         textAlign = TextAlign.Center,
     )
 }

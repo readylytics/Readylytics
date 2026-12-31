@@ -12,7 +12,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.feature.about.R
 
@@ -93,20 +92,17 @@ private fun ScoreTableHeader() {
         Text(
             stringResource(R.string.about_score_table_score),
             Modifier.weight(1.5f),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelLargeEmphasized,
         )
         Text(
             stringResource(R.string.about_score_table_answer),
             Modifier.weight(3f),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelLargeEmphasized,
         )
         Text(
             stringResource(R.string.about_score_table_range),
             Modifier.weight(1f),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelLargeEmphasized,
         )
     }
 }

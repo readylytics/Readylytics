@@ -23,7 +23,7 @@ fun SectionHeader(text: String) {
     val cleanText = text.removePrefix("# ").trim()
     Text(
         text = cleanText,
-        style = MaterialTheme.typography.headlineMedium,
+        style = MaterialTheme.typography.headlineMediumEmphasized,
         color = MaterialTheme.colorScheme.primary,
         modifier =
             Modifier
@@ -40,7 +40,7 @@ fun SubHeader(text: String) {
     val cleanText = text.removePrefix("## ").trim()
     Text(
         text = cleanText,
-        style = MaterialTheme.typography.titleLarge,
+        style = MaterialTheme.typography.titleLargeEmphasized,
         color = MaterialTheme.colorScheme.secondary,
         modifier =
             Modifier

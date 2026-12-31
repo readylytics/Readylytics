@@ -23,7 +23,6 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.sp
 import app.readylytics.health.core.model.domain.repository.HeartRateResolution
 import app.readylytics.health.core.ui.components.DayTimelineScale
 import app.readylytics.health.core.ui.components.HrZoneColors
@@ -81,7 +80,7 @@ internal fun rememberHrTimelineChartStyle(): HrTimelineChartStyle =
         lineColor = MaterialTheme.colorScheme.primary,
         axisLineColor = MaterialTheme.colorScheme.outlineVariant,
         textMeasurer = rememberTextMeasurer(),
-        labelStyle = TextStyle(color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp),
+        labelStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
     )
 
 internal data class HrTimelineDerivedData(

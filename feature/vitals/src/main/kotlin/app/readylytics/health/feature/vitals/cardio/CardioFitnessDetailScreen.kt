@@ -234,7 +234,7 @@ private fun CardioFitnessOverviewCard(
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     text = uiState.vo2MaxDisplay ?: stringResource(CoreUiR.string.metric_value_unavailable),
-                    style = MaterialTheme.typography.displaySmall,
+                    style = MaterialTheme.typography.displaySmallEmphasized,
                 )
                 Text(
                     text = stringResource(CoreUiR.string.unit_ml_kg_min),

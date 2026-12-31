@@ -278,7 +278,7 @@ internal fun ActivityVolumeRow(
                             volume.metricType,
                             unitSystem,
                         ),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                     color = MaterialTheme.colorScheme.primary,
                 )
                 val delta = activityVolumeDeltaDisplay(volume)

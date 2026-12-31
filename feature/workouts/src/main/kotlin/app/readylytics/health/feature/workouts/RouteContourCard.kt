@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.util.ProjectedPoint
+import app.readylytics.health.core.ui.components.CardTitle
 
 private val CONTOUR_PADDING = 16.dp
 
@@ -81,11 +82,7 @@ fun RouteContourCard(
                     .padding(MaterialTheme.spacing.medium),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
         ) {
-            Text(
-                text = stringResource(R.string.workout_route_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            CardTitle(text = stringResource(R.string.workout_route_title))
 
             when (uiState.state) {
                 RouteDataState.PermissionRequired -> RoutePermissionPrompt(onGrantPermissionClick)

@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import app.readylytics.health.core.designsystem.dimens
 import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
+import app.readylytics.health.core.ui.components.CardTitle
 
 @Composable
 fun AiRecommendationCard(
@@ -49,11 +50,7 @@ fun AiRecommendationCard(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.width(MaterialTheme.spacing.smallMedium))
-                Text(
-                    text = stringResource(R.string.ai_recommendation_card_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                CardTitle(text = stringResource(R.string.ai_recommendation_card_title))
             }
             Spacer(modifier = Modifier.height(MaterialTheme.spacing.smallMedium))
             Text(

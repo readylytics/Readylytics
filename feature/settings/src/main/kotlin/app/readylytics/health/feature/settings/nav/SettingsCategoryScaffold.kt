@@ -132,7 +132,7 @@ private fun SettingsCategoryHeader(
         }
         Text(
             text = stringResource(titleRes),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineSmallEmphasized,
             color = MaterialTheme.colorScheme.onSurface,
         )
     }

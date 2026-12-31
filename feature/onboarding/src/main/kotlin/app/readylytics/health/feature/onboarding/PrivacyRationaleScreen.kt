@@ -30,7 +30,7 @@ fun PrivacyRationaleContent(
     ) {
         Text(
             text = stringResource(R.string.privacy_rationale_title),
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.headlineMediumEmphasized,
         )
         Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGap))
         Text(

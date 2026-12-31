@@ -23,6 +23,7 @@ import app.readylytics.health.core.designsystem.LocalStatusColors
 import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.repository.WorkoutData
+import app.readylytics.health.core.ui.components.CardTitle
 import app.readylytics.health.feature.workouts.R
 import app.readylytics.health.core.ui.R as CoreUiR
 
@@ -51,11 +52,7 @@ fun ZoneBreakdownCard(
         colors = neutralCardColors(),
     ) {
         Column(Modifier.padding(MaterialTheme.spacing.medium)) {
-            Text(
-                text = stringResource(R.string.workout_zones_title),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            CardTitle(text = stringResource(R.string.workout_zones_title))
             Spacer(Modifier.height(MaterialTheme.spacing.smallMedium))
             zones.forEach { (label, minutes, color) ->
                 ZoneRow(label, minutes, totalMinutes, color)

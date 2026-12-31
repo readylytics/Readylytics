@@ -154,7 +154,7 @@ private fun RestoreHeader(
     Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapSmall))
     Text(
         text = stringResource(R.string.onboarding_restore_title),
-        style = MaterialTheme.typography.headlineSmall,
+        style = MaterialTheme.typography.headlineSmallEmphasized,
     )
     Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapSmall))
     Text(

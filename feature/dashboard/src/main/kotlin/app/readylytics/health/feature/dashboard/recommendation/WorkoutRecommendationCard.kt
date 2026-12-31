@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import app.readylytics.health.core.designsystem.dimens
 import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
+import app.readylytics.health.core.ui.components.CardTitle
 import app.readylytics.health.core.ui.components.MetricTooltip
 
 /**
@@ -60,7 +61,7 @@ fun WorkoutRecommendationCard(
             Spacer(modifier = Modifier.height(MaterialTheme.spacing.extraSmall))
             Text(
                 text = presentation.category,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleLargeEmphasized,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             if (presentation.explanation.isNotBlank()) {
@@ -90,12 +91,7 @@ private fun WorkoutRecommendationHeader(presentation: WorkoutRecommendationPrese
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = presentation.title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
+        CardTitle(text = presentation.title, modifier = Modifier.weight(1f).semantics { heading() })
         MetricTooltip(
             description = presentation.info,
             iconTint = MaterialTheme.colorScheme.onSurfaceVariant,

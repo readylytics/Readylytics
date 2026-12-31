@@ -30,7 +30,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.neutralCardColors
@@ -225,9 +224,8 @@ private fun TrainingMixDonut(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = WeeklyTrainingDeltaFormatter.formatDuration(totalMinutes),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLargeEmphasized,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Bold,
             )
             Text(
                 text = stringResource(R.string.training_mix_total),
@@ -301,8 +299,7 @@ private fun TrainingMixRow(
             }
         Text(
             text = percentText,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelMediumEmphasized,
             color = MaterialTheme.colorScheme.primary,
         )
     }

@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.neutralCardColors
 import app.readylytics.health.core.designsystem.spacing
+import app.readylytics.health.core.ui.components.CardTitle
 import app.readylytics.health.core.ui.components.ChartDefaults
 import app.readylytics.health.core.ui.components.DataPointTooltip
 import app.readylytics.health.core.ui.components.DataPointTooltipData
@@ -75,11 +76,7 @@ fun TrimpBreakdownChart(
         colors = neutralCardColors(),
     ) {
         Column(Modifier.padding(MaterialTheme.spacing.medium)) {
-            Text(
-                text = stringResource(CoreUiR.string.heart_rate_title),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            CardTitle(text = stringResource(CoreUiR.string.heart_rate_title))
             Spacer(Modifier.height(MaterialTheme.spacing.medium))
             if (chartData.isEmpty()) {
                 Text(stringResource(R.string.message_no_hr_data))

@@ -74,7 +74,7 @@ fun RetentionSetupScreen(
 private fun RetentionHeaderSection() {
     Text(
         text = stringResource(R.string.onboarding_retention_title),
-        style = MaterialTheme.typography.headlineSmall,
+        style = MaterialTheme.typography.headlineSmallEmphasized,
         modifier = Modifier.fillMaxWidth(),
     )
 

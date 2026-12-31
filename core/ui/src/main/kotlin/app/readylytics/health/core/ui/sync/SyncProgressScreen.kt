@@ -99,7 +99,7 @@ private fun SyncProgressContentArea(
     ) {
         Text(
             text = formatProgressPhaseText(progress),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMediumEmphasized,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGap))
