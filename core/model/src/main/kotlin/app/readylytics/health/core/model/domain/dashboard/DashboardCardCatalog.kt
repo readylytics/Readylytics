@@ -8,6 +8,16 @@ object DashboardCardCatalog {
             ?: DashboardCardDisplayMode.VALUE
 
     /**
+     * Dashboard-tab variant of [spec]: cards with a per-day history additionally offer
+     * [DashboardCardDisplayMode.TREND]. Other tabs sharing these card ids do not.
+     */
+    fun dashboardSpec(cardId: CardId): ModeSpec? = dashboardOverrides[cardId] ?: spec(cardId)
+
+    fun dashboardRequestedMode(configuration: CardConfiguration): DashboardCardDisplayMode =
+        dashboardSpec(configuration.cardId)?.resolveRequestedMode(configuration.requestedDisplayMode)
+            ?: DashboardCardDisplayMode.VALUE
+
+    /**
      * Workouts-tab variant of [spec]. The Workouts RAS card is always the weekly breakdown
      * view, so it is pinned to VALUE there and ignores global/per-card mode switches, while
      * the Dashboard RAS card keeps every mode.
@@ -64,6 +74,34 @@ object DashboardCardCatalog {
             CardId.CARDIO_FITNESS to ModeSpec(DashboardCardDisplayMode.VALUE, ALL_MODES),
             CardId.TSB to ModeSpec(DashboardCardDisplayMode.VALUE, ALL_MODES),
         )
+
+    /** Cards whose value is stored per day, so a trend line can be drawn for them. */
+    private val TREND_CARDS =
+        listOf(
+            CardId.SLEEP_SCORE,
+            CardId.READINESS,
+            CardId.TRAINING_READINESS,
+            CardId.STEPS,
+            CardId.HRV,
+            CardId.SLEEP_RHR,
+            CardId.RESTING_HR,
+            CardId.SLEEP_DURATION,
+            CardId.STRAIN_RATIO,
+            CardId.RAS_DAILY,
+            CardId.RESIDUAL_FATIGUE,
+            CardId.WEIGHT,
+            CardId.BODY_FAT,
+            CardId.OXYGEN_SATURATION,
+            CardId.BODY_TEMPERATURE,
+            CardId.CARDIO_FITNESS,
+            CardId.TSB,
+        )
+
+    private val dashboardOverrides: Map<CardId, ModeSpec> =
+        TREND_CARDS.associateWith { cardId ->
+            val base = specs.getValue(cardId)
+            base.copy(supportedModes = base.supportedModes + DashboardCardDisplayMode.TREND)
+        }
 
     private val workoutsOverrides: Map<CardId, ModeSpec> =
         mapOf(

@@ -116,6 +116,8 @@ internal fun UserPreferencesProto.Builder.applyPaletteAndUiFields(
                 DashboardCardDisplayMode.VALUE -> DashboardCardDisplayModeProto.DASHBOARD_CARD_DISPLAY_MODE_VALUE
                 DashboardCardDisplayMode.GAUGE -> DashboardCardDisplayModeProto.DASHBOARD_CARD_DISPLAY_MODE_GAUGE
                 DashboardCardDisplayMode.BAR -> DashboardCardDisplayModeProto.DASHBOARD_CARD_DISPLAY_MODE_BAR
+                DashboardCardDisplayMode.TREND ->
+                    DashboardCardDisplayModeProto.DASHBOARD_CARD_DISPLAY_MODE_TREND
                 null -> DashboardCardDisplayModeProto.DASHBOARD_CARD_DISPLAY_MODE_UNSET
             },
         )

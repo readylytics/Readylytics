@@ -44,8 +44,13 @@ fun CardManagementBottomSheet(
                                         ?: card.cardId.displayNameResId?.let { stringResource(it) }
                                         ?: card.cardId.displayName(),
                                 isVisible = card.isVisible,
-                                supportedModes = DashboardCardCatalog.spec(card.cardId)?.supportedModes.orEmpty(),
-                                requestedMode = DashboardCardCatalog.requestedMode(card),
+                                supportedModes =
+                                    DashboardCardCatalog
+                                        .dashboardSpec(
+                                            card.cardId,
+                                        )?.supportedModes
+                                        .orEmpty(),
+                                requestedMode = DashboardCardCatalog.dashboardRequestedMode(card),
                                 onVisibilityChanged = { onCardVisibilityChanged(card.cardId, it) },
                                 onDisplayModeChanged = { onCardDisplayModeChanged(card.cardId, it) },
                             )

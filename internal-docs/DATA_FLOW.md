@@ -2485,6 +2485,18 @@ UI). `HeartRateDetailViewModel` (which genuinely needs the full per-sample serie
 chart/zone-totals) keeps observing raw rows via `observeByTimeRange`, but `.debounce(500)`s the Flow
 so a burst of ingest-batch invalidations collapses into one re-render.
 
+**Dashboard card Trend mode.** `DashboardTrendSeriesFactory`
+(`feature/dashboard/.../presentation/`) builds one `UniversalMetricTrend` per trend-capable card
+from the same 7-day `DailySummary` window the RAS breakdown already observes (days outside
+`selected date − 6 … selected date` are dropped, missing days stay `null`). It only reads stored
+values: load metrics go through `LoadSourceSelector`, TSB through `TrainingStressBalanceCalculator`
+on the workout-only ATL/CTL (as its card does), and Residual Fatigue's last point is replaced by the
+live value the card shows. The dashed reference is the selected day's HRV/RHR/sleeping-HR baseline,
+the body-temperature baseline, or the sleep/step goal. The series travel as
+`DashboardUiState.cardTrends` and are part of the `DashboardCardInputs` remember key. Only the
+Dashboard offers the mode (`DashboardCardCatalog.dashboardSpec`); Sleep efficiency, Circadian
+consistency, Heart rate and Blood pressure have no trend.
+
 ### 3.3 Compose render & visualization components
 
 | Component                                                                                     | Path                                              | Role                                                                                                                                       |
@@ -2493,6 +2505,7 @@ so a burst of ingest-batch invalidations collapses into one re-render.
 | `AboutScreen` / `AboutViewModel`                                                              | `feature/about/`                                  | Feature-owned About explanation flow and dismissal preference write (`AboutPreferences.updateAboutDismissed(true)`).                         |
 | `InsightDetailSheet` / `InsightDetailRepository`                                              | `feature/insights/`                               | Feature-owned insight explanation sheet + resource-backed detail assembly. `MainNavHost` owns selected insight state and composes the sheet for dashboard via callback + composable slot, avoiding feature-to-feature edges. |
 | `UniversalMetricCard`                                                                          | `core/ui/src/main/kotlin/app/readylytics/health/core/ui/components/metriccard/UniversalMetricCard.kt`, `core/ui/src/main/kotlin/app/readylytics/health/core/ui/components/metriccard/UniversalMetricRenderers.kt` | Soft Arc Metric Card gauge layout (status-colored) with comparison delta pill (`UniversalGaugeRenderer` → `M3MetricGaugeWithValue`, `UniversalMetricDeltaPill`). |
+| `UniversalTrendRenderer` / `MetricTrendChart`                                                 | `core/ui/src/main/kotlin/app/readylytics/health/core/ui/components/metriccard/UniversalTrendRenderer.kt`, `TrendGeometry.kt` | Trend mode of the dashboard cards and Steps card: `Canvas` sparkline with dashed reference, selected-day dot and gaps for missing days. |
 | `UniversalMetricCard` / `MetricTooltip`                                                      | `core/ui/src/main/kotlin/app/readylytics/health/core/ui/components/metriccard/UniversalMetricCard.kt`, `core/ui/src/main/kotlin/app/readylytics/health/core/ui/components/MetricTooltip.kt` | Status-colored metric cards with tooltips. |
 | `TrendCharts`                                                                                 | `ui/components/TrendCharts.kt`                    | Vico line charts (`TrendChart`, `MultiSeriesTrendChart`) — Bezier curves, gradient fills, M3 tonal mapping.                                |
 | `SingleBloodPressureChart` / `BloodPressureSplitChart`                                        | `feature/vitals/src/main/kotlin/app/readylytics/health/feature/vitals/bloodpressure/`                       | Vico dual-series synchronized BP charts.                                                                                                   |

@@ -80,4 +80,5 @@ private fun modeLabel(mode: DashboardCardDisplayMode): String =
         DashboardCardDisplayMode.GAUGE -> stringResource(R.string.mode_gauge)
         DashboardCardDisplayMode.BAR -> stringResource(R.string.mode_bar)
         DashboardCardDisplayMode.VALUE -> stringResource(R.string.mode_value)
+        DashboardCardDisplayMode.TREND -> stringResource(R.string.mode_trend)
     }

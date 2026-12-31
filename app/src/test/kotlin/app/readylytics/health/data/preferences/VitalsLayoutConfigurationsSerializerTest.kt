@@ -45,7 +45,7 @@ class VitalsLayoutConfigurationsSerializerTest {
                 .setCardId(CardId.HRV.name)
                 .setIsVisible(true)
                 .setPosition(1)
-                .setRequestedDisplayMode("TREND")
+                .setRequestedDisplayMode("HOLOGRAM")
                 .build()
         assertNull(requireNotNull(VitalsLayoutMapper.toCardDomain(proto)).requestedDisplayMode)
     }

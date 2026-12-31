@@ -31,6 +31,8 @@ internal class UIPreferences
                                 DashboardCardDisplayModeProto.DASHBOARD_CARD_DISPLAY_MODE_GAUGE
                             DashboardCardDisplayMode.BAR ->
                                 DashboardCardDisplayModeProto.DASHBOARD_CARD_DISPLAY_MODE_BAR
+                            DashboardCardDisplayMode.TREND ->
+                                DashboardCardDisplayModeProto.DASHBOARD_CARD_DISPLAY_MODE_TREND
                             null -> DashboardCardDisplayModeProto.DASHBOARD_CARD_DISPLAY_MODE_UNSET
                         },
                     ).build()

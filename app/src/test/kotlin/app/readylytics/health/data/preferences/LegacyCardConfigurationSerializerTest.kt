@@ -72,7 +72,7 @@ class LegacyCardConfigurationSerializerTest {
 
     @Test
     fun `deserialize_unknownRequestedDisplayMode_decodesToNullWithoutRejecting`() {
-        val json = """[{"cardId":"HRV","isVisible":true,"position":0,"requestedDisplayMode":"TREND"}]"""
+        val json = """[{"cardId":"HRV","isVisible":true,"position":0,"requestedDisplayMode":"HOLOGRAM"}]"""
 
         val result = LegacyCardConfigurationSerializer.deserialize(json)
 

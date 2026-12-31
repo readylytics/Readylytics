@@ -39,7 +39,7 @@ class LocalRestoreApplicationTest : LocalRestoreManagerTestBase() {
                             put("cardId", "READINESS")
                             put("isVisible", true)
                             put("position", 2)
-                            put("requestedDisplayMode", "TREND")
+                            put("requestedDisplayMode", "HOLOGRAM")
                         },
                     )
                 }

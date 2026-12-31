@@ -37,8 +37,10 @@ import app.readylytics.health.core.ui.common.ScoreDialSkeleton
 import app.readylytics.health.core.ui.common.formatRoundedScoreDelta
 import app.readylytics.health.core.ui.common.resolveOrNull
 import app.readylytics.health.core.ui.components.StepsCard
+import app.readylytics.health.core.ui.components.metriccard.UniversalDisplayModeMenu
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricCard
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricPresentation
+import app.readylytics.health.core.ui.components.metriccard.UniversalMetricTrend
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricVisual
 import app.readylytics.health.core.ui.components.metriccard.toDashboardMode
 import app.readylytics.health.core.ui.components.metriccard.toUniversalMode
@@ -69,17 +71,56 @@ private fun ConfigurableMetricCard(
         isLoading = ctx.isLoading,
         skeleton = skeleton,
         content = {
-            val spec = DashboardCardCatalog.spec(cardId)
+            val spec = DashboardCardCatalog.dashboardSpec(cardId)
             if (presentation != null && spec != null) {
                 UniversalMetricCard(
                     presentation = presentation,
                     specification = spec.toUniversalSpec(cardId.usesDeltaPill()),
-                    requestedMode = DashboardCardCatalog.requestedMode(configuration).toUniversalMode(),
+                    requestedMode = DashboardCardCatalog.dashboardRequestedMode(configuration).toUniversalMode(),
                     isEditing = ctx.isEditing,
                     onModeSelected = { mode -> ctx.onCardDisplayModeChanged(cardId, mode.toDashboardMode()) },
                     onClick = if (ctx.isEditing) null else onClick,
+                    trend = ctx.uiState.cardTrends[cardId],
                 )
             }
+        },
+    )
+}
+
+// Steps is the one card outside UniversalMetricCard: full width, switching between Bar and Trend.
+@Composable
+private fun DashboardStepsCard(
+    configuration: CardConfiguration,
+    ctx: DashboardCardContext,
+    onClick: () -> Unit,
+) {
+    CardLoader(
+        isLoading = ctx.isLoading,
+        skeleton = { MetricCardSkeleton() },
+        content = {
+            val spec = DashboardCardCatalog.dashboardSpec(CardId.STEPS) ?: return@CardLoader
+            val mode = DashboardCardCatalog.dashboardRequestedMode(configuration)
+            val menu: @Composable () -> Unit = {
+                UniversalDisplayModeMenu(
+                    specification = spec.toUniversalSpec(usesDeltaPill = false),
+                    requestedMode = mode.toUniversalMode(),
+                    isSelectionAvailable = true,
+                    onModeSelected = { ctx.onCardDisplayModeChanged(CardId.STEPS, it.toDashboardMode()) },
+                )
+            }
+            StepsCard(
+                stepCount = ctx.uiState.stepCount,
+                stepGoal = ctx.uiState.stepGoal,
+                onClick = if (ctx.isEditing) ({}) else onClick,
+                modifier = Modifier.fillMaxWidth(),
+                trend =
+                    if (mode == DashboardCardDisplayMode.TREND) {
+                        ctx.uiState.cardTrends[CardId.STEPS] ?: UniversalMetricTrend(emptyList())
+                    } else {
+                        null
+                    },
+                headerAction = menu.takeIf { ctx.isEditing },
+            )
         },
     )
 }
@@ -349,19 +390,8 @@ private fun registerBodyMetricCards(
     onNavigateToBodyFat: () -> Unit,
     onNavigateToBloodPressure: () -> Unit,
 ) {
-    cardMap[CardId.STEPS] = {
-        CardLoader(
-            isLoading = ctx.isLoading,
-            skeleton = { MetricCardSkeleton() },
-            content = {
-                StepsCard(
-                    stepCount = ctx.uiState.stepCount,
-                    stepGoal = ctx.uiState.stepGoal,
-                    onClick = if (ctx.isEditing) ({}) else onNavigateToSteps,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            },
-        )
+    cardMap[CardId.STEPS] = { configuration ->
+        DashboardStepsCard(configuration, ctx, onNavigateToSteps)
     }
 
     cardMap[CardId.HEART_RATE] = { configuration ->

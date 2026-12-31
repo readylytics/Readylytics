@@ -167,6 +167,7 @@ class DashboardVisualizationModesTest : DashboardVisualizationRegressionTestBase
                     DashboardCardDisplayMode.GAUGE -> assertVisualizationIsInsideCard(UNIVERSAL_GAUGE_TAG)
                     DashboardCardDisplayMode.BAR -> assertVisualizationIsInsideCard(UNIVERSAL_BAR_TAG)
                     DashboardCardDisplayMode.VALUE -> Unit
+                    DashboardCardDisplayMode.TREND -> Unit
                 }
             }
         }

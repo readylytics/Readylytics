@@ -10,6 +10,7 @@ import app.readylytics.health.core.model.domain.util.DomainLogSink
 import app.readylytics.health.core.model.domain.util.DomainLogger
 import app.readylytics.health.core.model.domain.util.LogContext
 import app.readylytics.health.core.model.domain.util.LogLevel
+import app.readylytics.health.core.scoring.domain.cardio.TrainingStressBalanceCalculator
 import app.readylytics.health.feature.dashboard.usecase.LiveResidualFatigue
 import io.mockk.every
 import io.mockk.mockk
@@ -33,7 +34,10 @@ class DashboardCardsFactoryTest {
         resourceProvider = mockk(relaxed = true)
         every { resourceProvider.getString(CoreUiR.string.metric_value_unavailable) } returns "—"
         cardsFactory =
-            DashboardCardsFactory(factory = dashboardMetricPresentationFactory(resourceProvider))
+            DashboardCardsFactory(
+                factory = dashboardMetricPresentationFactory(resourceProvider),
+                trendFactory = DashboardTrendSeriesFactory(TrainingStressBalanceCalculator()),
+            )
     }
 
     @After
@@ -321,7 +325,7 @@ class DashboardCardsFactoryTest {
             mockFactory.build(any(), any(), any(), any(), any(), any(), any(), any(), any())
         } throws CancellationException("job cancelled")
 
-        val uc = DashboardCardsFactory(mockFactory)
+        val uc = DashboardCardsFactory(mockFactory, mockk(relaxed = true))
 
         assertThrows(CancellationException::class.java) {
             uc.build(
@@ -341,7 +345,7 @@ class DashboardCardsFactoryTest {
             mockFactory.build(any(), any(), any(), any(), any(), any(), any(), any(), any())
         } throws RuntimeException("Unexpected error")
 
-        val uc = DashboardCardsFactory(mockFactory)
+        val uc = DashboardCardsFactory(mockFactory, mockk(relaxed = true))
 
         val result =
             uc.build(
