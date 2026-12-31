@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.cardContainer
@@ -25,7 +24,7 @@ import app.readylytics.health.core.designsystem.dimens
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.model.MetricStatus
 import app.readylytics.health.core.scoring.domain.util.roundToPercentInt
-import app.readylytics.health.core.ui.components.CardTitle
+import app.readylytics.health.core.ui.components.CardHeader
 import app.readylytics.health.core.ui.components.GOAL_FILL_CAP_FRACTION
 import app.readylytics.health.core.ui.components.M3MetricBar
 import app.readylytics.health.core.ui.components.MetricTooltip
@@ -38,12 +37,6 @@ import app.readylytics.health.core.ui.R as CoreUiR
 
 // 100 RAS fills 75% of the bar width
 private const val BAR_MAX = 100f / GOAL_FILL_CAP_FRACTION
-
-internal enum class RasSummaryValueTextStyle {
-    TITLE,
-}
-
-internal fun rasTotalValueTextStyle(): RasSummaryValueTextStyle = RasSummaryValueTextStyle.TITLE
 
 @Composable
 fun RasWeeklyBar(
@@ -139,33 +132,19 @@ fun RasWeeklyCard(
                     vertical = MaterialTheme.spacing.smallMedium,
                 ),
         ) {
-            // Top-aligned like UniversalMetricCard headers: the tooltip's 48dp touch target
-            // overflows an icon-sized slot so it doesn't push the title down.
-            Row(
-                modifier = Modifier.fillMaxWidth().semantics { heading() },
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CardTitle(
-                    text = stringResource(R.string.workout_stats_ras_title),
-                    modifier = Modifier.weight(1f, fill = false),
+            CardHeader(title = stringResource(R.string.workout_stats_ras_title)) {
+                MetricTooltip(
+                    description = stringResource(CoreUiR.string.tooltip_ras),
+                    modifier = Modifier.compactTouchTarget(),
                 )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    totalRas?.let { total ->
-                        Text(
-                            text = total.toString(),
-                            style = MaterialTheme.typography.titleMediumEmphasized,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                    MetricTooltip(
-                        description = stringResource(CoreUiR.string.tooltip_ras),
-                        modifier = Modifier.compactTouchTarget(),
-                    )
-                }
+            }
+            totalRas?.let { total ->
+                Spacer(Modifier.height(MaterialTheme.spacing.extraSmall))
+                Text(
+                    text = total.toString(),
+                    style = MaterialTheme.typography.displaySmallEmphasized,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             }
             Spacer(Modifier.height(MaterialTheme.spacing.smallMedium))
             RasWeeklyBar(
