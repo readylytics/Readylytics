@@ -62,9 +62,9 @@ fun UniversalMetricCard(
     isEditing: Boolean = false,
     onModeSelected: (UniversalCardDisplayMode) -> Unit = {},
     onClick: (() -> Unit)? = null,
-    trend: UniversalMetricTrend? = null,
+    history: UniversalMetricHistory? = null,
 ) {
-    val contentDesc = resolveCardAccessibilityDescription(presentation, requestedMode, isEditing, trend)
+    val contentDesc = resolveCardAccessibilityDescription(presentation, requestedMode, isEditing, history)
     val contentColor = presentation.colorStatus.onContainerColor()
     val cardModifier =
         modifier
@@ -86,7 +86,7 @@ fun UniversalMetricCard(
             cardContentDescription = contentDesc,
             contentColor = contentColor,
             onModeSelected = onModeSelected,
-            trend = trend,
+            history = history,
         )
     }
 
@@ -115,14 +115,13 @@ private fun resolveCardAccessibilityDescription(
     presentation: UniversalMetricPresentation,
     requestedMode: UniversalCardDisplayMode,
     isEditing: Boolean,
-    trend: UniversalMetricTrend?,
+    history: UniversalMetricHistory?,
 ): String {
-    val trendContext =
-        if (requestedMode == UniversalCardDisplayMode.TREND) trendAccessibilitySuffix(trend) else ""
+    val historyContext = historyAccessibilitySuffix(requestedMode, history)
     val modeStringRes =
         requestedMode.labelRes
     val modeContext = stringResource(id = modeStringRes)
-    val description = presentation.accessibilityDescription + trendContext
+    val description = presentation.accessibilityDescription + historyContext
     return if (isEditing) {
         description +
             stringResource(R.string.semantics_edit_mode_separator, modeContext)
@@ -141,7 +140,7 @@ private fun UniversalMetricCardContent(
     cardContentDescription: String,
     contentColor: Color,
     onModeSelected: (UniversalCardDisplayMode) -> Unit,
-    trend: UniversalMetricTrend? = null,
+    history: UniversalMetricHistory? = null,
 ) {
     Column(
         modifier =
@@ -171,7 +170,7 @@ private fun UniversalMetricCardContent(
             isEditing = isEditing,
             contentColor = contentColor,
             modifier = Modifier.fillMaxSize(),
-            trend = trend,
+            history = history,
         )
     }
 }
@@ -242,7 +241,7 @@ private fun UniversalMetricCardBody(
     isEditing: Boolean,
     contentColor: Color,
     modifier: Modifier = Modifier,
-    trend: UniversalMetricTrend? = null,
+    history: UniversalMetricHistory? = null,
 ) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         when (requestedMode) {
@@ -265,10 +264,11 @@ private fun UniversalMetricCardBody(
                     contentColor = contentColor,
                     secondaryUsesPill = specification.usesDeltaPill,
                 )
-            UniversalCardDisplayMode.TREND ->
-                UniversalTrendRenderer(
+            UniversalCardDisplayMode.TREND, UniversalCardDisplayMode.DAILY_BARS ->
+                UniversalHistoryRenderer(
                     presentation = presentation,
-                    trend = trend,
+                    history = history,
+                    chartMode = requestedMode,
                     secondaryUsesPill = specification.usesDeltaPill,
                     contentColor = contentColor,
                 )
@@ -325,6 +325,7 @@ private val UniversalCardDisplayMode.labelRes: Int
             UniversalCardDisplayMode.BAR -> R.string.mode_bar
             UniversalCardDisplayMode.VALUE -> R.string.mode_value
             UniversalCardDisplayMode.TREND -> R.string.mode_trend
+            UniversalCardDisplayMode.DAILY_BARS -> R.string.mode_daily_bars
         }
 
 @Composable
@@ -362,7 +363,10 @@ fun UniversalDisplayModeMenu(
                 val enabled =
                     when (mode) {
                         UniversalCardDisplayMode.GAUGE, UniversalCardDisplayMode.BAR -> isSelectionAvailable
-                        UniversalCardDisplayMode.VALUE, UniversalCardDisplayMode.TREND -> true
+                        UniversalCardDisplayMode.VALUE,
+                        UniversalCardDisplayMode.TREND,
+                        UniversalCardDisplayMode.DAILY_BARS,
+                        -> true
                     }
 
                 val isSelected = mode == requestedMode

@@ -7,14 +7,15 @@ import app.readylytics.health.core.model.domain.dashboard.DashboardCardDisplayMo
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.scoring.LoadSourceMode
 import app.readylytics.health.core.scoring.domain.cardio.TrainingStressBalanceCalculator
+import app.readylytics.health.core.ui.components.metriccard.HistoryScale
 import app.readylytics.health.feature.dashboard.usecase.LiveResidualFatigue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDate
 
-class DashboardTrendSeriesFactoryTest {
-    private val factory = DashboardTrendSeriesFactory(TrainingStressBalanceCalculator())
+class DashboardMetricHistoryFactoryTest {
+    private val factory = DashboardMetricHistoryFactory(TrainingStressBalanceCalculator())
     private val date = LocalDate.of(2026, 3, 10)
 
     private fun build(
@@ -26,7 +27,7 @@ class DashboardTrendSeriesFactoryTest {
 
     @Test
     fun `series covers the seven days ending on the selected date with gaps as null`() {
-        val trends =
+        val histories =
             build(
                 listOf(
                     DailySummary(date = date.minusDays(7), stepCount = 1),
@@ -36,11 +37,11 @@ class DashboardTrendSeriesFactoryTest {
                 ),
             )
 
-        assertEquals(listOf(2f, null, null, null, null, null, 3f), trends.getValue(CardId.STEPS).values)
+        assertEquals(listOf(2f, null, null, null, null, null, 3f), histories.getValue(CardId.STEPS).values)
     }
 
     @Test
-    fun `every dashboard trend card has a series and no other card does`() {
+    fun `every card offering a history mode has a series and no other card does`() {
         val offered =
             CardId.entries.filter {
                 DashboardCardCatalog
@@ -50,6 +51,16 @@ class DashboardTrendSeriesFactoryTest {
             }
 
         assertEquals(offered.toSet(), build(emptyList()).keys)
+    }
+
+    @Test
+    fun `totals start at zero and measurements follow their data range`() {
+        val histories = build(emptyList())
+
+        assertEquals(HistoryScale.FROM_ZERO, histories.getValue(CardId.STEPS).scale)
+        assertEquals(HistoryScale.FROM_ZERO, histories.getValue(CardId.TSB).scale)
+        assertEquals(HistoryScale.DATA_RANGE, histories.getValue(CardId.WEIGHT).scale)
+        assertEquals(date, histories.getValue(CardId.WEIGHT).endDate)
     }
 
     @Test
@@ -73,7 +84,7 @@ class DashboardTrendSeriesFactoryTest {
 
     @Test
     fun `reference lines use the selected day's baseline and the goals`() {
-        val trends =
+        val histories =
             build(
                 summaries =
                     listOf(
@@ -83,11 +94,11 @@ class DashboardTrendSeriesFactoryTest {
                 bodyTempBaseline = 36.5f,
             )
 
-        assertEquals(55f, trends.getValue(CardId.RESTING_HR).reference)
-        assertEquals(9000f, trends.getValue(CardId.STEPS).reference)
-        assertEquals(450f, trends.getValue(CardId.SLEEP_DURATION).reference)
-        assertEquals(36.5f, trends.getValue(CardId.BODY_TEMPERATURE).reference)
-        assertNull(trends.getValue(CardId.WEIGHT).reference)
+        assertEquals(55f, histories.getValue(CardId.RESTING_HR).reference)
+        assertEquals(9000f, histories.getValue(CardId.STEPS).reference)
+        assertEquals(450f, histories.getValue(CardId.SLEEP_DURATION).reference)
+        assertEquals(36.5f, histories.getValue(CardId.BODY_TEMPERATURE).reference)
+        assertNull(histories.getValue(CardId.WEIGHT).reference)
     }
 
     @Test

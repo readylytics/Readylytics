@@ -40,7 +40,6 @@ import app.readylytics.health.core.ui.components.StepsCard
 import app.readylytics.health.core.ui.components.metriccard.UniversalDisplayModeMenu
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricCard
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricPresentation
-import app.readylytics.health.core.ui.components.metriccard.UniversalMetricTrend
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricVisual
 import app.readylytics.health.core.ui.components.metriccard.toDashboardMode
 import app.readylytics.health.core.ui.components.metriccard.toUniversalMode
@@ -80,14 +79,14 @@ private fun ConfigurableMetricCard(
                     isEditing = ctx.isEditing,
                     onModeSelected = { mode -> ctx.onCardDisplayModeChanged(cardId, mode.toDashboardMode()) },
                     onClick = if (ctx.isEditing) null else onClick,
-                    trend = ctx.uiState.cardTrends[cardId],
+                    history = ctx.uiState.cardHistories[cardId],
                 )
             }
         },
     )
 }
 
-// Steps is the one card outside UniversalMetricCard: full width, switching between Bar and Trend.
+// Steps is the one card outside UniversalMetricCard: full width, with its own set of modes.
 @Composable
 private fun DashboardStepsCard(
     configuration: CardConfiguration,
@@ -113,12 +112,9 @@ private fun DashboardStepsCard(
                 stepGoal = ctx.uiState.stepGoal,
                 onClick = if (ctx.isEditing) ({}) else onClick,
                 modifier = Modifier.fillMaxWidth(),
-                trend =
-                    if (mode == DashboardCardDisplayMode.TREND) {
-                        ctx.uiState.cardTrends[CardId.STEPS] ?: UniversalMetricTrend(emptyList())
-                    } else {
-                        null
-                    },
+                mode = mode.toUniversalMode(),
+                history = ctx.uiState.cardHistories[CardId.STEPS],
+                today = ctx.uiState.today,
                 headerAction = menu.takeIf { ctx.isEditing },
             )
         },

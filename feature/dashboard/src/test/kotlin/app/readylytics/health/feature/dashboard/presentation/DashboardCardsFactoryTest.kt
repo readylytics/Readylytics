@@ -36,7 +36,7 @@ class DashboardCardsFactoryTest {
         cardsFactory =
             DashboardCardsFactory(
                 factory = dashboardMetricPresentationFactory(resourceProvider),
-                trendFactory = DashboardTrendSeriesFactory(TrainingStressBalanceCalculator()),
+                historyFactory = DashboardMetricHistoryFactory(TrainingStressBalanceCalculator()),
             )
     }
 

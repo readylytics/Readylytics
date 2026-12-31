@@ -72,7 +72,7 @@ class DashboardUiStateTransformer
                 circadianConsistency = basicInputs.circadianResult,
                 restingHrCard = cards?.cardDataMap?.get(CardId.RESTING_HR),
                 rasDailyBreakdown = cards?.rasDailyBreakdown ?: emptyList(),
-                cardTrends = cards?.trends ?: emptyMap(),
+                cardHistories = cards?.histories ?: emptyMap(),
                 stepCount = basicInputs.summary?.stepCount,
                 stepGoal = basicInputs.userPreferences.stepGoal,
                 lastSleepSession = sessionSummary,

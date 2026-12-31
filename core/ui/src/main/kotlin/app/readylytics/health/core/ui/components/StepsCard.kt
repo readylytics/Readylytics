@@ -26,10 +26,22 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.dimens
 import app.readylytics.health.core.designsystem.spacing
+import app.readylytics.health.core.ui.components.metriccard.DailyBarColors
+import app.readylytics.health.core.ui.components.metriccard.DailyBarLabels
+import app.readylytics.health.core.ui.components.metriccard.MetricDailyBarsChart
 import app.readylytics.health.core.ui.components.metriccard.MetricTrendChart
-import app.readylytics.health.core.ui.components.metriccard.UniversalMetricTrend
+import app.readylytics.health.core.ui.components.metriccard.UniversalCardDisplayMode
+import app.readylytics.health.core.ui.components.metriccard.UniversalMetricHistory
+import java.time.LocalDate
 
 private val STEPS_TREND_HEIGHT = 56.dp
+private val STEPS_DAILY_BARS_HEIGHT = 128.dp
+
+private data class StepsChart(
+    val mode: UniversalCardDisplayMode,
+    val history: UniversalMetricHistory?,
+    val today: LocalDate?,
+)
 
 @Composable
 fun StepsCard(
@@ -37,9 +49,12 @@ fun StepsCard(
     stepGoal: Int,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    trend: UniversalMetricTrend? = null,
+    mode: UniversalCardDisplayMode = UniversalCardDisplayMode.BAR,
+    history: UniversalMetricHistory? = null,
+    today: LocalDate? = null,
     headerAction: (@Composable () -> Unit)? = null,
 ) {
+    val chart = StepsChart(mode, history, today)
     if (onClick != null) {
         Card(
             onClick = onClick,
@@ -53,7 +68,7 @@ fun StepsCard(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 ),
         ) {
-            StepsCardContent(stepCount, stepGoal, trend, headerAction)
+            StepsCardContent(stepCount, stepGoal, chart, headerAction)
         }
     } else {
         Card(
@@ -64,7 +79,7 @@ fun StepsCard(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 ),
         ) {
-            StepsCardContent(stepCount, stepGoal, trend, headerAction)
+            StepsCardContent(stepCount, stepGoal, chart, headerAction)
         }
     }
 }
@@ -73,7 +88,7 @@ fun StepsCard(
 private fun StepsCardContent(
     stepCount: Int?,
     stepGoal: Int,
-    trend: UniversalMetricTrend?,
+    chart: StepsChart,
     headerAction: (@Composable () -> Unit)?,
 ) {
     Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
@@ -101,18 +116,38 @@ private fun StepsCardContent(
             }
         }
         Spacer(modifier = Modifier.height(MaterialTheme.spacing.smallMedium))
-        if (trend != null) {
-            MetricTrendChart(
-                trend = trend,
-                lineColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().height(STEPS_TREND_HEIGHT),
-            )
-        } else {
-            StepsBar(stepCount, stepGoal)
-        }
+        StepsChartSlot(stepCount, stepGoal, chart)
         Spacer(modifier = Modifier.height(MaterialTheme.spacing.small))
         StepsCountRow(stepCount, stepGoal)
+    }
+}
+
+@Composable
+private fun StepsChartSlot(
+    stepCount: Int?,
+    stepGoal: Int,
+    chart: StepsChart,
+) {
+    val colors = MaterialTheme.colorScheme
+    when (chart.mode) {
+        UniversalCardDisplayMode.TREND ->
+            MetricTrendChart(
+                history = chart.history,
+                lineColor = colors.primary,
+                contentColor = colors.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().height(STEPS_TREND_HEIGHT),
+            )
+        UniversalCardDisplayMode.DAILY_BARS ->
+            MetricDailyBarsChart(
+                history = chart.history,
+                colors = DailyBarColors(colors.primary, colors.onPrimary, colors.onSurfaceVariant),
+                labels = DailyBarLabels(isWide = true, today = chart.today),
+                modifier = Modifier.fillMaxWidth().height(STEPS_DAILY_BARS_HEIGHT),
+            )
+        UniversalCardDisplayMode.GAUGE,
+        UniversalCardDisplayMode.BAR,
+        UniversalCardDisplayMode.VALUE,
+        -> StepsBar(stepCount, stepGoal)
     }
 }
 

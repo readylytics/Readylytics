@@ -2485,17 +2485,19 @@ UI). `HeartRateDetailViewModel` (which genuinely needs the full per-sample serie
 chart/zone-totals) keeps observing raw rows via `observeByTimeRange`, but `.debounce(500)`s the Flow
 so a burst of ingest-batch invalidations collapses into one re-render.
 
-**Dashboard card Trend mode.** `DashboardTrendSeriesFactory`
-(`feature/dashboard/.../presentation/`) builds one `UniversalMetricTrend` per trend-capable card
+**Dashboard card Trend and Daily bars modes.** `DashboardMetricHistoryFactory`
+(`feature/dashboard/.../presentation/`) builds one `UniversalMetricHistory` per card with per-day history
 from the same 7-day `DailySummary` window the RAS breakdown already observes (days outside
 `selected date − 6 … selected date` are dropped, missing days stay `null`). It only reads stored
 values: load metrics go through `LoadSourceSelector`, TSB through `TrainingStressBalanceCalculator`
 on the workout-only ATL/CTL (as its card does), and Residual Fatigue's last point is replaced by the
 live value the card shows. The dashed reference is the selected day's HRV/RHR/sleeping-HR baseline,
 the body-temperature baseline, or the sleep/step goal. The series travel as
-`DashboardUiState.cardTrends` and are part of the `DashboardCardInputs` remember key. Only the
-Dashboard offers the mode (`DashboardCardCatalog.dashboardSpec`); Sleep efficiency, Circadian
-consistency, Heart rate and Blood pressure have no trend.
+`DashboardUiState.cardHistories` and are part of the `DashboardCardInputs` remember key. Only the
+Dashboard offers the two modes (`DashboardCardCatalog.dashboardSpec`); Sleep efficiency, Circadian
+consistency, Heart rate and Blood pressure have neither. Each series also says where its bars start
+(`HistoryScale`): totals and scores from zero, measurements (HRV, heart rates, weight, body fat,
+SpO2, temperature, VO2 max) over their data range.
 
 ### 3.3 Compose render & visualization components
 
@@ -2505,7 +2507,7 @@ consistency, Heart rate and Blood pressure have no trend.
 | `AboutScreen` / `AboutViewModel`                                                              | `feature/about/`                                  | Feature-owned About explanation flow and dismissal preference write (`AboutPreferences.updateAboutDismissed(true)`).                         |
 | `InsightDetailSheet` / `InsightDetailRepository`                                              | `feature/insights/`                               | Feature-owned insight explanation sheet + resource-backed detail assembly. `MainNavHost` owns selected insight state and composes the sheet for dashboard via callback + composable slot, avoiding feature-to-feature edges. |
 | `UniversalMetricCard`                                                                          | `core/ui/src/main/kotlin/app/readylytics/health/core/ui/components/metriccard/UniversalMetricCard.kt`, `core/ui/src/main/kotlin/app/readylytics/health/core/ui/components/metriccard/UniversalMetricRenderers.kt` | Soft Arc Metric Card gauge layout (status-colored) with comparison delta pill (`UniversalGaugeRenderer` → `M3MetricGaugeWithValue`, `UniversalMetricDeltaPill`). |
-| `UniversalTrendRenderer` / `MetricTrendChart`                                                 | `core/ui/src/main/kotlin/app/readylytics/health/core/ui/components/metriccard/UniversalTrendRenderer.kt`, `TrendGeometry.kt` | Trend mode of the dashboard cards and Steps card: `Canvas` sparkline with dashed reference, selected-day dot and gaps for missing days. |
+| `UniversalHistoryRenderer` / `MetricTrendChart` / `MetricDailyBarsChart`                      | `core/ui/src/main/kotlin/app/readylytics/health/core/ui/components/metriccard/` (`TrendGeometry.kt`, `DailyBarGeometry.kt`) | Trend and Daily bars modes of the dashboard cards and Steps card: `Canvas` sparkline or one pill per day, dashed reference, highlighted selected day, empty slot for a missing day. |
 | `UniversalMetricCard` / `MetricTooltip`                                                      | `core/ui/src/main/kotlin/app/readylytics/health/core/ui/components/metriccard/UniversalMetricCard.kt`, `core/ui/src/main/kotlin/app/readylytics/health/core/ui/components/MetricTooltip.kt` | Status-colored metric cards with tooltips. |
 | `TrendCharts`                                                                                 | `ui/components/TrendCharts.kt`                    | Vico line charts (`TrendChart`, `MultiSeriesTrendChart`) — Bezier curves, gradient fills, M3 tonal mapping.                                |
 | `SingleBloodPressureChart` / `BloodPressureSplitChart`                                        | `feature/vitals/src/main/kotlin/app/readylytics/health/feature/vitals/bloodpressure/`                       | Vico dual-series synchronized BP charts.                                                                                                   |

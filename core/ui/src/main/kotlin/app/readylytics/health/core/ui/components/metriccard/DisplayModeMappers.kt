@@ -9,6 +9,7 @@ fun DashboardCardDisplayMode.toUniversalMode(): UniversalCardDisplayMode =
         DashboardCardDisplayMode.BAR -> UniversalCardDisplayMode.BAR
         DashboardCardDisplayMode.VALUE -> UniversalCardDisplayMode.VALUE
         DashboardCardDisplayMode.TREND -> UniversalCardDisplayMode.TREND
+        DashboardCardDisplayMode.DAILY_BARS -> UniversalCardDisplayMode.DAILY_BARS
     }
 
 /** Map the UI display mode back to the domain display mode. */
@@ -18,4 +19,5 @@ fun UniversalCardDisplayMode.toDashboardMode(): DashboardCardDisplayMode =
         UniversalCardDisplayMode.BAR -> DashboardCardDisplayMode.BAR
         UniversalCardDisplayMode.VALUE -> DashboardCardDisplayMode.VALUE
         UniversalCardDisplayMode.TREND -> DashboardCardDisplayMode.TREND
+        UniversalCardDisplayMode.DAILY_BARS -> DashboardCardDisplayMode.DAILY_BARS
     }

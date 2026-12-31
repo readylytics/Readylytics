@@ -13,8 +13,8 @@ import app.readylytics.health.core.model.domain.sync.RecalcProgress
 import app.readylytics.health.core.scoring.domain.insights.InsightParams
 import app.readylytics.health.core.scoring.domain.scoring.CircadianConsistencyResult
 import app.readylytics.health.core.ui.common.UiText
+import app.readylytics.health.core.ui.components.metriccard.UniversalMetricHistory
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricPresentation
-import app.readylytics.health.core.ui.components.metriccard.UniversalMetricTrend
 import java.time.LocalDate
 
 /** A single "copy today's prompt" request, made distinguishable by a monotonic [requestId]. */
@@ -52,7 +52,7 @@ data class DashboardUiState(
     val userPreferences: UserPreferences = UserPreferences(),
     val yesterdaySleepScoreRounded: Int? = null,
     val yesterdayReadiness: Float? = null,
-    val cardTrends: Map<CardId, UniversalMetricTrend> = emptyMap(),
+    val cardHistories: Map<CardId, UniversalMetricHistory> = emptyMap(),
 )
 
 /**
@@ -82,7 +82,7 @@ data class DashboardCardInputs(
     val yesterdayReadiness: Float?,
     val isManagingCards: Boolean,
     val isComputingMetrics: Boolean,
-    val cardTrends: Map<CardId, UniversalMetricTrend>,
+    val cardHistories: Map<CardId, UniversalMetricHistory>,
 )
 
 fun DashboardUiState.cardInputs(): DashboardCardInputs =
@@ -101,7 +101,7 @@ fun DashboardUiState.cardInputs(): DashboardCardInputs =
         yesterdayReadiness = yesterdayReadiness,
         isManagingCards = isManagingCards,
         isComputingMetrics = isComputingMetrics,
-        cardTrends = cardTrends,
+        cardHistories = cardHistories,
     )
 
 @Immutable

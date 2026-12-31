@@ -14,6 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -34,12 +35,17 @@ class UniversalTrendCardTest {
         )
     private val specification =
         UniversalMetricCardSpec(
-            supportedModes = listOf(UniversalCardDisplayMode.VALUE, UniversalCardDisplayMode.TREND),
+            supportedModes =
+                listOf(
+                    UniversalCardDisplayMode.VALUE,
+                    UniversalCardDisplayMode.TREND,
+                    UniversalCardDisplayMode.DAILY_BARS,
+                ),
             usesDeltaPill = true,
         )
 
     private fun setCard(
-        trend: UniversalMetricTrend?,
+        trend: UniversalMetricHistory?,
         requestedMode: UniversalCardDisplayMode = UniversalCardDisplayMode.TREND,
         isEditing: Boolean = false,
         onModeSelected: (UniversalCardDisplayMode) -> Unit = {},
@@ -50,13 +56,13 @@ class UniversalTrendCardTest {
             requestedMode = requestedMode,
             isEditing = isEditing,
             onModeSelected = onModeSelected,
-            trend = trend,
+            history = trend,
         )
     }
 
     @Test
     fun `trend mode shows the value, delta and chart`() {
-        setCard(UniversalMetricTrend(listOf(48f, 52f)))
+        setCard(UniversalMetricHistory(listOf(48f, 52f)))
 
         composeTestRule.onNodeWithText("52").assertIsDisplayed()
         composeTestRule.onNodeWithText("+4").assertIsDisplayed()
@@ -66,7 +72,7 @@ class UniversalTrendCardTest {
 
     @Test
     fun `a single day shows the empty state instead of a chart`() {
-        setCard(UniversalMetricTrend(listOf(null, 52f)))
+        setCard(UniversalMetricHistory(listOf(null, 52f)))
 
         composeTestRule.onNodeWithText("Not enough data").assertIsDisplayed()
         composeTestRule.onNodeWithTag(UNIVERSAL_TREND_TAG, useUnmergedTree = true).assertDoesNotExist()
@@ -89,9 +95,44 @@ class UniversalTrendCardTest {
     }
 
     @Test
+    fun `daily bars draw from a single day and are described to screen readers`() {
+        setCard(
+            trend = UniversalMetricHistory(listOf(null, 52f), endDate = LocalDate.of(2026, 3, 10)),
+            requestedMode = UniversalCardDisplayMode.DAILY_BARS,
+        )
+
+        composeTestRule.onNodeWithTag(UNIVERSAL_DAILY_BARS_TAG, useUnmergedTree = true).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("HRV 52, daily bars for the last 2 days").assertExists()
+    }
+
+    @Test
+    fun `wide daily bars name today and label every day with its value`() {
+        composeTestRule.setContent {
+            StepsCard(
+                stepCount = 1400,
+                stepGoal = 10000,
+                mode = UniversalCardDisplayMode.DAILY_BARS,
+                history =
+                    UniversalMetricHistory(listOf(6200f, 1400f), endDate = LocalDate.of(2026, 3, 10)),
+                today = LocalDate.of(2026, 3, 10),
+            )
+        }
+
+        composeTestRule.onNodeWithText("Today").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Mon").assertIsDisplayed()
+        composeTestRule.onNodeWithText("6.2k").assertIsDisplayed()
+        composeTestRule.onNodeWithText("1.4k").assertIsDisplayed()
+    }
+
+    @Test
     fun `steps card replaces its bar with the trend and keeps the count`() {
         composeTestRule.setContent {
-            StepsCard(stepCount = 4321, stepGoal = 10000, trend = UniversalMetricTrend(listOf(1000f, 4321f)))
+            StepsCard(
+                stepCount = 4321,
+                stepGoal = 10000,
+                mode = UniversalCardDisplayMode.TREND,
+                history = UniversalMetricHistory(listOf(1000f, 4321f)),
+            )
         }
 
         composeTestRule.onNodeWithTag(UNIVERSAL_TREND_TAG, useUnmergedTree = true).assertIsDisplayed()
