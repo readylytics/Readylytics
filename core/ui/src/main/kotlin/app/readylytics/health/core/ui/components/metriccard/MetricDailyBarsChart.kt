@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -29,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.ui.R
 import java.time.LocalDate
 import java.time.format.TextStyle
-import java.util.Locale
 
 const val UNIVERSAL_DAILY_BARS_TAG = "dashboard_metric_daily_bars"
 
@@ -185,13 +185,14 @@ private fun dayNames(
     labels: DailyBarLabels,
 ): List<String> {
     val todayName = stringResource(R.string.history_day_today)
+    val locale = LocalLocale.current.platformLocale
     val style = if (labels.isWide) TextStyle.SHORT else TextStyle.NARROW
     return (count - 1 downTo 0).map { daysBack ->
         val day = endDate.minusDays(daysBack.toLong())
         if (labels.isWide && day == labels.today) {
             todayName
         } else {
-            day.dayOfWeek.getDisplayName(style, Locale.getDefault())
+            day.dayOfWeek.getDisplayName(style, locale)
         }
     }
 }
