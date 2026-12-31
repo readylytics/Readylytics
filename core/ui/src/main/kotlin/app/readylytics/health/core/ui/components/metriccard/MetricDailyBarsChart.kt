@@ -16,6 +16,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.LocalDensity
@@ -117,27 +118,31 @@ private fun DrawScope.drawDailyBars(
     val geometry = dailyBarGeometry(history, size, MAX_BAR_WIDTH.toPx(), MIN_FILL_HEIGHT.toPx())
     // Large font scales can leave no room for the chart.
     if (size.height <= MIN_FILL_HEIGHT.toPx()) return
+    var selectedBar: Path? = null
     geometry.tracks.forEachIndexed { index, track ->
         val isSelected = index == geometry.tracks.lastIndex
         val outline = Path().apply { addRoundRect(track.toPill()) }
         drawPath(outline, colors.contentColor.copy(alpha = TRACK_ALPHA))
         geometry.fills[index]?.let { fill ->
             val color = if (isSelected) colors.barColor else colors.barColor.copy(alpha = OTHER_DAY_ALPHA)
-            clipPath(outline) { drawFill(fill, color) }
-            if (isSelected) drawSelectedDot(fill, colors.dotColor)
+            val shape = fillShape(fill)
+            clipPath(outline) { drawPath(shape, color) }
+            if (isSelected) {
+                drawSelectedDot(fill, colors.dotColor)
+                selectedBar = Path.combine(PathOperation.Intersect, outline, shape)
+            }
         }
     }
-    geometry.referenceY?.let { drawReferenceLine(it, colors.contentColor.copy(alpha = REFERENCE_ALPHA)) }
+    drawReferenceLine(geometry.reference, colors.contentColor.copy(alpha = REFERENCE_ALPHA))
+    // The highlighted bar can have the line's own colour, so the line is redrawn across it.
+    selectedBar?.let { bar -> clipPath(bar) { drawReferenceLine(geometry.reference, colors.dotColor) } }
 }
 
 // A fill standing on the bottom is rounded only at its top: the track's own outline rounds its foot.
-private fun DrawScope.drawFill(
-    fill: Rect,
-    color: Color,
-) {
+private fun DrawScope.fillShape(fill: Rect): Path {
     val standsOnBottom = fill.bottom >= size.height
-    val shape = if (standsOnBottom) fill.copy(bottom = fill.bottom + fill.width) else fill
-    drawPath(Path().apply { addRoundRect(shape.toPill()) }, color)
+    val pill = if (standsOnBottom) fill.copy(bottom = fill.bottom + fill.width) else fill
+    return Path().apply { addRoundRect(pill.toPill()) }
 }
 
 private fun DrawScope.drawSelectedDot(

@@ -45,9 +45,16 @@ class TrendGeometryTest {
 
     @Test
     fun `a reference outside the data range stays inside the chart`() {
-        val result = geometry(UniversalMetricHistory(listOf(1f, 2f), reference = 3f))
+        val result = geometry(UniversalMetricHistory(listOf(1f, 2f), reference = listOf(3f, 3f)))
 
-        assertEquals(5f, result.referenceY)
+        assertEquals(listOf(5f, 5f, 5f, 5f), result.reference.map { it.y })
+    }
+
+    @Test
+    fun `a moving reference follows each day and runs to both edges`() {
+        val result = geometry(UniversalMetricHistory(listOf(1f, 3f, 2f), reference = listOf(1f, null, 3f)))
+
+        assertEquals(listOf(Offset(0f, 25f), Offset(5f, 25f), Offset(65f, 5f), Offset(70f, 5f)), result.reference)
     }
 
     @Test

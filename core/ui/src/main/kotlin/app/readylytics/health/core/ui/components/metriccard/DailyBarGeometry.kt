@@ -1,5 +1,6 @@
 package app.readylytics.health.core.ui.components.metriccard
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 
@@ -14,11 +15,12 @@ private const val DATA_RANGE_FLOOR_FRACTION = 0.25f
  *
  * @property tracks one full-height slot per day.
  * @property fills the filled part of each day's track; null for a day without data.
+ * @property reference points of the dashed reference line, see [referencePoints]; empty without one.
  */
 internal data class DailyBarGeometry(
     val tracks: List<Rect>,
     val fills: List<Rect?>,
-    val referenceY: Float?,
+    val reference: List<Offset>,
 )
 
 /**
@@ -38,7 +40,7 @@ internal fun dailyBarGeometry(
             val left = index * slot + (slot - width) / 2f
             Rect(left, 0f, left + width, size.height)
         }
-    val domain = history.barDomain() ?: return DailyBarGeometry(tracks, history.values.map { null }, null)
+    val domain = history.barDomain() ?: return DailyBarGeometry(tracks, history.values.map { null }, emptyList())
     val span = domain.endInclusive - domain.start
 
     fun y(value: Float): Float = if (span > 0f) size.height * (1f - (value - domain.start) / span) else size.height
@@ -63,11 +65,12 @@ internal fun dailyBarGeometry(
                 Rect(tracks[index].left, top, tracks[index].right, bottom)
             }
         }
-    return DailyBarGeometry(tracks, fills, history.reference?.let(::y))
+    val line = referencePoints(history.reference, size.width, { tracks[it].center.x }, ::y)
+    return DailyBarGeometry(tracks, fills, line)
 }
 
 private fun UniversalMetricHistory.barDomain(): ClosedFloatingPointRange<Float>? {
-    val bounds = listOfNotNull(reference) + values.filterNotNull()
+    val bounds = reference.filterNotNull() + values.filterNotNull()
     if (bounds.isEmpty()) return null
     val low = bounds.min()
     val high = bounds.max()

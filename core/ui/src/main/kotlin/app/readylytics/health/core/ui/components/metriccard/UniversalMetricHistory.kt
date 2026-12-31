@@ -17,7 +17,8 @@ enum class HistoryScale {
  *
  * @property values one entry per day, oldest first; the last one is the selected date. Null marks a
  * day without data. Units are only meaningful relative to [reference] and [minimumSpan].
- * @property reference personal baseline or goal, drawn as a dashed line; null when there is none.
+ * @property reference personal baseline or goal per day, aligned with [values] and drawn as a dashed
+ * line. A personal baseline moves from day to day, a goal repeats. Empty when there is none.
  * @property minimumSpan smallest value range the chart height represents, so that day-to-day noise
  * of a stable metric does not look like a large swing.
  * @property scale lower end of the Daily bars; the Trend line always follows the data range.
@@ -26,7 +27,7 @@ enum class HistoryScale {
 @Immutable
 data class UniversalMetricHistory(
     val values: List<Float?>,
-    val reference: Float? = null,
+    val reference: List<Float?> = emptyList(),
     val minimumSpan: Float = 0f,
     val scale: HistoryScale = HistoryScale.FROM_ZERO,
     val endDate: LocalDate? = null,

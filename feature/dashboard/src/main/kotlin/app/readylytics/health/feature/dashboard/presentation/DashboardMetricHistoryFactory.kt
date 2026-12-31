@@ -1,7 +1,6 @@
 package app.readylytics.health.feature.dashboard.presentation
 
 import app.readylytics.health.core.model.domain.dashboard.CardId
-import app.readylytics.health.core.model.domain.model.DailyMetrics
 import app.readylytics.health.core.model.domain.model.DailyMetricsMapper
 import app.readylytics.health.core.model.domain.model.DailySummary
 import app.readylytics.health.core.model.domain.model.LoadSourceSelector
@@ -54,19 +53,24 @@ private class HistoryWindow(
             (HISTORY_DAYS - 1 downTo 0).map { byDate[date.minusDays(it.toLong())] }
         }
 
-    val selectedDay: DailySummary? = days.last()
-
+    /** @param reference asked for every stored day, since a personal baseline moves from day to day. */
     fun history(
         spec: ChartSpec,
-        reference: Float? = null,
+        reference: (DailySummary) -> Float? = { null },
         value: (DailySummary) -> Float?,
-    ) = UniversalMetricHistory(days.map { it?.let(value) }, reference, spec.minimumSpan, spec.scale, endDate)
+    ) = UniversalMetricHistory(
+        values = days.map { it?.let(value) },
+        reference = days.map { it?.let(reference) },
+        minimumSpan = spec.minimumSpan,
+        scale = spec.scale,
+        endDate = endDate,
+    )
 }
 
 /**
  * Builds the per-day series behind the dashboard cards' Trend and Daily bars modes from stored
- * summaries. Values are read, never recalculated; reference lines are the ones the selected day's
- * cards compare against.
+ * summaries. Values are read, never recalculated. Personal baselines are the ones stored for each day,
+ * as on the Vitals tab; goals, and the body temperature baseline as there, are the same for all days.
  */
 class DashboardMetricHistoryFactory
     @Inject
@@ -85,34 +89,35 @@ class DashboardMetricHistoryFactory
             liveResidualFatigue: LiveResidualFatigue,
         ): Map<CardId, UniversalMetricHistory> {
             val window = HistoryWindow(date, summaries)
-            val metrics = window.selectedDay?.let { DailyMetricsMapper.toMetrics(it, preferences) }
 
-            return window.recoveryHistories(preferences, metrics) +
+            return window.recoveryHistories(preferences) +
                 window.loadHistories(preferences, liveResidualFatigue) +
                 window.bodyHistories(preferences, bodyTempBaseline)
         }
 
         private fun HistoryWindow.recoveryHistories(
             preferences: UserPreferences,
-            metrics: DailyMetrics?,
-        ): Map<CardId, UniversalMetricHistory> =
-            mapOf(
+        ): Map<CardId, UniversalMetricHistory> {
+            val sleepGoalMinutes = preferences.goalSleepHours * MINUTES_PER_HOUR
+            return mapOf(
                 CardId.SLEEP_SCORE to history(SCORE) { it.sleepScore },
                 CardId.HRV to
-                    history(HRV, metrics?.hrvBaselineRounded?.toFloat()) { it.nocturnalHrv?.toFloat() },
+                    history(HRV, { DailyMetricsMapper.hrvBaselineRounded(it, preferences)?.toFloat() }) {
+                        it.nocturnalHrv?.toFloat()
+                    },
                 CardId.RESTING_HR to
-                    history(HEART_RATE, metrics?.rhrBaselineRounded?.toFloat()) {
+                    history(HEART_RATE, { DailyMetricsMapper.rhrBaselineRounded(it, preferences)?.toFloat() }) {
                         it.restingHeartRate?.toFloat()
                     },
                 CardId.SLEEP_RHR to
-                    history(HEART_RATE, metrics?.sleepingHrBaselineRounded?.toFloat()) {
-                        it.sleepingHeartRate?.toFloat()
-                    },
+                    history(
+                        HEART_RATE,
+                        { DailyMetricsMapper.toMetrics(it, preferences).sleepingHrBaselineRounded?.toFloat() },
+                    ) { it.sleepingHeartRate?.toFloat() },
                 CardId.SLEEP_DURATION to
-                    history(SLEEP_DURATION, preferences.goalSleepHours * MINUTES_PER_HOUR) {
-                        it.sleepDurationMinutes?.toFloat()
-                    },
+                    history(SLEEP_DURATION, { sleepGoalMinutes }) { it.sleepDurationMinutes?.toFloat() },
             )
+        }
 
         private fun HistoryWindow.loadHistories(
             preferences: UserPreferences,
@@ -139,12 +144,12 @@ class DashboardMetricHistoryFactory
             bodyTempBaseline: Float?,
         ): Map<CardId, UniversalMetricHistory> =
             mapOf(
-                CardId.STEPS to history(STEPS, preferences.stepGoal.toFloat()) { it.stepCount?.toFloat() },
+                CardId.STEPS to history(STEPS, { preferences.stepGoal.toFloat() }) { it.stepCount?.toFloat() },
                 CardId.WEIGHT to history(WEIGHT) { it.weightKg },
                 CardId.BODY_FAT to history(BODY_FAT) { it.bodyFatPercent },
                 CardId.OXYGEN_SATURATION to history(SPO2) { it.avgSleepingSpo2 },
                 CardId.BODY_TEMPERATURE to
-                    history(BODY_TEMPERATURE, bodyTempBaseline) { it.avgSleepingBodyTemp },
+                    history(BODY_TEMPERATURE, { bodyTempBaseline }) { it.avgSleepingBodyTemp },
                 CardId.CARDIO_FITNESS to history(VO2_MAX) { it.vo2Max },
             )
 

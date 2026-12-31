@@ -2491,8 +2491,9 @@ from the same 7-day `DailySummary` window the RAS breakdown already observes (da
 `selected date − 6 … selected date` are dropped, missing days stay `null`). It only reads stored
 values: load metrics go through `LoadSourceSelector`, TSB through `TrainingStressBalanceCalculator`
 on the workout-only ATL/CTL (as its card does), and Residual Fatigue's last point is replaced by the
-live value the card shows. The dashed reference is the selected day's HRV/RHR/sleeping-HR baseline,
-the body-temperature baseline, or the sleep/step goal. The series travel as
+live value the card shows. The dashed reference holds one value per day: HRV, RHR and sleeping-HR use
+each day's stored baseline (as the Vitals tab does), while the body-temperature baseline (the selected
+day's, as on Vitals) and the sleep/step goals repeat. The series travel as
 `DashboardUiState.cardHistories` and are part of the `DashboardCardInputs` remember key. Only the
 Dashboard offers the two modes (`DashboardCardCatalog.dashboardSpec`); Sleep efficiency, Circadian
 consistency, Heart rate and Blood pressure have neither. Each series also says where its bars start
