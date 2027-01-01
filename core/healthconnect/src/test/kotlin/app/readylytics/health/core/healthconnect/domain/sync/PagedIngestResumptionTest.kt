@@ -31,8 +31,6 @@ import app.readylytics.health.core.model.domain.sync.SelectedSourcePruner
 import app.readylytics.health.core.model.domain.sync.SourcePayload
 import app.readylytics.health.core.model.domain.sync.link.SessionLinkReconciler
 import io.mockk.coEvery
-import io.mockk.coJustRun
-import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -68,6 +66,12 @@ class PagedIngestResumptionTest {
     private val staging = FakeScanStagingStore()
 
     private lateinit var useCase: ResyncRangeUseCase
+
+    private fun resyncRuntime() =
+        ResyncRuntime(
+            Dispatchers.Unconfined,
+            Clock.fixed(Instant.parse("2026-08-31T12:00:00Z"), ZoneId.of("UTC")),
+        )
 
     @Before
     fun setup() {
@@ -124,11 +128,9 @@ class PagedIngestResumptionTest {
                     settingsRepo,
                     transactionRunner,
                     clock = FIXED_TEST_CLOCK,
+                    dirtyRangeStore = FakeDirtyRangeStore(),
                 ),
-                runtime = ResyncRuntime(
-                    Dispatchers.Unconfined,
-                    Clock.fixed(Instant.parse("2026-08-31T12:00:00Z"), ZoneId.of("UTC")),
-                ),
+                runtime = resyncRuntime(),
             )
     }
 
@@ -662,11 +664,9 @@ class PagedIngestResumptionTest {
                 settingsRepo,
                 transactionRunner,
                 clock = FIXED_TEST_CLOCK,
+                dirtyRangeStore = FakeDirtyRangeStore(),
             ),
-            runtime = ResyncRuntime(
-                Dispatchers.Unconfined,
-                Clock.fixed(Instant.parse("2026-08-31T12:00:00Z"), ZoneId.of("UTC")),
-            ),
+            runtime = resyncRuntime(),
         )
 
     private suspend fun runUninterruptedRun(

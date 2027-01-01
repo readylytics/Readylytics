@@ -11,6 +11,8 @@ import app.readylytics.health.data.crashreport.CrashReportStoreImpl
 import app.readylytics.health.data.crashreport.RecalcDiagnosticStoreImpl
 import app.readylytics.health.data.logcat.LogcatCaptureStoreImpl
 import app.readylytics.health.data.preferences.settingsfile.SettingsFileServiceImpl
+import app.readylytics.health.data.security.MasterKeyProvisioner
+import app.readylytics.health.data.security.StrongBoxMasterKeyProvisioner
 import app.readylytics.health.util.SecureFileLogSink
 import dagger.Binds
 import dagger.Module
@@ -54,6 +56,10 @@ abstract class UtilModule {
     abstract fun bindEncryptionManager(
         impl: app.readylytics.health.data.security.EncryptionManager,
     ): app.readylytics.health.core.model.domain.security.EncryptionManager
+
+    @Binds
+    @Singleton
+    abstract fun bindMasterKeyProvisioner(impl: StrongBoxMasterKeyProvisioner): MasterKeyProvisioner
 
     companion object {
         @Provides

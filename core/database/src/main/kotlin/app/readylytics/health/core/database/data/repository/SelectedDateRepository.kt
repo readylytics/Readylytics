@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -30,11 +29,11 @@ class SelectedDateRepository
     @Inject
     constructor(
         private val dao: DailySummaryDao,
-        private val sleepSessionDao: SleepSessionDao? = null,
-        private val heartRateDao: HeartRateDao? = null,
-        private val hrvDao: HrvDao? = null,
-        private val oxygenSaturationRecordDao: OxygenSaturationRecordDao? = null,
-        private val bloodPressureRecordDao: BloodPressureRecordDao? = null,
+        private val sleepSessionDao: SleepSessionDao,
+        private val heartRateDao: HeartRateDao,
+        private val hrvDao: HrvDao,
+        private val oxygenSaturationRecordDao: OxygenSaturationRecordDao,
+        private val bloodPressureRecordDao: BloodPressureRecordDao,
         @param:ApplicationScope private val appScope: CoroutineScope,
         private val clock: ScoringZoneClock,
     ) : SelectedDateStore {
@@ -59,11 +58,11 @@ class SelectedDateRepository
             combine(
                 combine(
                     dao.observeEarliestDateMs(),
-                    sleepSessionDao?.observeEarliestSessionTime() ?: flowOf(null),
-                    heartRateDao?.observeEarliestHrTime() ?: flowOf(null),
-                    hrvDao?.observeEarliestHrvTime() ?: flowOf(null),
-                    oxygenSaturationRecordDao?.observeEarliestSpo2Time() ?: flowOf(null),
-                    bloodPressureRecordDao?.observeEarliestBpTime() ?: flowOf(null),
+                    sleepSessionDao.observeEarliestSessionTime(),
+                    heartRateDao.observeEarliestHrTime(),
+                    hrvDao.observeEarliestHrvTime(),
+                    oxygenSaturationRecordDao.observeEarliestSpo2Time(),
+                    bloodPressureRecordDao.observeEarliestBpTime(),
                 ) { times -> times.filterNotNull().minOrNull() },
                 clock.scoringZone,
             ) { minTime, zone ->

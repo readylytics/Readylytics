@@ -60,6 +60,7 @@ class DailyRecomputeSupportDiagnosticsTest {
                 mockk(relaxed = true),
                 mockk(relaxed = true),
                 clock = Clock.fixed(now, ZoneOffset.UTC),
+                dirtyRangeStore = mockk(relaxed = true),
             )
             val prefs = UserPreferences()
             val runContext = ScoringRunContext.capture(prefs, now)

@@ -1,5 +1,6 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
+import app.readylytics.health.core.model.domain.sync.SyncResultCodes
 import app.readylytics.health.core.model.domain.repository.HealthConnectReadBlockedException
 import app.readylytics.health.core.scoring.domain.scoring.components.Phase
 
@@ -229,7 +230,7 @@ class ForegroundSyncController
                 val result = syncUseCase.sync(windowDays = windowDays, onProgress = onProgress)
 
                 if (result is Result.Failure &&
-                    result.code == "REQUIRES_HISTORICAL_RESYNC"
+                    result.code == SyncResultCodes.REQUIRES_HISTORICAL_RESYNC
                 ) {
                     escalateToHistoricalResync(result.reason)
                 } else if (result is Result.Failure && result.code in DEFERRED_CODES) {
@@ -258,7 +259,8 @@ class ForegroundSyncController
         }
 
         private companion object {
-            val DEFERRED_CODES = setOf("DEFERRED_DAILY_SYNC", HealthConnectReadBlockedException.RESULT_CODE)
+            val DEFERRED_CODES =
+                setOf(SyncResultCodes.DEFERRED_DAILY_SYNC, HealthConnectReadBlockedException.RESULT_CODE)
         }
     }
 

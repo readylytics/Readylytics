@@ -1,5 +1,6 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
+import app.readylytics.health.core.model.domain.sync.SyncResultCodes
 import app.readylytics.health.core.model.domain.repository.HealthConnectReadBlockedException
 import app.readylytics.health.core.model.domain.util.logW
 import app.readylytics.health.core.scoring.domain.recompute.DailyRecomputeSupport
@@ -104,8 +105,8 @@ class DailySyncUseCase
         private fun statusOf(result: Result<Unit>): SyncStatus =
             when ((result as? Result.Failure)?.code) {
                 null -> SyncStatus.COMPLETED
-                "REQUIRES_HISTORICAL_RESYNC" -> SyncStatus.HISTORICAL_RESYNC_REQUIRED
-                "DEFERRED_DAILY_SYNC" -> SyncStatus.DEFERRED
+                SyncResultCodes.REQUIRES_HISTORICAL_RESYNC -> SyncStatus.HISTORICAL_RESYNC_REQUIRED
+                SyncResultCodes.DEFERRED_DAILY_SYNC -> SyncStatus.DEFERRED
                 "SYNC_PARTIAL_FAILURE" -> SyncStatus.PARTIAL_FAILURE
                 else -> SyncStatus.FAILED
             }
@@ -139,7 +140,7 @@ class DailySyncUseCase
             if (!ingestPhase.run(window, prefs, onProgress)) {
                 return Result.failure(
                     "Today's Health Connect data too dense for foreground sync",
-                    "DEFERRED_DAILY_SYNC",
+                    SyncResultCodes.DEFERRED_DAILY_SYNC,
                 )
             }
 
@@ -203,7 +204,7 @@ class DailySyncUseCase
                         .take(MAX_REPORTED_DATES)
                 return Result.failure(
                     "Requires historical resync: Health Connect changes before ${window.inlineFloor} on $staleDates",
-                    "REQUIRES_HISTORICAL_RESYNC",
+                    SyncResultCodes.REQUIRES_HISTORICAL_RESYNC,
                 )
             }
             // Every affected date was covered by the walk-forward recompute just run,

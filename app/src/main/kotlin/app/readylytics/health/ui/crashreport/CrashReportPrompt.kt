@@ -1,8 +1,6 @@
 package app.readylytics.health.ui.crashreport
 
 import android.content.Context
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
@@ -26,11 +24,9 @@ import app.readylytics.health.R
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.githubissue.ReportChannel
 import app.readylytics.health.core.ui.components.ReportChannelChoice
-import app.readylytics.health.crashreport.CrashReportFileExport
 import app.readylytics.health.crashreport.GithubIssueIntentResult
 import app.readylytics.health.crashreport.buildCrashReportShareIntent
 import app.readylytics.health.crashreport.buildGithubIssueIntent
-import app.readylytics.health.crashreport.buildOversizedFallbackIntent
 
 @Composable
 fun CrashReportPrompt(viewModel: CrashReportViewModel = hiltViewModel()) {
@@ -39,21 +35,7 @@ fun CrashReportPrompt(viewModel: CrashReportViewModel = hiltViewModel()) {
     val copy = startupReportCopy(promptKind)
     val context = LocalContext.current
 
-    var pendingOversized by remember { mutableStateOf<GithubIssueIntentResult.Oversized?>(null) }
-    var showOversizedDialog by remember { mutableStateOf(false) }
-
-    val saveLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
-            val oversized = pendingOversized
-            pendingOversized = null
-            if (uri == null || oversized == null) return@rememberLauncherForActivityResult
-            val filename =
-                CrashReportFileExport
-                    .writeReport(context, uri, oversized.fullReport)
-                    .getOrElse { oversized.suggestedFilename }
-            context.startActivity(buildOversizedFallbackIntent(context, oversized, filename))
-            viewModel.consumePromptReport()
-        }
+    var oversizedReport by remember { mutableStateOf<OversizedIssueReport?>(null) }
 
     if (showPrompt) {
         ReportDialog(
@@ -67,10 +49,8 @@ fun CrashReportPrompt(viewModel: CrashReportViewModel = hiltViewModel()) {
                                 context.startActivity(result.intent)
                                 viewModel.consumePromptReport()
                             }
-                            is GithubIssueIntentResult.Oversized -> {
-                                pendingOversized = result
-                                showOversizedDialog = true
-                            }
+                            is GithubIssueIntentResult.Oversized ->
+                                oversizedReport = OversizedIssueReport(result, includesCrashReport = true)
                         }
                 }
             },
@@ -79,17 +59,10 @@ fun CrashReportPrompt(viewModel: CrashReportViewModel = hiltViewModel()) {
         )
     }
 
-    OversizedReportDialog(
-        isShown = showOversizedDialog,
-        onDismiss = {
-            showOversizedDialog = false
-            pendingOversized = null
-        },
-        onSaveFile = { filename ->
-            showOversizedDialog = false
-            saveLauncher.launch(filename)
-        },
-        suggestedFilename = pendingOversized?.suggestedFilename ?: "",
+    OversizedReportSaver(
+        report = oversizedReport,
+        onFinished = { oversizedReport = null },
+        onConsumeCrashReport = viewModel::consumePromptReport,
     )
 }
 

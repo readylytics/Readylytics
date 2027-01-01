@@ -25,7 +25,6 @@ import app.readylytics.health.core.model.domain.sync.HistoricalRunIdentity
 import app.readylytics.health.core.model.domain.sync.HrvInput
 import app.readylytics.health.core.model.domain.sync.ResyncCheckpoint
 import app.readylytics.health.core.model.domain.sync.ResyncPhase
-import app.readylytics.health.core.model.domain.sync.ScanStagingStore
 import app.readylytics.health.core.model.domain.sync.ScoreInvalidation
 import app.readylytics.health.core.model.domain.sync.SelectedSourcePruner
 import app.readylytics.health.core.model.domain.sync.SleepSessionInput
@@ -69,7 +68,10 @@ class ResyncDeletionConvergenceTest {
     private val fixedClock = Clock.fixed(Instant.parse("2026-08-31T12:00:00Z"), ZoneId.of("UTC"))
 
     private fun recomputeSupport() =
-        DailyRecomputeSupport(scoringRepository, settingsRepo, transactionRunner, clock = fixedClock)
+        DailyRecomputeSupport(
+scoringRepository, settingsRepo, transactionRunner, clock = fixedClock,
+dirtyRangeStore = FakeDirtyRangeStore(),
+)
 
     private lateinit var useCase: ResyncRangeUseCase
 

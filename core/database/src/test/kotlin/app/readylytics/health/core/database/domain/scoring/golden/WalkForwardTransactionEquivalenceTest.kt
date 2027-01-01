@@ -1,4 +1,5 @@
 package app.readylytics.health.core.database.domain.scoring.golden
+import app.readylytics.health.core.database.data.local.RoomDirtyRangeStore
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -97,6 +98,7 @@ class WalkForwardTransactionEquivalenceTest {
                     settingsRepo,
                     RoomTransactionRunner(db),
                     clock = FIXED_TEST_CLOCK,
+                    dirtyRangeStore = RoomDirtyRangeStore(db.dirtyRangeDao(), db.healthMutationStateDao()),
                 )
             val runContext = ScoringRunContext.capture(prefs, startDate.atStartOfDay(zoneId).toInstant())
 

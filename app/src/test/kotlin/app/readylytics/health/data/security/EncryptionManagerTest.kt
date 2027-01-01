@@ -19,8 +19,8 @@ class EncryptionManagerTest {
 
     @Before
     fun setUp() {
-        val keyMetadataStore = KeyMetadataStore(context)
-        encryptionManager = EncryptionManager(context, keyMetadataStore)
+        // The JVM has no Android Keystore; Tink then stores the keyset without a master key.
+        encryptionManager = EncryptionManager(context) {}
     }
 
     @Test

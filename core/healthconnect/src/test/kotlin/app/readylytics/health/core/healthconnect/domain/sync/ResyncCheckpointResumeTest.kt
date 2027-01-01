@@ -120,6 +120,7 @@ class ResyncCheckpointResumeTest {
                     settingsRepo,
                     transactionRunner,
                     clock = FIXED_TEST_CLOCK,
+                    dirtyRangeStore = FakeDirtyRangeStore(),
                 ),
                 runtime = ResyncRuntime(
                     Dispatchers.Unconfined,

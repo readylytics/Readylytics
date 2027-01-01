@@ -95,6 +95,7 @@ class DailySyncUseCaseExampleFanOutTest {
                     settingsRepo,
                     transactionRunner,
                     clock = fixedClock,
+                    dirtyRangeStore = FakeDirtyRangeStore(),
                 ),
                 walDiagnostics = walDiagnostics,
                 ingestion =

@@ -1,5 +1,6 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
+import app.readylytics.health.core.model.domain.sync.SyncResultCodes
 import app.readylytics.health.core.model.domain.model.HealthDataType
 import app.readylytics.health.core.model.domain.model.Result
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
@@ -50,7 +51,7 @@ internal class DailyChangeDrain(
                 // scratch.
                 return Result.failure(
                     "Requires historical resync: ${outcome.fullResyncReason}",
-                    "REQUIRES_HISTORICAL_RESYNC",
+                    SyncResultCodes.REQUIRES_HISTORICAL_RESYNC,
                 )
             }
 

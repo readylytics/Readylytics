@@ -34,7 +34,7 @@ internal class DatabaseReadyStartupInitializer(
     private val workerScheduler: WorkerScheduler,
     private val workoutTrimpBackfillStatus: Lazy<WorkoutTrimpBackfillStatus>,
     private val healthMutationCoordinator: Lazy<HealthMutationCoordinator>,
-    private val dirtyRangeStore: Lazy<DirtyRangeStore>? = null,
+    private val dirtyRangeStore: Lazy<DirtyRangeStore>,
     private val clock: Clock,
 ) {
     private val initialized = AtomicBoolean(false)
@@ -173,9 +173,9 @@ internal class DatabaseReadyStartupInitializer(
      * (older builds): those would otherwise re-enqueue a multi-week recompute on every start. Any
      * failure reads as "nothing pending" so a locked database never blocks startup.
      */
-    private suspend fun pendingDirtyTickets(): List<DirtyTicket> {
-        val store = dirtyRangeStore?.get() ?: return emptyList()
-        return try {
+    private suspend fun pendingDirtyTickets(): List<DirtyTicket> =
+        try {
+            val store = dirtyRangeStore.get()
             val discarded = store.discardRetiredAgingTickets()
             if (discarded > 0) logI(TAG) { "Discarded $discarded retired aging dirty tickets" }
             store.pending(PENDING_TICKET_LIMIT)
@@ -185,7 +185,6 @@ internal class DatabaseReadyStartupInitializer(
             logE(TAG, e) { "Pending dirty range query failed" }
             emptyList()
         }
-    }
 
     private fun DirtyTicket.describe(): String = "$reason:$nextDay..$endInclusive"
 

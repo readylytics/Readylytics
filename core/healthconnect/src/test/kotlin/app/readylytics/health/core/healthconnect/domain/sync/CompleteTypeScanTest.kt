@@ -5,7 +5,6 @@ import app.readylytics.health.core.scoring.domain.recompute.DailyRecomputeSuppor
 import app.readylytics.health.core.model.domain.model.DomainHeartRateRecord
 import app.readylytics.health.core.model.domain.model.DomainHeartRateSample
 import app.readylytics.health.core.model.domain.model.DomainHrvRecord
-import app.readylytics.health.core.model.domain.model.DomainSleepSessionRecord
 import app.readylytics.health.core.model.domain.model.HealthDataType
 import app.readylytics.health.core.model.domain.model.WorkoutRoutePoint
 import app.readylytics.health.core.model.domain.preferences.SettingsRepository
@@ -21,8 +20,6 @@ import app.readylytics.health.core.model.domain.sync.HealthIngestionBatch
 import app.readylytics.health.core.model.domain.sync.HealthIngestionStore
 import app.readylytics.health.core.model.domain.sync.HeartRateInput
 import app.readylytics.health.core.model.domain.sync.HrvInput
-import app.readylytics.health.core.model.domain.sync.ResyncCheckpoint
-import app.readylytics.health.core.model.domain.sync.ResyncPhase
 import app.readylytics.health.core.model.domain.sync.ScoreInvalidation
 import app.readylytics.health.core.model.domain.sync.SelectedSourcePruner
 import app.readylytics.health.core.model.domain.sync.SourcePayload
@@ -117,6 +114,7 @@ class CompleteTypeScanTest {
                     settingsRepo,
                     transactionRunner,
                     clock = fixedClock,
+                    dirtyRangeStore = FakeDirtyRangeStore(),
                 ),
                 runtime = ResyncRuntime(Dispatchers.Unconfined, fixedClock),
             )

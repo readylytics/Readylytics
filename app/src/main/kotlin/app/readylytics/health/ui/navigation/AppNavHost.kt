@@ -1,13 +1,9 @@
 package app.readylytics.health.ui.navigation
 
-import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,16 +26,15 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.readylytics.health.R
 import app.readylytics.health.core.model.domain.githubissue.GitHubIssueType
-import app.readylytics.health.core.model.domain.githubissue.IssueReportRequest
 import app.readylytics.health.core.model.domain.sync.RecalcProgress
 import app.readylytics.health.core.ui.common.resolveOrNull
-import app.readylytics.health.crashreport.GithubIssueIntentResult
-import app.readylytics.health.crashreport.buildIssueReportIntent
 import app.readylytics.health.crashreport.buildLogFileShareIntent
-import app.readylytics.health.crashreport.buildOversizedFallbackIntent
 import app.readylytics.health.feature.onboarding.OnboardingRoute
 import app.readylytics.health.feature.settings.IssueReportDialog
 import app.readylytics.health.ui.crashreport.CrashReportViewModel
+import app.readylytics.health.ui.crashreport.OversizedIssueReport
+import app.readylytics.health.ui.crashreport.OversizedReportSaver
+import app.readylytics.health.ui.crashreport.submitIssueReport
 import app.readylytics.health.ui.logcat.LogcatCaptureViewModel
 import app.readylytics.health.ui.scaffold.MainScaffold
 import app.readylytics.health.ui.sync.SyncUiState
@@ -59,12 +54,9 @@ fun AppNavHost(
     val hasCrashReport by crashReportViewModel.hasReport.collectAsStateWithLifecycle()
     val recalcProgress by viewModel.recalcProgress.collectAsStateWithLifecycle()
     val coroutineScope = rememberCoroutineScope()
-    val context = LocalContext.current
 
     var syncBackgrounded by rememberSaveable { mutableStateOf(false) }
     var pendingReportType by remember { mutableStateOf<GitHubIssueType?>(null) }
-    var pendingOversized by remember { mutableStateOf<PendingGithubSave?>(null) }
-    var showOversizedDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState, userPrefs) {
         if (userPrefs == null) return@LaunchedEffect
@@ -72,33 +64,12 @@ fun AppNavHost(
     }
 
     IssueReportSection(
-        args =
-            IssueReportSectionArgs(
-                pendingReportType = pendingReportType,
-                hasCrashReport = hasCrashReport,
-                context = context,
-                coroutineScope = coroutineScope,
-                crashReportViewModel = crashReportViewModel,
-                logcatCaptureViewModel = logcatCaptureViewModel,
-                onDismissReport = { pendingReportType = null },
-                onOversized = { oversized, hasCrash ->
-                    pendingOversized = PendingGithubSave(oversized, hasCrash)
-                    showOversizedDialog = true
-                },
-            ),
+        pendingReportType = pendingReportType,
+        hasCrashReport = hasCrashReport,
+        crashReportViewModel = crashReportViewModel,
+        logcatCaptureViewModel = logcatCaptureViewModel,
+        onDismissReport = { pendingReportType = null },
     )
-
-    if (showOversizedDialog) {
-        OversizedReportDialog(
-            pending = pendingOversized,
-            context = context,
-            onDismiss = {
-                showOversizedDialog = false
-                pendingOversized = null
-            },
-            onConsumeCrashReport = { crashReportViewModel.consumeReport() },
-        )
-    }
 
     AppNavGraph(
         navController = navController,
@@ -142,80 +113,38 @@ private fun AppNavGraph(
     }
 }
 
-private class IssueReportSectionArgs(
-    val pendingReportType: GitHubIssueType?,
-    val hasCrashReport: Boolean,
-    val context: Context,
-    val coroutineScope: CoroutineScope,
-    val crashReportViewModel: CrashReportViewModel,
-    val logcatCaptureViewModel: LogcatCaptureViewModel,
-    val onDismissReport: () -> Unit,
-    val onOversized: (GithubIssueIntentResult.Oversized, Boolean) -> Unit,
-)
-
 @Composable
-private fun IssueReportSection(args: IssueReportSectionArgs) {
-    args.pendingReportType?.let { reportType ->
+private fun IssueReportSection(
+    pendingReportType: GitHubIssueType?,
+    hasCrashReport: Boolean,
+    crashReportViewModel: CrashReportViewModel,
+    logcatCaptureViewModel: LogcatCaptureViewModel,
+    onDismissReport: () -> Unit,
+) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    var oversizedReport by remember { mutableStateOf<OversizedIssueReport?>(null) }
+
+    pendingReportType?.let { reportType ->
         IssueReportDialog(
             reportType = reportType,
-            hasCrashReport = args.hasCrashReport,
-            onDismiss = args.onDismissReport,
+            hasCrashReport = hasCrashReport,
+            onDismiss = onDismissReport,
             onSubmit = { request ->
-                args.onDismissReport()
-                handleSubmitIssueReport(
-                    request = request,
-                    context = args.context,
-                    coroutineScope = args.coroutineScope,
-                    crashReportViewModel = args.crashReportViewModel,
-                    logcatCaptureViewModel = args.logcatCaptureViewModel,
-                    onOversized = { oversized ->
-                        args.onOversized(oversized, request.hasCrashReport)
-                    },
-                )
+                onDismissReport()
+                coroutineScope.launch {
+                    oversizedReport =
+                        submitIssueReport(context, request, crashReportViewModel, logcatCaptureViewModel)
+                }
             },
         )
     }
-}
 
-private fun handleSubmitIssueReport(
-    request: IssueReportRequest,
-    context: Context,
-    coroutineScope: CoroutineScope,
-    crashReportViewModel: CrashReportViewModel,
-    logcatCaptureViewModel: LogcatCaptureViewModel,
-    onOversized: (GithubIssueIntentResult.Oversized) -> Unit,
-) {
-    coroutineScope.launch {
-        val crashText = if (request.hasCrashReport) crashReportViewModel.reportText() else null
-        val crashFile = if (request.hasCrashReport) crashReportViewModel.reportFile() else null
-        val logcatText =
-            if (request.includeLogcat) {
-                logcatCaptureViewModel.capture(request.logcatDurationMinutes)
-            } else {
-                null
-            }
-        val logcatFile = if (logcatText != null) logcatCaptureViewModel.captureFile() else null
-        when (
-            val result =
-                buildIssueReportIntent(
-                    context,
-                    request,
-                    crashText,
-                    crashFile,
-                    logcatText,
-                    logcatFile,
-                    crashReportViewModel.clock,
-                )
-        ) {
-            is GithubIssueIntentResult.Ready -> {
-                context.startActivity(result.intent)
-                if (request.hasCrashReport) crashReportViewModel.consumeReport()
-            }
-            is GithubIssueIntentResult.Oversized -> {
-                onOversized(result)
-            }
-        }
-    }
+    OversizedReportSaver(
+        report = oversizedReport,
+        onFinished = { oversizedReport = null },
+        onConsumeCrashReport = crashReportViewModel::consumeReport,
+    )
 }
 
 private fun syncNavigationState(
@@ -266,40 +195,6 @@ private fun syncNavigationState(
             }
         }
         else -> Unit
-    }
-}
-
-@Composable
-private fun OversizedReportDialog(
-    pending: PendingGithubSave?,
-    context: Context,
-    onDismiss: () -> Unit,
-    onConsumeCrashReport: () -> Unit,
-) {
-    if (pending != null) {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.crash_report_too_large_title)) },
-            text = { Text(stringResource(R.string.crash_report_too_large_body)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onDismiss()
-                        val filename = "readylytics_diagnostic_${System.currentTimeMillis()}.txt"
-                        context.startActivity(buildOversizedFallbackIntent(context, pending.oversized, filename))
-                        if (pending.consumeCrashReport) onConsumeCrashReport()
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(stringResource(R.string.crash_report_too_large_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(app.readylytics.health.core.ui.R.string.action_cancel))
-                }
-            },
-        )
     }
 }
 
@@ -359,8 +254,3 @@ private fun NavGraphBuilder.addOnboardingDestination(
         )
     }
 }
-
-private data class PendingGithubSave(
-    val oversized: GithubIssueIntentResult.Oversized,
-    val consumeCrashReport: Boolean,
-)

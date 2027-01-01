@@ -36,9 +36,24 @@ class SelectedDateRepositoryTest {
     private val testClock: Clock = Clock.fixed(Instant.parse("2026-08-27T00:00:00Z"), ZoneOffset.UTC)
     private val today: LocalDate = LocalDate.now(testClock)
 
+    /** Only the daily summaries hold data. */
+    private fun createRepository(
+        dao: DailySummaryDao,
+        clock: ScoringZoneClock,
+    ) = SelectedDateRepository(
+        dao = dao,
+        sleepSessionDao = mockk { every { observeEarliestSessionTime() } returns flowOf(null) },
+        heartRateDao = mockk { every { observeEarliestHrTime() } returns flowOf(null) },
+        hrvDao = mockk { every { observeEarliestHrvTime() } returns flowOf(null) },
+        oxygenSaturationRecordDao = mockk { every { observeEarliestSpo2Time() } returns flowOf(null) },
+        bloodPressureRecordDao = mockk { every { observeEarliestBpTime() } returns flowOf(null) },
+        appScope = testScope,
+        clock = clock,
+    )
+
     @Before
     fun setUp() {
-        repository = SelectedDateRepository(dao = dao, appScope = testScope, clock = ScoringZoneClock(testClock))
+        repository = createRepository(dao, ScoringZoneClock(testClock))
     }
 
     @Test
@@ -195,7 +210,7 @@ class SelectedDateRepositoryTest {
             mockk {
                 every { observeEarliestDateMs() } returns flowOf(epochMs)
             }
-        return SelectedDateRepository(dao = daoWithEarliest, appScope = testScope, clock = ScoringZoneClock(testClock))
+        return createRepository(daoWithEarliest, ScoringZoneClock(testClock))
     }
 
     @Test
@@ -299,11 +314,7 @@ class SelectedDateRepositoryTest {
                 }
 
             val repo =
-                SelectedDateRepository(
-                    dao = mockDailySummaryDao,
-                    appScope = testScope,
-                    clock = ScoringZoneClock(testClock),
-                )
+                createRepository(mockDailySummaryDao, ScoringZoneClock(testClock))
 
             repo.updateSelectedDate(dateBefore)
             assertEquals(dateBefore, repo.selectedDate.value)
@@ -317,7 +328,7 @@ class SelectedDateRepositoryTest {
     fun `reading the saved zone corrects a passively selected today`() =
         runTest {
             val clock = ScoringZoneClock(testClock)
-            val repository = SelectedDateRepository(dao = dao, appScope = testScope, clock = clock)
+            val repository = createRepository(dao, clock)
 
             clock.useZone(ZoneId.of("America/New_York"))
             assertEquals(today.minusDays(1), repository.selectedDate.value)
@@ -330,7 +341,7 @@ class SelectedDateRepositoryTest {
     fun `a zone change keeps an explicitly selected day`() =
         runTest {
             val clock = ScoringZoneClock(testClock)
-            val repository = SelectedDateRepository(dao = dao, appScope = testScope, clock = clock)
+            val repository = createRepository(dao, clock)
             repository.updateSelectedDate(today.minusDays(5))
 
             clock.useZone(ZoneId.of("America/New_York"))
