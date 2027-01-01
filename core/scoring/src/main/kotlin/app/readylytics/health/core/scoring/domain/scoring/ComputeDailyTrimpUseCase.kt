@@ -58,8 +58,13 @@ class ComputeDailyTrimpUseCase
             val trimp: Float?,
         )
 
+        /**
+         * [totalDailyTrimpRaw] sums the workouts whose load could be computed. One that could not
+         * (no heart rate) adds nothing and is reported through its update's `UNAVAILABLE` quality,
+         * so it never stops the rest of the day from being scored.
+         */
         data class DailyTrimpResult(
-            val totalDailyTrimpRaw: Float?,
+            val totalDailyTrimpRaw: Float,
             val workoutModelTrimpUpdates: List<WorkoutModelTrimpUpdate>,
             val canonicalWorkoutTrimps: List<CanonicalWorkoutTrimp>,
         )
@@ -90,16 +95,8 @@ class ComputeDailyTrimpUseCase
                     processWorkout(workout, prefs, rhrBaselineValue, hrMax, baseIdentity)
                 }
 
-            val hasInvalid = resolvedWorkouts.any { it.validTrimp == null }
-            val totalDailyTrimpRaw =
-                when {
-                    workouts.isEmpty() -> 0f
-                    hasInvalid -> null
-                    else -> resolvedWorkouts.mapNotNull { it.validTrimp }.sum()
-                }
-
             return DailyTrimpResult(
-                totalDailyTrimpRaw = totalDailyTrimpRaw,
+                totalDailyTrimpRaw = resolvedWorkouts.mapNotNull { it.validTrimp }.sum(),
                 workoutModelTrimpUpdates = resolvedWorkouts.mapNotNull { it.update },
                 canonicalWorkoutTrimps = resolvedWorkouts.map { it.canonicalTrimp },
             )

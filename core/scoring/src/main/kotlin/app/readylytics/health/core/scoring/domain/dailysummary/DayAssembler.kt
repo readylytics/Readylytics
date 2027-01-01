@@ -62,23 +62,13 @@ class DayAssembler
                 logD("ScoringRepository") { "RAS CALC START [$targetDate]" }
                 val processed = timer.timed(SyncStep.DAY_WORKOUTS) { dailyTrimpComputer.processWorkouts(context) }
                 contexts.fatigue?.registerCanonicalImpulses(processed.fatigueInputs)
-                val dailyTrimpRaw = processed.dailyTrimpRaw
-                if (dailyTrimpRaw == null) {
-                    ComputedDay(
-                        assembly = DayAssembly.Unavailable(DayAssemblyUnavailableReason.WORKOUT_LOAD_UNAVAILABLE),
-                        workoutUpdates = processed.workoutModelTrimpUpdates,
-                        commitWalkForwardContexts = {},
-                    )
-                } else {
-                    assemble(context, contexts, processed, dailyTrimpRaw, timer)
-                }
+                assemble(context, contexts, processed, timer)
             }
 
         private suspend fun assemble(
             context: ScoringDayContext,
             contexts: WalkForwardContexts,
             processed: DailyTrimpComputer.ProcessedWorkoutDay,
-            dailyTrimpRaw: Float,
             timer: DayStepTimer,
         ): ComputedDay {
             val aggregatedSleep =
@@ -99,7 +89,7 @@ class DayAssembler
                 context.initialBaselines.frozenRasScalingFactor ?: context.scoringConfig.rasScalingFactor
             val rasTotals =
                 rasTotalsComputer.compute(
-                    dailyTrimpRaw = dailyTrimpRaw,
+                    dailyTrimpRaw = processed.dailyTrimpRaw,
                     trimpEverydayHr = everydayResult.totalEverydayTrimp,
                     scalingFactor = scalingFactor,
                     targetDate = context.targetDate,
@@ -129,7 +119,7 @@ class DayAssembler
                         contexts = contexts,
                         context = context,
                         everydayResult = everydayResult,
-                        dailyTrimpRaw = dailyTrimpRaw,
+                        dailyTrimpRaw = processed.dailyTrimpRaw,
                         hasWorkouts = processed.workouts.isNotEmpty(),
                         assembly = assembly,
                     ),
@@ -277,7 +267,7 @@ private fun WalkForwardContexts.buildFinalSummaryInputs(
         context = context,
         session = session,
         currentSessionIds = currentSessionIds,
-        dailyTrimpRaw = processed.dailyTrimpRaw!!,
+        dailyTrimpRaw = processed.dailyTrimpRaw,
         trimpEverydayHr = everydayResult.totalEverydayTrimp,
         rasTotals = rasTotals,
         everydayResult = everydayResult,

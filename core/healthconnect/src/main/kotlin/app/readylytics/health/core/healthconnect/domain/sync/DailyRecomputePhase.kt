@@ -15,6 +15,7 @@ import app.readylytics.health.core.model.domain.util.logI
 import app.readylytics.health.core.model.domain.util.timedScoringStep
 import app.readylytics.health.core.model.domain.util.timedSyncStep
 import app.readylytics.health.core.scoring.domain.recompute.DailyRecomputeSupport
+import app.readylytics.health.core.scoring.domain.recompute.journalFailedDay
 import java.time.Clock
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -29,7 +30,11 @@ internal class DailyRecomputePhase(
     private val healthIngestionStore: HealthIngestionStore,
     private val clock: Clock,
 ) {
-    /** @return the number of days whose summary could not be computed. */
+    /**
+     * A day that cannot be scored is journaled as pending work and the walk continues.
+     *
+     * @return the number of days whose summary could not be computed.
+     */
     suspend fun run(
         window: DailySyncWindow,
         prefs: UserPreferences,
@@ -92,6 +97,7 @@ internal class DailyRecomputePhase(
                 if (result is Result.Failure) {
                     failureCount++
                     logFailedDay(day, today, result)
+                    recomputeSupport.journalFailedDay(day, today)
                 }
                 onProgress?.invoke(ResyncPhase.RECOMPUTE, processedDays + 1, totalDays)
                 yield()

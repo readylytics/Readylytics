@@ -42,7 +42,7 @@ class DailyRecomputeSupport
         private val settingsRepo: SettingsRepository,
         private val transactionRunner: TransactionRunner,
         private val clock: Clock,
-        private val dirtyRangeStore: DirtyRangeStore? = null,
+        internal val dirtyRangeStore: DirtyRangeStore? = null,
     ) {
         /**
          * Recomputes and persists the daily summary for [day]. Already invoked from an IO context;
@@ -220,8 +220,26 @@ class DailyRecomputeSupport
                 }
             }
         }
-
-        private companion object {
-            const val PENDING_TICKET_SCAN_LIMIT = 100
-        }
     }
+
+/**
+ * Keeps a day that could not be scored as pending work, so the run can continue and a later
+ * one repairs it. Covers the days up to [endDate] too: they were just scored without it.
+ * A day that keeps failing holds on to its one ticket instead of adding another each run.
+ */
+suspend fun DailyRecomputeSupport.journalFailedDay(
+    day: LocalDate,
+    endDate: LocalDate,
+) {
+    val store = dirtyRangeStore ?: return
+    val alreadyPending =
+        store.pending(PENDING_TICKET_SCAN_LIMIT).any {
+            val coversDay = !it.nextDay.isAfter(day) && !it.endInclusive.isBefore(day)
+            coversDay && (it.reason == FAILED_DAY_REASON || !it.endInclusive.isBefore(endDate))
+        }
+    if (!alreadyPending) store.journalDirtyRange(day, endDate, FAILED_DAY_REASON, ACTIVE_SNAPSHOT)
+}
+
+private const val PENDING_TICKET_SCAN_LIMIT = 100
+private const val FAILED_DAY_REASON = "FAILED_DAY"
+private const val ACTIVE_SNAPSHOT = "ACTIVE"

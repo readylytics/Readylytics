@@ -306,7 +306,9 @@
         (load density) and may promote a Moderate workout to Hard when `TRIMP &gt;= 90` and
         `TRIMP/min &gt;= 1.75`, or a Hard workout to Very Hard when `TRIMP &gt;= 140` and
         `TRIMP/min &gt;= 2.25`. These categorical labels do **not** replace numeric TRIMP in
-        ATL, CTL, Strain Ratio, Load Score, RAS, or Readiness calculations.</string>
+        ATL, CTL, Strain Ratio, Load Score, RAS, or Readiness calculations. A heart-rate reading
+        counts for at most 10 minutes, so longer sensor gaps add no load. A workout without any
+        heart rate is left out of your load, RAS and residual fatigue.</string>
     <string name="about_glossary_atl_ctl">**ATL / CTL** — short-term and long-term rolling averages
         of TRIMP. Borrowed from Banister\'s training-load model and used by most cycling and running
         apps.</string>

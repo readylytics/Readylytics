@@ -31,7 +31,7 @@ class DailyTrimpComputer @Inject constructor(
 ) {
     data class ProcessedWorkoutDay(
         val workouts: List<ScoringWorkout>,
-        val dailyTrimpRaw: Float?,
+        val dailyTrimpRaw: Float,
         val fatigueInputs: List<FatigueWorkoutInput>,
         val workoutModelTrimpUpdates: List<WorkoutModelTrimpUpdate> = emptyList(),
     )
@@ -156,7 +156,7 @@ class DailyTrimpComputer @Inject constructor(
             processed.workouts,
             session,
             aggregatedSleep,
-            processed.dailyTrimpRaw ?: 0f,
+            processed.dailyTrimpRaw,
         )
 
     fun publishTrimpToContext(

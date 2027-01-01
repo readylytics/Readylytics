@@ -148,10 +148,13 @@ class DailySyncUseCase
 
             val failedDays = recomputePhase.run(window, prefs, runContext, onProgress)
             logD("HealthSync.Wal") { "WAL file size: ${walDiagnostics.walFileSizeInfo()}" }
-            return if (failedDays > 0) {
+            // The data is stored and every failed day is journaled, so its tokens are committed even
+            // then: holding them back would only re-read the same changes on every later sync.
+            val committed = commitOrEscalate(window, changes)
+            return if (failedDays > 0 && committed.isSuccess) {
                 Result.failure("One or more daily summaries failed", "SYNC_PARTIAL_FAILURE")
             } else {
-                commitOrEscalate(window, changes)
+                committed
             }
         }
 

@@ -99,6 +99,9 @@
     <string name="workout_tooltip_intensity">Workout intensity. Based on TRIMP per minute when
         duration and heart-rate coverage are sufficient.</string>
 
+    <string name="workout_load_not_counted">No heart rate was recorded, so this workout is not
+        counted in your training load.</string>
+
     <!-- Workout Stats -->
     <string name="workout_stats_acwr_title">Training Load &amp; Strain Ratio</string>
     <string name="workout_stats_ras_title">Readylytics Activity Score</string>

@@ -8,6 +8,7 @@ import app.readylytics.health.core.model.domain.scoring.ScoringConstants
 
 import app.readylytics.health.core.model.domain.model.Result
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
+import app.readylytics.health.core.scoring.domain.calculation.MAX_ZONE_SEGMENT_MS
 import app.readylytics.health.core.scoring.domain.util.HeartRateFormulas
 import app.readylytics.health.core.model.domain.util.logE
 import java.time.Instant
@@ -78,6 +79,10 @@ class ComputeWorkoutTrimpUseCase
             return calculateTrimp(durationMinutes, workoutAvgHr, context)
         }
 
+        /**
+         * Each reading counts until the next one, but for at most [MAX_ZONE_SEGMENT_MS]: a longer gap
+         * means the sensor was not recording, and carrying the last value across it would invent load.
+         */
         private fun integrateSamples(
             workoutStartTime: Long,
             workoutEndTime: Long,
@@ -87,7 +92,7 @@ class ComputeWorkoutTrimpUseCase
             val firstSample = samples.first()
             var computedTrimp =
                 calculateTrimp(
-                    durationMinutes = (firstSample.timestamp.toEpochMilli() - workoutStartTime) / 60_000f,
+                    durationMinutes = cappedMinutes(firstSample.timestamp.toEpochMilli() - workoutStartTime),
                     hrAvg = firstSample.bpm.toFloat(),
                     context = context,
                 )
@@ -100,13 +105,15 @@ class ComputeWorkoutTrimpUseCase
                         ?: workoutEndTime
                 computedTrimp +=
                     calculateTrimp(
-                        durationMinutes = (nextMs - sample.timestamp.toEpochMilli()) / 60_000f,
+                        durationMinutes = cappedMinutes(nextMs - sample.timestamp.toEpochMilli()),
                         hrAvg = sample.bpm.toFloat(),
                         context = context,
                     )
             }
             return computedTrimp
         }
+
+        private fun cappedMinutes(segmentMs: Long): Float = minOf(segmentMs, MAX_ZONE_SEGMENT_MS) / 60_000f
 
         private fun calculateTrimp(
             durationMinutes: Float,

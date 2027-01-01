@@ -64,7 +64,7 @@ class ScoringRepositoryCollaboratorSubstitutionTest {
     fun computeDailySummary_unavailableAssembly_throwsAndNeverCommits() =
         runTest {
             coEvery { dayAssembler.computeDay(date, any(), any(), any()) } returns
-                computedDay(DayAssembly.Unavailable(DayAssemblyUnavailableReason.WORKOUT_LOAD_UNAVAILABLE))
+                computedDay(DayAssembly.Unavailable(DayAssemblyUnavailableReason.BASE_ASSEMBLY_FAILED))
 
             assertFailsWith<DayAssemblyUnavailableException> { createRepo().computeDailySummary(date) }
 

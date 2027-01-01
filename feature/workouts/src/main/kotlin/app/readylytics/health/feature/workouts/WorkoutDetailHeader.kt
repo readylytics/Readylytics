@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.readylytics.health.core.model.domain.repository.WorkoutData
+import app.readylytics.health.core.model.domain.scoring.WorkoutHrQuality
 import app.readylytics.health.core.model.domain.workouts.detail.ExerciseTypeMapper
 import app.readylytics.health.core.ui.common.DateFormatUtils
 import java.time.Instant
@@ -51,5 +52,15 @@ fun WorkoutDetailHeader(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (workout.isMissingFromLoad()) {
+            Text(
+                text = stringResource(R.string.workout_load_not_counted),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
+
+/** Scored without usable heart rate, so the day's training load leaves this workout out. */
+internal fun WorkoutData.isMissingFromLoad(): Boolean = modelTrimpQuality == WorkoutHrQuality.UNAVAILABLE.name

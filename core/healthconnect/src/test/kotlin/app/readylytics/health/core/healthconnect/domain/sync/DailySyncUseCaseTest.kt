@@ -710,18 +710,16 @@ class DailySyncUseCaseTest : DailySyncUseCaseTestFixture() {
                 )
             var applyCallCount = 0
             coEvery { changeSynchronizer.applyPendingChanges() } coAnswers { outcomes[applyCallCount++] }
-            // Simulate the process dying before the walk-forward recompute below ever succeeds for
-            // this (or any) day: computeAndPersistDailySummary throwing means recomputeDay's own
-            // catch converts it to Result.Failure, so the run never reaches its final commitTokens
-            // -- the ONLY durable record of affectedDay needing recompute is the mid-loop journal
-            // call under test.
-            coEvery {
-                scoringRepository.computeAndPersistDailySummary(any(), any(), any(), any(), any())
-            } throws RuntimeException("simulated crash before recompute")
+            // Simulate the process dying before the walk-forward recompute below ever starts: the
+            // ONLY durable record of affectedDay needing recompute is the mid-loop journal call
+            // under test.
+            coEvery { scoringRepository.fetchWalkForwardTrimpContext(any(), any(), any()) } throws
+                CancellationException("simulated process death before recompute")
 
-            val result = buildUseCase(recordingStore).run(windowDays = 1, onProgress = null)
+            assertFailsWith<CancellationException> {
+                buildUseCase(recordingStore).run(windowDays = 1, onProgress = null)
+            }
 
-            assertTrue(result is app.readylytics.health.core.model.domain.model.Result.Failure)
             coVerify(exactly = 1) { changeSynchronizer.commitTokens(tokensAfterFirstCall, emptyMap()) }
             coVerify(exactly = 0) { changeSynchronizer.commitTokens(tokensAfterDrain, emptyMap()) }
             val pending = recordingStore.pending(10)
@@ -729,5 +727,33 @@ class DailySyncUseCaseTest : DailySyncUseCaseTestFixture() {
                 "Expected a durable ticket covering $affectedDay, got $pending",
                 pending.any { !it.nextDay.isAfter(affectedDay) && !it.endInclusive.isBefore(affectedDay) },
             )
+        }
+
+    @Test
+    fun `a day that cannot be scored is journaled and the synced changes are committed`() =
+        runTest {
+            val today = LocalDate.now(fixedClock.withZone(ZoneId.systemDefault()))
+            val failingDay = today.minusDays(1)
+            val tokens = mapOf(HealthDataType.SLEEP to "token-next")
+            val store = RecordingDirtyRangeStore()
+            coEvery { changeSynchronizer.applyPendingChanges() } returns
+                HealthChangeSyncOutcome(emptySet(), requiresFullResync = false, nextTokens = tokens)
+            coEvery {
+                scoringRepository.computeAndPersistDailySummary(failingDay, any(), any(), any(), any())
+            } throws IllegalStateException("scoring failed")
+
+            val result = buildUseCase(store).run(windowDays = 3, onProgress = null)
+
+            assertEquals(
+                "SYNC_PARTIAL_FAILURE",
+                (result as app.readylytics.health.core.model.domain.model.Result.Failure).code,
+            )
+            coVerify(exactly = 1) {
+                scoringRepository.computeAndPersistDailySummary(today, any(), any(), any(), any())
+            }
+            coVerify(exactly = 1) { changeSynchronizer.commitTokens(tokens, emptyMap()) }
+            coVerify(exactly = 1) { settingsRepo.updateLastSyncTimestamp(any()) }
+            val ticket = store.pending(10).single()
+            assertEquals(failingDay to today, ticket.nextDay to ticket.endInclusive)
         }
 }
