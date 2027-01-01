@@ -29,7 +29,7 @@
     <string name="sleep_hr_tooltip_value">%1$d bpm</string>
     <string name="sleep_hr_legend_actual">Heart rate</string>
     <string name="sleep_hr_legend_trend">Trend (15-min avg)</string>
-    <string name="sleep_hr_legend_sleeping">Sleeping HR</string>
+    <string name="sleep_hr_legend_sleeping">Sleeping HR (%1$d bpm)</string>
     <string name="sleep_hrv_chart_title">HRV during sleep</string>
     <string name="chart_accessibility_sleep_hrv_summary">Heart rate variability timeline chart showing RMSSD values in milliseconds during the sleep session.</string>
     <string name="chart_accessibility_selected_sleep_hrv">Selected: %1$d ms at %2$s</string>

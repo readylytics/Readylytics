@@ -37,7 +37,6 @@ import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.repository.HeartRateRecordData
 import app.readylytics.health.core.model.domain.repository.HeartRateResolution
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
-import app.readylytics.health.core.ui.components.BaselineLegend
 import app.readylytics.health.core.ui.components.DataPointTooltip
 import app.readylytics.health.core.ui.components.DataPointTooltipData
 import app.readylytics.health.core.ui.components.DayTimelineScale
@@ -256,11 +255,9 @@ internal fun SleepHrChartLegend(
         LegendSwatch(color = lineColor, label = stringResource(R.string.sleep_hr_legend_actual))
         LegendSwatch(color = trendColor, label = stringResource(R.string.sleep_hr_legend_trend))
         if (sleepingHr != null) {
-            BaselineLegend(
-                value = sleepingHr.toFloat(),
-                unit = stringResource(CoreUiR.string.unit_bpm),
+            LegendSwatch(
                 color = sleepingHrColor,
-                label = stringResource(R.string.sleep_hr_legend_sleeping),
+                label = stringResource(R.string.sleep_hr_legend_sleeping, sleepingHr),
             )
         }
     }
