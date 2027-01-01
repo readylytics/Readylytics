@@ -1,5 +1,6 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
+import app.readylytics.health.core.model.domain.sync.RecomputeScope
 import app.readylytics.health.core.model.domain.model.Result
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.scoring.TrainingReadinessConfig
@@ -21,6 +22,7 @@ class HistoricalRecomputeOrchestratorTest : HistoricalRecomputeOrchestratorTestB
     private val projection =
         HistoricalRecomputeRequest.TrainingReadinessProjection(TrainingReadinessConfig.fromStored(40f, .7f))
     private val recomputeOnly = HistoricalRecomputeRequest.Recompute(recomputeOnly = true)
+    private val drainPending = recomputeOnly.copy(scope = RecomputeScope.PendingTickets)
 
     @Test
     fun `full resync ignores pending tickets and forwards run id and progress`() =
@@ -50,7 +52,7 @@ class HistoricalRecomputeOrchestratorTest : HistoricalRecomputeOrchestratorTestB
             val range = AffectedRange(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31))
             val store = pendingBatches(listOf(ticket(1, today)))
 
-            orchestrator(store).run(recomputeOnly.copy(explicitRange = range), noProgress)
+            orchestrator(store).run(recomputeOnly.copy(scope = RecomputeScope.Range(range)), noProgress)
 
             coVerify(exactly = 1) { resync.execute(any(), any(), any(), any()) }
             coVerify(exactly = 1) { resync.execute(true, range, null, any()) }
@@ -58,20 +60,31 @@ class HistoricalRecomputeOrchestratorTest : HistoricalRecomputeOrchestratorTestB
         }
 
     @Test
-    fun `recompute-only spans the pending tickets`() =
+    fun `a pending-tickets run spans the pending tickets`() =
         runTest {
             val store = pendingBatches(listOf(ticket(1, today.minusDays(3)), ticket(2, today.minusDays(5), today)))
 
-            orchestrator(store).run(recomputeOnly, noProgress)
+            orchestrator(store).run(drainPending, noProgress)
 
             coVerify(exactly = 1) { resync.execute(true, AffectedRange(today.minusDays(5), today), null, any()) }
         }
 
     @Test
-    fun `recompute-only without pending tickets covers the full window once`() =
+    fun `a pending-tickets run does nothing when nothing is pending`() =
         runTest {
-            orchestrator().run(recomputeOnly, noProgress)
+            assertEquals(HistoricalRecomputeOutcome.COMPLETED, orchestrator().run(drainPending, noProgress))
 
+            coVerify(exactly = 0) { resync.execute(any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun `a full-history run covers the whole window even while tickets are pending`() =
+        runTest {
+            val store = pendingBatches(listOf(ticket(1, today.minusDays(3))))
+
+            assertEquals(HistoricalRecomputeOutcome.COMPLETED, orchestrator(store).run(recomputeOnly, noProgress))
+
+            coVerify(exactly = 1) { resync.execute(any(), any(), any(), any()) }
             coVerify(exactly = 1) { resync.execute(true, null, null, any()) }
         }
 
@@ -80,7 +93,7 @@ class HistoricalRecomputeOrchestratorTest : HistoricalRecomputeOrchestratorTestB
         runTest {
             val store = pendingBatches(listOf(ticket(1, today.minusDays(2))), listOf(ticket(2, today.minusDays(1))))
 
-            assertEquals(HistoricalRecomputeOutcome.COMPLETED, orchestrator(store).run(recomputeOnly, noProgress))
+            assertEquals(HistoricalRecomputeOutcome.COMPLETED, orchestrator(store).run(drainPending, noProgress))
 
             coVerify(exactly = 2) { resync.execute(any(), any(), any(), any()) }
             coVerify(exactly = 3) { store.pending(any()) }
@@ -91,7 +104,7 @@ class HistoricalRecomputeOrchestratorTest : HistoricalRecomputeOrchestratorTestB
         runTest {
             val stuck = listOf(ticket(1, today))
 
-            val outcome = orchestrator(pendingBatches(stuck, stuck, stuck)).run(recomputeOnly, noProgress)
+            val outcome = orchestrator(pendingBatches(stuck, stuck, stuck)).run(drainPending, noProgress)
 
             assertEquals(HistoricalRecomputeOutcome.COMPLETED, outcome)
             coVerify(exactly = 1) { resync.execute(any(), any(), any(), any()) }
@@ -105,7 +118,7 @@ class HistoricalRecomputeOrchestratorTest : HistoricalRecomputeOrchestratorTestB
             )
             val store = pendingBatches()
 
-            orchestrator(store).run(recomputeOnly, noProgress)
+            orchestrator(store).run(drainPending, noProgress)
 
             // 12:00 UTC is already the next day in Kiritimati (UTC+14).
             coVerifyOrder {
@@ -141,7 +154,7 @@ class HistoricalRecomputeOrchestratorTest : HistoricalRecomputeOrchestratorTestB
             }
 
             orchestrator(pendingBatches(pending, pending)).run(
-                recomputeOnly.copy(trigger = RecalcTrigger.STARTUP_PENDING_DIRTY, triggerDetail = "detail"),
+                drainPending.copy(trigger = RecalcTrigger.STARTUP_PENDING_DIRTY, triggerDetail = "detail"),
                 noProgress,
             )
 

@@ -20,6 +20,7 @@ import app.readylytics.health.core.model.domain.preferences.SettingsDefaults
 import app.readylytics.health.core.model.domain.repository.HealthConnectPermissionRevokedException
 import app.readylytics.health.core.model.domain.scoring.TrainingReadinessConfig
 import app.readylytics.health.core.model.domain.sync.RecalcTrigger
+import app.readylytics.health.core.model.domain.sync.RecomputeScope
 import app.readylytics.health.core.model.domain.sync.ResyncPhase
 import app.readylytics.health.core.model.domain.sync.ScoreInvalidation.AffectedRange
 import com.google.common.util.concurrent.Futures
@@ -134,12 +135,14 @@ class HealthResyncWorkerTest {
         }
 
     @Test
-    fun `a revoked Health Connect permission is a terminal failure`() =
+    fun `a revoked Health Connect permission ends the run without cancelling queued requests`() =
         runBlocking {
             coEvery { orchestrator.run(any(), any()) } throws
                 HealthConnectPermissionRevokedException(SecurityException("permission revoked"))
 
-            assertEquals(Result.failure(), createWorker().doWork())
+            // Result.failure() would cancel every recompute queued behind this one.
+            assertEquals(Result.success(), createWorker().doWork())
+            verify(exactly = 1) { syncController.onBackgroundRecalcFinished(false) }
         }
 
     @Test
@@ -173,7 +176,7 @@ class HealthResyncWorkerTest {
         assertEquals(
             HistoricalRecomputeRequest.Recompute(
                 recomputeOnly = true,
-                explicitRange = AffectedRange(start, end),
+                scope = RecomputeScope.Range(AffectedRange(start, end)),
                 runId = "run-123",
                 trigger = RecalcTrigger.STARTUP_PENDING_DIRTY,
                 triggerDetail = "detail",
@@ -192,11 +195,24 @@ class HealthResyncWorkerTest {
     }
 
     @Test
+    fun `pending-tickets input requests only the pending days`() {
+        assertEquals(
+            HistoricalRecomputeRequest.Recompute(recomputeOnly = true, scope = RecomputeScope.PendingTickets),
+            requestFor(
+                workDataOf(
+                    HealthResyncWorker.KEY_RECOMPUTE_ONLY to true,
+                    HealthResyncWorker.KEY_PENDING_TICKETS_ONLY to true,
+                ),
+            ),
+        )
+    }
+
+    @Test
     fun `a range without an end covers its start day`() {
         val day = LocalDate.of(2026, 1, 1)
 
         assertEquals(
-            HistoricalRecomputeRequest.Recompute(explicitRange = AffectedRange(day, day)),
+            HistoricalRecomputeRequest.Recompute(scope = RecomputeScope.Range(AffectedRange(day, day))),
             requestFor(workDataOf(HealthResyncWorker.KEY_RECOMPUTE_START_EPOCH_DAY to day.toEpochDay())),
         )
     }

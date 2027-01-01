@@ -10,6 +10,7 @@ import app.readylytics.health.core.model.domain.sync.DirtyRangeStore
 import app.readylytics.health.core.model.domain.sync.DirtyTicket
 import app.readylytics.health.core.model.domain.sync.HealthMutationCoordinator
 import app.readylytics.health.core.model.domain.sync.RecalcTrigger
+import app.readylytics.health.core.model.domain.sync.RecomputeScope
 import app.readylytics.health.core.model.domain.sync.ScoringRunContext
 import app.readylytics.health.core.model.domain.util.logD
 import app.readylytics.health.core.model.domain.util.logE
@@ -162,7 +163,17 @@ internal class DatabaseReadyStartupInitializer(
         // place so the next launch re-enqueues idempotently. The backfill gate converges the same
         // way: a recompute writes modelTrimp for every workout it touches, so the count drops to
         // zero and the gate stops firing.
-        workerScheduler.scheduleResyncWorker(recomputeOnly = true, trigger = trigger, triggerDetail = detail)
+        workerScheduler.scheduleResyncWorker(
+            recomputeOnly = true,
+            scope =
+                if (trigger == RecalcTrigger.STARTUP_PENDING_DIRTY) {
+                    RecomputeScope.PendingTickets
+                } else {
+                    RecomputeScope.FullHistory
+                },
+            trigger = trigger,
+            triggerDetail = detail,
+        )
     }
 
     /**

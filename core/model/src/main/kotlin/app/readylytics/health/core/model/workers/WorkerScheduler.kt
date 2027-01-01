@@ -1,9 +1,9 @@
 package app.readylytics.health.core.model.workers
 
+import app.readylytics.health.core.model.domain.sync.RecomputeScope
 import app.readylytics.health.core.model.data.preferences.BackupSchedule
 import app.readylytics.health.core.model.domain.scoring.TrainingReadinessConfig
 import app.readylytics.health.core.model.domain.sync.RecalcTrigger
-import java.time.LocalDate
 
 /**
  * Periodic (recurring `PeriodicWorkRequest`) workers, split out of [WorkerScheduler] (WP-17/HC-102)
@@ -38,14 +38,11 @@ interface WorkerScheduler : PeriodicWorkScheduler {
      * @param recomputeOnly SCORE-007: true routes the durable worker through a recompute-only pass
      *   (skips Health Connect re-ingestion) for a historical-scope settings change; false (default)
      *   is the full historical resync from the Settings button. Both share this one unique
-     *   `RESYNC_WORK_NAME` chain. Full resyncs keep existing work, while settings changes append a
-     *   durable successor. Rapid settings changes may create redundant local passes, but the final
-     *   queued pass captures the newest preferences and no request is silently lost.
-     * @param startDate R2-CACHE-001: optional inclusive start of a bounded recompute-only range
-     *   (e.g. from `ScoreInvalidation.dependencyClosure`). Ignored when [recomputeOnly] is false.
-     *   `null` (default) keeps the existing full-retention-window recompute behavior.
-     * @param endDate R2-CACHE-001: optional inclusive end of the bounded recompute-only range.
-     *   `null` (default) keeps the existing full-retention-window recompute behavior.
+     *   `RESYNC_WORK_NAME` chain. A full resync is queued behind recompute-only work and dropped only
+     *   in favour of another full resync, while settings changes append a durable successor. Rapid
+     *   settings changes may create redundant local passes, but the final queued pass captures the
+     *   newest preferences and no request is silently lost.
+     * @param scope which days a recompute-only pass covers. Ignored when [recomputeOnly] is false.
      * @param trigger why this pass is enqueued; recorded in diagnostics when an unexpected trigger
      *   resolves to a large range. Defaults to [RecalcTrigger.SETTINGS_CHANGE].
      * @param triggerDetail optional free-text cause (e.g. the Health Connect escalation reason).
@@ -58,8 +55,7 @@ interface WorkerScheduler : PeriodicWorkScheduler {
      */
     suspend fun scheduleResyncWorker(
         recomputeOnly: Boolean = false,
-        startDate: LocalDate? = null,
-        endDate: LocalDate? = null,
+        scope: RecomputeScope = RecomputeScope.FullHistory,
         trigger: RecalcTrigger = RecalcTrigger.SETTINGS_CHANGE,
         triggerDetail: String? = null,
     )

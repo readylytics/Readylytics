@@ -11,6 +11,7 @@ import app.readylytics.health.core.model.domain.migration.DatabaseReadinessInspe
 import app.readylytics.health.core.model.domain.repository.HealthConnectPermissionRevokedException
 import app.readylytics.health.core.model.domain.repository.HealthConnectReadBlockedException
 import app.readylytics.health.core.model.domain.sync.RecalcTrigger
+import app.readylytics.health.core.model.domain.sync.RecomputeScope
 import app.readylytics.health.core.model.workers.WorkerScheduler
 import dagger.Lazy
 import io.mockk.coEvery
@@ -120,8 +121,7 @@ class PeriodicHealthSyncWorkerTest {
             coVerify(exactly = 1) {
                 workerScheduler.scheduleResyncWorker(
                     recomputeOnly = false,
-                    startDate = null,
-                    endDate = null,
+                    scope = RecomputeScope.FullHistory,
                     trigger = RecalcTrigger.PERIODIC_SYNC_ESCALATION,
                     triggerDetail = "Requires historical resync",
                 )

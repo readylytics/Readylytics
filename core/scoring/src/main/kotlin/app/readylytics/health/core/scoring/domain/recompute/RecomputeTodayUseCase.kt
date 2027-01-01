@@ -1,5 +1,7 @@
 package app.readylytics.health.core.scoring.domain.recompute
 
+import app.readylytics.health.core.model.domain.sync.ScoreInvalidation.AffectedRange
+import app.readylytics.health.core.model.domain.sync.RecomputeScope
 import app.readylytics.health.core.model.domain.model.Result
 import app.readylytics.health.core.model.domain.repository.ScoringRepository
 import app.readylytics.health.core.model.domain.scoring.RecomputeToday
@@ -32,8 +34,7 @@ class RecomputeTodayUseCase @Inject constructor(
                 try {
                     workerScheduler.scheduleResyncWorker(
                         recomputeOnly = true,
-                        startDate = day,
-                        endDate = day,
+                        scope = RecomputeScope.Range(AffectedRange(day, day)),
                         trigger = RecalcTrigger.SETTINGS_CHANGE,
                         triggerDetail = null,
                     )

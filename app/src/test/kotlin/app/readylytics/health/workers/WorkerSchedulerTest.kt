@@ -11,9 +11,11 @@ import app.readylytics.health.core.model.data.preferences.BackupSchedule
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.sync.HistoricalRunIdentity
 import app.readylytics.health.core.model.domain.sync.RecalcTrigger
+import app.readylytics.health.core.model.domain.sync.RecomputeScope
 import app.readylytics.health.core.model.domain.sync.ResyncCheckpoint
 import app.readylytics.health.core.model.domain.sync.ResyncCheckpointStore
 import app.readylytics.health.core.model.domain.sync.ResyncPhase
+import app.readylytics.health.core.model.domain.sync.ScoreInvalidation.AffectedRange
 import app.readylytics.health.core.model.workers.WorkerScheduler
 import dagger.Lazy
 import io.mockk.every
@@ -43,6 +45,8 @@ class WorkerSchedulerTest {
         every { workManagerLazy.get() } returns workManager
         every { checkpointStoreLazy.get() } returns checkpointStore
         every { checkpointStore.checkpoint } returns flowOf(null)
+        every { workManager.getWorkInfosForUniqueWorkFlow(WorkerScheduler.RESYNC_WORK_NAME) } returns
+            flowOf(emptyList())
         scheduler = WorkerSchedulerImpl(workManagerLazy, checkpointStoreLazy)
     }
 
@@ -58,7 +62,7 @@ class WorkerSchedulerTest {
         )
 
     @Test
-    fun `full resync keeps existing unique work`() =
+    fun `a full resync request is not marked recompute-only`() =
         runTest {
             val request = slot<OneTimeWorkRequest>()
 
@@ -67,7 +71,7 @@ class WorkerSchedulerTest {
             verify {
                 workManager.enqueueUniqueWork(
                     WorkerScheduler.RESYNC_WORK_NAME,
-                    ExistingWorkPolicy.KEEP,
+                    ExistingWorkPolicy.APPEND_OR_REPLACE,
                     capture(request),
                 )
             }
@@ -119,7 +123,7 @@ class WorkerSchedulerTest {
             verify {
                 workManager.enqueueUniqueWork(
                     WorkerScheduler.RESYNC_WORK_NAME,
-                    ExistingWorkPolicy.KEEP,
+                    ExistingWorkPolicy.APPEND_OR_REPLACE,
                     capture(request),
                 )
             }
@@ -140,7 +144,7 @@ class WorkerSchedulerTest {
             verify {
                 workManager.enqueueUniqueWork(
                     WorkerScheduler.RESYNC_WORK_NAME,
-                    ExistingWorkPolicy.KEEP,
+                    ExistingWorkPolicy.APPEND_OR_REPLACE,
                     capture(request),
                 )
             }
@@ -197,7 +201,10 @@ class WorkerSchedulerTest {
             val startDate = java.time.LocalDate.of(2026, 1, 1)
             val endDate = java.time.LocalDate.of(2026, 2, 1)
 
-            scheduler.scheduleResyncWorker(recomputeOnly = true, startDate = startDate, endDate = endDate)
+            scheduler.scheduleResyncWorker(
+                recomputeOnly = true,
+                scope = RecomputeScope.Range(AffectedRange(startDate, endDate)),
+            )
 
             verify {
                 workManager.enqueueUniqueWork(
@@ -228,6 +235,26 @@ class WorkerSchedulerTest {
             val input = request.captured.workSpec.input
             assertEquals(-1L, input.getLong(HealthResyncWorker.KEY_RECOMPUTE_START_EPOCH_DAY, -1L))
             assertEquals(-1L, input.getLong(HealthResyncWorker.KEY_RECOMPUTE_END_EPOCH_DAY, -1L))
+            assertFalse(input.getBoolean(HealthResyncWorker.KEY_PENDING_TICKETS_ONLY, false))
+        }
+
+    @Test
+    fun `recompute request for pending tickets is marked as such`() =
+        runTest {
+            val request = slot<OneTimeWorkRequest>()
+
+            scheduler.scheduleResyncWorker(recomputeOnly = true, scope = RecomputeScope.PendingTickets)
+
+            verify {
+                workManager.enqueueUniqueWork(
+                    WorkerScheduler.RESYNC_WORK_NAME,
+                    ExistingWorkPolicy.APPEND_OR_REPLACE,
+                    capture(request),
+                )
+            }
+            val input = request.captured.workSpec.input
+            assertTrue(input.getBoolean(HealthResyncWorker.KEY_PENDING_TICKETS_ONLY, false))
+            assertEquals(-1L, input.getLong(HealthResyncWorker.KEY_RECOMPUTE_START_EPOCH_DAY, -1L))
         }
 
     @Test
@@ -243,7 +270,7 @@ class WorkerSchedulerTest {
             verify {
                 workManager.enqueueUniqueWork(
                     WorkerScheduler.RESYNC_WORK_NAME,
-                    ExistingWorkPolicy.KEEP,
+                    ExistingWorkPolicy.APPEND_OR_REPLACE,
                     capture(request),
                 )
             }
@@ -302,7 +329,47 @@ class WorkerSchedulerTest {
         runAttemptCount = attempts,
     )
 
-    private suspend fun firstSyncPolicyWith(vararg existing: WorkInfo): ExistingWorkPolicy {
+    @Test
+    fun `no full resync is dropped in favour of a recompute-only request`() =
+        runTest {
+            val recompute = workInfo(WorkInfo.State.RUNNING, fullResync = false)
+            fullResyncTriggers.forEach {
+                assertEquals(it.name, ExistingWorkPolicy.APPEND_OR_REPLACE, policyWith(it, recompute))
+            }
+        }
+
+    @Test
+    fun `a full resync in progress makes another one redundant`() =
+        runTest {
+            val running = workInfo(WorkInfo.State.RUNNING, fullResync = true, attempts = 1)
+            fullResyncTriggers.forEach { assertEquals(it.name, ExistingWorkPolicy.KEEP, policyWith(it, running)) }
+        }
+
+    @Test
+    fun `only the user skips the retry delay of a waiting full resync`() =
+        runTest {
+            val waiting = workInfo(WorkInfo.State.ENQUEUED, fullResync = true, attempts = 1)
+
+            assertEquals(ExistingWorkPolicy.REPLACE, policyWith(RecalcTrigger.USER_RESYNC, waiting))
+            assertEquals(ExistingWorkPolicy.KEEP, policyWith(RecalcTrigger.PERIODIC_SYNC_ESCALATION, waiting))
+        }
+
+    private val fullResyncTriggers =
+        listOf(
+            RecalcTrigger.USER_RESYNC,
+            RecalcTrigger.FIRST_SYNC,
+            RecalcTrigger.CATCH_UP_CAP,
+            RecalcTrigger.PERIODIC_SYNC_ESCALATION,
+            RecalcTrigger.FOREGROUND_SYNC_ESCALATION,
+        )
+
+    private suspend fun firstSyncPolicyWith(vararg existing: WorkInfo): ExistingWorkPolicy =
+        policyWith(RecalcTrigger.FIRST_SYNC, *existing)
+
+    private suspend fun policyWith(
+        trigger: RecalcTrigger,
+        vararg existing: WorkInfo,
+    ): ExistingWorkPolicy {
         val policy = slot<ExistingWorkPolicy>()
         val request = slot<OneTimeWorkRequest>()
         every { workManager.getWorkInfosForUniqueWorkFlow(WorkerScheduler.RESYNC_WORK_NAME) } returns
@@ -311,7 +378,7 @@ class WorkerSchedulerTest {
             workManager.enqueueUniqueWork(WorkerScheduler.RESYNC_WORK_NAME, capture(policy), capture(request))
         } returns mockk(relaxed = true)
 
-        scheduler.scheduleResyncWorker(trigger = RecalcTrigger.FIRST_SYNC)
+        scheduler.scheduleResyncWorker(trigger = trigger)
 
         assertTrue(WorkerSchedulerImpl.FULL_RESYNC_TAG in request.captured.tags)
         return policy.captured

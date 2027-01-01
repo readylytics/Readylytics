@@ -1,5 +1,6 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
+import app.readylytics.health.core.model.domain.sync.RecomputeScope
 import app.readylytics.health.core.model.domain.repository.HealthConnectReadBlockedException
 import app.readylytics.health.core.model.domain.sync.*
 import app.readylytics.health.core.model.domain.preferences.SettingsRepository
@@ -145,8 +146,7 @@ class ForegroundSyncControllerTest {
             coVerify(exactly = 1) {
                 workerScheduler.scheduleResyncWorker(
                     recomputeOnly = false,
-                    startDate = null,
-                    endDate = null,
+                    scope = RecomputeScope.FullHistory,
                     trigger = RecalcTrigger.CATCH_UP_CAP,
                     triggerDetail = any(),
                 )
@@ -209,7 +209,7 @@ class ForegroundSyncControllerTest {
             controller.evaluateAndSync()
 
             coVerify(exactly = 0) { syncUseCase.sync(any(), any()) }
-            coVerify(exactly = 0) { workerScheduler.scheduleResyncWorker(any(), any(), any(), any(), any()) }
+            coVerify(exactly = 0) { workerScheduler.scheduleResyncWorker(any(), any(), any(), any()) }
         }
 
     @Test
@@ -277,7 +277,7 @@ class ForegroundSyncControllerTest {
             every { settingsRepo.userPreferences } returns
                 MutableStateFlow(UserPreferences(lastSyncTimestamp = 0L))
             coEvery {
-                workerScheduler.scheduleResyncWorker(any(), any(), any(), any(), any())
+                workerScheduler.scheduleResyncWorker(any(), any(), any(), any())
             } answers { controller.onBackgroundRecalcFinished(success = false) }
 
             assertFailsWith<IllegalStateException> { controller.triggerImmediateSync() }
@@ -290,15 +290,14 @@ class ForegroundSyncControllerTest {
 
             controller.triggerImmediateSync()
 
-            coVerify(exactly = 0) { workerScheduler.scheduleResyncWorker(any(), any(), any(), any(), any()) }
+            coVerify(exactly = 0) { workerScheduler.scheduleResyncWorker(any(), any(), any(), any()) }
         }
 
     private fun verifyFirstSyncScheduled() {
         coVerify(exactly = 1) {
             workerScheduler.scheduleResyncWorker(
                 recomputeOnly = false,
-                startDate = null,
-                endDate = null,
+                scope = RecomputeScope.FullHistory,
                 trigger = RecalcTrigger.FIRST_SYNC,
                 triggerDetail = null,
             )
@@ -319,8 +318,7 @@ class ForegroundSyncControllerTest {
             coVerify(exactly = 1) {
                 workerScheduler.scheduleResyncWorker(
                     recomputeOnly = false,
-                    startDate = null,
-                    endDate = null,
+                    scope = RecomputeScope.FullHistory,
                     trigger = RecalcTrigger.FOREGROUND_SYNC_ESCALATION,
                     triggerDetail = "Need full resync",
                 )
@@ -342,7 +340,7 @@ class ForegroundSyncControllerTest {
                 runCurrent()
             }
 
-            coVerify(exactly = 0) { workerScheduler.scheduleResyncWorker(any(), any(), any(), any(), any()) }
+            coVerify(exactly = 0) { workerScheduler.scheduleResyncWorker(any(), any(), any(), any()) }
             kotlin.test.assertEquals(0, completedCount)
             job.cancel()
         }

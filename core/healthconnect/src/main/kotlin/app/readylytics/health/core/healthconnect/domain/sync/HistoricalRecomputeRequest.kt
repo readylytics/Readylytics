@@ -2,7 +2,7 @@ package app.readylytics.health.core.healthconnect.domain.sync
 
 import app.readylytics.health.core.model.domain.scoring.TrainingReadinessConfig
 import app.readylytics.health.core.model.domain.sync.RecalcTrigger
-import app.readylytics.health.core.model.domain.sync.ScoreInvalidation
+import app.readylytics.health.core.model.domain.sync.RecomputeScope
 
 /** What a background run of [HistoricalRecomputeOrchestrator] should do. */
 sealed interface HistoricalRecomputeRequest {
@@ -15,12 +15,12 @@ sealed interface HistoricalRecomputeRequest {
     data object SelectedWorkoutRepair : HistoricalRecomputeRequest
 
     /**
-     * A full resync, or with [recomputeOnly] a re-score without reading Health Connect. A
-     * recompute-only run without an [explicitRange] drains the pending dirty tickets.
+     * A full resync, or with [recomputeOnly] a re-score without reading Health Connect. [scope]
+     * says which days a recompute-only run covers; a full resync always covers retained history.
      */
     data class Recompute(
         val recomputeOnly: Boolean = false,
-        val explicitRange: ScoreInvalidation.AffectedRange? = null,
+        val scope: RecomputeScope = RecomputeScope.FullHistory,
         val runId: String? = null,
         val trigger: RecalcTrigger = RecalcTrigger.SETTINGS_CHANGE,
         val triggerDetail: String? = null,
