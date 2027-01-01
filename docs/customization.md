@@ -173,7 +173,7 @@ Training Readiness is an optional Dashboard score that incorporates Residual Fat
 - **Residual fatigue scale:** Default 100, range 75–175, step 5. Increasing it raises acute recovery for the same fatigue value.
 - **Load balance weight:** Default 90%, range 80–100%, step 1%. Increasing it gives Load Score more influence.
 - **Apply behavior:** Slider edits remain pending and do not change displayed history. Choose **Recalculate Training Readiness** to enqueue the durable projection-only pass. Only a successful pass advances the applied values.
-- **Source and fallback:** Training Readiness uses the active Strain / Training Load source. If Residual Fatigue is unavailable, it equals Readiness exactly.
+- **Source and fallback:** Training Readiness uses the active Strain / Training Load source. Readiness is fixed at waking with respect to training; Training Readiness follows today's load. If Residual Fatigue is unavailable, the two are equal until today's load moves the Load Score.
 - **Scope:** The AI Advisor still uses Readiness; Training Readiness is not added to Workouts, trends, insights, details/history, widgets, or standalone exports in this release.
 
 ---

@@ -25,8 +25,9 @@ data class LoadSeriesRequest(
 
 /**
  * Resolves the TRIMP history a day's ATL/CTL/load score needs and hands it to
- * [BuildLoadSeriesUseCase]. Shared by the daily readiness pass, which supplies the day's real TRIMP,
- * and the morning recommendation, which supplies zero to get the load as it stood on waking.
+ * [BuildLoadSeriesUseCase]. Shared by the daily readiness pass and the morning recommendation. The
+ * daily pass asks twice: with the day's real TRIMP for the stored load metrics, and with zero for
+ * the load as it stood on waking, which Readiness uses. The recommendation only asks for the latter.
  */
 @Singleton
 class LoadSeriesResolver

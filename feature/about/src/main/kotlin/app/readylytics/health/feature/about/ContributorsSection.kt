@@ -69,6 +69,7 @@ fun ContributorsSection() {
         SubHeader(stringResource(R.string.about_header_readiness))
         BodyText(stringResource(R.string.about_readiness_intro))
         BodyText(stringResource(R.string.about_readiness_formula))
+        BodyText(stringResource(R.string.about_readiness_fixed_at_wake))
         BodyText(stringResource(R.string.about_readiness_averages))
         BulletItem(stringResource(R.string.about_atl_bullet))
         BulletItem(stringResource(R.string.about_ctl_bullet))

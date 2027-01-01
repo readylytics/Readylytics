@@ -283,7 +283,7 @@ class ScoringPointInTimeRegressionTest {
 
             repo.computeDailySummary(today)
 
-            assertEquals(2, atlMaps.size, "ATL computed once per variant")
+            assertEquals(4, atlMaps.size, "ATL computed once per variant, live and as of waking")
             val workoutOnlyMap = atlMaps[0]
             val everydayMap = atlMaps[1]
             assertEquals(
@@ -343,8 +343,9 @@ class ScoringPointInTimeRegressionTest {
 
                 assertEquals(30f, atlMaps[0][historicalDate])
                 assertEquals(12f, atlMaps[1][historicalDate])
-                assertEquals(atlMaps.take(2), atlMaps.drop(2))
-                assertEquals(ctlMaps.take(2), ctlMaps.drop(2))
+                // Four series per compute: both variants, live and as of waking.
+                assertEquals(atlMaps.take(4), atlMaps.drop(4))
+                assertEquals(ctlMaps.take(4), ctlMaps.drop(4))
                 assertEquals(first.atlWorkoutOnly, second.atlWorkoutOnly)
                 assertEquals(first.readinessWorkoutOnly, second.readinessWorkoutOnly)
             } finally {

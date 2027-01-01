@@ -1786,7 +1786,7 @@
             "rhrScore": 50.0,
             "durationScore": 85.59365,
             "architectureScore": 100.0,
-            "loadContribution": 43.582436
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 62.872795,
@@ -1817,8 +1817,8 @@
         "strainRatioEverydayHr": 1.8763734,
         "loadScoreWorkoutOnly": 43.582436,
         "loadScoreEverydayHr": 43.582436,
-        "readinessWorkoutOnly": 63.71055,
-        "readinessEverydayHr": 63.71055,
+        "readinessWorkoutOnly": 80.63582,
+        "readinessEverydayHr": 80.63582,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -2209,7 +2209,7 @@
             "rhrScore": 66.66667,
             "durationScore": 96.53365,
             "architectureScore": 100.0,
-            "loadContribution": 74.87271
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 26.66667,
@@ -2240,8 +2240,8 @@
         "strainRatioEverydayHr": 1.6402239,
         "loadScoreWorkoutOnly": 74.87271,
         "loadScoreEverydayHr": 74.87271,
-        "readinessWorkoutOnly": 57.212524,
-        "readinessEverydayHr": 57.212524,
+        "readinessWorkoutOnly": 64.75071,
+        "readinessEverydayHr": 64.75071,
         "everydayCoverageMinutes": 65,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -2436,7 +2436,7 @@
             "rhrScore": 33.333332,
             "durationScore": 91.60589,
             "architectureScore": 100.0,
-            "loadContribution": 98.738594
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 28.649158,
@@ -2467,8 +2467,8 @@
         "strainRatioEverydayHr": 1.3712581,
         "loadScoreWorkoutOnly": 98.738594,
         "loadScoreEverydayHr": 98.738594,
-        "readinessWorkoutOnly": 64.72264,
-        "readinessEverydayHr": 64.72264,
+        "readinessWorkoutOnly": 65.10106,
+        "readinessEverydayHr": 65.10106,
         "everydayCoverageMinutes": 65,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -2663,7 +2663,7 @@
             "rhrScore": 50.0,
             "durationScore": 96.32493,
             "architectureScore": 100.0,
-            "loadContribution": 85.09426
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 54.220215,
@@ -2694,8 +2694,8 @@
         "strainRatioEverydayHr": 1.5540949,
         "loadScoreWorkoutOnly": 85.09426,
         "loadScoreEverydayHr": 85.09426,
-        "readinessWorkoutOnly": 73.34187,
-        "readinessEverydayHr": 73.34187,
+        "readinessWorkoutOnly": 77.81359,
+        "readinessEverydayHr": 77.81359,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -2893,7 +2893,7 @@
             "rhrScore": 50.0,
             "durationScore": 93.12395,
             "architectureScore": 100.0,
-            "loadContribution": 94.8826
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 38.236076,
@@ -2924,8 +2924,8 @@
         "strainRatioEverydayHr": 1.444955,
         "loadScoreWorkoutOnly": 94.8826,
         "loadScoreEverydayHr": 94.8826,
-        "readinessWorkoutOnly": 68.301796,
-        "readinessEverydayHr": 68.301796,
+        "readinessWorkoutOnly": 69.83701,
+        "readinessEverydayHr": 69.83701,
         "everydayCoverageMinutes": 65,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -3120,7 +3120,7 @@
             "rhrScore": 50.0,
             "durationScore": 87.26009,
             "architectureScore": 100.0,
-            "loadContribution": 81.60728
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 48.666817,
@@ -3151,8 +3151,8 @@
         "strainRatioEverydayHr": 1.5851327,
         "loadScoreWorkoutOnly": 81.60728,
         "loadScoreEverydayHr": 81.60728,
-        "readinessWorkoutOnly": 68.57014,
-        "readinessEverydayHr": 68.57014,
+        "readinessWorkoutOnly": 74.08795,
+        "readinessEverydayHr": 74.08795,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -3347,7 +3347,7 @@
             "rhrScore": 50.0,
             "durationScore": 93.36816,
             "architectureScore": 100.0,
-            "loadContribution": 91.1385
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 65.948944,
@@ -3378,8 +3378,8 @@
         "strainRatioEverydayHr": 1.4926549,
         "loadScoreWorkoutOnly": 91.1385,
         "loadScoreEverydayHr": 91.1385,
-        "readinessWorkoutOnly": 80.37148,
-        "readinessEverydayHr": 80.37148,
+        "readinessWorkoutOnly": 83.02993,
+        "readinessEverydayHr": 83.02993,
         "everydayCoverageMinutes": 65,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -3575,7 +3575,7 @@
             "rhrScore": 50.0,
             "durationScore": 95.309235,
             "architectureScore": 100.0,
-            "loadContribution": 94.50699
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 72.607254,
@@ -3606,8 +3606,8 @@
         "strainRatioEverydayHr": 1.4503281,
         "loadScoreWorkoutOnly": 94.50699,
         "loadScoreEverydayHr": 94.50699,
-        "readinessWorkoutOnly": 84.77766,
-        "readinessEverydayHr": 84.77766,
+        "readinessWorkoutOnly": 86.42556,
+        "readinessEverydayHr": 86.42556,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -3801,7 +3801,7 @@
             "rhrScore": 50.0,
             "durationScore": 93.67844,
             "architectureScore": 100.0,
-            "loadContribution": 99.987335
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 62.866226,
@@ -3832,8 +3832,8 @@
         "strainRatioEverydayHr": 1.3071184,
         "loadScoreWorkoutOnly": 99.987335,
         "loadScoreEverydayHr": 99.987335,
-        "readinessWorkoutOnly": 81.59907,
-        "readinessEverydayHr": 81.59907,
+        "readinessWorkoutOnly": 81.60287,
+        "readinessEverydayHr": 81.60287,
         "everydayCoverageMinutes": 65,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -4708,7 +4708,7 @@
             "rhrScore": 33.333332,
             "durationScore": 95.12244,
             "architectureScore": 100.0,
-            "loadContribution": 99.14304
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 13.333333,
@@ -4739,8 +4739,8 @@
         "strainRatioEverydayHr": 1.3586735,
         "loadScoreWorkoutOnly": 99.14304,
         "loadScoreEverydayHr": 99.14304,
-        "readinessWorkoutOnly": 57.990944,
-        "readinessEverydayHr": 57.990944,
+        "readinessWorkoutOnly": 58.24803,
+        "readinessEverydayHr": 58.24803,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -5162,7 +5162,7 @@
             "rhrScore": 50.0,
             "durationScore": 94.39957,
             "architectureScore": 100.0,
-            "loadContribution": 96.8948
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 61.22529,
@@ -5193,8 +5193,8 @@
         "strainRatioEverydayHr": 1.4123287,
         "loadScoreWorkoutOnly": 96.8948,
         "loadScoreEverydayHr": 96.8948,
-        "readinessWorkoutOnly": 79.9784,
-        "readinessEverydayHr": 79.9784,
+        "readinessWorkoutOnly": 80.909966,
+        "readinessEverydayHr": 80.909966,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -5389,7 +5389,7 @@
             "rhrScore": 33.333332,
             "durationScore": 94.77433,
             "architectureScore": 100.0,
-            "loadContribution": 94.82357
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 23.18674,
@@ -5420,8 +5420,8 @@
         "strainRatioEverydayHr": 1.445811,
         "loadScoreWorkoutOnly": 94.82357,
         "loadScoreEverydayHr": 94.82357,
-        "readinessWorkoutOnly": 61.333694,
-        "readinessEverydayHr": 61.333694,
+        "readinessWorkoutOnly": 62.886627,
+        "readinessEverydayHr": 62.886627,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -6298,7 +6298,7 @@
             "rhrScore": 33.333332,
             "durationScore": 84.20228,
             "architectureScore": 100.0,
-            "loadContribution": 99.66047
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 49.8548,
@@ -6329,8 +6329,8 @@
         "strainRatioEverydayHr": 1.3368841,
         "loadScoreWorkoutOnly": 99.66047,
         "loadScoreEverydayHr": 99.66047,
-        "readinessWorkoutOnly": 74.18345,
-        "readinessEverydayHr": 74.18345,
+        "readinessWorkoutOnly": 74.28531,
+        "readinessEverydayHr": 74.28531,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -7251,7 +7251,7 @@
             "rhrScore": 33.333332,
             "durationScore": 95.96062,
             "architectureScore": 100.0,
-            "loadContribution": 97.18935
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 32.79186,
@@ -7282,8 +7282,8 @@
         "strainRatioEverydayHr": 1.4067879,
         "loadScoreWorkoutOnly": 97.18935,
         "loadScoreEverydayHr": 97.18935,
-        "readinessWorkoutOnly": 66.748215,
-        "readinessEverydayHr": 66.748215,
+        "readinessWorkoutOnly": 67.59141,
+        "readinessEverydayHr": 67.59141,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -7478,7 +7478,7 @@
             "rhrScore": 50.0,
             "durationScore": 94.084496,
             "architectureScore": 100.0,
-            "loadContribution": 90.80807
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 74.64766,
@@ -7509,8 +7509,8 @@
         "strainRatioEverydayHr": 1.4963894,
         "loadScoreWorkoutOnly": 90.80807,
         "loadScoreEverydayHr": 90.80807,
-        "readinessWorkoutOnly": 84.490204,
-        "readinessEverydayHr": 84.490204,
+        "readinessWorkoutOnly": 87.24778,
+        "readinessEverydayHr": 87.24778,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -7703,7 +7703,7 @@
             "rhrScore": 33.333332,
             "durationScore": 95.42735,
             "architectureScore": 100.0,
-            "loadContribution": 95.670586
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 56.91605,
@@ -7734,8 +7734,8 @@
         "strainRatioEverydayHr": 1.4330553,
         "loadScoreWorkoutOnly": 95.670586,
         "loadScoreEverydayHr": 95.670586,
-        "readinessWorkoutOnly": 77.687584,
-        "readinessEverydayHr": 77.687584,
+        "readinessWorkoutOnly": 78.98641,
+        "readinessEverydayHr": 78.98641,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -9293,7 +9293,7 @@
             "rhrScore": 66.66667,
             "durationScore": 96.66933,
             "architectureScore": 100.0,
-            "loadContribution": 98.438225
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 72.182495,
@@ -9324,8 +9324,8 @@
         "strainRatioEverydayHr": 1.3793497,
         "loadScoreWorkoutOnly": 98.438225,
         "loadScoreEverydayHr": 98.438225,
-        "readinessWorkoutOnly": 85.91848,
-        "readinessEverydayHr": 85.91848,
+        "readinessWorkoutOnly": 86.38701,
+        "readinessEverydayHr": 86.38701,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -9520,7 +9520,7 @@
             "rhrScore": 50.0,
             "durationScore": 95.54932,
             "architectureScore": 100.0,
-            "loadContribution": 76.54736
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 36.7892,
@@ -9551,8 +9551,8 @@
         "strainRatioEverydayHr": 1.6269621,
         "loadScoreWorkoutOnly": 76.54736,
         "loadScoreEverydayHr": 76.54736,
-        "readinessWorkoutOnly": 62.405,
-        "readinessEverydayHr": 62.405,
+        "readinessWorkoutOnly": 69.44079,
+        "readinessEverydayHr": 69.44079,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -9747,7 +9747,7 @@
             "rhrScore": 33.333332,
             "durationScore": 95.586365,
             "architectureScore": 100.0,
-            "loadContribution": 99.14231
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 45.37714,
@@ -9778,8 +9778,8 @@
         "strainRatioEverydayHr": 1.3586987,
         "loadScoreWorkoutOnly": 99.14231,
         "loadScoreEverydayHr": 99.14231,
-        "readinessWorkoutOnly": 73.2672,
-        "readinessEverydayHr": 73.2672,
+        "readinessWorkoutOnly": 73.524506,
+        "readinessEverydayHr": 73.524506,
         "everydayCoverageMinutes": 65,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -9973,7 +9973,7 @@
             "rhrScore": 50.0,
             "durationScore": 96.25921,
             "architectureScore": 100.0,
-            "loadContribution": 97.83976
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 65.406494,
@@ -10004,8 +10004,8 @@
         "strainRatioEverydayHr": 1.3934647,
         "loadScoreWorkoutOnly": 97.83976,
         "loadScoreEverydayHr": 97.83976,
-        "readinessWorkoutOnly": 82.47112,
-        "readinessEverydayHr": 82.47112,
+        "readinessWorkoutOnly": 83.119194,
+        "readinessEverydayHr": 83.119194,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -10200,7 +10200,7 @@
             "rhrScore": 50.0,
             "durationScore": 97.151634,
             "architectureScore": 100.0,
-            "loadContribution": 98.013596
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 57.02762,
@@ -10231,8 +10231,8 @@
         "strainRatioEverydayHr": 1.3895856,
         "loadScoreWorkoutOnly": 98.013596,
         "loadScoreEverydayHr": 98.013596,
-        "readinessWorkoutOnly": 78.65039,
-        "readinessEverydayHr": 78.65039,
+        "readinessWorkoutOnly": 79.246315,
+        "readinessEverydayHr": 79.246315,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -11109,7 +11109,7 @@
             "rhrScore": 50.0,
             "durationScore": 96.24141,
             "architectureScore": 100.0,
-            "loadContribution": 95.311066
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 51.47747,
@@ -11140,8 +11140,8 @@
         "strainRatioEverydayHr": 1.4385991,
         "loadScoreWorkoutOnly": 95.311066,
         "loadScoreEverydayHr": 95.311066,
-        "readinessWorkoutOnly": 75.09409,
-        "readinessEverydayHr": 75.09409,
+        "readinessWorkoutOnly": 76.50077,
+        "readinessEverydayHr": 76.50077,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -11336,7 +11336,7 @@
             "rhrScore": 50.0,
             "durationScore": 96.889595,
             "architectureScore": 100.0,
-            "loadContribution": 99.26805
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 20.0,
@@ -11367,8 +11367,8 @@
         "strainRatioEverydayHr": 1.3542082,
         "loadScoreWorkoutOnly": 99.26805,
         "loadScoreEverydayHr": 99.26805,
-        "readinessWorkoutOnly": 61.407173,
-        "readinessEverydayHr": 61.407173,
+        "readinessWorkoutOnly": 61.626755,
+        "readinessEverydayHr": 61.626755,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -11563,7 +11563,7 @@
             "rhrScore": 33.333332,
             "durationScore": 95.94808,
             "architectureScore": 100.0,
-            "loadContribution": 99.6648
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 50.988914,
@@ -11594,8 +11594,8 @@
         "strainRatioEverydayHr": 1.3366475,
         "loadScoreWorkoutOnly": 99.6648,
         "loadScoreEverydayHr": 99.6648,
-        "readinessWorkoutOnly": 76.13295,
-        "readinessEverydayHr": 76.13295,
+        "readinessWorkoutOnly": 76.233505,
+        "readinessEverydayHr": 76.233505,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -12696,7 +12696,7 @@
             "rhrScore": 50.0,
             "durationScore": 91.073944,
             "architectureScore": 100.0,
-            "loadContribution": 99.068474
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 66.111,
@@ -12727,8 +12727,8 @@
         "strainRatioEverydayHr": 1.3611847,
         "loadScoreWorkoutOnly": 99.068474,
         "loadScoreEverydayHr": 99.068474,
-        "readinessWorkoutOnly": 82.55214,
-        "readinessEverydayHr": 82.55214,
+        "readinessWorkoutOnly": 82.831604,
+        "readinessEverydayHr": 82.831604,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -12923,7 +12923,7 @@
             "rhrScore": 33.333332,
             "durationScore": 91.57496,
             "architectureScore": 100.0,
-            "loadContribution": 83.2943
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 22.514103,
@@ -12954,8 +12954,8 @@
         "strainRatioEverydayHr": 1.5703998,
         "loadScoreWorkoutOnly": 83.2943,
         "loadScoreEverydayHr": 83.2943,
-        "readinessWorkoutOnly": 57.171486,
-        "readinessEverydayHr": 57.171486,
+        "readinessWorkoutOnly": 62.183197,
+        "readinessEverydayHr": 62.183197,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -13149,7 +13149,7 @@
             "rhrScore": 33.333332,
             "durationScore": 96.64136,
             "architectureScore": 100.0,
-            "loadContribution": 86.10674
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 13.333333,
@@ -13180,8 +13180,8 @@
         "strainRatioEverydayHr": 1.5446078,
         "loadScoreWorkoutOnly": 86.10674,
         "loadScoreEverydayHr": 86.10674,
-        "readinessWorkoutOnly": 54.26232,
-        "readinessEverydayHr": 54.26232,
+        "readinessWorkoutOnly": 58.430298,
+        "readinessEverydayHr": 58.430298,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -13829,7 +13829,7 @@
             "rhrScore": 33.333332,
             "durationScore": 94.80967,
             "architectureScore": 100.0,
-            "loadContribution": 98.90048
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 44.712536,
@@ -13860,8 +13860,8 @@
         "strainRatioEverydayHr": 1.3665013,
         "loadScoreWorkoutOnly": 98.90048,
         "loadScoreEverydayHr": 98.90048,
-        "readinessWorkoutOnly": 72.78576,
-        "readinessEverydayHr": 72.78576,
+        "readinessWorkoutOnly": 73.115616,
+        "readinessEverydayHr": 73.115616,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -17468,7 +17468,7 @@
             "rhrScore": 50.0,
             "durationScore": 93.64125,
             "architectureScore": 100.0,
-            "loadContribution": 90.268135
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 63.062305,
@@ -17499,8 +17499,8 @@
         "strainRatioEverydayHr": 1.5023715,
         "loadScoreWorkoutOnly": 90.268135,
         "loadScoreEverydayHr": 90.268135,
-        "readinessWorkoutOnly": 78.77199,
-        "readinessEverydayHr": 78.77199,
+        "readinessWorkoutOnly": 81.69154,
+        "readinessEverydayHr": 81.69154,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -17697,7 +17697,7 @@
             "rhrScore": 33.333332,
             "durationScore": 93.41681,
             "architectureScore": 100.0,
-            "loadContribution": 95.33036
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 66.39574,
@@ -17728,8 +17728,8 @@
         "strainRatioEverydayHr": 1.4383066,
         "loadScoreWorkoutOnly": 95.33036,
         "loadScoreEverydayHr": 95.33036,
-        "readinessWorkoutOnly": 81.84711,
-        "readinessEverydayHr": 81.84711,
+        "readinessWorkoutOnly": 83.24799,
+        "readinessEverydayHr": 83.24799,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -17925,7 +17925,7 @@
             "rhrScore": 50.0,
             "durationScore": 90.64691,
             "architectureScore": 100.0,
-            "loadContribution": 99.27487
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 57.673355,
@@ -17956,8 +17956,8 @@
         "strainRatioEverydayHr": 1.3539543,
         "loadScoreWorkoutOnly": 99.27487,
         "loadScoreEverydayHr": 99.27487,
-        "readinessWorkoutOnly": 78.55494,
-        "readinessEverydayHr": 78.55494,
+        "readinessWorkoutOnly": 78.77248,
+        "readinessEverydayHr": 78.77248,
         "everydayCoverageMinutes": 65,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -18832,7 +18832,7 @@
             "rhrScore": 50.0,
             "durationScore": 92.00115,
             "architectureScore": 100.0,
-            "loadContribution": 98.12805
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 48.817513,
@@ -18863,8 +18863,8 @@
         "strainRatioEverydayHr": 1.3869411,
         "loadScoreWorkoutOnly": 98.12805,
         "loadScoreEverydayHr": 98.12805,
-        "readinessWorkoutOnly": 74.16688,
-        "readinessEverydayHr": 74.16688,
+        "readinessWorkoutOnly": 74.72846,
+        "readinessEverydayHr": 74.72846,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -20196,7 +20196,7 @@
             "rhrScore": 33.333332,
             "durationScore": 90.40514,
             "architectureScore": 100.0,
-            "loadContribution": 93.9453
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 32.225037,
@@ -20227,8 +20227,8 @@
         "strainRatioEverydayHr": 1.4580601,
         "loadScoreWorkoutOnly": 93.9453,
         "loadScoreEverydayHr": 93.9453,
-        "readinessWorkoutOnly": 64.839096,
-        "readinessEverydayHr": 64.839096,
+        "readinessWorkoutOnly": 66.65551,
+        "readinessEverydayHr": 66.65551,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -20423,7 +20423,7 @@
             "rhrScore": 33.333332,
             "durationScore": 96.459785,
             "architectureScore": 100.0,
-            "loadContribution": 95.993546
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 48.07599,
@@ -20454,8 +20454,8 @@
         "strainRatioEverydayHr": 1.4278893,
         "loadScoreWorkoutOnly": 95.993546,
         "loadScoreEverydayHr": 95.993546,
-        "readinessWorkoutOnly": 73.709335,
-        "readinessEverydayHr": 73.709335,
+        "readinessWorkoutOnly": 74.91127,
+        "readinessEverydayHr": 74.91127,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -21103,7 +21103,7 @@
             "rhrScore": 50.0,
             "durationScore": 94.9669,
             "architectureScore": 100.0,
-            "loadContribution": 96.08621
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 59.56607,
@@ -21134,8 +21134,8 @@
         "strainRatioEverydayHr": 1.4263715,
         "loadScoreWorkoutOnly": 96.08621,
         "loadScoreEverydayHr": 96.08621,
-        "readinessWorkoutOnly": 79.01578,
-        "readinessEverydayHr": 79.01578,
+        "readinessWorkoutOnly": 80.18992,
+        "readinessEverydayHr": 80.18992,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -22012,7 +22012,7 @@
             "rhrScore": 50.0,
             "durationScore": 98.04549,
             "architectureScore": 100.0,
-            "loadContribution": 99.90139
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 67.233795,
@@ -22043,8 +22043,8 @@
         "strainRatioEverydayHr": 1.3198652,
         "loadScoreWorkoutOnly": 99.90139,
         "loadScoreEverydayHr": 99.90139,
-        "readinessWorkoutOnly": 84.17193,
-        "readinessEverydayHr": 84.17193,
+        "readinessWorkoutOnly": 84.201515,
+        "readinessEverydayHr": 84.201515,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -22239,7 +22239,7 @@
             "rhrScore": 66.66667,
             "durationScore": 94.1952,
             "architectureScore": 100.0,
-            "loadContribution": 98.93666
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 37.389397,
@@ -22270,8 +22270,8 @@
         "strainRatioEverydayHr": 1.3653922,
         "loadScoreWorkoutOnly": 98.93666,
         "loadScoreEverydayHr": 98.93666,
-        "readinessWorkoutOnly": 69.244385,
-        "readinessEverydayHr": 69.244385,
+        "readinessWorkoutOnly": 69.56339,
+        "readinessEverydayHr": 69.56339,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -22466,7 +22466,7 @@
             "rhrScore": 33.333332,
             "durationScore": 98.38436,
             "architectureScore": 100.0,
-            "loadContribution": 95.90216
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 43.957615,
@@ -22497,8 +22497,8 @@
         "strainRatioEverydayHr": 1.4293703,
         "loadScoreWorkoutOnly": 95.90216,
         "loadScoreEverydayHr": 95.90216,
-        "readinessWorkoutOnly": 71.956635,
-        "readinessEverydayHr": 71.956635,
+        "readinessWorkoutOnly": 73.18599,
+        "readinessEverydayHr": 73.18599,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -22693,7 +22693,7 @@
             "rhrScore": 50.0,
             "durationScore": 92.16906,
             "architectureScore": 100.0,
-            "loadContribution": 97.200615
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 35.25372,
@@ -22724,8 +22724,8 @@
         "strainRatioEverydayHr": 1.4065704,
         "loadScoreWorkoutOnly": 97.200615,
         "loadScoreEverydayHr": 97.200615,
-        "readinessWorkoutOnly": 67.46599,
-        "readinessEverydayHr": 67.46599,
+        "readinessWorkoutOnly": 68.30581,
+        "readinessEverydayHr": 68.30581,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -24506,7 +24506,7 @@
             "rhrScore": 50.0,
             "durationScore": 94.72567,
             "architectureScore": 100.0,
-            "loadContribution": 96.98638
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 36.30253,
@@ -24537,8 +24537,8 @@
         "strainRatioEverydayHr": 1.4106338,
         "loadScoreWorkoutOnly": 96.98638,
         "loadScoreEverydayHr": 96.98638,
-        "readinessWorkoutOnly": 68.2067,
-        "readinessEverydayHr": 68.2067,
+        "readinessWorkoutOnly": 69.11079,
+        "readinessEverydayHr": 69.11079,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -24731,7 +24731,7 @@
             "rhrScore": 50.0,
             "durationScore": 94.85578,
             "architectureScore": 100.0,
-            "loadContribution": 99.102005
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 62.211067,
@@ -24762,8 +24762,8 @@
         "strainRatioEverydayHr": 1.3600684,
         "loadScoreWorkoutOnly": 99.102005,
         "loadScoreEverydayHr": 99.102005,
-        "readinessWorkoutOnly": 81.16356,
-        "readinessEverydayHr": 81.16356,
+        "readinessWorkoutOnly": 81.43295,
+        "readinessEverydayHr": 81.43295,
         "everydayCoverageMinutes": 65,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -25868,7 +25868,7 @@
             "rhrScore": 50.0,
             "durationScore": 93.59737,
             "architectureScore": 100.0,
-            "loadContribution": 99.99985
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 70.51065,
@@ -25899,8 +25899,8 @@
         "strainRatioEverydayHr": 1.3007818,
         "loadScoreWorkoutOnly": 99.99985,
         "loadScoreEverydayHr": 99.99985,
-        "readinessWorkoutOnly": 85.2242,
-        "readinessEverydayHr": 85.2242,
+        "readinessWorkoutOnly": 85.22424,
+        "readinessEverydayHr": 85.22424,
         "everydayCoverageMinutes": 65,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -26095,7 +26095,7 @@
             "rhrScore": 50.0,
             "durationScore": 94.76462,
             "architectureScore": 100.0,
-            "loadContribution": 83.36641
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 21.837633,
@@ -26126,8 +26126,8 @@
         "strainRatioEverydayHr": 1.5697589,
         "loadScoreWorkoutOnly": 83.36641,
         "loadScoreEverydayHr": 83.36641,
-        "readinessWorkoutOnly": 57.254555,
-        "readinessEverydayHr": 57.254555,
+        "readinessWorkoutOnly": 62.244637,
+        "readinessEverydayHr": 62.244637,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -27002,7 +27002,7 @@
             "rhrScore": 33.333332,
             "durationScore": 90.34773,
             "architectureScore": 100.0,
-            "loadContribution": 99.8007
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 41.977135,
@@ -27033,8 +27033,8 @@
         "strainRatioEverydayHr": 1.3282492,
         "loadScoreWorkoutOnly": 99.8007,
         "loadScoreEverydayHr": 99.8007,
-        "readinessWorkoutOnly": 71.22108,
-        "readinessEverydayHr": 71.22108,
+        "readinessWorkoutOnly": 71.28087,
+        "readinessEverydayHr": 71.28087,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -27229,7 +27229,7 @@
             "rhrScore": 50.0,
             "durationScore": 88.872215,
             "architectureScore": 100.0,
-            "loadContribution": 95.052185
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 74.32448,
@@ -27260,8 +27260,8 @@
         "strainRatioEverydayHr": 1.4424698,
         "loadScoreWorkoutOnly": 95.052185,
         "loadScoreEverydayHr": 95.052185,
-        "readinessWorkoutOnly": 84.98445,
-        "readinessEverydayHr": 84.98445,
+        "readinessWorkoutOnly": 86.468796,
+        "readinessEverydayHr": 86.468796,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -27456,7 +27456,7 @@
             "rhrScore": 50.0,
             "durationScore": 86.21938,
             "architectureScore": 100.0,
-            "loadContribution": 99.482796
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 72.176025,
@@ -27487,8 +27487,8 @@
         "strainRatioEverydayHr": 1.3455434,
         "loadScoreWorkoutOnly": 99.482796,
         "loadScoreEverydayHr": 99.482796,
-        "readinessWorkoutOnly": 84.97478,
-        "readinessEverydayHr": 84.97478,
+        "readinessWorkoutOnly": 85.129944,
+        "readinessEverydayHr": 85.129944,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -27683,7 +27683,7 @@
             "rhrScore": 50.0,
             "durationScore": 92.218025,
             "architectureScore": 100.0,
-            "loadContribution": 96.056076
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 67.19847,
@@ -27714,8 +27714,8 @@
         "strainRatioEverydayHr": 1.4268669,
         "loadScoreWorkoutOnly": 96.056076,
         "loadScoreEverydayHr": 96.056076,
-        "readinessWorkoutOnly": 82.30226,
-        "readinessEverydayHr": 82.30226,
+        "readinessWorkoutOnly": 83.48544,
+        "readinessEverydayHr": 83.48544,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -28137,7 +28137,7 @@
             "rhrScore": 50.0,
             "durationScore": 96.065765,
             "architectureScore": 100.0,
-            "loadContribution": 99.93509
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 49.422707,
@@ -28168,8 +28168,8 @@
         "strainRatioEverydayHr": 1.3161159,
         "loadScoreWorkoutOnly": 99.93509,
         "loadScoreEverydayHr": 99.93509,
-        "readinessWorkoutOnly": 75.48421,
-        "readinessEverydayHr": 75.48421,
+        "readinessWorkoutOnly": 75.50368,
+        "readinessEverydayHr": 75.50368,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -28591,7 +28591,7 @@
             "rhrScore": 50.0,
             "durationScore": 96.89742,
             "architectureScore": 100.0,
-            "loadContribution": 99.62513
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 24.34827,
@@ -28622,8 +28622,8 @@
         "strainRatioEverydayHr": 1.3387594,
         "loadScoreWorkoutOnly": 99.62513,
         "loadScoreEverydayHr": 99.62513,
-        "readinessWorkoutOnly": 63.580658,
-        "readinessEverydayHr": 63.580658,
+        "readinessWorkoutOnly": 63.693123,
+        "readinessEverydayHr": 63.693123,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -29952,7 +29952,7 @@
             "rhrScore": 50.0,
             "durationScore": 95.06685,
             "architectureScore": 100.0,
-            "loadContribution": 95.63704
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 45.55086,
@@ -29983,8 +29983,8 @@
         "strainRatioEverydayHr": 1.4335814,
         "loadScoreWorkoutOnly": 95.63704,
         "loadScoreEverydayHr": 95.63704,
-        "readinessWorkoutOnly": 72.235794,
-        "readinessEverydayHr": 72.235794,
+        "readinessWorkoutOnly": 73.544685,
+        "readinessEverydayHr": 73.544685,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -30179,7 +30179,7 @@
             "rhrScore": 50.0,
             "durationScore": 93.10375,
             "architectureScore": 100.0,
-            "loadContribution": 99.271065
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 51.310776,
@@ -30210,8 +30210,8 @@
         "strainRatioEverydayHr": 1.3540963,
         "loadScoreWorkoutOnly": 99.271065,
         "loadScoreEverydayHr": 99.271065,
-        "readinessWorkoutOnly": 75.82639,
-        "readinessEverydayHr": 75.82639,
+        "readinessWorkoutOnly": 76.045074,
+        "readinessEverydayHr": 76.045074,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -30407,7 +30407,7 @@
             "rhrScore": 50.0,
             "durationScore": 86.959656,
             "architectureScore": 100.0,
-            "loadContribution": 99.609085
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 56.211407,
@@ -30438,8 +30438,8 @@
         "strainRatioEverydayHr": 1.3395818,
         "loadScoreWorkoutOnly": 99.609085,
         "loadScoreEverydayHr": 99.609085,
-        "readinessWorkoutOnly": 77.51831,
-        "readinessEverydayHr": 77.51831,
+        "readinessWorkoutOnly": 77.63558,
+        "readinessEverydayHr": 77.63558,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -30634,7 +30634,7 @@
             "rhrScore": 33.333332,
             "durationScore": 94.05652,
             "architectureScore": 100.0,
-            "loadContribution": 93.32204
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 30.966007,
@@ -30665,8 +30665,8 @@
         "strainRatioEverydayHr": 1.4662695,
         "loadScoreWorkoutOnly": 93.32204,
         "loadScoreEverydayHr": 93.32204,
-        "readinessWorkoutOnly": 64.49225,
-        "readinessEverydayHr": 64.49225,
+        "readinessWorkoutOnly": 66.49564,
+        "readinessEverydayHr": 66.49564,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -30861,7 +30861,7 @@
             "rhrScore": 33.333332,
             "durationScore": 97.30444,
             "architectureScore": 100.0,
-            "loadContribution": 99.36068
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 52.782593,
@@ -30892,8 +30892,8 @@
         "strainRatioEverydayHr": 1.3506505,
         "loadScoreWorkoutOnly": 99.36068,
         "loadScoreEverydayHr": 99.36068,
-        "readinessWorkoutOnly": 77.05647,
-        "readinessEverydayHr": 77.05647,
+        "readinessWorkoutOnly": 77.24827,
+        "readinessEverydayHr": 77.24827,
         "everydayCoverageMinutes": 65,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -31770,7 +31770,7 @@
             "rhrScore": 33.333332,
             "durationScore": 96.50825,
             "architectureScore": 100.0,
-            "loadContribution": 98.43802
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 30.953756,
@@ -31801,8 +31801,8 @@
         "strainRatioEverydayHr": 1.3793551,
         "loadScoreWorkoutOnly": 98.43802,
         "loadScoreEverydayHr": 98.43802,
-        "readinessWorkoutOnly": 66.31543,
-        "readinessEverydayHr": 66.31543,
+        "readinessWorkoutOnly": 66.78403,
+        "readinessEverydayHr": 66.78403,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -32224,7 +32224,7 @@
             "rhrScore": 50.0,
             "durationScore": 95.654236,
             "architectureScore": 100.0,
-            "loadContribution": 99.99906
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 27.809095,
@@ -32255,8 +32255,8 @@
         "strainRatioEverydayHr": 1.3019403,
         "loadScoreWorkoutOnly": 99.99906,
         "loadScoreEverydayHr": 99.99906,
-        "readinessWorkoutOnly": 65.187546,
-        "readinessEverydayHr": 65.187546,
+        "readinessWorkoutOnly": 65.18783,
+        "readinessEverydayHr": 65.18783,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -32451,7 +32451,7 @@
             "rhrScore": 33.333332,
             "durationScore": 95.47432,
             "architectureScore": 100.0,
-            "loadContribution": 99.61449
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 66.53513,
@@ -32482,8 +32482,8 @@
         "strainRatioEverydayHr": 1.3393071,
         "loadScoreWorkoutOnly": 99.61449,
         "loadScoreEverydayHr": 99.61449,
-        "readinessWorkoutOnly": 83.44546,
-        "readinessEverydayHr": 83.44546,
+        "readinessWorkoutOnly": 83.56111,
+        "readinessEverydayHr": 83.56111,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -32906,7 +32906,7 @@
             "rhrScore": 50.0,
             "durationScore": 94.77655,
             "architectureScore": 100.0,
-            "loadContribution": 99.72533
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 28.01192,
@@ -32937,8 +32937,8 @@
         "strainRatioEverydayHr": 1.333169,
         "loadScoreWorkoutOnly": 99.72533,
         "loadScoreEverydayHr": 99.72533,
-        "readinessWorkoutOnly": 65.09645,
-        "readinessEverydayHr": 65.09645,
+        "readinessWorkoutOnly": 65.178856,
+        "readinessEverydayHr": 65.178856,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -34499,7 +34499,7 @@
             "rhrScore": 33.333332,
             "durationScore": 97.91984,
             "architectureScore": 100.0,
-            "loadContribution": 96.171745
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 62.01132,
@@ -34530,8 +34530,8 @@
         "strainRatioEverydayHr": 1.4249552,
         "loadScoreWorkoutOnly": 96.171745,
         "loadScoreEverydayHr": 96.171745,
-        "readinessWorkoutOnly": 80.55728,
-        "readinessEverydayHr": 80.55728,
+        "readinessWorkoutOnly": 81.70576,
+        "readinessEverydayHr": 81.70576,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -34726,7 +34726,7 @@
             "rhrScore": 50.0,
             "durationScore": 96.07347,
             "architectureScore": 100.0,
-            "loadContribution": 98.65385
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 20.0,
@@ -34757,8 +34757,8 @@
         "strainRatioEverydayHr": 1.3736286,
         "loadScoreWorkoutOnly": 98.65385,
         "loadScoreEverydayHr": 98.65385,
-        "readinessWorkoutOnly": 61.124973,
-        "readinessEverydayHr": 61.124973,
+        "readinessWorkoutOnly": 61.52882,
+        "readinessEverydayHr": 61.52882,
         "everydayCoverageMinutes": 65,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -35182,7 +35182,7 @@
             "rhrScore": 50.0,
             "durationScore": 89.85585,
             "architectureScore": 100.0,
-            "loadContribution": 98.01455
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 73.40256,
@@ -35213,8 +35213,8 @@
         "strainRatioEverydayHr": 1.3895639,
         "loadScoreWorkoutOnly": 98.01455,
         "loadScoreEverydayHr": 98.01455,
-        "readinessWorkoutOnly": 85.55328,
-        "readinessEverydayHr": 85.55328,
+        "readinessWorkoutOnly": 86.14892,
+        "readinessEverydayHr": 86.14892,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -35636,7 +35636,7 @@
             "rhrScore": 50.0,
             "durationScore": 96.32887,
             "architectureScore": 100.0,
-            "loadContribution": 98.7036
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 56.592216,
@@ -35667,8 +35667,8 @@
         "strainRatioEverydayHr": 1.3722461,
         "loadScoreWorkoutOnly": 98.7036,
         "loadScoreEverydayHr": 98.7036,
-        "readinessWorkoutOnly": 78.55185,
-        "readinessEverydayHr": 78.55185,
+        "readinessWorkoutOnly": 78.94077,
+        "readinessEverydayHr": 78.94077,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -35865,7 +35865,7 @@
             "rhrScore": 50.0,
             "durationScore": 95.59682,
             "architectureScore": 100.0,
-            "loadContribution": 98.325066
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 71.14737,
@@ -35896,8 +35896,8 @@
         "strainRatioEverydayHr": 1.3821977,
         "loadScoreWorkoutOnly": 98.325066,
         "loadScoreEverydayHr": 98.325066,
-        "readinessWorkoutOnly": 85.264145,
-        "readinessEverydayHr": 85.264145,
+        "readinessWorkoutOnly": 85.766624,
+        "readinessEverydayHr": 85.766624,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -36321,7 +36321,7 @@
             "rhrScore": 50.0,
             "durationScore": 93.158966,
             "architectureScore": 100.0,
-            "loadContribution": 99.96189
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 46.654354,
@@ -36352,8 +36352,8 @@
         "strainRatioEverydayHr": 1.3123466,
         "loadScoreWorkoutOnly": 99.96189,
         "loadScoreEverydayHr": 99.96189,
-        "readinessWorkoutOnly": 73.82847,
-        "readinessEverydayHr": 73.82847,
+        "readinessWorkoutOnly": 73.8399,
+        "readinessEverydayHr": 73.8399,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -36550,7 +36550,7 @@
             "rhrScore": 33.333332,
             "durationScore": 97.910484,
             "architectureScore": 100.0,
-            "loadContribution": 98.700424
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 41.716537,
@@ -36581,8 +36581,8 @@
         "strainRatioEverydayHr": 1.3723351,
         "loadScoreWorkoutOnly": 98.700424,
         "loadScoreEverydayHr": 98.700424,
-        "readinessWorkoutOnly": 71.67474,
-        "readinessEverydayHr": 71.67474,
+        "readinessWorkoutOnly": 72.06461,
+        "readinessEverydayHr": 72.06461,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -36776,7 +36776,7 @@
             "rhrScore": 33.333332,
             "durationScore": 92.81772,
             "architectureScore": 100.0,
-            "loadContribution": 97.99754
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 66.78856,
@@ -36807,8 +36807,8 @@
         "strainRatioEverydayHr": 1.3899506,
         "loadScoreWorkoutOnly": 97.99754,
         "loadScoreEverydayHr": 97.99754,
-        "readinessWorkoutOnly": 82.761955,
-        "readinessEverydayHr": 82.761955,
+        "readinessWorkoutOnly": 83.36269,
+        "readinessEverydayHr": 83.36269,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -37004,7 +37004,7 @@
             "rhrScore": 50.0,
             "durationScore": 92.327324,
             "architectureScore": 100.0,
-            "loadContribution": 97.61117
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 37.46929,
@@ -37035,8 +37035,8 @@
         "strainRatioEverydayHr": 1.3983427,
         "loadScoreWorkoutOnly": 97.61117,
         "loadScoreEverydayHr": 97.61117,
-        "readinessWorkoutOnly": 68.66055,
-        "readinessEverydayHr": 68.66055,
+        "readinessWorkoutOnly": 69.3772,
+        "readinessEverydayHr": 69.3772,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -38143,7 +38143,7 @@
             "rhrScore": 50.0,
             "durationScore": 97.27899,
             "architectureScore": 100.0,
-            "loadContribution": 98.60142
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 34.454838,
@@ -38174,8 +38174,8 @@
         "strainRatioEverydayHr": 1.3750587,
         "loadScoreWorkoutOnly": 98.60142,
         "loadScoreEverydayHr": 98.60142,
-        "readinessWorkoutOnly": 68.11996,
-        "readinessEverydayHr": 68.11996,
+        "readinessWorkoutOnly": 68.53953,
+        "readinessEverydayHr": 68.53953,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -38369,7 +38369,7 @@
             "rhrScore": 50.0,
             "durationScore": 94.26082,
             "architectureScore": 100.0,
-            "loadContribution": 99.51842
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 68.04295,
@@ -38400,8 +38400,8 @@
         "strainRatioEverydayHr": 1.3439429,
         "loadScoreWorkoutOnly": 99.51842,
         "loadScoreEverydayHr": 99.51842,
-        "readinessWorkoutOnly": 83.98723,
-        "readinessEverydayHr": 83.98723,
+        "readinessWorkoutOnly": 84.13171,
+        "readinessEverydayHr": 84.13171,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -39506,7 +39506,7 @@
             "rhrScore": 50.0,
             "durationScore": 95.76204,
             "architectureScore": 100.0,
-            "loadContribution": 98.02275
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 39.930683,
@@ -39537,8 +39537,8 @@
         "strainRatioEverydayHr": 1.3893769,
         "loadScoreWorkoutOnly": 98.02275,
         "loadScoreEverydayHr": 98.02275,
-        "readinessWorkoutOnly": 70.36535,
-        "readinessEverydayHr": 70.36535,
+        "readinessWorkoutOnly": 70.95853,
+        "readinessEverydayHr": 70.95853,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -39734,7 +39734,7 @@
             "rhrScore": 50.0,
             "durationScore": 96.69716,
             "architectureScore": 100.0,
-            "loadContribution": 96.46695
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 33.368027,
@@ -39765,8 +39765,8 @@
         "strainRatioEverydayHr": 1.4199495,
         "loadScoreWorkoutOnly": 96.46695,
         "loadScoreEverydayHr": 96.46695,
-        "readinessWorkoutOnly": 66.89356,
-        "readinessEverydayHr": 66.89356,
+        "readinessWorkoutOnly": 67.953476,
+        "readinessEverydayHr": 67.953476,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -40190,7 +40190,7 @@
             "rhrScore": 33.333332,
             "durationScore": 97.10763,
             "architectureScore": 100.0,
-            "loadContribution": 99.391304
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 56.82279,
@@ -40221,8 +40221,8 @@
         "strainRatioEverydayHr": 1.3494186,
         "loadScoreWorkoutOnly": 99.391304,
         "loadScoreEverydayHr": 99.391304,
-        "readinessWorkoutOnly": 78.961136,
-        "readinessEverydayHr": 78.961136,
+        "readinessWorkoutOnly": 79.143745,
+        "readinessEverydayHr": 79.143745,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -40645,7 +40645,7 @@
             "rhrScore": 66.66667,
             "durationScore": 94.57513,
             "architectureScore": 100.0,
-            "loadContribution": 99.22216
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 28.663847,
@@ -40676,8 +40676,8 @@
         "strainRatioEverydayHr": 1.3558885,
         "loadScoreWorkoutOnly": 99.22216,
         "loadScoreEverydayHr": 99.22216,
-        "readinessWorkoutOnly": 65.230995,
-        "readinessEverydayHr": 65.230995,
+        "readinessWorkoutOnly": 65.46435,
+        "readinessEverydayHr": 65.46435,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -40874,7 +40874,7 @@
             "rhrScore": 50.0,
             "durationScore": 94.7217,
             "architectureScore": 100.0,
-            "loadContribution": 99.446045
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 33.933704,
@@ -40905,8 +40905,8 @@
         "strainRatioEverydayHr": 1.3471377,
         "loadScoreWorkoutOnly": 99.446045,
         "loadScoreEverydayHr": 99.446045,
-        "readinessWorkoutOnly": 67.81893,
-        "readinessEverydayHr": 67.81893,
+        "readinessWorkoutOnly": 67.985115,
+        "readinessEverydayHr": 67.985115,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -41330,7 +41330,7 @@
             "rhrScore": 50.0,
             "durationScore": 90.24611,
             "architectureScore": 100.0,
-            "loadContribution": 98.79861
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 35.07148,
@@ -41361,8 +41361,8 @@
         "strainRatioEverydayHr": 1.3695318,
         "loadScoreWorkoutOnly": 98.79861,
         "loadScoreEverydayHr": 98.79861,
-        "readinessWorkoutOnly": 67.62807,
-        "readinessEverydayHr": 67.62807,
+        "readinessWorkoutOnly": 67.98849,
+        "readinessEverydayHr": 67.98849,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -42466,7 +42466,7 @@
             "rhrScore": 50.0,
             "durationScore": 96.29286,
             "architectureScore": 100.0,
-            "loadContribution": 99.65557
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 58.048153,
@@ -42497,8 +42497,8 @@
         "strainRatioEverydayHr": 1.3371497,
         "loadScoreWorkoutOnly": 99.65557,
         "loadScoreEverydayHr": 99.65557,
-        "readinessWorkoutOnly": 79.52469,
-        "readinessEverydayHr": 79.52469,
+        "readinessWorkoutOnly": 79.62802,
+        "readinessEverydayHr": 79.62802,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -44056,7 +44056,7 @@
             "rhrScore": 50.0,
             "durationScore": 94.50656,
             "architectureScore": 100.0,
-            "loadContribution": 98.833885
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 56.463978,
@@ -44087,8 +44087,8 @@
         "strainRatioEverydayHr": 1.3684973,
         "loadScoreWorkoutOnly": 98.833885,
         "loadScoreEverydayHr": 98.833885,
-        "readinessWorkoutOnly": 78.31135,
-        "readinessEverydayHr": 78.31135,
+        "readinessWorkoutOnly": 78.66118,
+        "readinessEverydayHr": 78.66118,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -44738,7 +44738,7 @@
             "rhrScore": 50.0,
             "durationScore": 95.39301,
             "architectureScore": 100.0,
-            "loadContribution": 95.94911
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 36.383358,
@@ -44769,8 +44769,8 @@
         "strainRatioEverydayHr": 1.4286113,
         "loadScoreWorkoutOnly": 95.94911,
         "loadScoreEverydayHr": 95.94911,
-        "readinessWorkoutOnly": 68.01399,
-        "readinessEverydayHr": 68.01399,
+        "readinessWorkoutOnly": 69.22926,
+        "readinessEverydayHr": 69.22926,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -44965,7 +44965,7 @@
             "rhrScore": 50.0,
             "durationScore": 95.64758,
             "architectureScore": 100.0,
-            "loadContribution": 99.1499
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 32.253067,
@@ -44996,8 +44996,8 @@
         "strainRatioEverydayHr": 1.3584373,
         "loadScoreWorkoutOnly": 99.1499,
         "loadScoreEverydayHr": 99.1499,
-        "readinessWorkoutOnly": 67.04289,
-        "readinessEverydayHr": 67.04289,
+        "readinessWorkoutOnly": 67.29792,
+        "readinessEverydayHr": 67.29792,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -46559,7 +46559,7 @@
             "rhrScore": 50.0,
             "durationScore": 95.7366,
             "architectureScore": 100.0,
-            "loadContribution": 99.43306
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 43.217285,
@@ -46590,8 +46590,8 @@
         "strainRatioEverydayHr": 1.3476887,
         "loadScoreWorkoutOnly": 99.43306,
         "loadScoreEverydayHr": 99.43306,
-        "readinessWorkoutOnly": 72.34653,
-        "readinessEverydayHr": 72.34653,
+        "readinessWorkoutOnly": 72.51661,
+        "readinessEverydayHr": 72.51661,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -46786,7 +46786,7 @@
             "rhrScore": 50.0,
             "durationScore": 88.2079,
             "architectureScore": 100.0,
-            "loadContribution": 99.11222
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 58.517593,
@@ -46817,8 +46817,8 @@
         "strainRatioEverydayHr": 1.3597242,
         "loadScoreWorkoutOnly": 99.11222,
         "loadScoreEverydayHr": 99.11222,
-        "readinessWorkoutOnly": 78.61447,
-        "readinessEverydayHr": 78.61447,
+        "readinessWorkoutOnly": 78.880806,
+        "readinessEverydayHr": 78.880806,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -47013,7 +47013,7 @@
             "rhrScore": 50.0,
             "durationScore": 98.32615,
             "architectureScore": 100.0,
-            "loadContribution": 96.847755
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 36.337368,
@@ -47044,8 +47044,8 @@
         "strainRatioEverydayHr": 1.41319,
         "loadScoreWorkoutOnly": 96.847755,
         "loadScoreEverydayHr": 96.847755,
-        "readinessWorkoutOnly": 68.613716,
-        "readinessEverydayHr": 68.613716,
+        "readinessWorkoutOnly": 69.559395,
+        "readinessEverydayHr": 69.559395,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -48148,7 +48148,7 @@
             "rhrScore": 33.333332,
             "durationScore": 92.57677,
             "architectureScore": 100.0,
-            "loadContribution": 97.38179
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 64.54712,
@@ -48179,8 +48179,8 @@
         "strainRatioEverydayHr": 1.4030164,
         "loadScoreWorkoutOnly": 97.38179,
         "loadScoreEverydayHr": 97.38179,
-        "readinessWorkoutOnly": 81.483635,
-        "readinessEverydayHr": 81.483635,
+        "readinessWorkoutOnly": 82.2691,
+        "readinessEverydayHr": 82.2691,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -48602,7 +48602,7 @@
             "rhrScore": 33.333332,
             "durationScore": 92.268135,
             "architectureScore": 100.0,
-            "loadContribution": 99.66777
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 27.238441,
@@ -48633,8 +48633,8 @@
         "strainRatioEverydayHr": 1.3364848,
         "loadScoreWorkoutOnly": 99.66777,
         "loadScoreEverydayHr": 99.66777,
-        "readinessWorkoutOnly": 64.41077,
-        "readinessEverydayHr": 64.41077,
+        "readinessWorkoutOnly": 64.51044,
+        "readinessEverydayHr": 64.51044,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -49510,7 +49510,7 @@
             "rhrScore": 50.0,
             "durationScore": 91.75223,
             "architectureScore": 100.0,
-            "loadContribution": 99.94981
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 29.632565,
@@ -49541,8 +49541,8 @@
         "strainRatioEverydayHr": 1.3141712,
         "loadScoreWorkoutOnly": 99.94981,
         "loadScoreEverydayHr": 99.94981,
-        "readinessWorkoutOnly": 65.57068,
-        "readinessEverydayHr": 65.57068,
+        "readinessWorkoutOnly": 65.58574,
+        "readinessEverydayHr": 65.58574,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -49964,7 +49964,7 @@
             "rhrScore": 50.0,
             "durationScore": 95.66826,
             "architectureScore": 100.0,
-            "loadContribution": 99.98512
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 27.975819,
@@ -49995,8 +49995,8 @@
         "strainRatioEverydayHr": 1.3077142,
         "loadScoreWorkoutOnly": 99.98512,
         "loadScoreEverydayHr": 99.98512,
-        "readinessWorkoutOnly": 65.264244,
-        "readinessEverydayHr": 65.264244,
+        "readinessWorkoutOnly": 65.26871,
+        "readinessEverydayHr": 65.26871,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -50192,7 +50192,7 @@
             "rhrScore": 33.333332,
             "durationScore": 86.40143,
             "architectureScore": 100.0,
-            "loadContribution": 98.066765
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 45.02564,
@@ -50223,8 +50223,8 @@
         "strainRatioEverydayHr": 1.3883666,
         "loadScoreWorkoutOnly": 98.066765,
         "loadScoreEverydayHr": 98.066765,
-        "readinessWorkoutOnly": 71.675385,
-        "readinessEverydayHr": 71.675385,
+        "readinessWorkoutOnly": 72.255356,
+        "readinessEverydayHr": 72.255356,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -51783,7 +51783,7 @@
             "rhrScore": 33.333332,
             "durationScore": 93.60606,
             "architectureScore": 100.0,
-            "loadContribution": 98.365875
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 48.11683,
@@ -51814,8 +51814,8 @@
         "strainRatioEverydayHr": 1.3811818,
         "loadScoreWorkoutOnly": 98.365875,
         "loadScoreEverydayHr": 98.365875,
-        "readinessWorkoutOnly": 74.09799,
-        "readinessEverydayHr": 74.09799,
+        "readinessWorkoutOnly": 74.58823,
+        "readinessEverydayHr": 74.58823,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -52691,7 +52691,7 @@
             "rhrScore": 50.0,
             "durationScore": 92.71121,
             "architectureScore": 100.0,
-            "loadContribution": 97.69976
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 55.223995,
@@ -52722,8 +52722,8 @@
         "strainRatioEverydayHr": 1.3964802,
         "loadScoreWorkoutOnly": 97.69976,
         "loadScoreEverydayHr": 97.69976,
-        "readinessWorkoutOnly": 77.16667,
-        "readinessEverydayHr": 77.16667,
+        "readinessWorkoutOnly": 77.85674,
+        "readinessEverydayHr": 77.85674,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -53145,7 +53145,7 @@
             "rhrScore": 50.0,
             "durationScore": 92.11081,
             "architectureScore": 100.0,
-            "loadContribution": 98.86523
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 46.197258,
@@ -53176,8 +53176,8 @@
         "strainRatioEverydayHr": 1.3675649,
         "loadScoreWorkoutOnly": 98.86523,
         "loadScoreEverydayHr": 98.86523,
-        "readinessWorkoutOnly": 73.15656,
-        "readinessEverydayHr": 73.15656,
+        "readinessWorkoutOnly": 73.496994,
+        "readinessEverydayHr": 73.496994,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -53372,7 +53372,7 @@
             "rhrScore": 33.333332,
             "durationScore": 97.78861,
             "architectureScore": 100.0,
-            "loadContribution": 92.20798
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 59.737587,
@@ -53403,8 +53403,8 @@
         "strainRatioEverydayHr": 1.4801372,
         "loadScoreWorkoutOnly": 92.20798,
         "loadScoreEverydayHr": 92.20798,
-        "readinessWorkoutOnly": 78.272385,
-        "readinessEverydayHr": 78.272385,
+        "readinessWorkoutOnly": 80.60999,
+        "readinessEverydayHr": 80.60999,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -53826,7 +53826,7 @@
             "rhrScore": 50.0,
             "durationScore": 90.62032,
             "architectureScore": 100.0,
-            "loadContribution": 99.22395
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 36.19543,
@@ -53857,8 +53857,8 @@
         "strainRatioEverydayHr": 1.3558238,
         "loadScoreWorkoutOnly": 99.22395,
         "loadScoreEverydayHr": 99.22395,
-        "readinessWorkoutOnly": 68.33446,
-        "readinessEverydayHr": 68.33446,
+        "readinessWorkoutOnly": 68.56727,
+        "readinessEverydayHr": 68.56727,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -54053,7 +54053,7 @@
             "rhrScore": 33.333332,
             "durationScore": 93.904175,
             "architectureScore": 100.0,
-            "loadContribution": 97.01302
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 51.386086,
@@ -54084,8 +54084,8 @@
         "strainRatioEverydayHr": 1.4101362,
         "loadScoreWorkoutOnly": 97.01302,
         "loadScoreEverydayHr": 97.01302,
-        "readinessWorkoutOnly": 75.28081,
-        "readinessEverydayHr": 75.28081,
+        "readinessWorkoutOnly": 76.176895,
+        "readinessEverydayHr": 76.176895,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,
@@ -54280,7 +54280,7 @@
             "rhrScore": 50.0,
             "durationScore": 95.139565,
             "architectureScore": 100.0,
-            "loadContribution": 96.54249
+            "loadContribution": 100.0
         },
         "isCalibrating": false,
         "sRest": 66.57933,
@@ -54311,8 +54311,8 @@
         "strainRatioEverydayHr": 1.4186372,
         "loadScoreWorkoutOnly": 96.54249,
         "loadScoreEverydayHr": 96.54249,
-        "readinessWorkoutOnly": 82.50468,
-        "readinessEverydayHr": 82.50468,
+        "readinessWorkoutOnly": 83.54193,
+        "readinessEverydayHr": 83.54193,
         "everydayCoverageMinutes": 64,
         "everydayLoadConfidence": "LOW",
         "supplementalSleepDurationMinutes": 0,

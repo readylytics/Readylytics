@@ -90,9 +90,9 @@
     <string name="tooltip_ras">Your 7-day rolling Readylytics Activity Score (RAS).\nBased on how often and how
         hard you challenge your heart.\n\n• 100+: Optimal\n• 75-99: Neutral\n• 50-74: Warning\n•
         &lt; 50: Poor</string>
-    <string name="tooltip_readiness">Preparation for stress based on recent load &amp;
-        recovery.\n\n• 85–100: Peak\n• 60–84: Maintain\n• 30–59: Caution\n• &lt; 30: High Fatigue</string>
-    <string name="tooltip_training_readiness">Keeps legacy Readiness unchanged while blending your active Strain / Training Load source with acute recovery from workout-only Residual Fatigue. When fatigue is unavailable, Training Readiness equals Readiness.\n\n• 85–100: Peak\n• 60–84: Maintain\n• 30–59: Caution\n• &lt; 30: High Fatigue</string>
+    <string name="tooltip_readiness">Preparation for stress based on recovery and your
+        training load as of waking. Today\'s training counts from tomorrow.\n\n• 85–100: Peak\n• 60–84: Maintain\n• 30–59: Caution\n• &lt; 30: High Fatigue</string>
+    <string name="tooltip_training_readiness">Keeps legacy Readiness unchanged while blending your active Strain / Training Load source with acute recovery from workout-only Residual Fatigue. Unlike Readiness, it follows today\'s training load.\n\n• 85–100: Peak\n• 60–84: Maintain\n• 30–59: Caution\n• &lt; 30: High Fatigue</string>
     <string name="tooltip_strain_ratio">The ACWR (Acute:Chronic Workload Ratio). Compares recent
         training load to your baseline.\n\n• &lt;0.5: Poor\n• 0.5–&lt;0.8: Warning\n• 0.8–1.3: Optimal\n• &gt;1.3–1.5: Neutral\n• &gt;1.5–2.0:
         Warning\n• &gt;2.0: Poor</string>

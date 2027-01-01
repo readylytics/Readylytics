@@ -131,6 +131,8 @@ A daily 0–100 composite number summarising three signals:
 
 **Readiness = 0.4 × Restoration (sRest) + 0.3 × Sleep Score + 0.3 × Load Score**
 
+**Fixed for the day.** The Load Score inside Readiness is your training load as it stood when you woke up, so today's training does not change today's Readiness; it counts from tomorrow. The Load Score and Strain Ratio cards keep updating, and Training Readiness still reacts to today's training. A nap or late-arriving sleep data can still change Readiness.
+
 Each component is described in its own section above. Restoration carries the largest single weight (0.4), so your overnight recovery markers are the biggest lever on Readiness — but a significant load spike or poor sleep will also pull the score down.
 
 The Load Score (one of the three components) itself is based on your training load ratio:
@@ -177,9 +179,9 @@ Training Readiness is an optional, default-hidden Dashboard score. It keeps lega
 - **S default = 100; range 75..175; UI step 5.** Increasing S raises Acute Load Recovery for the same Residual Fatigue, so fatigue has less downward influence.
 - **w default = 0.90; range 0.80..1.00; UI step 0.01 / 1%.** Increasing w gives Load Score more influence and Acute Load Recovery less influence.
 
-At w = 1, Training Readiness equals the stored Readiness exactly, and Training Load Readiness preserves the source-matched Load Score.
+At w = 1, Training Load Readiness preserves the source-matched Load Score, so Training Readiness equals Readiness until today's load moves the Load Score.
 
-When Residual Fatigue is unavailable, Acute Load Recovery is unavailable, Training Load Readiness equals Load Score, and Training Readiness equals Readiness.
+When Residual Fatigue is unavailable, Acute Load Recovery is unavailable, Training Load Readiness equals Load Score, and Training Readiness equals Readiness until today's load moves the Load Score.
 
 Training Readiness uses the active Strain / Training Load source for its Load Score branch. Residual Fatigue remains workout-only and never includes everyday heart-rate load.
 
