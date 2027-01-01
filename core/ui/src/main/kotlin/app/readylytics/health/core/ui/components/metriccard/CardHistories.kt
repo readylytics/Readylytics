@@ -5,18 +5,21 @@ import app.readylytics.health.core.model.domain.model.DailySeries
 
 /**
  * How one metric is charted: the smallest value range a chart height stands for, in the metric's
- * stored unit, and where its bars start.
+ * stored unit, where its bars start and what a full bar stands for.
  */
 private data class ChartSpec(
     val minimumSpan: Float,
     val scale: HistoryScale,
+    val fullScale: Float = 0f,
 )
 
 private fun totals(minimumSpan: Float) = ChartSpec(minimumSpan, HistoryScale.FROM_ZERO)
 
 private fun measurement(minimumSpan: Float) = ChartSpec(minimumSpan, HistoryScale.DATA_RANGE)
 
-private val SCORE = totals(20f)
+// Fixed bar tops, whatever the other days reached: a score of 75 out of 100 fills three quarters.
+private val SCORE = ChartSpec(minimumSpan = 20f, scale = HistoryScale.FROM_ZERO, fullScale = 100f)
+private val RAS = SCORE.copy(fullScale = 125f)
 private val HEART_RATE = measurement(6f)
 
 private val CHART_SPECS: Map<CardId, ChartSpec> =
@@ -24,7 +27,7 @@ private val CHART_SPECS: Map<CardId, ChartSpec> =
         CardId.SLEEP_SCORE to SCORE,
         CardId.READINESS to SCORE,
         CardId.TRAINING_READINESS to SCORE,
-        CardId.RAS_DAILY to SCORE,
+        CardId.RAS_DAILY to RAS,
         CardId.STEPS to totals(2000f),
         CardId.SLEEP_DURATION to totals(120f),
         CardId.STRAIN_RATIO to totals(0.4f),
@@ -50,5 +53,6 @@ fun Map<CardId, DailySeries>.toCardHistories(): Map<CardId, UniversalMetricHisto
             minimumSpan = spec.minimumSpan,
             scale = spec.scale,
             endDate = series.endDate,
+            fullScale = spec.fullScale,
         )
     }

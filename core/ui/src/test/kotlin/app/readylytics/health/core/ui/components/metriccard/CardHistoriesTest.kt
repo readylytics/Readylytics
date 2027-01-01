@@ -31,6 +31,22 @@ class CardHistoriesTest {
     }
 
     @Test
+    fun `scores and RAS have a fixed full scale`() {
+        val expected =
+            mapOf(
+                CardId.SLEEP_SCORE to 100f,
+                CardId.READINESS to 100f,
+                CardId.TRAINING_READINESS to 100f,
+                CardId.RAS_DAILY to 125f,
+                CardId.STEPS to 0f,
+            )
+
+        val histories = expected.keys.associateWith { series }.toCardHistories()
+
+        assertEquals(expected, histories.mapValues { it.value.fullScale })
+    }
+
+    @Test
     fun `the series is carried over unchanged`() {
         val history = mapOf(CardId.HRV to series).toCardHistories().getValue(CardId.HRV)
 
