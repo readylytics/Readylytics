@@ -144,6 +144,7 @@ internal fun SleepHrTopCard(
                 samples = uiState.sleepHrSamples,
                 modifier = Modifier.fillMaxWidth(),
                 resolution = uiState.sleepHrResolution,
+                sleepingHr = uiState.latestMetrics?.sleepingHeartRateRounded,
             )
         }
     }

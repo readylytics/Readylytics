@@ -34,6 +34,7 @@ internal data class SleepHrChartStyle(
     val pointRingColor: Color,
     val axisLineColor: Color,
     val trendColor: Color,
+    val sleepingHrColor: Color,
     val textMeasurer: TextMeasurer,
     val labelStyle: TextStyle,
     val axisTitleStyle: TextStyle,
@@ -50,6 +51,7 @@ internal fun rememberSleepHrChartStyle(timeFormatter: DateTimeFormatter): SleepH
         pointRingColor = MaterialTheme.colorScheme.cardContainer,
         axisLineColor = MaterialTheme.colorScheme.outlineVariant,
         trendColor = MaterialTheme.colorScheme.primary,
+        sleepingHrColor = MaterialTheme.colorScheme.tertiary,
         textMeasurer = rememberTextMeasurer(),
         labelStyle = MaterialTheme.typography.labelSmall.copy(color = axisTextColor),
         axisTitleStyle = MaterialTheme.typography.labelMedium.copy(color = axisTextColor),
@@ -130,6 +132,7 @@ internal class SleepHrChartState(
     val interaction: SleepHrInteractionState,
     val style: SleepHrChartStyle,
     val resolution: HeartRateResolution,
+    val sleepingHr: Int?,
 )
 
 internal data class SleepHrAccessibility(
