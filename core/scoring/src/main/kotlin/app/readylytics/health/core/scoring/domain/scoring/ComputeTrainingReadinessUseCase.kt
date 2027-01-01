@@ -13,8 +13,9 @@ data class TrainingReadinessProjection(
 )
 
 /**
- * Combines residual fatigue with the existing readiness calculation without changing legacy score
- * semantics when fatigue is unavailable or the load-balance weight is fully legacy.
+ * Combines residual fatigue with the existing readiness calculation. Unlike Readiness, which is fixed
+ * at waking, this score reads the live load score, so it is always recalculated from its components
+ * and never copied from the stored Readiness.
  */
 @Singleton
 class ComputeTrainingReadinessUseCase
@@ -26,7 +27,7 @@ class ComputeTrainingReadinessUseCase
             restoration: Float?,
             sleepScore: Float?,
             loadScore: Float?,
-            legacyReadiness: Float?,
+            hasReadiness: Boolean,
             residualFatigue: Float?,
             recoveryFlags: Set<RecoveryFlag>,
             config: TrainingReadinessConfig,
@@ -44,9 +45,7 @@ class ComputeTrainingReadinessUseCase
                 }
             val trainingReadiness =
                 when {
-                    legacyReadiness == null -> null
-                    config.loadBalanceWeight == 1f -> legacyReadiness
-                    acuteLoadRecovery == null -> legacyReadiness
+                    !hasReadiness -> null
                     restoration == null || sleepScore == null || trainingLoadReadiness == null -> null
                     else ->
                         scoringCalculator.computeReadinessScore(

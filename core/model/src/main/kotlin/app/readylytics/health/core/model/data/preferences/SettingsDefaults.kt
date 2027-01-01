@@ -44,7 +44,9 @@ object SettingsDefaults {
     // sleep) is stored separately as sleeping HR and still drives restoration and recovery flags.
     // v10: no score changes. Workout recommendation rule version 2 (Readiness input, MODERATE tier,
     // stricter HARDER) invalidates every stored snapshot, so retained history is reassembled.
-    const val CURRENT_SCORING_VERSION = 10
+    // v11: Readiness reads the training load as it stood on waking, so a day's own workouts no longer
+    // move it. Training Readiness keeps reading the live load.
+    const val CURRENT_SCORING_VERSION = 11
     const val CORE_MERGE_GAP_MINUTES = 180
     const val MIN_CORE_MERGE_GAP_MINUTES = 30
     const val MAX_CORE_MERGE_GAP_MINUTES = 240

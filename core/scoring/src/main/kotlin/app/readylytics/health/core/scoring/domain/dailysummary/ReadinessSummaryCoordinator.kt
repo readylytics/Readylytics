@@ -158,18 +158,20 @@ class ReadinessSummaryCoordinator
             base: ReadinessBaseInputs,
             context: CalibratedScoringContext,
         ): DailySummary {
-            val loadSeries =
-                loadSeriesResolver.resolve(
-                    LoadSeriesRequest(
-                        targetDate = context.targetDate,
-                        zoneId = context.zoneId,
-                        nextDayMidnightMs = context.nextDayMidnightMs,
-                        dailyTrimp = context.dailyTrimpRaw,
-                        everydayTrimp = context.trimpEverydayHr,
-                        trimpContext = context.trimpContext,
-                    ),
+            val loadRequest =
+                LoadSeriesRequest(
+                    targetDate = context.targetDate,
+                    zoneId = context.zoneId,
+                    nextDayMidnightMs = context.nextDayMidnightMs,
+                    dailyTrimp = context.dailyTrimpRaw,
+                    everydayTrimp = context.trimpEverydayHr,
+                    trimpContext = context.trimpContext,
                 )
-            val withLoadSummary = base.baseSummary.withLoad(loadSeries)
+            val withLoadSummary = base.baseSummary.withLoad(loadSeriesResolver.resolve(loadRequest))
+            // Readiness is fixed for the day: it reads the load as it stood on waking, so today's
+            // training only reaches it tomorrow. The stored load fields above stay live.
+            val wakeLoadSeries =
+                loadSeriesResolver.resolve(loadRequest.copy(dailyTrimp = 0f, everydayTrimp = 0f))
 
             val computedHrvBaseline = baselineComputer.computeHrvBaselineBetween(
                 fromMs = context.targetDate.atStartOfDay(context.zoneId).toInstant().toEpochMilli(),
@@ -181,7 +183,7 @@ class ReadinessSummaryCoordinator
                 nightCache = context.nightCache,
             )
             val withHrvAndSleep =
-                assembleHrvAndSleepMetrics(base, context, withLoadSummary, loadSeries, computedHrvBaseline)
+                assembleHrvAndSleepMetrics(base, context, withLoadSummary, wakeLoadSeries, computedHrvBaseline)
 
             val finalBaselines = resolveDailyBaselinesUseCase.resolveFinalBaselines(
                 initialBaselines = context.initialBaselines,
@@ -221,7 +223,7 @@ class ReadinessSummaryCoordinator
             base: ReadinessBaseInputs,
             context: CalibratedScoringContext,
             withLoadSummary: DailySummary,
-            loadSeries: BuildLoadSeriesUseCase.LoadSeriesResult,
+            wakeLoadSeries: BuildLoadSeriesUseCase.LoadSeriesResult,
             computedHrvBaseline: Int?,
         ): DailySummary {
             val withHrvBaseline = withLoadSummary.copy(hrvBaseline = computedHrvBaseline)
@@ -234,8 +236,8 @@ class ReadinessSummaryCoordinator
                         targetDate = context.targetDate,
                         prefs = context.prefs,
                         summary = withHrvBaseline,
-                        loadScore = loadSeries.loadScore,
-                        loadScoreEverydayHr = loadSeries.loadScoreEverydayHr,
+                        loadScore = wakeLoadSeries.loadScore,
+                        loadScoreEverydayHr = wakeLoadSeries.loadScoreEverydayHr,
                         zoneId = context.zoneId,
                         sleepingHrBaselineValue = context.initialBaselines.sleepingHrBaselineValue,
                         dayEndMs = context.nextDayMidnightMs,

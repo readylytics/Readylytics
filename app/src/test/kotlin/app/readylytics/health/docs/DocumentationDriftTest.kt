@@ -155,7 +155,7 @@ class DocumentationDriftTest {
                     "TrainingLoadReadiness, recoveryFlags)",
                 "S default = 100; range 75..175; UI step 5",
                 "w default = 0.90; range 0.80..1.00; UI step 0.01 / 1%",
-                "At w = 1, Training Readiness equals the stored Readiness exactly",
+                "At w = 1, Training Load Readiness preserves the source-matched Load Score",
                 "When Residual Fatigue is unavailable, Acute Load Recovery is unavailable, " +
                     "Training Load Readiness equals Load Score, and Training Readiness equals Readiness",
                 "The AI Advisor still uses Readiness, not Training Readiness",

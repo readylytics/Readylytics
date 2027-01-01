@@ -1,5 +1,6 @@
 package app.readylytics.health.core.database.data.repository
 
+import app.readylytics.health.core.model.domain.scoring.ScoringConstants
 import app.readylytics.health.core.database.testutil.nightHeartRateCalculatorsForTest
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -377,10 +378,24 @@ class ResidualFatigueScoringIntegrityTest {
                 assertNull(summary.acuteLoadRecovery)
                 assertEquals(summary.loadScoreWorkoutOnly, summary.trainingLoadReadinessWorkoutOnly)
                 assertEquals(summary.loadScoreEverydayHr, summary.trainingLoadReadinessEverydayHr)
-                assertEquals(summary.readinessWorkoutOnly, summary.trainingReadinessWorkoutOnly)
-                assertEquals(summary.readinessEverydayHr, summary.trainingReadinessEverydayHr)
+                // Without fatigue, Training Readiness differs from Readiness only by using the live load.
+                assertEquals(
+                    summary.liveReadiness(summary.loadScoreWorkoutOnly),
+                    summary.trainingReadinessWorkoutOnly!!,
+                    0.001f,
+                )
+                assertEquals(
+                    summary.liveReadiness(summary.loadScoreEverydayHr),
+                    summary.trainingReadinessEverydayHr!!,
+                    0.001f,
+                )
             }
         }
+
+    private fun DailySummaryEntity.liveReadiness(loadScore: Float?): Float =
+        ScoringConstants.Readiness.WEIGHT_RESTORATION * sRest!! +
+            ScoringConstants.Readiness.WEIGHT_SLEEP * sleepScore!! +
+            ScoringConstants.Readiness.WEIGHT_LOAD * loadScore!!
 
     @Test
     fun `everyday source changes only corresponding load branch while fatigue stays identical`() =
