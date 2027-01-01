@@ -54,7 +54,7 @@ private fun rangeStartZdt(
 internal fun residualFatigueMaxX(
     points: List<FatigueCurvePoint>,
     range: FatigueCurveRange,
-    zoneId: ZoneId = ZoneId.systemDefault(),
+    zoneId: ZoneId,
 ): Double {
     val startZdt = rangeStartZdt(points, zoneId) ?: return range.days * TOTAL_MINUTES_IN_DAY
     val endZdt = startZdt.toLocalDate().plusDays(range.days.toLong()).atStartOfDay(zoneId)
@@ -64,7 +64,7 @@ internal fun residualFatigueMaxX(
 internal fun residualFatigueAxisTicks(
     points: List<FatigueCurvePoint>,
     range: FatigueCurveRange,
-    zoneId: ZoneId = ZoneId.systemDefault(),
+    zoneId: ZoneId,
 ): ResidualFatigueAxisTicks {
     val startZdt = rangeStartZdt(points, zoneId) ?: return fallbackAxisTicks(range, zoneId)
     val startDate = startZdt.toLocalDate()

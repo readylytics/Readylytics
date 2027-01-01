@@ -20,6 +20,7 @@ import app.readylytics.health.core.ui.common.TimeRange
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricHistory
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 
 @Immutable
 data class SleepUiState(
@@ -39,7 +40,7 @@ data class SleepUiState(
     val trendActualDurationPoints: List<DailyDataPoint> = emptyList(),
     val trendDays: List<SleepTrendDay> = emptyList(),
     val trendRangeStartMs: Long = 0,
-    val trendScoringZoneId: ZoneId = ZoneId.systemDefault(),
+    val trendScoringZoneId: ZoneId = ZoneOffset.UTC,
     val trendStartOffsetSummary: PeriodAverageSummary? = null,
     val trendDurationSpanSummary: PeriodAverageSummary? = null,
     val trendActualDurationSummary: PeriodAverageSummary? = null,

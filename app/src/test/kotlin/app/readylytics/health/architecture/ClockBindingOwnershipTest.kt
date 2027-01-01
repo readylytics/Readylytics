@@ -14,7 +14,7 @@ class ClockBindingOwnershipTest {
         val util = File(appMain, "di/UtilModule.kt").readText()
         val dataStore = File(appMain, "di/DataStoreModule.kt").readText()
 
-        assertTrue("UtilModule must provide Clock", util.contains("fun provideClock(): Clock"))
+        assertTrue("UtilModule must provide Clock", util.contains("fun provideClock(clock: ScoringZoneClock): Clock"))
         assertFalse("DataStoreModule must not mention Clock", dataStore.contains("Clock"))
     }
 

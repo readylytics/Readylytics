@@ -30,6 +30,7 @@ import app.readylytics.health.core.ui.common.padBucketsToRange
 import app.readylytics.health.core.ui.components.metriccard.UniversalMetricHistory
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -72,7 +73,7 @@ data class WorkoutsUiState(
     val strainRatioPeriodSummary: PeriodAverageSummary? = null,
     val residualFatigueCurve: List<FatigueCurvePoint> = emptyList(),
     val selectedFatigueRange: FatigueCurveRange = FatigueCurveRange.ONE_DAY,
-    val zoneId: ZoneId = ZoneId.systemDefault(),
+    val zoneId: ZoneId = ZoneOffset.UTC,
     val cardHistories: Map<CardId, UniversalMetricHistory> = emptyMap(),
     val cardConfigurations: List<CardConfiguration> = emptyList(),
     val isManagingCards: Boolean = false,

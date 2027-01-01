@@ -327,6 +327,10 @@ message UserPreferencesProto {
     // and cannot tell 0 from unset.
     optional int32 resting_hr_window_before_minutes = 101;
     optional int32 resting_hr_window_after_minutes = 102;
+
+    // Set while the stored days are moved to another scoring zone, and cleared together with the
+    // write of scoring_zone_id. Still set at startup means the change has to be completed.
+    string pending_scoring_zone_id = 103;
 }
 
 enum TrimpMethodProto {

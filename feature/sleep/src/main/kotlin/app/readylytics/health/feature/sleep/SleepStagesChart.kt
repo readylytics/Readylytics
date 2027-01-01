@@ -33,6 +33,7 @@ import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.model.SleepStageType
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
 import app.readylytics.health.core.model.domain.repository.SleepStageData
+import app.readylytics.health.core.ui.common.LocalScoringZone
 import app.readylytics.health.core.ui.components.DataPointTooltip
 import app.readylytics.health.core.ui.components.detectLongPressSelection
 import java.time.ZoneId
@@ -55,7 +56,8 @@ fun SleepStagesChart(
         return
     }
 
-    val night = remember(session, stageTimeline) { SleepStagesNight.of(session, stageTimeline) }
+    val zoneId = LocalScoringZone.current
+    val night = remember(session, stageTimeline, zoneId) { SleepStagesNight.of(session, stageTimeline, zoneId) }
     val selectedSegment = remember { mutableStateOf<SelectedSegmentState?>(null) }
     LaunchedEffect(session) { selectedSegment.value = null }
 
@@ -82,6 +84,7 @@ private data class SleepStagesNight(
         fun of(
             session: SleepSessionData,
             stageTimeline: List<SleepStageData>,
+            zoneId: ZoneId,
         ) = SleepStagesNight(
             session = session,
             mergedTimeline = mergeConsecutiveStages(stageTimeline.sortedBy { it.startTime }),
@@ -89,7 +92,7 @@ private data class SleepStagesNight(
                 stageTimeline
                     .groupBy { it.stageType }
                     .mapValues { (_, stages) -> stages.sumOf { it.durationMinutes } },
-            labelTimestamps = getLabelTimestamps(session.startTime, session.endTime),
+            labelTimestamps = getLabelTimestamps(session.startTime, session.endTime, zoneId),
         )
     }
 }
@@ -100,9 +103,10 @@ private fun SleepStagesTimeline(
     selection: MutableState<SelectedSegmentState?>,
     modifier: Modifier = Modifier,
 ) {
+    val zoneId = LocalScoringZone.current
     val timeFormatter =
-        remember {
-            DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault())
+        remember(zoneId) {
+            DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(zoneId)
         }
     val selectedSegment = selection.value
     val stageName = selectedSegment?.let { stageDisplayName(it.stage.stageType) }

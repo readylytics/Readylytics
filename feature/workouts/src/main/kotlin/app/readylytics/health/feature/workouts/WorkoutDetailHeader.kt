@@ -11,8 +11,8 @@ import app.readylytics.health.core.model.domain.repository.WorkoutData
 import app.readylytics.health.core.model.domain.scoring.WorkoutHrQuality
 import app.readylytics.health.core.model.domain.workouts.detail.ExerciseTypeMapper
 import app.readylytics.health.core.ui.common.DateFormatUtils
+import app.readylytics.health.core.ui.common.LocalScoringZone
 import java.time.Instant
-import java.time.ZoneId
 
 @Composable
 fun WorkoutDetailHeader(
@@ -21,10 +21,11 @@ fun WorkoutDetailHeader(
 ) {
     val exerciseType = remember(workout.exerciseType) { ExerciseTypeMapper.fromRaw(workout.exerciseType) }
 
+    val zone = LocalScoringZone.current
     val (start, end, date) =
-        remember(workout.startTime, workout.endTime) {
-            val startInstant = Instant.ofEpochMilli(workout.startTime).atZone(ZoneId.systemDefault())
-            val endInstant = Instant.ofEpochMilli(workout.endTime).atZone(ZoneId.systemDefault())
+        remember(workout.startTime, workout.endTime, zone) {
+            val startInstant = Instant.ofEpochMilli(workout.startTime).atZone(zone)
+            val endInstant = Instant.ofEpochMilli(workout.endTime).atZone(zone)
             Triple(
                 startInstant.format(DateFormatUtils.getWorkoutTimeFormatter()),
                 endInstant.format(DateFormatUtils.getWorkoutTimeFormatter()),

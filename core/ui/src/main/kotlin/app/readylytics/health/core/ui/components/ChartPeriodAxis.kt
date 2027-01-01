@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import app.readylytics.health.core.ui.common.ChartUtils
 import app.readylytics.health.core.ui.common.DailyDataPoint
+import app.readylytics.health.core.ui.common.LocalScoringZone
 import app.readylytics.health.core.ui.common.TrendGranularity
 import app.readylytics.health.core.ui.common.periodLabelFor
 import app.readylytics.health.core.ui.common.rememberPeriodOrdinalLabel
@@ -53,7 +54,7 @@ fun rememberPeriodLabels(
     points: List<DailyDataPoint>,
     rangeStartMs: Long,
     granularity: TrendGranularity,
-    zoneId: ZoneId = ZoneId.systemDefault(),
+    zoneId: ZoneId = LocalScoringZone.current,
 ): List<String> {
     val ordinalLabel = rememberPeriodOrdinalLabel(granularity)
     return remember(points, rangeStartMs, granularity, zoneId, ordinalLabel) {
@@ -72,7 +73,7 @@ fun rememberPeriodAxisFormatter(
     periodLabels: List<String>,
     rangeStartMs: Long,
     granularity: TrendGranularity,
-    zoneId: ZoneId = ZoneId.systemDefault(),
+    zoneId: ZoneId = LocalScoringZone.current,
 ): CartesianValueFormatter =
     if (granularity == TrendGranularity.DAILY) {
         ChartDefaults.rememberPeriodFormatter(rangeStartMs, granularity, zoneId)
@@ -91,7 +92,7 @@ fun rememberPeriodDateAxis(
     rangeStartMs: Long,
     granularity: TrendGranularity,
     xAxisRangeDays: Int,
-    zoneId: ZoneId = ZoneId.systemDefault(),
+    zoneId: ZoneId = LocalScoringZone.current,
 ): HorizontalAxis<Axis.Position.Horizontal.Bottom> {
     val pointOffsets =
         remember(remappedPoints, granularity) {
@@ -109,6 +110,7 @@ fun rememberPeriodDateAxis(
                 rangeDays = xAxisRangeDays,
                 granularity = granularity,
                 rangeStartMs = rangeStartMs,
+                zoneId = zoneId,
                 explicitPointOffsets = pointOffsets,
             ),
         guideline = ChartDefaults.guidelineComponent(),

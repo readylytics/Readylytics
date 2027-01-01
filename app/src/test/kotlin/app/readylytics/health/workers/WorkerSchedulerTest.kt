@@ -353,6 +353,17 @@ class WorkerSchedulerTest {
             assertEquals(ExistingWorkPolicy.KEEP, policyWith(RecalcTrigger.PERIODIC_SYNC_ESCALATION, waiting))
         }
 
+    @Test
+    fun `a zone change resyncs again after a full resync that is still running`() =
+        runTest {
+            val running = workInfo(WorkInfo.State.RUNNING, fullResync = true, attempts = 1)
+            val waiting = workInfo(WorkInfo.State.ENQUEUED, fullResync = true, attempts = 1)
+            val trigger = RecalcTrigger.SCORING_ZONE_CHANGE
+
+            assertEquals(ExistingWorkPolicy.APPEND_OR_REPLACE, policyWith(trigger, running))
+            assertEquals(ExistingWorkPolicy.REPLACE, policyWith(trigger, waiting))
+        }
+
     private val fullResyncTriggers =
         listOf(
             RecalcTrigger.USER_RESYNC,

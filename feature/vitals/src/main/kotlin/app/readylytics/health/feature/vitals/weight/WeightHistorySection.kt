@@ -15,13 +15,13 @@ import app.readylytics.health.core.model.domain.model.BmiCategory
 import app.readylytics.health.core.model.domain.model.BmiStatus
 import app.readylytics.health.core.model.domain.model.MetricStatus
 import app.readylytics.health.core.model.domain.model.toMetricStatus
+import app.readylytics.health.core.ui.common.LocalScoringZone
 import app.readylytics.health.core.ui.common.WeightHistoryItem
 import app.readylytics.health.core.ui.components.HistoryCardLayout
 import app.readylytics.health.core.ui.components.PaginationControls
 import app.readylytics.health.core.ui.components.SectionHeader
 import app.readylytics.health.feature.vitals.R
 import java.time.Instant
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import app.readylytics.health.core.ui.R as CoreUiR
@@ -61,12 +61,13 @@ fun WeightHistoryCard(
     item: WeightHistoryItem,
     modifier: Modifier = Modifier,
 ) {
+    val zone = LocalScoringZone.current
     val dateStr =
-        remember(item.timestampMs) {
+        remember(item.timestampMs, zone) {
             val fmt = DateTimeFormatter.ofPattern("dd.MM", Locale.getDefault())
             Instant
                 .ofEpochMilli(item.timestampMs)
-                .atZone(ZoneId.systemDefault())
+                .atZone(zone)
                 .toLocalDate()
                 .format(fmt)
         }

@@ -22,7 +22,7 @@ enum class TimeRange(
 
     fun fromMs(
         baseDate: LocalDate,
-        zoneId: ZoneId = ZoneId.systemDefault(),
+        zoneId: ZoneId,
     ): Long =
         baseDate
             .minusDays(days.toLong() - 1)

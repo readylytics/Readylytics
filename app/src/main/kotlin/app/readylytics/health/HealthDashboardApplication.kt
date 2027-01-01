@@ -18,6 +18,7 @@ import app.readylytics.health.core.model.domain.preferences.UserPreferencesReade
 import app.readylytics.health.core.model.domain.repository.WorkoutTrimpBackfillStatus
 import app.readylytics.health.core.model.domain.sync.DirtyRangeStore
 import app.readylytics.health.core.model.domain.sync.HealthMutationCoordinator
+import app.readylytics.health.core.model.domain.sync.ScoringZoneChanger
 import app.readylytics.health.core.model.domain.util.DomainLogSink
 import app.readylytics.health.core.model.domain.util.DomainLogger
 import app.readylytics.health.core.model.domain.util.LogContext
@@ -47,6 +48,9 @@ class HealthDashboardApplication :
     Application(),
     LifecycleEventObserver,
     Configuration.Provider {
+    @Inject
+    lateinit var scoringZoneChanger: Lazy<ScoringZoneChanger>
+
     @Inject
     lateinit var userPreferencesReader: Lazy<UserPreferencesReader>
 
@@ -152,19 +156,27 @@ class HealthDashboardApplication :
         appScope.launch {
             startupCoordinator.observe(databaseMigrationController.state)
         }
+        launchWhenDatabaseReady("Interrupted time zone change") { scoringZoneChanger.get().finishInterruptedChange() }
+        // Does nothing outside the "benchmark" build type.
+        launchWhenDatabaseReady("Benchmark data seeding") {
+            BenchmarkDataSeeder.seedIfNeeded(this)
+            logD(BENCHMARK_SEED_LOG_TAG) { "Benchmark data seeding completed" }
+        }
+    }
+
+    /** Runs [block] once the database is open; earlier, it would race the migration. */
+    private fun launchWhenDatabaseReady(
+        name: String,
+        block: suspend () -> Unit,
+    ) {
         appScope.launch {
-            // Wait for the same DB-migration readiness gate the startup coordinator above
-            // observes -- seeding before the DB is ready would race the migration and
-            // silently no-op (BenchmarkDataSeeder no-ops outside the "benchmark" build type
-            // anyway, but on that build type this ordering matters).
             databaseMigrationController.state.first { it.readiness == DatabaseReadiness.Ready }
             try {
-                BenchmarkDataSeeder.seedIfNeeded(this@HealthDashboardApplication)
-                logD(BENCHMARK_SEED_LOG_TAG) { "Benchmark data seeding completed" }
+                block()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                logE(BENCHMARK_SEED_LOG_TAG, e) { "Benchmark data seeding failed" }
+                logE("HealthDashboardApplication", e) { "$name failed" }
             }
         }
     }

@@ -1,6 +1,7 @@
 package app.readylytics.health.data.preferences
 
 import androidx.datastore.core.DataStore
+import app.readylytics.health.core.model.domain.date.ScoringZoneClock
 import app.readylytics.health.core.model.domain.preferences.AboutPreferences
 import app.readylytics.health.core.model.domain.preferences.DeviceSettings
 import app.readylytics.health.core.model.domain.preferences.DisplaySettings
@@ -11,13 +12,14 @@ import app.readylytics.health.core.model.domain.preferences.SyncSettings
 import app.readylytics.health.core.model.domain.preferences.ThresholdSettings
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
+import app.readylytics.health.core.model.domain.preferences.scoringZone
 import app.readylytics.health.core.model.domain.scoring.SleepScoreWeightProfile
 import app.readylytics.health.core.model.domain.scoring.TrainingReadinessConfig
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import java.io.IOException
-import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -33,7 +35,7 @@ class SettingsRepository
         private val ui: UIPreferences,
         private val device: DevicePreferences,
         private val sync: SyncPreferences,
-        private val clock: Clock,
+        private val clock: ScoringZoneClock,
     ) : app.readylytics.health.core.model.domain.preferences.SettingsRepository,
         UserPreferencesReader,
         AboutPreferences by AboutPreferencesDelegate(ui),
@@ -53,6 +55,9 @@ class SettingsRepository
                 .catch { e ->
                     if (e is IOException) emit(UserPreferencesProto.getDefaultInstance()) else throw e
                 }.map { it.toDomainModel(clock) }
+                // Here rather than in a separate collector, so no reader can see the preferences
+                // while the clock is still in another zone.
+                .onEach { if (it.scoringZoneId.isNotBlank()) clock.useZone(it.scoringZone()) }
 
         // --- Explicit core repository and overlapping methods ---
 

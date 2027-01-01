@@ -13,12 +13,12 @@ import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.model.BloodPressureStatus
 import app.readylytics.health.core.model.domain.model.toMetricStatus
 import app.readylytics.health.core.ui.common.BloodPressureHistoryItem
+import app.readylytics.health.core.ui.common.LocalScoringZone
 import app.readylytics.health.core.ui.components.HistoryCardLayout
 import app.readylytics.health.core.ui.components.PaginationControls
 import app.readylytics.health.core.ui.components.SectionHeader
 import app.readylytics.health.feature.vitals.R
 import java.time.Instant
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import app.readylytics.health.core.ui.R as CoreUiR
@@ -58,12 +58,13 @@ fun BloodPressureHistoryCard(
     item: BloodPressureHistoryItem,
     modifier: Modifier = Modifier,
 ) {
+    val zone = LocalScoringZone.current
     val dateStr =
-        remember(item.timestampMs) {
+        remember(item.timestampMs, zone) {
             val fmt = DateTimeFormatter.ofPattern("dd.MM", Locale.getDefault())
             Instant
                 .ofEpochMilli(item.timestampMs)
-                .atZone(ZoneId.systemDefault())
+                .atZone(zone)
                 .toLocalDate()
                 .format(fmt)
         }

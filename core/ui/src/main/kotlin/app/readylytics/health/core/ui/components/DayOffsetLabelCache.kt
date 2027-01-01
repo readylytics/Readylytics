@@ -16,13 +16,11 @@ import java.util.Locale
  * already truncate through toLong().
  *
  * Zone and locale are captured once, for the lifetime of the caller's remember(rangeStartMs)
- * scope. The prior code re-read ZoneId.systemDefault() per label, but rangeStartMs and the
- * plotted day offsets are computed upstream against a fixed zone, so a mid-composition zone
- * change produced labels that disagreed with the data. Freezing both here keeps them consistent.
+ * scope, because rangeStartMs and the plotted day offsets are computed upstream in that zone.
  */
 internal class DayOffsetLabelCache(
     rangeStartMs: Long,
-    zone: ZoneId = ZoneId.systemDefault(),
+    zone: ZoneId,
     locale: Locale = Locale.getDefault(),
 ) {
     private val baseDate = Instant.ofEpochMilli(rangeStartMs).atZone(zone).toLocalDate()

@@ -3,6 +3,7 @@ package app.readylytics.health.di
 import android.content.Context
 import app.readylytics.health.core.model.domain.crashreport.CrashReportStore
 import app.readylytics.health.core.model.domain.crashreport.RecalcDiagnosticStore
+import app.readylytics.health.core.model.domain.date.ScoringZoneClock
 import app.readylytics.health.core.model.domain.logcat.LogcatCaptureStore
 import app.readylytics.health.core.model.domain.preferences.SettingsFileService
 import app.readylytics.health.core.model.domain.util.ResourceProvider
@@ -57,7 +58,10 @@ abstract class UtilModule {
     companion object {
         @Provides
         @Singleton
-        fun provideClock(): Clock = Clock.systemDefaultZone()
+        fun provideScoringZoneClock(): ScoringZoneClock = ScoringZoneClock(Clock.systemDefaultZone())
+
+        @Provides
+        fun provideClock(clock: ScoringZoneClock): Clock = clock
 
         @Provides
         @Singleton

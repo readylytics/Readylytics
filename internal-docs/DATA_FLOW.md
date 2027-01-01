@@ -305,10 +305,36 @@ recompute/seed, startup-backfill, and cleanup boundary.
 (`BaselineComputer`, `HistoricalSleepDayAssembler`, `ScoringDayDataLoader`), retention/cleanup, and
 the feature-ViewModel summary/query date keys — resolves via the stored `prefs.scoringZone()`,
 never `ZoneId.systemDefault()`, so scores and day buckets are a pure function of the data plus the
-stored zone (identical on recompute, travel, or device-zone change). A Konsist architecture rule in
-`app/src/test/kotlin/app/readylytics/health/CleanArchTest.kt` bans `ZoneId.systemDefault()` from
-`core:scoring`, `core:database`, and every `feature:*` ViewModel (only display-only string
-formatting may use the device zone).
+stored zone (identical on recompute, travel, or device-zone change). The same zone labels the UI:
+
+- The injected `Clock` **is** `ScoringZoneClock` (`core/model/.../domain/date/ScoringZoneClock.kt`), so
+  `LocalDate.now(clock)` is "today" in the scoring zone everywhere. `SettingsRepository` hands it the
+  saved zone before any reader sees the preferences; until then it uses the device zone.
+- Composables read `LocalScoringZone` (`core/ui/.../common/LocalScoringZone.kt`), provided in `MainActivity`.
+- `SelectedDateRepository` follows a zone change unless the user picked another day.
+
+A Konsist rule in `app/src/test/kotlin/app/readylytics/health/CleanArchTest.kt` bans the device zone in
+all production code except a short list of named files (the fallbacks above, the one-time seed, the
+picker).
+
+**Changing the zone** (Settings → Data Sources & Sync → Time zone for daily scores). Travel changes
+nothing; only the user does. `ScoringZoneViewModel` → `ScoringZoneChanger` port →
+`ChangeScoringZoneUseCase` (`app/.../domain/zone/`), in the application scope and under
+`HealthMutationCoordinator`, which every sync holds from reading the zone to writing its last day:
+
+1. Save `pending_scoring_zone_id`.
+2. `DayKeyRekeyer` (`RoomDayKeyRekeyer`) moves `daily_summaries` and `insight_dismissals` to the new
+   midnights in one Room transaction, keeping each row's calendar date, so step counts and dismissals
+   survive. Rows that are already midnights of the new zone are left alone, which makes a repeat safe.
+3. Journal a dirty range over the retention window, so the days are recomputed even if step 5 is lost.
+4. Write `scoring_zone_id` and clear the pending value in one DataStore update.
+5. Enqueue a full resync (`RecalcTrigger.SCORING_ZONE_CHANGE`). A saved checkpoint of another zone is
+   not resumed (`HistoricalRunResolver`).
+
+If the process dies before step 4, `HealthDashboardApplication` repeats the change at the next start.
+
+An exported settings file leaves `scoringZoneId` out: it belongs to the day keys of this database, and
+only `ChangeScoringZoneUseCase` may change both together.
 
 ```
 ViewModel.onEvent(...)                       (feature/settings/.../*ViewModel.kt)

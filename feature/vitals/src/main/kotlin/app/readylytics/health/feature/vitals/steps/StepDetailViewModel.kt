@@ -11,7 +11,6 @@ import app.readylytics.health.core.model.domain.preferences.UserPreferencesReade
 import app.readylytics.health.core.model.domain.preferences.scoringZone
 import app.readylytics.health.core.model.domain.repository.DailySummaryRepository
 import app.readylytics.health.core.model.domain.util.toMidnightEpochMilli
-import app.readylytics.health.core.model.domain.util.truncateToDayMs
 import app.readylytics.health.core.ui.common.DailyDataPoint
 import app.readylytics.health.core.ui.common.PeriodAverageSummary
 import app.readylytics.health.core.ui.common.TimeRange
@@ -69,7 +68,6 @@ class StepDetailViewModel
                 .flatMapLatest { (range, date, prefs) ->
                     val zoneId = prefs.scoringZone()
                     val fromMs = range.fromMs(date, zoneId)
-                    val startDayMs = fromMs.truncateToDayMs()
                     val selectedDateMidnightMs = date.toMidnightEpochMilli(zoneId)
 
                     combine(
@@ -78,7 +76,7 @@ class StepDetailViewModel
                     ) { latest, history ->
                         val startDate =
                             Instant
-                                .ofEpochMilli(startDayMs)
+                                .ofEpochMilli(fromMs)
                                 .atZone(zoneId)
                                 .toLocalDate()
                         val rawPoints =
@@ -112,7 +110,7 @@ class StepDetailViewModel
                             dailySteps = points,
                             stepGoal = prefs.stepGoal,
                             selectedRange = range,
-                            rangeStartMs = startDayMs,
+                            rangeStartMs = fromMs,
                             periodSummary = periodSummary,
                             isLoading = false,
                         )

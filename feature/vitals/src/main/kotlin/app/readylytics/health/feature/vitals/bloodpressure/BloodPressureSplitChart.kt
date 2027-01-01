@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.ui.common.ChartUtils
 import app.readylytics.health.core.ui.common.DailyDataPoint
+import app.readylytics.health.core.ui.common.LocalScoringZone
 import app.readylytics.health.core.ui.common.rememberPeriodOrdinalLabel
 import app.readylytics.health.core.ui.components.AutoDismissChartSelection
 import app.readylytics.health.core.ui.components.DataPointTooltip
@@ -110,7 +111,7 @@ private fun bloodPressureTooltip(
         dateText =
             formatTrendTooltipDate(
                 period.granularity,
-                ChartUtils.dayOffsetToLocalDate(selection.dayOffset, period.startMs),
+                ChartUtils.dayOffsetToLocalDate(selection.dayOffset, period.startMs, LocalScoringZone.current),
                 rememberPeriodOrdinalLabel(period.granularity),
                 stringResource(CoreUiR.string.tooltip_week_range),
             ),

@@ -45,7 +45,7 @@ internal data class ResidualFatigueSelectionData(
     val points: List<FatigueCurvePoint>,
     val range: FatigueCurveRange,
     val tooltipFormat: String,
-    val zoneId: ZoneId = ZoneId.systemDefault(),
+    val zoneId: ZoneId,
 )
 
 internal fun residualFatigueSelectedPointOffset(
@@ -62,7 +62,7 @@ internal fun formatFatiguePoint(
     point: FatigueCurvePoint,
     range: FatigueCurveRange,
     tooltipFormat: String,
-    zoneId: ZoneId = ZoneId.systemDefault(),
+    zoneId: ZoneId,
 ): String {
     // Always read the wall clock off the point's own instant. Deriving it from
     // timeMinutesFromStart assumes a 24-hour day and is an hour out on either DST transition.

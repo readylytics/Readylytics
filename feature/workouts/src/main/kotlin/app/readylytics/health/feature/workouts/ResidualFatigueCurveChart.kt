@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.workouts.FatigueCurvePoint
 import app.readylytics.health.core.model.domain.workouts.FatigueCurveRange
+import app.readylytics.health.core.ui.common.LocalScoringZone
 import app.readylytics.health.core.ui.common.SkeletonCard
 import app.readylytics.health.core.ui.components.ChartDefaults
 import app.readylytics.health.core.ui.components.DataPointTooltip
@@ -58,7 +59,7 @@ import app.readylytics.health.core.ui.R as CoreUiR
 fun ResidualFatigueCurveChart(
     points: List<FatigueCurvePoint>,
     range: FatigueCurveRange = FatigueCurveRange.ONE_DAY,
-    zoneId: ZoneId = ZoneId.systemDefault(),
+    zoneId: ZoneId = LocalScoringZone.current,
     isLoading: Boolean = false,
     modifier: Modifier = Modifier,
     parentScrollInProgress: () -> Boolean = { false },

@@ -98,10 +98,10 @@ class FullHistoricalResyncUseCase
         suspend fun executeTrainingReadinessProjection(
             config: TrainingReadinessConfig,
             onProgress: ((current: Int, total: Int) -> Unit)? = null,
-        ): Result<Unit> {
-            val prefs = settingsRepo.userPreferences.first()
-            val historicalWindow = RetentionBounds.resolveHistoricalWindow(prefs, clock.instant())
-            return healthMutationCoordinator.withMutation {
+        ): Result<Unit> =
+            healthMutationCoordinator.withMutation {
+                val prefs = settingsRepo.userPreferences.first()
+                val historicalWindow = RetentionBounds.resolveHistoricalWindow(prefs, clock.instant())
                 trainingReadinessProjectionRecomputeUseCase.execute(
                     startDate = historicalWindow.startDate,
                     endDate = historicalWindow.endDate,
@@ -110,5 +110,4 @@ class FullHistoricalResyncUseCase
                     onProgress = onProgress,
                 )
             }
-        }
     }

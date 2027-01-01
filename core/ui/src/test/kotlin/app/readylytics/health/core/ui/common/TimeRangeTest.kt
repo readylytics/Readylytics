@@ -15,7 +15,7 @@ class TimeRangeTest {
         // return baseDate.atStartOfDay(zoneId).minusDays(days.toLong()).toInstant().toEpochMilli()
         // For 7 days, it returns baseDate - 7 days.
 
-        val actualStart = TimeRange.SEVEN_DAYS.fromMs(baseDate)
+        val actualStart = TimeRange.SEVEN_DAYS.fromMs(baseDate, ZoneId.systemDefault())
 
         // If actualStart is baseDate - 7 days, it's 8 days total (0 to 7).
         val diffDays = (baseDate.atStartOfDay(zoneId).toInstant().toEpochMilli() - actualStart) / (24 * 60 * 60 * 1000L)

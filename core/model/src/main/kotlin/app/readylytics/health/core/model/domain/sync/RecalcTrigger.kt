@@ -16,6 +16,7 @@ enum class RecalcTrigger(
     USER_RESYNC(isUnexpected = false),
     FIRST_SYNC(isUnexpected = false),
     SETTINGS_CHANGE(isUnexpected = false),
+    SCORING_ZONE_CHANGE(isUnexpected = false),
     STARTUP_SCORING_VERSION(isUnexpected = false),
     CATCH_UP_CAP(isUnexpected = false),
     STARTUP_TRIMP_BACKFILL(isUnexpected = true),

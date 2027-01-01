@@ -31,6 +31,7 @@ object ClockCallScanner {
                 "java.time.ZonedDateTime" to "ZonedDateTime",
                 "java.time.Instant" to "Instant",
                 "java.time.Clock" to "Clock",
+                "ScoringZoneClock" to "Clock",
             )
 
         for (match in TIME_IMPORT_REGEX.findAll(stripped)) {

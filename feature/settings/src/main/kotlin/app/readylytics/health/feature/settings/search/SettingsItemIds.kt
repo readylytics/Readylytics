@@ -38,6 +38,7 @@ object SettingsItemIds {
     const val DATA_DEVICE_SOURCES = "data_device_sources"
     const val DATA_HEALTH_CONNECT_SYNC = "data_health_connect_sync"
     const val DATA_RETENTION_RESYNC = "data_retention_resync"
+    const val DATA_SCORING_ZONE = "data_scoring_zone"
 
     const val SETTINGS_FILE = "settings_file"
 

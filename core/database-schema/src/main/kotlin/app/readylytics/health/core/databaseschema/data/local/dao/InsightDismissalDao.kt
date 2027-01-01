@@ -13,6 +13,15 @@ interface InsightDismissalDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun dismiss(entity: InsightDismissalEntity)
 
+    @Query("SELECT * FROM insight_dismissals")
+    suspend fun getAll(): List<InsightDismissalEntity>
+
+    @Query("DELETE FROM insight_dismissals")
+    suspend fun deleteAll()
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAll(entities: List<InsightDismissalEntity>)
+
     @Query("DELETE FROM insight_dismissals WHERE dateMidnightMs = :dateMidnightMs")
     suspend fun restoreAllForDate(dateMidnightMs: Long)
 

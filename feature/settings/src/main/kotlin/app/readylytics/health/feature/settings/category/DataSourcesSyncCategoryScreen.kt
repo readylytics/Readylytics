@@ -10,6 +10,7 @@ import app.readylytics.health.feature.settings.nav.SettingsCategoryId
 import app.readylytics.health.feature.settings.nav.SettingsCategoryListItem
 import app.readylytics.health.feature.settings.nav.SettingsCategoryScaffold
 import app.readylytics.health.feature.settings.search.SettingsItemIds
+import app.readylytics.health.feature.settings.zone.ScoringZoneSettingsSection
 
 @Composable
 internal fun DataSourcesSyncCategoryScreen(
@@ -35,6 +36,9 @@ internal fun DataSourcesSyncCategoryScreen(
                         onEvent = intents.onUIEvent,
                         onSyncEvent = intents.onSyncEvent,
                     )
+                },
+                SettingsCategoryListItem(SettingsItemIds.DATA_SCORING_ZONE) {
+                    ScoringZoneSettingsSection()
                 },
             ),
         highlightItemId = highlightItemId,

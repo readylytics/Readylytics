@@ -27,12 +27,12 @@ import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.repository.HrvRecordData
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
+import app.readylytics.health.core.ui.common.LocalScoringZone
 import app.readylytics.health.core.ui.components.BaselineLegend
 import app.readylytics.health.core.ui.components.DataPointTooltip
 import app.readylytics.health.core.ui.components.DataPointTooltipData
 import app.readylytics.health.core.ui.components.DayTimelineScale
 import app.readylytics.health.core.ui.components.detectLongPressSelection
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import app.readylytics.health.core.ui.R as CoreUiR
@@ -97,7 +97,7 @@ private fun SleepHrvChartContent(
     avgHrv: Float?,
     modifier: Modifier,
 ) {
-    val zoneId = remember { ZoneId.systemDefault() }
+    val zoneId = LocalScoringZone.current
     val timeFormatter =
         remember(zoneId) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(zoneId) }
     val data = rememberSleepHrvDerivedData(session, samples, avgHrv)

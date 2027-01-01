@@ -15,8 +15,10 @@ object DateFormatUtils {
     fun getWorkoutDateFormatter(): DateTimeFormatter =
         DateTimeFormatter.ofPattern("EEEE, d MMMM").withLocale(Locale.getDefault())
 
-    fun epochMilliToTimeString(epochMs: Long): String =
-        Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).format(getWorkoutTimeFormatter())
+    fun epochMilliToTimeString(
+        epochMs: Long,
+        zoneId: ZoneId,
+    ): String = Instant.ofEpochMilli(epochMs).atZone(zoneId).format(getWorkoutTimeFormatter())
 
     fun nightSectionLabel(
         date: LocalDate,
@@ -37,13 +39,4 @@ object DateFormatUtils {
         val m = minutes % 60
         return if (m == 0) "${h}h" else "${h}h ${m}m"
     }
-
-    fun truncateToDayMs(ms: Long): Long =
-        Instant
-            .ofEpochMilli(ms)
-            .atZone(ZoneId.systemDefault())
-            .toLocalDate()
-            .atStartOfDay(ZoneId.systemDefault())
-            .toInstant()
-            .toEpochMilli()
 }

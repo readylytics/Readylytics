@@ -5,7 +5,6 @@ import app.readylytics.health.core.model.data.preferences.SyncPreference
 import app.readylytics.health.core.model.domain.scoring.LoadSourceMode
 import java.time.Clock
 import java.time.LocalDate
-import java.time.ZoneId
 import javax.inject.Inject
 
 internal class SyncPreferences
@@ -59,7 +58,7 @@ internal class SyncPreferences
                 it
                     .toBuilder()
                     .setInstallDate(
-                        date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+                        date.atStartOfDay(clock.zone).toInstant().toEpochMilli(),
                     ).build()
             }
         }

@@ -22,6 +22,7 @@ import app.readylytics.health.core.model.domain.model.ZoneBand
 import app.readylytics.health.core.ui.R
 import app.readylytics.health.core.ui.common.ChartUtils
 import app.readylytics.health.core.ui.common.DailyDataPoint
+import app.readylytics.health.core.ui.common.LocalScoringZone
 import app.readylytics.health.core.ui.common.rememberPeriodOrdinalLabel
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
@@ -243,12 +244,13 @@ private fun rememberTrendMarkerListener(
     val ordinalLabel = rememberPeriodOrdinalLabel(context.config.granularity)
     val weekRangeTemplate = stringResource(R.string.tooltip_week_range)
     val currentParentScroll by rememberUpdatedState(context.parentScrollInProgress)
+    val zoneId = LocalScoringZone.current
 
     return rememberChartMarkerVisibilityListener { x, _, canvasX, canvasY ->
         if (!shouldProcessTrendMarker(currentParentScroll())) return@rememberChartMarkerVisibilityListener
         val dayOffset = x.toInt()
         val nearest = context.renderData.pointByDayOffset[dayOffset]
-        val date = ChartUtils.dayOffsetToLocalDate(dayOffset, context.config.rangeStartMs)
+        val date = ChartUtils.dayOffsetToLocalDate(dayOffset, context.config.rangeStartMs, zoneId)
         val valueText =
             formatTrendTooltipValue(
                 value = nearest?.value,
