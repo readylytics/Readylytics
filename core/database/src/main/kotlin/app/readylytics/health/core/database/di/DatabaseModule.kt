@@ -11,10 +11,12 @@ import app.readylytics.health.core.database.data.local.HealthDatabase
 import app.readylytics.health.core.database.data.local.RoomTransactionRunner
 import app.readylytics.health.core.database.data.local.RoomWalDiagnostics
 import app.readylytics.health.core.database.data.migration.DatabaseReadinessGate
+import app.readylytics.health.core.database.data.migration.SqlCipherDatabaseResetter
 import app.readylytics.health.core.database.data.security.AndroidKeystoreKeyProvider
 import app.readylytics.health.core.database.data.security.KeyProvider
 import app.readylytics.health.core.database.data.security.SqlCipherKeyManager
 import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
+import app.readylytics.health.core.model.domain.migration.DatabaseResetter
 import app.readylytics.health.core.model.domain.repository.TransactionRunner
 import app.readylytics.health.core.model.domain.repository.WalDiagnostics
 import dagger.Binds
@@ -37,6 +39,9 @@ abstract class DatabaseModule {
 
     @Binds
     abstract fun bindKeyProvider(impl: AndroidKeystoreKeyProvider): KeyProvider
+
+    @Binds
+    abstract fun bindDatabaseResetter(impl: SqlCipherDatabaseResetter): DatabaseResetter
 
     companion object {
         @Provides

@@ -458,6 +458,9 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.hilt.android.testing)
     testImplementation(libs.androidx.arch.core.testing)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     testRuntimeOnly(
         files(
             layout.buildDirectory.file(

@@ -8,4 +8,7 @@ import javax.crypto.SecretKey
  */
 interface KeyProvider {
     fun getOrCreateKey(alias: String): SecretKey
+
+    /** Removes the key so that the next [getOrCreateKey] makes a usable one. Does nothing if it is absent. */
+    fun deleteKey(alias: String)
 }

@@ -475,6 +475,17 @@ with `failureKind` output metadata, and the controller maps them to existing fai
 content even while the source still has a plaintext header. Actual Ready overrides stale permanent
 failure metadata. Transient failures retain WorkManager's existing 30-second EXPONENTIAL backoff;
 no new attempt-count cap is introduced.
+
+**Key recovery.** When the stored database key cannot be decrypted after three attempts (a passing
+Keystore fault is retried, a failed authentication tag or an invalidated key is not), `MainActivity`
+shows `DatabaseRecoveryScreen`, driven by `DatabaseRecoveryViewModel` and `DatabaseRecoveryManager`:
+- **Reset** (after a confirmation) clears the Changes API tokens, the resync checkpoint and
+  `lastSyncTimestamp`, then deletes every database file, the stored key and its Keystore key. With
+  `lastSyncTimestamp == 0` the next start runs a genuine first sync, so history is imported again.
+- **Restore** validates the whole archive first, resets only then, and imports through the normal
+  restore path. `LocalRestoreManager` takes its Room-backed dependencies lazily for this reason. A
+  missing or wrong password is asked for and costs nothing.
+- Both end in a process restart, because existing singletons still describe the old database.
 Version 4 adds
 the metadata-only `audit_events` table; it does not change Health Connect
 ingestion tables or scoring formulas. Version 5 adds two nullable `daily_summaries` columns,

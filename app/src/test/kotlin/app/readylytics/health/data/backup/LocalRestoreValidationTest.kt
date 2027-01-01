@@ -2,6 +2,7 @@ package app.readylytics.health.data.backup
 
 import android.net.Uri
 import app.readylytics.health.core.database.data.backup.BackupSchemaPolicy
+import app.readylytics.health.core.database.data.backup.RestoreInventoryValidator
 import app.readylytics.health.core.database.data.local.HealthDatabase
 import app.readylytics.health.core.model.domain.backup.RestoreResult
 import app.readylytics.health.core.model.domain.dashboard.CardConfiguration
@@ -17,6 +18,7 @@ import app.readylytics.health.data.preferences.UserPreferencesProto
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.json.JSONArray
 import org.json.JSONObject
@@ -653,5 +655,27 @@ class LocalRestoreValidationTest : LocalRestoreManagerTestBase() {
             val manifest = result.getOrNull()
             assertEquals(v3SnapshotId, manifest?.scoringSnapshotId)
             zipFile.delete()
+        }
+
+    /** Key recovery validates an archive while the database is locked; building it would throw. */
+    @Test
+    fun validate_doesNotTouchTheDatabase() =
+        runTest {
+            val lockedManager =
+                LocalRestoreManager(
+                    context = context,
+                    userPreferencesReader = settingsRepo,
+                    snapshotSink = { error("database is locked") },
+                    encryptionManager = encryptionManager,
+                    auditTrailRepository = { error("database is locked") },
+                    snapshotInspector = RestoreInventoryValidator(),
+                    ioDispatcher = Dispatchers.Unconfined,
+                    restoreMaintenanceCoordinator = { error("database is locked") },
+                    clock = clock,
+                )
+            val archive = createBackupZipFile("locked.zip", createValidBackupJson())
+
+            assertTrue(lockedManager.validate(Uri.fromFile(archive)).isSuccess)
+            archive.delete()
         }
 }

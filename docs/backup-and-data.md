@@ -57,6 +57,10 @@ Lost your settings after reinstalling the app? Restore them in seconds.
 
 Backup manifests from version 5 through current version 19 all restore into current entities. When restoring legacy v5 or v6 backups, Readylytics normalizes legacy heart-rate and HRV composite IDs to `(sourceRecordId, timestampMs)` so records retain their current stable identity. All table replacements execute in child-before-parent order with transaction rollback protection if validation or foreign-key checks fail.
 
+### If the database cannot be opened
+
+Android can lose the key that protects the local database. Readylytics then offers two ways on. **Restore from backup file** checks the whole backup first and asks for its password if needed; the unreadable database is replaced only after that check. **Reset** asks for confirmation, deletes the local database, and imports what Health Connect still holds. Both end with an app restart.
+
 ### Changing your backup password
 
 If you want to change the backup password, the app will automatically re-encrypt all existing backups with the new password the next time it backs up. No manual steps needed.

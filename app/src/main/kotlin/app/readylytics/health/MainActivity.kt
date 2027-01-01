@@ -1,17 +1,20 @@
 package app.readylytics.health
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.core.splashscreen.SplashScreen
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -23,19 +26,21 @@ import app.readylytics.health.benchmark.applyBenchmarkTestTagSemantics
 import app.readylytics.health.core.database.data.security.SqlCipherKeyManager
 import app.readylytics.health.core.model.data.preferences.AppTheme
 import app.readylytics.health.core.model.di.IoDispatcher
-import app.readylytics.health.core.model.domain.backup.RestoreResult
+import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
 import app.readylytics.health.core.model.domain.util.logE
 import app.readylytics.health.crashreport.CachePrune
 import app.readylytics.health.crashreport.DiagnosticLogFileExport
 import app.readylytics.health.crashreport.buildLogFileShareIntent
-import app.readylytics.health.data.backup.LocalRestoreManager
 import app.readylytics.health.di.ReleaseLogSink
 import app.readylytics.health.domain.migration.DatabaseMigrationController
+import app.readylytics.health.domain.migration.DatabaseMigrationUiState
 import app.readylytics.health.ui.crashreport.CrashReportPrompt
 import app.readylytics.health.ui.migration.DatabaseReadinessContent
 import app.readylytics.health.ui.migration.shouldKeepStartupSplash
 import app.readylytics.health.ui.navigation.AppNavHost
 import app.readylytics.health.ui.recovery.DatabaseRecoveryScreen
+import app.readylytics.health.ui.recovery.DatabaseRecoveryUiState
+import app.readylytics.health.ui.recovery.DatabaseRecoveryViewModel
 import app.readylytics.health.ui.sync.SyncViewModel
 import app.readylytics.health.ui.theme.FitDashboardTheme
 import app.readylytics.health.util.SecureFileLogSink
@@ -58,9 +63,6 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var sqlCipherKeyManager: Lazy<SqlCipherKeyManager>
-
-    @Inject
-    lateinit var localRestoreManager: Lazy<LocalRestoreManager>
 
     @Inject
     lateinit var databaseMigrationController: DatabaseMigrationController
@@ -106,107 +108,84 @@ class MainActivity : ComponentActivity() {
             // and required inside it so UiAutomator's By.res(...) selectors can find
             // Modifier.testTag-ed Compose nodes (see BenchmarkSemantics.kt).
             Box(modifier = Modifier.applyBenchmarkTestTagSemantics()) {
-                val migrationState by databaseMigrationController.state.collectAsStateWithLifecycle()
-                DatabaseReadinessContent(
-                    state = migrationState,
-                    onStartOrResume = databaseMigrationController::startOrResume,
-                    onSendDiagnostics = ::sendMigrationDiagnostics,
-                    readyContent = { ReadylyticsContent(splashScreen) },
-                    keyRecoveryContent = {
-                        splashScreen.setKeepOnScreenCondition { false }
-                        KeyRecoveryContent()
-                    },
-                )
+                ActivityContent(splashScreen)
             }
         }
     }
 
-    @androidx.compose.runtime.Composable
-    private fun KeyRecoveryContent() {
-        val dbFile = remember { getDatabasePath("health_dashboard.db") }
-        DatabaseRecoveryScreen(
-            onResetDatabase = {
-                sqlCipherKeyManager.get().resetKeyAndDatabase(dbFile)
-                recreate()
-            },
-            onRestoreBackup = { uri, onResult ->
-                lifecycleScope.launch {
-                    val result = localRestoreManager.get().applyRestore(uri)
-                    if (result is RestoreResult.Success || result is RestoreResult.SuccessRequiresRestart) {
-                        onResult(true, null)
-                    } else if (result is RestoreResult.Failure) {
-                        onResult(false, getString(R.string.recovery_error_default))
-                    }
-                }
+    @Composable
+    private fun ActivityContent(splashScreen: SplashScreen) {
+        val migrationState by databaseMigrationController.state.collectAsStateWithLifecycle()
+        val isKeyCorrupted by sqlCipherKeyManager.get().isKeyCorrupted.collectAsStateWithLifecycle()
+        val recoveryViewModel: DatabaseRecoveryViewModel = hiltViewModel()
+        val recoveryState by recoveryViewModel.state.collectAsStateWithLifecycle()
+
+        // Recovery makes the database readable before it is done, so it keeps the screen until restart.
+        val isRecovering = isKeyCorrupted || recoveryState != DatabaseRecoveryUiState.Idle
+        DatabaseReadinessContent(
+            state = if (isRecovering) DatabaseMigrationUiState(DatabaseReadiness.KeyCorrupted) else migrationState,
+            onStartOrResume = databaseMigrationController::startOrResume,
+            onSendDiagnostics = ::sendMigrationDiagnostics,
+            readyContent = { ReadylyticsContent(splashScreen) },
+            keyRecoveryContent = {
+                splashScreen.setKeepOnScreenCondition { false }
+                DatabaseRecoveryScreen(
+                    state = recoveryState,
+                    onReset = recoveryViewModel::reset,
+                    onRestore = recoveryViewModel::restore,
+                    onCancelPassword = recoveryViewModel::cancelPasswordEntry,
+                    onRestartApp = ::restartProcess,
+                )
             },
         )
     }
 
-    @androidx.compose.runtime.Composable
-    private fun ReadylyticsContent(splashScreen: androidx.core.splashscreen.SplashScreen) {
-        val dbFile = remember { getDatabasePath("health_dashboard.db") }
-        val isDatabaseCorrupted by sqlCipherKeyManager.get().isKeyCorrupted.collectAsStateWithLifecycle()
+    /** A new process, not a new activity: singletons of this one still hold the old database state. */
+    private fun restartProcess() {
+        packageManager.getLaunchIntentForPackage(packageName)?.component?.let {
+            startActivity(Intent.makeRestartActivityTask(it))
+        }
+        Runtime.getRuntime().exit(0)
+    }
 
-        if (isDatabaseCorrupted) {
-            splashScreen.setKeepOnScreenCondition { false }
-            FitDashboardTheme {
-                DatabaseRecoveryScreen(
-                    onResetDatabase = {
-                        sqlCipherKeyManager.get().resetKeyAndDatabase(dbFile)
-                        recreate()
-                    },
-                    onRestoreBackup = { uri, onResult ->
-                        lifecycleScope.launch {
-                            val result = localRestoreManager.get().applyRestore(uri)
-                            if (result is RestoreResult.Success ||
-                                result is RestoreResult.SuccessRequiresRestart
-                            ) {
-                                onResult(true, null)
-                            } else if (result is RestoreResult.Failure) {
-                                onResult(false, getString(R.string.recovery_error_default))
-                            }
+    @Composable
+    private fun ReadylyticsContent(splashScreen: SplashScreen) {
+        val viewModel: SyncViewModel = hiltViewModel()
+        val prefs by viewModel.userPreferences.collectAsStateWithLifecycle(initialValue = null)
+
+        // Keep splash screen on until preferences are loaded to prevent theme
+        // flash, but bound the wait so a stalled/slow DataStore read can never
+        // trap the app (or an instrumented test) on the splash indefinitely.
+        // While the keep-condition returns true the first frame is withheld,
+        // which keeps the main looper busy and blocks Espresso idle sync.
+        val splashStartMillis = remember { android.os.SystemClock.elapsedRealtime() }
+        splashScreen.setKeepOnScreenCondition {
+            (!isKeyValidationComplete || prefs == null) &&
+                android.os.SystemClock.elapsedRealtime() - splashStartMillis < SPLASH_MAX_WAIT_MS
+        }
+
+        val appTheme = prefs?.appTheme ?: AppTheme.SYSTEM
+
+        FitDashboardTheme(
+            appTheme = appTheme,
+        ) {
+            // Trigger permission check every time the activity comes to the foreground
+            val lifecycleOwner = LocalLifecycleOwner.current
+            DisposableEffect(lifecycleOwner) {
+                val observer =
+                    LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME) {
+                            viewModel.onAppForeground()
                         }
-                    },
-                )
-            }
-        } else {
-            val viewModel: SyncViewModel = hiltViewModel()
-            val prefs by viewModel.userPreferences.collectAsStateWithLifecycle(initialValue = null)
-
-            // Keep splash screen on until preferences are loaded to prevent theme
-            // flash, but bound the wait so a stalled/slow DataStore read can never
-            // trap the app (or an instrumented test) on the splash indefinitely.
-            // While the keep-condition returns true the first frame is withheld,
-            // which keeps the main looper busy and blocks Espresso idle sync.
-            val splashStartMillis = remember { android.os.SystemClock.elapsedRealtime() }
-            splashScreen.setKeepOnScreenCondition {
-                (!isKeyValidationComplete || prefs == null) &&
-                    android.os.SystemClock.elapsedRealtime() - splashStartMillis < SPLASH_MAX_WAIT_MS
-            }
-
-            val appTheme = prefs?.appTheme ?: AppTheme.SYSTEM
-
-            FitDashboardTheme(
-                appTheme = appTheme,
-            ) {
-                // Trigger permission check every time the activity comes to the foreground
-                val lifecycleOwner = LocalLifecycleOwner.current
-                DisposableEffect(lifecycleOwner) {
-                    val observer =
-                        LifecycleEventObserver { _, event ->
-                            if (event == Lifecycle.Event.ON_RESUME) {
-                                viewModel.onAppForeground()
-                            }
-                        }
-                    lifecycleOwner.lifecycle.addObserver(observer)
-                    onDispose {
-                        lifecycleOwner.lifecycle.removeObserver(observer)
                     }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose {
+                    lifecycleOwner.lifecycle.removeObserver(observer)
                 }
-
-                AppNavHost(viewModel = viewModel)
-                CrashReportPrompt()
             }
+
+            AppNavHost(viewModel = viewModel)
+            CrashReportPrompt()
         }
     }
 
