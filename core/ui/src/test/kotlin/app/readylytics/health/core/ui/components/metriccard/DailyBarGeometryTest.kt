@@ -19,6 +19,20 @@ class DailyBarGeometryTest {
     }
 
     @Test
+    fun `a full scale sets the bar height instead of the highest value`() {
+        val history = UniversalMetricHistory(listOf(25f, 75f), fullScale = 100f)
+
+        assertEquals(listOf(25f, 75f), history.fillHeights())
+    }
+
+    @Test
+    fun `a value above the full scale extends it`() {
+        val history = UniversalMetricHistory(listOf(100f, 200f), fullScale = 100f)
+
+        assertEquals(listOf(50f, 100f), history.fillHeights())
+    }
+
+    @Test
     fun `a goal above every value keeps the bars below its line`() {
         val result = geometry(UniversalMetricHistory(listOf(5f), reference = listOf(10f)))
 

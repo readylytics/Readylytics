@@ -77,7 +77,7 @@ private fun UniversalMetricHistory.barDomain(): ClosedFloatingPointRange<Float>?
     return when (scale) {
         HistoryScale.FROM_ZERO -> {
             val bottom = minOf(low, 0f)
-            bottom..maxOf(high, 0f, bottom + minimumSpan)
+            bottom..maxOf(high, fullScale, bottom + minimumSpan)
         }
         HistoryScale.DATA_RANGE -> {
             val span = maxOf(high - low, minimumSpan)

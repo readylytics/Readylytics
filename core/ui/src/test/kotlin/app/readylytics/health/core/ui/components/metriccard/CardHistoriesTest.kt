@@ -31,6 +31,21 @@ class CardHistoriesTest {
     }
 
     @Test
+    fun `only scores out of 100 have a fixed full scale`() {
+        val outOf100 = setOf(CardId.SLEEP_SCORE, CardId.READINESS, CardId.TRAINING_READINESS)
+
+        val histories =
+            CardId.entries
+                .filter { it in outOf100 || it == CardId.RAS_DAILY || it == CardId.STEPS }
+                .associateWith { series }
+                .toCardHistories()
+
+        histories.forEach { (cardId, history) ->
+            assertEquals(cardId.name, if (cardId in outOf100) 100f else 0f, history.fullScale)
+        }
+    }
+
+    @Test
     fun `the series is carried over unchanged`() {
         val history = mapOf(CardId.HRV to series).toCardHistories().getValue(CardId.HRV)
 
