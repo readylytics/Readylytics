@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,6 +37,7 @@ import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.repository.HeartRateRecordData
 import app.readylytics.health.core.model.domain.repository.HeartRateResolution
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
+import app.readylytics.health.core.ui.components.BaselineLegend
 import app.readylytics.health.core.ui.components.DataPointTooltip
 import app.readylytics.health.core.ui.components.DataPointTooltipData
 import app.readylytics.health.core.ui.components.DayTimelineScale
@@ -126,6 +128,7 @@ fun SleepHrChart(
     samples: List<HeartRateRecordData>,
     modifier: Modifier = Modifier,
     resolution: HeartRateResolution = HeartRateResolution.RAW,
+    sleepingHr: Int? = null,
 ) {
     if (session == null || samples.isEmpty()) {
         CalibrationBar(
@@ -135,7 +138,13 @@ fun SleepHrChart(
         )
         return
     }
-    SleepHrChartContent(session = session, samples = samples, modifier = modifier, resolution = resolution)
+    SleepHrChartContent(
+        session = session,
+        samples = samples,
+        modifier = modifier,
+        resolution = resolution,
+        sleepingHr = sleepingHr,
+    )
 }
 
 @Composable
@@ -144,6 +153,7 @@ private fun SleepHrChartContent(
     samples: List<HeartRateRecordData>,
     modifier: Modifier,
     resolution: HeartRateResolution,
+    sleepingHr: Int?,
 ) {
     val zoneId = remember { ZoneId.systemDefault() }
     val timeFormatter =
@@ -153,7 +163,7 @@ private fun SleepHrChartContent(
     val interaction = rememberSleepHrInteractionState(session, data.sortedSamples)
     val style = rememberSleepHrChartStyle(timeFormatter)
 
-    val state = SleepHrChartState(session, data, scale, interaction, style, resolution)
+    val state = SleepHrChartState(session, data, scale, interaction, style, resolution, sleepingHr)
     SleepHrChartCanvasArea(state = state, modifier = modifier)
 }
 
@@ -222,6 +232,8 @@ private fun SleepHrChartCanvasArea(
         SleepHrChartLegend(
             lineColor = state.style.lineColor,
             trendColor = state.style.trendColor,
+            sleepingHr = state.sleepingHr,
+            sleepingHrColor = state.style.sleepingHrColor,
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -231,15 +243,26 @@ private fun SleepHrChartCanvasArea(
 internal fun SleepHrChartLegend(
     lineColor: Color,
     trendColor: Color,
+    sleepingHr: Int?,
+    sleepingHrColor: Color,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         LegendSwatch(color = lineColor, label = stringResource(R.string.sleep_hr_legend_actual))
         LegendSwatch(color = trendColor, label = stringResource(R.string.sleep_hr_legend_trend))
+        if (sleepingHr != null) {
+            BaselineLegend(
+                value = sleepingHr.toFloat(),
+                unit = stringResource(CoreUiR.string.unit_bpm),
+                color = sleepingHrColor,
+                label = stringResource(R.string.sleep_hr_legend_sleeping),
+            )
+        }
     }
 }
 
@@ -325,6 +348,7 @@ private fun SleepHrChartVisuals(
             selectedSample = selectedSample,
             leftLabelWidthPx = leftLabelWidthPx,
             zoomedX = { ts -> sleepHrZoomedX(ts, state.scale, leftLabelWidthPx, plotW, scaleX, offsetX) },
+            sleepingHr = state.sleepingHr,
         )
     }
 

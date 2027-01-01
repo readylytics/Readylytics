@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -28,6 +29,7 @@ internal fun DrawScope.renderSleepHrCanvas(
     selectedSample: HeartRateRecordData?,
     leftLabelWidthPx: Float,
     zoomedX: (Long) -> Float,
+    sleepingHr: Int?,
 ) {
     val plotTop = SLEEP_HR_TOP_LABEL_PADDING.toPx()
     val bottomLabelHeight = SLEEP_HR_BOTTOM_LABEL_HEIGHT.toPx()
@@ -43,7 +45,26 @@ internal fun DrawScope.renderSleepHrCanvas(
     drawSleepHrGridAndAxes(plotRect, style, data.yLabels, data.labelTimestamps, ::bpmToY, zoomedX)
     drawSleepHrLine(plotRect, data.segments, style.lineColor, ::bpmToY, zoomedX)
     drawSleepHrTrendLine(plotRect, data.trendSegments, style.trendColor, ::trendToY, zoomedX)
+    if (sleepingHr != null) {
+        drawSleepHrSleepingHrLine(plotRect, style.sleepingHrColor, bpmToY(sleepingHr))
+    }
     drawSleepHrSelection(plotRect, selectedSample, style, ::bpmToY, zoomedX)
+}
+
+private fun DrawScope.drawSleepHrSleepingHrLine(
+    plotRect: Rect,
+    color: Color,
+    y: Float,
+) {
+    if (y !in plotRect.top..plotRect.bottom) return
+
+    drawLine(
+        color = color,
+        start = Offset(plotRect.left, y),
+        end = Offset(plotRect.right, y),
+        strokeWidth = 1.5.dp.toPx(),
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())),
+    )
 }
 
 private fun DrawScope.drawSleepHrTrendLine(
