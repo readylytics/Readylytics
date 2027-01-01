@@ -50,7 +50,7 @@ internal fun dailyBarGeometry(
     val fills =
         history.values.mapIndexed { index, value ->
             value?.let {
-                val end = y(it)
+                val end = y(it).coerceAtLeast(0f)
                 var top = minOf(base, end)
                 var bottom = maxOf(base, end)
                 if (bottom - top < minFillHeight) {
@@ -77,7 +77,7 @@ private fun UniversalMetricHistory.barDomain(): ClosedFloatingPointRange<Float>?
     return when (scale) {
         HistoryScale.FROM_ZERO -> {
             val bottom = minOf(low, 0f)
-            bottom..maxOf(high, fullScale, bottom + minimumSpan)
+            bottom..(fullScale.takeIf { it > 0f } ?: maxOf(high, 0f, bottom + minimumSpan))
         }
         HistoryScale.DATA_RANGE -> {
             val span = maxOf(high - low, minimumSpan)

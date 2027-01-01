@@ -17,8 +17,9 @@ private fun totals(minimumSpan: Float) = ChartSpec(minimumSpan, HistoryScale.FRO
 
 private fun measurement(minimumSpan: Float) = ChartSpec(minimumSpan, HistoryScale.DATA_RANGE)
 
-// Scores out of 100: a bar of 75 fills three quarters, whatever the other days reached.
+// Fixed bar tops, whatever the other days reached: a score of 75 out of 100 fills three quarters.
 private val SCORE = ChartSpec(minimumSpan = 20f, scale = HistoryScale.FROM_ZERO, fullScale = 100f)
+private val RAS = SCORE.copy(fullScale = 125f)
 private val HEART_RATE = measurement(6f)
 
 private val CHART_SPECS: Map<CardId, ChartSpec> =
@@ -26,7 +27,7 @@ private val CHART_SPECS: Map<CardId, ChartSpec> =
         CardId.SLEEP_SCORE to SCORE,
         CardId.READINESS to SCORE,
         CardId.TRAINING_READINESS to SCORE,
-        CardId.RAS_DAILY to totals(20f),
+        CardId.RAS_DAILY to RAS,
         CardId.STEPS to totals(2000f),
         CardId.SLEEP_DURATION to totals(120f),
         CardId.STRAIN_RATIO to totals(0.4f),

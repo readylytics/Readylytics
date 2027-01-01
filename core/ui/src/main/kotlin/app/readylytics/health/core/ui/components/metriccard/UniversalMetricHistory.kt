@@ -22,8 +22,8 @@ enum class HistoryScale {
  * @property minimumSpan smallest value range the chart height represents, so that day-to-day noise
  * of a stable metric does not look like a large swing.
  * @property scale lower end of the Daily bars; the Trend line always follows the data range.
- * @property fullScale value a full Daily bar stands for, such as 100 for a score; a higher value
- * extends it. Zero scales the bars to the highest value of the days.
+ * @property fullScale value a full Daily bar stands for, such as 100 for a score; higher values are
+ * cut off there. Zero scales the bars to the highest value of the days.
  * @property endDate day of the last value, used for the weekday labels.
  */
 @Immutable

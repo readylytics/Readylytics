@@ -26,10 +26,10 @@ class DailyBarGeometryTest {
     }
 
     @Test
-    fun `a value above the full scale extends it`() {
-        val history = UniversalMetricHistory(listOf(100f, 200f), fullScale = 100f)
+    fun `a value above the full scale is cut off`() {
+        val history = UniversalMetricHistory(listOf(100f, 200f), fullScale = 125f)
 
-        assertEquals(listOf(50f, 100f), history.fillHeights())
+        assertEquals(listOf(80f, 100f), history.fillHeights())
     }
 
     @Test

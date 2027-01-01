@@ -2496,8 +2496,9 @@ baseline (the selected day's, only where the caller supplies it) and the sleep/s
 `toCardHistories()` (`core:ui`, `metriccard/CardHistories.kt`) adds the chart styling: the minimum
 span and where bars start (`HistoryScale`): totals and scores from zero, measurements (HRV, heart
 rates, weight, body fat, SpO2, temperature, VO2 max) over their data range. Sleep Score, Readiness
-and Training Readiness bars also have a fixed `fullScale` of 100, so their height is the score itself;
-other totals are scaled to the highest value or goal of the window.
+and Training Readiness bars also have a fixed `fullScale` of 100, so their height is the score itself,
+and RAS bars one of 125, with higher values cut off; other totals are scaled to the highest value or
+goal of the window.
 
 Each tab supplies its own window and carries the result as `cardHistories` in its UI state:
 
