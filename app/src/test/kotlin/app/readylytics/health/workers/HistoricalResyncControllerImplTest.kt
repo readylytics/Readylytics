@@ -29,6 +29,18 @@ class HistoricalResyncControllerImplTest {
         }
 
     @Test
+    fun `work behind a finished request is still reported`() =
+        runTest {
+            val progress = workDataOf(HealthResyncWorker.KEY_CURRENT to 3, HealthResyncWorker.KEY_TOTAL to 10)
+            val finished = WorkInfo(UUID.randomUUID(), WorkInfo.State.SUCCEEDED, emptySet())
+            val running = WorkInfo(UUID.randomUUID(), WorkInfo.State.RUNNING, emptySet(), progress = progress)
+            val blocked = WorkInfo(UUID.randomUUID(), WorkInfo.State.BLOCKED, emptySet())
+
+            assertEquals(HistoricalResyncState(running = true, current = 3, total = 10), stateFor(finished, running))
+            assertEquals(true, stateFor(finished, blocked).running)
+        }
+
+    @Test
     fun `finished or missing work is idle`() =
         runTest {
             val finished = WorkInfo(UUID.randomUUID(), WorkInfo.State.SUCCEEDED, emptySet())

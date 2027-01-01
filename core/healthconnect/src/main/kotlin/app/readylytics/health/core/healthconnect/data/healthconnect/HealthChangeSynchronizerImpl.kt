@@ -106,7 +106,7 @@ class HealthChangeSynchronizerImpl
                 var hasMore = true
                 while (hasMore) {
                     if (state.budget.isExhausted()) return state.budgetExhaustedOutcome()
-                    val response = client.getChanges(currentToken)
+                    val response = client.getChangesWithRetry(currentToken)
                     if (response.changesTokenExpired) {
                         logD("HealthChangeSynchronizer") {
                             "Token for $dataType is expired, requesting full resync"

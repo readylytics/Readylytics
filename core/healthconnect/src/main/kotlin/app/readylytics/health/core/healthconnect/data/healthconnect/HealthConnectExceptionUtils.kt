@@ -1,5 +1,6 @@
 package app.readylytics.health.core.healthconnect.data.healthconnect
 
+import app.readylytics.health.core.healthconnect.domain.sync.HealthConnectRetryPolicy
 import android.health.connect.HealthConnectException
 import android.os.Build
 import android.os.RemoteException
@@ -79,16 +80,15 @@ internal fun Exception.translateTransientFailure(
 }
 
 /**
- * Runs one Health Connect read call with retries for transient failures.
- *
- * Only for record reads. On the changes-token path a RemoteException can mean an expired token
- * ([isTokenExpiredException]), which must escalate instead of being retried.
+ * Runs one Health Connect read call with retries for transient failures. Attempts come from
+ * [retryScope] when there is one, or else from [policy].
  */
 internal suspend fun <T> retryingRead(
     retryScope: ReadRetryScope?,
+    policy: HealthConnectRetryPolicy = HealthConnectRetryPolicy(),
     call: suspend () -> T,
 ): T =
-    retryWithBackoff(budget = retryScope) {
+    retryWithBackoff(policy = policy, budget = retryScope) {
         try {
             call()
         } catch (e: CancellationException) {

@@ -1,5 +1,7 @@
 package app.readylytics.health.workers
 
+import android.Manifest
+import android.app.Application
 import android.content.Context
 import android.content.pm.ServiceInfo
 import androidx.test.core.app.ApplicationProvider
@@ -39,6 +41,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -104,6 +107,22 @@ class HealthResyncWorkerTest {
             val expected =
                 workDataOf(HealthResyncWorker.KEY_CURRENT to 1, HealthResyncWorker.KEY_TOTAL to 10)
             verify(exactly = 1) { progressUpdater.updateProgress(any(), any(), expected) }
+        }
+
+    @Test
+    fun `no notification stays behind when the foreground service could not start`() =
+        runBlocking {
+            val manager = context.getSystemService(android.app.NotificationManager::class.java)
+            coEvery { orchestrator.run(any(), any()) } coAnswers {
+                shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+                secondArg<RecomputeProgress>()(ResyncPhase.RECOMPUTE, 1, 10)
+                assertEquals(1, shadowOf(manager).size())
+                HistoricalRecomputeOutcome.COMPLETED
+            }
+
+            createWorker().doWork()
+
+            assertEquals(0, shadowOf(manager).size())
         }
 
     @Test

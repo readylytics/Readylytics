@@ -53,6 +53,20 @@ data class IngestPhaseOutcome(
     val workoutBeforePrune: Int,
 )
 
+/**
+ * Chunks of the planned size that are complete once everything before [date] is loaded. Counted by
+ * date, because a timeout splits a chunk into more requests than were planned.
+ */
+private fun IngestPhaseContext.chunksCompletedBefore(date: LocalDate): Int =
+    if (date.isAfter(endDate)) {
+        totalChunks
+    } else {
+        (ChronoUnit.DAYS.between(startDate, date) / chunkDays).toInt().coerceIn(0, totalChunks)
+    }
+
+/** Grows back in steps: after a timeout, the next days are usually as dense as the last ones. */
+private fun IngestPhaseContext.grownChunkDays(current: Int): Int = (current * 2).coerceAtMost(chunkDays)
+
 private data class IngestCounts(
     val hr: Int,
     val hrv: Int,
@@ -146,10 +160,6 @@ class HistoricalIngestPhase
             val beforeCounts = readCounts(context.reconcileStartMs, context.reconcileEndMs)
             val ingestStart = clock.millis()
             var chunkStart = context.checkpoint?.nextDate?.coerceAtLeast(context.startDate) ?: context.startDate
-            var chunksCompleted =
-                (ChronoUnit.DAYS.between(context.startDate, chunkStart) / context.chunkDays)
-                    .toInt()
-                    .coerceIn(0, context.totalChunks)
             var effectiveChunkDays = context.checkpoint?.chunkDaysOverride ?: context.chunkDays
             var runCompletedTypes = context.initialCompletedTypes
 
@@ -169,10 +179,13 @@ class HistoricalIngestPhase
                             earliestDeletionDate =
                                 minOf(earliestDeletionDate ?: chunkResult.affectedStart, chunkResult.affectedStart)
                         }
-                        effectiveChunkDays = context.chunkDays
-                        chunksCompleted++
-                        onProgress?.invoke(ResyncPhase.INGEST, chunksCompleted, context.totalChunks)
+                        effectiveChunkDays = context.grownChunkDays(effectiveChunkDays)
                         chunkStart = chunkResult.nextChunkStart
+                        onProgress?.invoke(
+                            ResyncPhase.INGEST,
+                            context.chunksCompletedBefore(chunkStart),
+                            context.totalChunks,
+                        )
                     }
                 }
             }
@@ -267,22 +280,19 @@ class HistoricalIngestPhase
                         hrvStartPageToken = pageTokens.hrv,
                     )
                 } catch (e: HealthConnectWindowTimeoutException) {
-                    return handleChunkTimeout(
-                        e,
-                        context,
-                        chunkStart,
-                        effectiveChunkDays,
-                        runCompletedTypes,
-                        windowStart,
-                        windowEnd,
-                    )
+                    return handleChunkTimeout(e, context, params, effectiveChunkDays)
                 }
 
             val updatedCompletedTypes = runCompletedTypes.intersect(ingestResult.completedTypes)
             val intervalTokens = context.intervalTokens.copy(
                 completed = context.intervalTokens.completed.intersect(ingestResult.completedIntervalTypes),
             )
-            saveChunkCompleted(context.copy(intervalTokens = intervalTokens), chunkEndExclusive, updatedCompletedTypes)
+            saveChunkCompleted(
+                context = context.copy(intervalTokens = intervalTokens),
+                chunkEndExclusive = chunkEndExclusive,
+                completedTypes = updatedCompletedTypes,
+                nextChunkDays = context.grownChunkDays(effectiveChunkDays),
+            )
             for (type in HealthDataType.entries) {
                 staging.clearTypeScan(scanIdentity, type)
             }
@@ -399,30 +409,28 @@ class HistoricalIngestPhase
         private suspend fun handleChunkTimeout(
             e: HealthConnectWindowTimeoutException,
             context: IngestPhaseContext,
-            chunkStart: LocalDate,
+            params: ChunkWindowParams,
             effectiveChunkDays: Int,
-            completedTypes: Set<HealthDataType>,
-            windowStart: Instant,
-            windowEnd: Instant,
         ): ChunkIngestResult {
+            val window = "${params.windowStart}..${params.windowEnd}"
             if (effectiveChunkDays <= MIN_CHUNK_DAYS) {
                 logD(TELEMETRY_TAG) {
-                    "[INGESTION] Window $windowStart..$windowEnd timed out even at the " +
+                    "[INGESTION] Window $window timed out even at the " +
                         "$MIN_CHUNK_DAYS-day floor; giving up."
                 }
                 throw e
             }
             val shrunkDays = (effectiveChunkDays / 2).coerceAtLeast(MIN_CHUNK_DAYS)
             logD(TELEMETRY_TAG) {
-                "[INGESTION] Window $windowStart..$windowEnd timed out; shrinking chunk " +
-                    "$effectiveChunkDays -> $shrunkDays days and retrying $chunkStart."
+                "[INGESTION] Window $window timed out; shrinking chunk " +
+                    "$effectiveChunkDays -> $shrunkDays days and retrying ${params.chunkStart}."
             }
             checkpointStore.save(
                 ResyncCheckpoint(
                     startDate = context.startDate,
                     endDate = context.endDate,
                     phase = ResyncPhase.INGEST,
-                    nextDate = chunkStart,
+                    nextDate = params.chunkStart,
                     selectionHash = context.selectionHash,
                     baselineChangeTokens = context.baselineChangeTokens,
                     baselineIntervalTokens = context.intervalTokens.baseline,
@@ -430,7 +438,7 @@ class HistoricalIngestPhase
                     chunkDaysOverride = shrunkDays,
                     hrPageToken = null,
                     hrvPageToken = null,
-                    completedTypes = completedTypes,
+                    completedTypes = params.runCompletedTypes,
                     runIdentity = context.runIdentity,
                 ),
             )
@@ -468,6 +476,7 @@ class HistoricalIngestPhase
             context: IngestPhaseContext,
             chunkEndExclusive: LocalDate,
             completedTypes: Set<HealthDataType>,
+            nextChunkDays: Int,
         ) {
             val nextPhase = if (chunkEndExclusive.isAfter(context.endDate)) ResyncPhase.PRUNE else ResyncPhase.INGEST
             checkpointStore.save(
@@ -480,7 +489,8 @@ class HistoricalIngestPhase
                     baselineChangeTokens = context.baselineChangeTokens,
                     baselineIntervalTokens = context.intervalTokens.baseline,
                     completedIntervalTypes = context.intervalTokens.completed,
-                    chunkDaysOverride = null,
+                    chunkDaysOverride =
+                        nextChunkDays.takeIf { nextPhase == ResyncPhase.INGEST && it != context.chunkDays },
                     hrPageToken = null,
                     hrvPageToken = null,
                     completedTypes = completedTypes,

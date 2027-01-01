@@ -180,6 +180,41 @@ class ResyncRangeUseCaseTest : ResyncRangeUseCaseTestBase() {
         }
 
     @Test
+    fun `a dense history grows its chunks step by step and never exceeds the progress total`() =
+        runTest {
+            val startDate = LocalDate.of(2024, 6, 1)
+            val requestedEnds = mutableListOf<Instant>()
+            // Every window of more than three days times out (one more is always read before it).
+            coEvery { hcRepo.readSleepSessions(any(), any(), any()) } coAnswers {
+                val (from, to) = firstArg<Instant>() to secondArg<Instant>()
+                requestedEnds += to
+                if (java.time.Duration.between(from, to).toDays() > 4) {
+                    throw app.readylytics.health.core.model.domain.repository.HealthConnectWindowTimeoutException(
+                        windowStart = from,
+                        windowEnd = to,
+                        cause = RuntimeException("synthetic timeout for test"),
+                    )
+                }
+                ReadOutcome.Available(emptyList())
+            }
+            val progress = mutableListOf<Pair<Int, Int>>()
+
+            useCase.run(
+                startDate = startDate,
+                endDate = startDate.plusDays(7),
+                chunkDays = 4,
+                onProgress = { phase, current, total ->
+                    if (phase == ResyncPhase.INGEST) progress += current to total
+                },
+            )
+
+            val zoneId = ZoneId.systemDefault()
+            val chunkEnds = requestedEnds.map { startDate.until(it.atZone(zoneId).toLocalDate()).days }
+            assertEquals(listOf(4, 2, 6, 4, 8, 6, 8), chunkEnds)
+            assertEquals(listOf(0 to 2, 1 to 2, 1 to 2, 2 to 2), progress)
+        }
+
+    @Test
     fun `resyncRange filters selected step device using raw step records`() =
         runTest {
             every { settingsRepo.userPreferences } returns
