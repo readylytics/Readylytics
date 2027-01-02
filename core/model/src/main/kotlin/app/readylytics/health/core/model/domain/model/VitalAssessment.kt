@@ -5,6 +5,9 @@ import app.readylytics.health.core.model.domain.util.UnitConverter
 import java.math.BigDecimal
 import kotlin.math.abs
 
+/** Lowest oxygen saturation that still counts as normal. */
+const val SPO2_NORMAL_LIMIT_PERCENT = 95f
+
 interface VitalAssessment {
     val status: MetricStatus
     val zoneBands: List<ZoneBand>?
@@ -103,7 +106,24 @@ fun assessBodyTemperature(
         value = valueCelsius?.let { UnitConverter.celsiusToDisplayTemperature(it, unitSystem) },
         baseline = baselineCelsius?.let { UnitConverter.celsiusToDisplayTemperature(it, unitSystem) },
         status = bodyTemperatureStatus(valueCelsius, baselineCelsius, thresholdCelsius),
+        zoneBands = baselineCelsius?.let { bodyTemperatureZoneBands(it, thresholdCelsius, unitSystem) },
     )
+
+private fun bodyTemperatureZoneBands(
+    baselineCelsius: Float,
+    thresholdCelsius: Float,
+    unitSystem: UnitSystem,
+): List<ZoneBand> {
+    fun displayBound(celsius: Float) =
+        UnitConverter.celsiusToDisplayTemperature(celsius, unitSystem).asCanonicalDouble()
+    val lower = displayBound(baselineCelsius - thresholdCelsius)
+    val upper = displayBound(baselineCelsius + thresholdCelsius)
+    return listOf(
+        ZoneBand(Double.NEGATIVE_INFINITY, lower, HealthZone.WARNING, includesMaximum = true),
+        ZoneBand(lower, upper, HealthZone.NEUTRAL, includesMinimum = false),
+        ZoneBand(upper, Double.POSITIVE_INFINITY, HealthZone.WARNING),
+    )
+}
 
 fun bodyTemperatureStatus(
     value: Float?,
@@ -184,7 +204,7 @@ internal fun spo2StatusFromValue(value: Float?): MetricStatus =
     when {
         value == null -> MetricStatus.CALIBRATING
         value >= 98f -> MetricStatus.OPTIMAL
-        value >= 95f -> MetricStatus.NEUTRAL
+        value >= SPO2_NORMAL_LIMIT_PERCENT -> MetricStatus.NEUTRAL
         value >= 90f -> MetricStatus.WARNING
         else -> MetricStatus.POOR
     }
@@ -276,8 +296,8 @@ private fun createHrvOptimalBand(optimalMin: Double): ZoneBand =
 internal fun spo2ReferenceZoneBands(): List<ZoneBand> =
     listOf(
         ZoneBand(Double.NEGATIVE_INFINITY, 90.0, HealthZone.CRITICAL),
-        ZoneBand(90.0, 95.0, HealthZone.WARNING),
-        ZoneBand(95.0, 98.0, HealthZone.NEUTRAL),
+        ZoneBand(90.0, SPO2_NORMAL_LIMIT_PERCENT.toDouble(), HealthZone.WARNING),
+        ZoneBand(SPO2_NORMAL_LIMIT_PERCENT.toDouble(), 98.0, HealthZone.NEUTRAL),
         ZoneBand(98.0, Double.POSITIVE_INFINITY, HealthZone.OPTIMAL),
     )
 
@@ -296,6 +316,6 @@ private fun hrvPoorRatio(warningRatio: Float): Double {
     return warning.subtract(BigDecimal.ONE.subtract(warning)).toDouble()
 }
 
-private fun Float.asCanonicalDouble(): Double = toString().toDouble()
+internal fun Float.asCanonicalDouble(): Double = toString().toDouble()
 
 private fun Float.asCanonicalBigDecimal(): BigDecimal = BigDecimal(toString())
