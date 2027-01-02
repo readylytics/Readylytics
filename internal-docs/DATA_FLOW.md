@@ -485,6 +485,10 @@ shows `DatabaseRecoveryScreen`, driven by `DatabaseRecoveryViewModel` and `Datab
 - **Restore** validates the whole archive first, resets only then, and imports through the normal
   restore path. `LocalRestoreManager` takes its Room-backed dependencies lazily for this reason. A
   missing or wrong password is asked for and costs nothing.
+- Both first check the separate Tink keyset (`EncryptionManager`) that protects the saved backup
+  password and the restore journal. If the Keystore lost that key too, the keyset is replaced and the
+  saved backup password is cleared before the database is deleted. Backups then fail until the user
+  sets a password again; they are never written unencrypted.
 - Both end in a process restart, because existing singletons still describe the old database.
 Version 4 adds
 the metadata-only `audit_events` table; it does not change Health Connect

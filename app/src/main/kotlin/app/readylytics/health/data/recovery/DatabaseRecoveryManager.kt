@@ -4,10 +4,12 @@ import android.net.Uri
 import app.readylytics.health.core.model.di.IoDispatcher
 import app.readylytics.health.core.model.domain.backup.RestoreResult
 import app.readylytics.health.core.model.domain.migration.DatabaseResetter
+import app.readylytics.health.core.model.domain.preferences.BackupSettings
 import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.domain.sync.HealthChangeTokenStore
 import app.readylytics.health.core.model.domain.sync.ResyncCheckpointStore
 import app.readylytics.health.data.backup.LocalRestoreManager
+import app.readylytics.health.data.security.EncryptionManager
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -23,6 +25,8 @@ class DatabaseRecoveryManager
         private val changeTokenStore: HealthChangeTokenStore,
         private val checkpointStore: ResyncCheckpointStore,
         private val settingsRepository: SettingsRepository,
+        private val backupSettings: BackupSettings,
+        private val encryptionManager: EncryptionManager,
         private val restoreManager: LocalRestoreManager,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) {
@@ -33,11 +37,23 @@ class DatabaseRecoveryManager
          */
         suspend fun reset() =
             withContext(ioDispatcher + NonCancellable) {
+                replaceUnreadableKeyset()
                 changeTokenStore.clearAll()
                 checkpointStore.clear()
                 settingsRepository.updateLastSyncTimestamp(0L)
                 databaseResetter.reset()
             }
+
+        /**
+         * Whatever cost the database its key usually cost the backup password its key too, and the
+         * import encrypts. Runs before anything is deleted, so a Keystore that does not work at all
+         * costs nothing. The password goes first: without its key it can neither be used nor changed.
+         */
+        private suspend fun replaceUnreadableKeyset() {
+            if (encryptionManager.isKeysetReadable()) return
+            backupSettings.updateBackupPasswordHash(null)
+            encryptionManager.replaceKeyset()
+        }
 
         /**
          * Imports [backup]. The unreadable database is deleted only once the whole archive has been

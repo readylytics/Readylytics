@@ -7,6 +7,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -53,6 +54,22 @@ class EncryptionManagerTest {
         val result = encryptionManager.decrypt(corrupted)
 
         assertNull(result, "Decryption of corrupted input should return null")
+    }
+
+    @Test
+    fun anUnreadableKeysetIsReportedAndCanBeReplaced() {
+        context
+            .getSharedPreferences("master_key_preference", Context.MODE_PRIVATE)
+            .edit()
+            .putString("master_keyset", "00ff00ff")
+            .commit()
+        assertFalse(encryptionManager.isKeysetReadable())
+        assertTrue(runCatching { encryptionManager.encrypt("secret") }.isFailure)
+
+        encryptionManager.replaceKeyset()
+
+        assertTrue(encryptionManager.isKeysetReadable())
+        assertEquals("secret", encryptionManager.decrypt(encryptionManager.encrypt("secret")))
     }
 
     @Test

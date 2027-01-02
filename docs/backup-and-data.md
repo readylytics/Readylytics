@@ -59,7 +59,7 @@ Backup manifests from version 5 through current version 19 all restore into curr
 
 ### If the database cannot be opened
 
-Android can lose the key that protects the local database. Readylytics then offers two ways on. **Restore from backup file** checks the whole backup first and asks for its password if needed; the unreadable database is replaced only after that check. **Reset** asks for confirmation, deletes the local database, and imports what Health Connect still holds. Both end with an app restart.
+Android can lose the key that protects the local database. Readylytics then offers two ways on. **Restore from backup file** checks the whole backup first and asks for its password if needed; the unreadable database is replaced only after that check. **Reset** asks for confirmation, deletes the local database, and imports what Health Connect still holds. Both end with an app restart. If the saved backup password was lost as well, set one again in Settings; until then no new backups are made.
 
 ### Changing your backup password
 
