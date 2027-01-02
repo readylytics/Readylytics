@@ -30,6 +30,8 @@ import app.readylytics.health.core.designsystem.spacing
 
 const val DATA_POINT_TOOLTIP_TAG = "data_point_tooltip"
 
+private val CornerRadius = 16.dp
+
 data class DataPointTooltipData(
     val valueText: String,
     val dateText: String,
@@ -55,7 +57,7 @@ class TooltipCaretShape(
             Path().apply {
                 val w = size.width
                 val h = size.height
-                val r = with(density) { 8.dp.toPx() } // Material 3 shapes.small is 8dp
+                val r = with(density) { CornerRadius.toPx() }
 
                 val bottomY = h - caretHeight
 
@@ -153,7 +155,7 @@ private fun DataPointTooltipSurface(
         color = MaterialTheme.colorScheme.inverseSurface,
         modifier =
             modifier
-                .widthIn(min = 70.dp, max = 150.dp)
+                .widthIn(min = 70.dp, max = 200.dp)
                 .padding(horizontal = MaterialTheme.spacing.small)
                 .testTag(DATA_POINT_TOOLTIP_TAG),
     ) {
@@ -163,33 +165,33 @@ private fun DataPointTooltipSurface(
             modifier =
                 Modifier
                     .padding(
-                        horizontal = MaterialTheme.spacing.small,
-                        vertical = MaterialTheme.spacing.extraSmallMedium,
+                        horizontal = MaterialTheme.spacing.medium,
+                        vertical = MaterialTheme.spacing.small,
                     )
                     // extra padding to clear caret
                     .padding(bottom = MaterialTheme.spacing.extraSmallMedium),
         ) {
             Text(
                 text = data.valueText,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.titleMediumEmphasized,
                 color = MaterialTheme.colorScheme.inverseOnSurface,
             )
             Text(
                 text = data.dateText,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.inverseOnSurface,
             )
             data.preDateLines.forEach { line ->
                 Text(
                     text = line,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.inverseOnSurface,
                 )
             }
             data.extraLine?.let { extra ->
                 Text(
                     text = extra,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.inverseOnSurface,
                 )
             }

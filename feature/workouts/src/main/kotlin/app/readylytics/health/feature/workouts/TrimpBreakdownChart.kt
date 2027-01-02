@@ -30,26 +30,28 @@ import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.ui.common.valueWithUnit
 import app.readylytics.health.core.ui.components.CardTitle
-import app.readylytics.health.core.ui.components.ChartDefaults
+import app.readylytics.health.core.ui.components.ChartAxisScale
+import app.readylytics.health.core.ui.components.ChartPanelTitle
 import app.readylytics.health.core.ui.components.DataPointTooltip
 import app.readylytics.health.core.ui.components.DataPointTooltipData
+import app.readylytics.health.core.ui.components.FixedLabelPlacer
 import app.readylytics.health.core.ui.components.InvisibleMarker
 import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.core.ui.components.VicoChartTooltipOverlay
 import app.readylytics.health.core.ui.components.dismissOnMultiTouch
+import app.readylytics.health.core.ui.components.exactScale
+import app.readylytics.health.core.ui.components.rangeProvider
+import app.readylytics.health.core.ui.components.rememberBottomAxis
 import app.readylytics.health.core.ui.components.rememberChartLine
 import app.readylytics.health.core.ui.components.rememberChartMarkerVisibilityListener
 import app.readylytics.health.core.ui.components.rememberLongPressMarkerController
+import app.readylytics.health.core.ui.components.rememberTrendValueAxis
 import app.readylytics.health.feature.workouts.R
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
-import com.patrykandpatrick.vico.compose.cartesian.CartesianDrawingContext
 import com.patrykandpatrick.vico.compose.cartesian.Zoom
 import com.patrykandpatrick.vico.compose.cartesian.axis.Axis
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
-import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
 import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
@@ -75,6 +77,7 @@ fun TrimpBreakdownChart(
             if (chartData.isEmpty()) {
                 Text(stringResource(R.string.message_no_hr_data))
             } else {
+                ChartPanelTitle(stringResource(CoreUiR.string.unit_bpm))
                 HrChart(chartData, durationMinutes, parentScrollInProgress)
             }
         }
@@ -132,6 +135,7 @@ private fun HrChart(
         snapshotFlow { currentParentScrollInProgress() }.collect { if (it) currentSelection.clear() }
     }
 
+    val scale = remember(chartData) { heartRateScale(chartData) }
     val markerController = rememberLongPressMarkerController()
     Box(
         modifier =
@@ -144,8 +148,8 @@ private fun HrChart(
         CartesianChartHost(
             chart =
                 rememberCartesianChart(
-                    rememberHrLineLayer(chartData),
-                    startAxis = rememberBpmAxis(),
+                    rememberHrLineLayer(scale),
+                    startAxis = rememberTrendValueAxis(scale.ticks),
                     bottomAxis = rememberMinutesAxis(durationMinutes),
                     marker = InvisibleMarker,
                     markerVisibilityListener =
@@ -230,64 +234,29 @@ private fun rememberHrModelProducer(chartData: List<Pair<Double, Double>>): Cart
 }
 
 @Composable
-private fun rememberHrLineLayer(chartData: List<Pair<Double, Double>>): LineCartesianLayer {
-    val rangeProvider =
-        remember(chartData) {
-            val values = chartData.map { it.second }
-            CartesianLayerRangeProvider.fixed(
-                minY = ((values.minOrNull() ?: 0.0) - RANGE_PADDING_BPM).coerceAtLeast(0.0),
-                maxY = (values.maxOrNull() ?: 0.0) + RANGE_PADDING_BPM,
-            )
-        }
-    val lineColor = MaterialTheme.colorScheme.primary
-    return rememberLineCartesianLayer(
-        lineProvider =
-            LineCartesianLayer.LineProvider.series(
-                rememberChartLine(lineColor),
-            ),
-        rangeProvider = rangeProvider,
+private fun rememberHrLineLayer(scale: ChartAxisScale): LineCartesianLayer =
+    rememberLineCartesianLayer(
+        lineProvider = LineCartesianLayer.LineProvider.series(rememberChartLine(MaterialTheme.colorScheme.primary)),
+        rangeProvider = remember(scale) { scale.rangeProvider() },
     )
-}
 
-private val WholeNumberFormatter = CartesianValueFormatter { _, value, _ -> value.roundToInt().toString() }
-
-@Composable
-private fun rememberBpmAxis(): VerticalAxis<Axis.Position.Vertical.Start> {
-    val bpmLabel = stringResource(CoreUiR.string.unit_bpm)
-    return VerticalAxis.rememberStart(
-        label = ChartDefaults.labelTextComponent(),
-        title = { bpmLabel },
-        titleComponent = ChartDefaults.axisLabelTextComponent(),
-        guideline = ChartDefaults.guidelineComponent(),
-        valueFormatter = WholeNumberFormatter,
+internal fun heartRateScale(chartData: List<Pair<Double, Double>>): ChartAxisScale {
+    val values = chartData.map { it.second }
+    return exactScale(
+        lowest = (values.min() - RANGE_PADDING_BPM).coerceAtLeast(0.0),
+        highest = values.max() + RANGE_PADDING_BPM,
     )
 }
 
 @Composable
-private fun rememberMinutesAxis(durationMinutes: Int): HorizontalAxis<Axis.Position.Horizontal.Bottom> {
-    val minutesLabel = stringResource(R.string.label_minutes)
-    return HorizontalAxis.rememberBottom(
-        label = ChartDefaults.labelTextComponent(),
-        title = { minutesLabel },
-        titleComponent = ChartDefaults.axisLabelTextComponent(),
-        guideline = ChartDefaults.guidelineComponent(),
-        valueFormatter = WholeNumberFormatter,
-        itemPlacer = remember(durationMinutes) { minuteItemPlacer(durationMinutes) },
+private fun rememberMinutesAxis(durationMinutes: Int): HorizontalAxis<Axis.Position.Horizontal.Bottom> =
+    rememberBottomAxis(
+        itemPlacer =
+            remember(durationMinutes) {
+                FixedLabelPlacer(computeLabelMinutes(durationMinutes, TARGET_X_AXIS_LABELS))
+            },
+        title = stringResource(R.string.label_minutes),
     )
-}
-
-private fun minuteItemPlacer(durationMinutes: Int): HorizontalAxis.ItemPlacer {
-    val labelMinutes = computeLabelMinutes(durationMinutes, TARGET_X_AXIS_LABELS)
-    val base = HorizontalAxis.ItemPlacer.aligned(spacing = { 1 }, addExtremeLabelPadding = true)
-    return object : HorizontalAxis.ItemPlacer by base {
-        override fun getLabelValues(
-            context: CartesianDrawingContext,
-            visibleXRange: ClosedFloatingPointRange<Double>,
-            fullXRange: ClosedFloatingPointRange<Double>,
-            maxLabelWidth: Float,
-        ): List<Double> = labelMinutes.filter { it in fullXRange }
-    }
-}
 
 private fun computeLabelMinutes(
     durationMinutes: Int,

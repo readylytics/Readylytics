@@ -6,20 +6,23 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.readylytics.health.core.designsystem.spacing
-import app.readylytics.health.core.ui.common.DeltaDirection
 import app.readylytics.health.core.ui.common.ScoreDialSkeleton
 import app.readylytics.health.core.ui.common.TimeRange
-import app.readylytics.health.core.ui.components.ChartDefaults
+import app.readylytics.health.core.ui.components.ReferenceKind
 import app.readylytics.health.core.ui.components.ScrollingDetailScaffold
 import app.readylytics.health.core.ui.components.StepsCard
 import app.readylytics.health.core.ui.components.TrendChart
-import app.readylytics.health.feature.vitals.R
+import app.readylytics.health.core.ui.components.TrendChartData
+import app.readylytics.health.core.ui.components.TrendPeriod
+import app.readylytics.health.core.ui.components.TrendReference
+import app.readylytics.health.core.ui.components.TrendValueFormat
+import app.readylytics.health.core.ui.components.rememberChartViewport
 import app.readylytics.health.feature.vitals.common.DetailTrendSection
 import app.readylytics.health.feature.vitals.common.detailCardPadding
 import app.readylytics.health.core.ui.R as CoreUiR
@@ -45,12 +48,8 @@ fun StepDetailScreen(
     onRangeSelected: (TimeRange) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val (chartScrollState, chartZoomState) =
-        ChartDefaults.rememberChartState(
-            rangeDays = uiState.selectedRange.days,
-            key = uiState.selectedRange,
-        )
     val scrollState = rememberScrollState()
+    val chartViewport = rememberChartViewport(uiState.selectedRange) { scrollState.isScrollInProgress }
 
     ScrollingDetailScaffold(
         title = stringResource(CoreUiR.string.label_daily_steps),
@@ -66,19 +65,9 @@ fun StepDetailScreen(
             isLoading = uiState.isLoading,
         ) {
             TrendChart(
-                points = uiState.dailySteps,
-                rangeStartMs = uiState.rangeStartMs,
-                rangeDays = uiState.selectedRange.days,
-                baselineUnit = stringResource(CoreUiR.string.unit_steps),
-                hideUnitInTooltip = true,
-                baseline = uiState.stepGoal.toFloat(),
-                baselineLabel = stringResource(R.string.label_goal),
-                scrollState = chartScrollState,
-                zoomState = chartZoomState,
-                parentScrollInProgress = { scrollState.isScrollInProgress },
-                granularity = uiState.selectedRange.granularity,
-                periodSummary = uiState.periodSummary,
-                deltaDirection = DeltaDirection.HIGHER_IS_BETTER,
+                data = remember(uiState) { uiState.trendData() },
+                format = TrendValueFormat(stringResource(CoreUiR.string.unit_steps)),
+                viewport = chartViewport,
             )
         }
 
@@ -99,3 +88,11 @@ private fun StepDetailCard(uiState: StepDetailUiState) {
         )
     }
 }
+
+private fun StepDetailUiState.trendData(): TrendChartData =
+    TrendChartData(
+        points = dailySteps,
+        period = TrendPeriod(rangeStartMs, selectedRange.days, selectedRange.granularity),
+        reference = TrendReference(ReferenceKind.GOAL, stepGoal.toFloat()),
+        summary = periodSummary,
+    )

@@ -21,14 +21,14 @@ import app.readylytics.health.core.model.domain.sleep.SleepChartId
 import app.readylytics.health.core.scoring.domain.scoring.CircadianConsistencyResult
 import app.readylytics.health.core.ui.common.MetricCardSkeleton
 import app.readylytics.health.core.ui.common.TimeRange
-import app.readylytics.health.core.ui.components.ChartDefaults
+import app.readylytics.health.core.ui.components.ChartViewport
 import app.readylytics.health.core.ui.components.SectionHeader
 import app.readylytics.health.core.ui.components.TimeRangeSelector
+import app.readylytics.health.core.ui.components.TrendPeriod
+import app.readylytics.health.core.ui.components.rememberChartViewport
 import app.readylytics.health.core.ui.components.reorder.ReorderableGrid
 import app.readylytics.health.core.ui.components.reorder.ReorderableList
 import app.readylytics.health.feature.sleep.R
-import com.patrykandpatrick.vico.compose.cartesian.VicoScrollState
-import com.patrykandpatrick.vico.compose.cartesian.VicoZoomState
 
 @Composable
 internal fun SleepTopCardSection(
@@ -60,11 +60,7 @@ internal fun SleepTrendSection(
     callbacks: SleepLayoutCallbacks,
 ) {
     // Remembered even while the chart is hidden, so that showing it again keeps its scroll and zoom.
-    val (chartScrollState, chartZoomState) =
-        ChartDefaults.rememberChartState(
-            rangeDays = uiState.selectedTrendRange.days,
-            key = uiState.selectedTrendRange,
-        )
+    val chartViewport = rememberChartViewport(uiState.selectedTrendRange) { pageScrollState.isScrollInProgress }
     val isTrendVisible =
         uiState.sleepChartConfigurations.any { it.isVisible && it.chartId == SleepChartId.SLEEP_DURATION_TREND }
     if (!isTrendVisible) return
@@ -87,7 +83,7 @@ internal fun SleepTrendSection(
             mapOf(
                 SleepChartId.SLEEP_DURATION_TREND to
                     @Composable { _: SleepChartConfiguration ->
-                        SleepTrendChartCard(uiState, pageScrollState, chartScrollState, chartZoomState)
+                        SleepTrendChartCard(uiState, chartViewport)
                     },
             ),
         isEditing = uiState.isManagingSleepCharts,
@@ -113,9 +109,7 @@ private fun TrendRangeSelector(
 @Composable
 private fun SleepTrendChartCard(
     uiState: SleepUiState,
-    pageScrollState: ScrollState,
-    chartScrollState: VicoScrollState,
-    chartZoomState: VicoZoomState,
+    viewport: ChartViewport,
 ) {
     if (uiState.isLoading) {
         SleepTrendSkeleton()
@@ -123,17 +117,19 @@ private fun SleepTrendChartCard(
         SleepTrendCard(
             chartData =
                 SleepTrendChartData(
-                    selectedRange = uiState.selectedTrendRange,
+                    period =
+                        TrendPeriod(
+                            startMs = uiState.trendRangeStartMs,
+                            days = uiState.selectedTrendRange.days,
+                            granularity = uiState.selectedTrendRange.granularity,
+                        ),
                     startOffsetPoints = uiState.trendStartOffsetPoints,
                     durationSpanPoints = uiState.trendDurationSpanPoints,
                     actualDurationPoints = uiState.trendActualDurationPoints,
                     trendDays = uiState.trendDays,
-                    rangeStartMs = uiState.trendRangeStartMs,
                     scoringZoneId = uiState.trendScoringZoneId,
                 ),
-            scrollState = chartScrollState,
-            zoomState = chartZoomState,
-            parentScrollInProgress = { pageScrollState.isScrollInProgress },
+            viewport = viewport,
             actualDurationSummary = uiState.trendActualDurationSummary,
         )
     }

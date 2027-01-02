@@ -1,6 +1,6 @@
 package app.readylytics.health.feature.workouts
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,52 +8,62 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.display.MetricFormatter
-import app.readylytics.health.core.ui.common.DailyDataPoint
+import app.readylytics.health.core.model.domain.model.MetricStatus
+import app.readylytics.health.core.model.domain.model.needsAttention
+import app.readylytics.health.core.model.domain.model.strainRatioStatus
 import app.readylytics.health.core.ui.common.TrendGranularity
-import app.readylytics.health.core.ui.components.AutoDismissChartSelection
+import app.readylytics.health.core.ui.components.AttentionMarks
 import app.readylytics.health.core.ui.components.CardTitle
-import app.readylytics.health.core.ui.components.ChartDefaults
-import app.readylytics.health.core.ui.components.DataPointTooltip
+import app.readylytics.health.core.ui.components.ChartHeader
+import app.readylytics.health.core.ui.components.ChartLegend
+import app.readylytics.health.core.ui.components.ChartPanelTitle
+import app.readylytics.health.core.ui.components.ChartViewport
+import app.readylytics.health.core.ui.components.EmptyChartPlaceholder
+import app.readylytics.health.core.ui.components.HeadlineStatus
+import app.readylytics.health.core.ui.components.HeadlineValue
 import app.readylytics.health.core.ui.components.NeutralCard
-import app.readylytics.health.core.ui.components.rememberBoundsTrackingMarker
-import app.readylytics.health.core.ui.components.rememberCountItemPlacer
-import app.readylytics.health.core.ui.components.rememberCubicLineCartesianLayer
-import app.readylytics.health.core.ui.components.rememberLongPressMarkerController
-import app.readylytics.health.core.ui.components.rememberOrdinalRemappedPoints
-import app.readylytics.health.core.ui.components.rememberPeriodDateAxis
-import app.readylytics.health.core.ui.components.rememberPeriodLabels
-import app.readylytics.health.core.ui.components.rememberRoundedColumnCartesianLayer
-import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
-import com.patrykandpatrick.vico.compose.cartesian.VicoScrollState
-import com.patrykandpatrick.vico.compose.cartesian.VicoZoomState
-import com.patrykandpatrick.vico.compose.cartesian.axis.Axis
-import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
-import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
+import app.readylytics.health.core.ui.components.TrendMarkStyle
+import app.readylytics.health.core.ui.components.TrendPanel
+import app.readylytics.health.core.ui.components.TrendPanelAxes
+import app.readylytics.health.core.ui.components.TrendSelection
+import app.readylytics.health.core.ui.components.TrendSlots
+import app.readylytics.health.core.ui.components.TrendValueFormat
+import app.readylytics.health.core.ui.components.labelRes
+import app.readylytics.health.core.ui.components.legendLabel
+import app.readylytics.health.core.ui.components.rememberNormalRangeDecoration
+import app.readylytics.health.core.ui.components.rememberSlotNames
+import app.readylytics.health.core.ui.components.rememberTrendColumnLayer
+import app.readylytics.health.core.ui.components.rememberTrendDateAxis
+import app.readylytics.health.core.ui.components.rememberTrendLineLayer
+import app.readylytics.health.core.ui.components.rememberTrendModelProducer
+import app.readylytics.health.core.ui.components.rememberTrendRange
+import app.readylytics.health.core.ui.components.rememberTrendSelection
+import app.readylytics.health.core.ui.components.rememberTrendSlots
+import app.readylytics.health.core.ui.components.rememberTrendValueAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
-import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
+import com.patrykandpatrick.vico.compose.cartesian.data.columnModel
+import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
+import app.readylytics.health.core.ui.R as CoreUiR
 
-private val CHART_HEIGHT = 220.dp
+private val STRAIN_PANEL_HEIGHT = 130.dp
+private val TRIMP_PANEL_HEIGHT = 120.dp
+
+private val StrainFormat = TrendValueFormat(unit = "", decimalPlaces = 1)
+private val StrainAxisFormatter = CartesianValueFormatter { _, value, _ -> StrainFormat.number(value) }
 
 @Composable
 internal fun AcwrChartCard(
     chartData: AcwrChartData,
     onMetricSelected: (TrainingLoadMetric) -> Unit,
-    scrollState: VicoScrollState,
-    zoomState: VicoZoomState,
+    viewport: ChartViewport,
     modifier: Modifier = Modifier,
-    parentScrollInProgress: () -> Boolean = { false },
 ) {
     NeutralCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
@@ -64,185 +74,143 @@ internal fun AcwrChartCard(
                 onMetricSelected = onMetricSelected,
             )
             Spacer(Modifier.height(MaterialTheme.spacing.medium))
-            AcwrChartContent(
-                chartData = chartData,
-                scrollState = scrollState,
-                zoomState = zoomState,
-                parentScrollInProgress = parentScrollInProgress,
-                trimpColor = MaterialTheme.colorScheme.primary,
-                ratioColor = MaterialTheme.colorScheme.tertiary,
-            )
-        }
-    }
-}
-
-@Composable
-private fun AcwrChartContent(
-    chartData: AcwrChartData,
-    scrollState: VicoScrollState,
-    zoomState: VicoZoomState,
-    parentScrollInProgress: () -> Boolean,
-    trimpColor: Color,
-    ratioColor: Color,
-) {
-    when (chartData.selectedMetric) {
-        TrainingLoadMetric.ACWR -> {
-            if (chartData.trimpPoints.isEmpty() && chartData.ratioPoints.isEmpty()) {
-                EmptyAcwrChartPlaceholder()
-            } else {
-                AcwrChart(
-                    chartData = chartData,
-                    scrollState = scrollState,
-                    zoomState = zoomState,
-                    parentScrollInProgress = parentScrollInProgress,
-                )
+            when (chartData.selectedMetric) {
+                TrainingLoadMetric.ACWR -> AcwrChart(chartData, viewport)
+                TrainingLoadMetric.TSB -> TsbChart(chartData.tsbPoints, chartData.period, viewport)
             }
-            Spacer(Modifier.height(MaterialTheme.spacing.small))
-            AcwrChartLegends(trimpColor = trimpColor, ratioColor = ratioColor)
-        }
-        TrainingLoadMetric.TSB -> {
-            if (chartData.tsbPoints.none { it.value != null }) {
-                EmptyAcwrChartPlaceholder()
-            } else {
-                TsbChart(
-                    tsbPoints = chartData.tsbPoints,
-                    rangeStartMs = chartData.rangeStartMs,
-                    rangeDays = chartData.rangeDays,
-                    scrollState = scrollState,
-                    zoomState = zoomState,
-                    granularity = chartData.granularity,
-                    parentScrollInProgress = parentScrollInProgress,
-                )
-            }
-            Spacer(Modifier.height(MaterialTheme.spacing.small))
-            TsbChartLegend()
         }
     }
 }
 
-/** Everything the ACWR chart draws that depends only on the data, not on the current selection. */
-private class AcwrPlot(
-    val trimpPoints: List<DailyDataPoint>,
-    val ratioPoints: List<DailyDataPoint>,
-    val periodLabels: List<String>,
-    val rangeProviders: AcwrChartRangeProviders,
-    val bottomAxis: HorizontalAxis<Axis.Position.Horizontal.Bottom>,
-) {
-    val hasData = trimpPoints.any { it.value != null } || ratioPoints.any { it.value != null }
-}
-
+/**
+ * The strain ratio above the daily training impulse it results from. Both panels share their days and
+ * their selection, so a peak in the ratio can be traced to the sessions below it.
+ */
 @Composable
-private fun rememberAcwrPlot(chartData: AcwrChartData): AcwrPlot {
-    val granularity = chartData.granularity
-    val rangeStartMs = chartData.rangeStartMs
-    val trimpPoints = rememberOrdinalRemappedPoints(chartData.trimpPoints, granularity)
-    val ratioPoints = rememberOrdinalRemappedPoints(chartData.ratioPoints, granularity)
-    val periodLabels = rememberPeriodLabels(chartData.trimpPoints, rangeStartMs, granularity)
-    val xAxisRangeDays =
-        if (granularity == TrendGranularity.DAILY) chartData.rangeDays else chartData.trimpPoints.size
-    return AcwrPlot(
-        trimpPoints = trimpPoints,
-        ratioPoints = ratioPoints,
-        periodLabels = periodLabels,
-        rangeProviders = rememberAcwrRangeProviders(trimpPoints, ratioPoints, xAxisRangeDays),
-        bottomAxis =
-            rememberPeriodDateAxis(
-                remappedPoints = trimpPoints,
-                periodLabels = periodLabels,
-                rangeStartMs = rangeStartMs,
-                granularity = granularity,
-                xAxisRangeDays = xAxisRangeDays,
-            ),
-    )
-}
-
-@Composable
-private fun rememberTrimpAxis(): VerticalAxis<Axis.Position.Vertical.Start> {
-    val title = stringResource(R.string.workout_metric_trimp)
-    return VerticalAxis.rememberStart(
-        label = ChartDefaults.labelTextComponent(),
-        valueFormatter =
-            remember {
-                CartesianValueFormatter { _, value, _ -> MetricFormatter.roundTrimp(value.toFloat()).toString() }
-            },
-        titleComponent = ChartDefaults.axisLabelTextComponent(),
-        title = { title },
-        itemPlacer = rememberCountItemPlacer(5),
-        guideline = ChartDefaults.guidelineComponent(),
-    )
-}
-
-@Composable
-private fun rememberRatioAxis(): VerticalAxis<Axis.Position.Vertical.End> {
-    val title = stringResource(R.string.workout_metric_strain)
-    return VerticalAxis.rememberEnd(
-        label = ChartDefaults.labelTextComponent(),
-        valueFormatter =
-            remember { CartesianValueFormatter { _, value, _ -> MetricFormatter.formatStrain(value.toFloat()) } },
-        titleComponent = ChartDefaults.axisLabelTextComponent(),
-        title = { title },
-        itemPlacer = rememberCountItemPlacer(5),
-        guideline = null,
-    )
-}
-
-@Composable
-private fun AcwrChart(
+internal fun AcwrChart(
     chartData: AcwrChartData,
-    scrollState: VicoScrollState,
-    zoomState: VicoZoomState,
-    parentScrollInProgress: () -> Boolean,
+    viewport: ChartViewport,
+    modifier: Modifier = Modifier,
 ) {
-    var selectedState by remember(chartData.trimpPoints, chartData.ratioPoints, chartData.rangeStartMs) {
-        mutableStateOf<AcwrSelectedState?>(null)
+    val slots = rememberTrendSlots(chartData.period)
+    val readings = remember(chartData, slots) { chartData.toReadings(slots) }
+    if (readings.isEmpty()) {
+        EmptyChartPlaceholder(modifier = modifier)
+        return
     }
-    AutoDismissChartSelection(scrollState, parentScrollInProgress) { selectedState = null }
-    var layerBounds by remember { mutableStateOf<Rect?>(null) }
+    val selection = rememberTrendSelection(readings.keys.last(), readings, viewport)
+    Column(
+        modifier = modifier.testTag("AcwrChart"),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmallMedium),
+    ) {
+        TrainingLoadHeader(readings, slots, selection)
+        // The ratio needs a week of history, so a new user only has the lower panel.
+        if (readings.values.any { it.strainRatio != null }) StrainRatioPanel(readings, slots, selection, viewport)
+        ChartPanelTitle(
+            text = stringResource(R.string.acwr_legend_daily_trimp),
+            modifier = Modifier.padding(top = MaterialTheme.spacing.small),
+        )
+        TrimpPanel(readings, slots, selection, viewport)
+    }
+}
 
-    val plot = rememberAcwrPlot(chartData)
-    val markerController = rememberLongPressMarkerController()
-    val trimpColor = MaterialTheme.colorScheme.primary
-    val ratioColor = MaterialTheme.colorScheme.tertiary
-
-    Box(modifier = (if (plot.hasData) Modifier.testTag("AcwrChart") else Modifier).fillMaxWidth()) {
-        CartesianChartHost(
-            chart =
-                rememberCartesianChart(
-                    rememberRoundedColumnCartesianLayer(
-                        columnColor = trimpColor,
-                        rangeProvider = plot.rangeProviders.trimpRangeProvider,
-                    ),
-                    rememberCubicLineCartesianLayer(
-                        lineColor = ratioColor,
-                        rangeProvider = plot.rangeProviders.ratioRangeProvider,
-                    ),
-                    startAxis = rememberTrimpAxis(),
-                    endAxis = rememberRatioAxis(),
-                    bottomAxis = plot.bottomAxis,
-                    marker = rememberBoundsTrackingMarker { layerBounds = it },
-                    markerVisibilityListener =
-                        rememberAcwrMarkerVisibilityListener(
-                            trimpPoints = plot.trimpPoints,
-                            ratioPoints = plot.ratioPoints,
-                            onStateChanged = { selectedState = it },
-                        ),
-                    markerController = markerController,
+@Composable
+private fun TrainingLoadHeader(
+    readings: Map<Int, TrainingLoadReading>,
+    slots: TrendSlots,
+    selection: TrendSelection,
+) {
+    val slot = selection.focusedSlot ?: return
+    val reading = readings[slot] ?: return
+    val isAverage = slots.period.granularity != TrendGranularity.DAILY
+    val strainLabel = if (isAverage) R.string.acwr_avg_strain_ratio else R.string.acwr_legend_strain_ratio
+    val trimpLabel = if (isAverage) R.string.acwr_avg_trimp else R.string.workout_metric_trimp
+    ChartHeader(
+        values =
+            listOf(
+                HeadlineValue(
+                    value = MetricFormatter.formatStrain(reading.strainRatio),
+                    caption = stringResource(strainLabel),
                 ),
-            modelProducer = rememberAcwrModelProducer(plot.trimpPoints, plot.ratioPoints),
-            scrollState = scrollState,
-            zoomState = zoomState,
-            modifier = Modifier.fillMaxWidth().height(CHART_HEIGHT).then(markerController.scrubGate),
-        )
-        AcwrChartOverlay(
-            selectedState = selectedState?.withComputedLineCanvasY(plot.rangeProviders.ratioAxisMax, layerBounds),
-            trimpColor = trimpColor,
-            ratioColor = ratioColor,
-            layerBounds = layerBounds,
-            chartHeight = CHART_HEIGHT,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        rememberAcwrTooltipData(selectedState, chartData.rangeStartMs, chartData.granularity, plot.periodLabels)?.let {
-            DataPointTooltip(isVisible = true, data = it, onDismissRequest = { selectedState = null })
-        }
-    }
+                HeadlineValue(
+                    value = MetricFormatter.formatTrimp(reading.trimp),
+                    caption =
+                        stringResource(
+                            CoreUiR.string.chart_supporting_text,
+                            stringResource(trimpLabel),
+                            rememberSlotNames(slots)(slot),
+                        ),
+                ),
+            ),
+        supportingText = null,
+        status = reading.strainRatio?.strainRatioStatus()?.let { HeadlineStatus(stringResource(it.labelRes()), it) },
+    )
 }
+
+@Composable
+private fun StrainRatioPanel(
+    readings: Map<Int, TrainingLoadReading>,
+    slots: TrendSlots,
+    selection: TrendSelection,
+    viewport: ChartViewport,
+) {
+    val ratios = remember(readings) { readings.valuesBySlot(TrainingLoadReading::strainRatio) }
+    val scale = remember(ratios) { strainRatioScale(ratios.values) }
+    val band = rememberNormalRangeDecoration(StrainRatioZones, slots)
+    // Most days of a hard block are flagged; colouring all of them would bury the day being looked at.
+    val markStyle =
+        TrendMarkStyle(
+            lineColor = MaterialTheme.colorScheme.tertiary,
+            marksEachValue = slots.period.marksEachValue,
+            attentionMarks = AttentionMarks.FOCUSED_DAY,
+        )
+    TrendPanel(
+        layer =
+            rememberTrendLineLayer(
+                markStyle = markStyle,
+                selection = selection,
+                attention = remember(ratios) { ratios.attentionBySlot() },
+                range = rememberTrendRange(slots, scale),
+            ),
+        modelProducer = rememberTrendModelProducer(ratios) { lineModel { series(it.keys, it.values) } },
+        axes = TrendPanelAxes(value = rememberTrendValueAxis(scale.ticks, StrainAxisFormatter)),
+        selection = selection,
+        viewport = viewport,
+        height = STRAIN_PANEL_HEIGHT,
+        decorations = remember(band) { listOf(band) },
+    )
+    ChartLegend(
+        rangeLabel = StrainRatioZones.basis.legendLabel(StrainRatioOptimalRange, StrainFormat),
+        referenceLabel = null,
+    )
+}
+
+@Composable
+private fun TrimpPanel(
+    readings: Map<Int, TrainingLoadReading>,
+    slots: TrendSlots,
+    selection: TrendSelection,
+    viewport: ChartViewport,
+) {
+    // A day without training still needs an entry, so that it can be selected here as well.
+    val trimp = remember(readings) { readings.mapValues { (_, reading) -> reading.trimp ?: 0f } }
+    val scale = remember(trimp) { trimpScale(trimp.values) }
+    TrendPanel(
+        layer = rememberTrendColumnLayer(selection, rememberTrendRange(slots, scale)),
+        modelProducer = rememberTrendModelProducer(trimp) { columnModel { series(it.keys, it.values) } },
+        axes =
+            TrendPanelAxes(
+                value = rememberTrendValueAxis(scale.ticks),
+                date = rememberTrendDateAxis(slots, selection),
+            ),
+        selection = selection,
+        viewport = viewport,
+        height = TRIMP_PANEL_HEIGHT,
+    )
+}
+
+private fun Map<Int, TrainingLoadReading>.valuesBySlot(value: (TrainingLoadReading) -> Float?): Map<Int, Float> =
+    mapNotNull { (slot, reading) -> value(reading)?.let { slot to it } }.toMap()
+
+private fun Map<Int, Float>.attentionBySlot(): Map<Int, MetricStatus> =
+    mapValues { (_, ratio) -> ratio.strainRatioStatus() }.filterValues(MetricStatus::needsAttention)

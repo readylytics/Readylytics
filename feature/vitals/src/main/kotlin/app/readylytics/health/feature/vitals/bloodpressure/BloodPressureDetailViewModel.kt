@@ -13,7 +13,6 @@ import app.readylytics.health.core.model.domain.repository.BloodPressureReposito
 import app.readylytics.health.core.model.domain.service.HealthMetricsService
 import app.readylytics.health.core.scoring.domain.calculation.averageByDay
 import app.readylytics.health.core.ui.common.BloodPressureHistoryItem
-import app.readylytics.health.core.ui.common.DailyDataPoint
 import app.readylytics.health.core.ui.common.PeriodAverageSummary
 import app.readylytics.health.core.ui.common.TimeRange
 import app.readylytics.health.feature.vitals.common.HistoryPage
@@ -40,8 +39,7 @@ data class BloodPressureDetailUiState(
     val latestDiastolic: Int? = null,
     val latestDate: LocalDate? = null,
     val selectedRange: TimeRange = TimeRange.SEVEN_DAYS,
-    val dailySystolic: List<DailyDataPoint> = emptyList(),
-    val dailyDiastolic: List<DailyDataPoint> = emptyList(),
+    val readings: List<BloodPressureReading> = emptyList(),
     val rangeStartMs: Long = 0,
     val systolicPeriodSummary: PeriodAverageSummary? = null,
     val diastolicPeriodSummary: PeriodAverageSummary? = null,
@@ -114,8 +112,8 @@ class BloodPressureDetailViewModel
                 latestDiastolic = latest?.diastolicMmHg,
                 latestDate = latest?.time?.atZone(request.zoneId)?.toLocalDate(),
                 selectedRange = request.range,
-                dailySystolic = systolicTrend.points,
-                dailyDiastolic = diastolicTrend.points,
+                readings =
+                    bloodPressureReadings(systolicTrend.points, diastolicTrend.points, healthMetricsService),
                 rangeStartMs = request.startMs,
                 systolicPeriodSummary = systolicTrend.summary,
                 diastolicPeriodSummary = diastolicTrend.summary,

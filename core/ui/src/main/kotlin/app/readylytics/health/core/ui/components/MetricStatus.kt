@@ -1,11 +1,13 @@
 package app.readylytics.health.core.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import app.readylytics.health.core.designsystem.LocalExtendedColors
 import app.readylytics.health.core.designsystem.cardContainer
 import app.readylytics.health.core.model.domain.model.MetricStatus
+import app.readylytics.health.core.ui.R
 
 internal fun MetricStatus.containerTone(): MetricContainerTone =
     when (this) {
@@ -66,4 +68,14 @@ fun MetricStatus.contentColor(): Color =
         MetricStatus.OPTIMAL -> MaterialTheme.colorScheme.primary
         MetricStatus.WARNING -> LocalExtendedColors.current.warning
         MetricStatus.POOR -> MaterialTheme.colorScheme.error
+    }
+
+@StringRes
+fun MetricStatus.labelRes(): Int =
+    when (this) {
+        MetricStatus.OPTIMAL -> R.string.metric_status_optimal
+        MetricStatus.NEUTRAL -> R.string.metric_status_neutral
+        MetricStatus.WARNING -> R.string.metric_status_warning
+        MetricStatus.POOR -> R.string.metric_status_poor
+        MetricStatus.NO_DATA, MetricStatus.CALIBRATING -> R.string.metric_status_calibrating
     }

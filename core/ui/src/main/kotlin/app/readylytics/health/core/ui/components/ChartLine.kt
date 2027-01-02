@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
 import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
@@ -15,14 +16,17 @@ import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
 import com.patrykandpatrick.vico.compose.common.data.ExtraStore
 import kotlin.math.abs
 
-private const val AREA_ALPHA = 0.3f
-private const val CURVATURE = 0.2f
+private const val AREA_ALPHA = 0.12f
+private const val CURVATURE = 0.5f
 private const val X_TOLERANCE = 0.5
 private val POINT_SIZE = 6.dp
-private val SolidStroke = LineCartesianLayer.LineStroke.Continuous(thickness = 2.5.dp, cap = StrokeCap.Round)
+private val DefaultStroke = solidStroke(3.dp)
+
+internal fun solidStroke(width: Dp): LineCartesianLayer.LineStroke =
+    LineCartesianLayer.LineStroke.Continuous(thickness = width, cap = StrokeCap.Round)
 
 /**
- * The look every trend line shares: one width, round ends, a gentle curve and an area fading out
+ * The look every trend line shares: round ends, a gentle curve and an area fading out
  * below it. Pass 0 as [areaAlpha] for a line without an area.
  */
 @Composable
@@ -30,7 +34,7 @@ fun rememberChartLine(
     color: Color,
     areaAlpha: Float = AREA_ALPHA,
     pointProvider: LineCartesianLayer.PointProvider? = null,
-    stroke: LineCartesianLayer.LineStroke = SolidStroke,
+    stroke: LineCartesianLayer.LineStroke = DefaultStroke,
 ): LineCartesianLayer.Line {
     val areaFill =
         remember(color, areaAlpha) {
@@ -48,13 +52,6 @@ fun rememberChartLine(
         pointProvider = pointProvider,
         interpolator = remember { LineCartesianLayer.Interpolator.cubic(CURVATURE) },
     )
-}
-
-/** Marks every value of a [rememberChartLine] with a dot. */
-@Composable
-fun rememberChartPoints(color: Color): LineCartesianLayer.PointProvider {
-    val point = rememberChartPoint(color)
-    return remember(point) { LineCartesianLayer.PointProvider.single(point) }
 }
 
 /** Marks only the value at [x], or none when [x] is null. */

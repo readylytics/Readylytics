@@ -28,31 +28,28 @@ import app.readylytics.health.core.model.domain.workouts.FatigueCurvePoint
 import app.readylytics.health.core.model.domain.workouts.FatigueCurveRange
 import app.readylytics.health.core.ui.common.LocalScoringZone
 import app.readylytics.health.core.ui.common.SkeletonCard
-import app.readylytics.health.core.ui.components.ChartDefaults
 import app.readylytics.health.core.ui.components.DataPointTooltip
 import app.readylytics.health.core.ui.components.DataPointTooltipData
+import app.readylytics.health.core.ui.components.FixedLabelPlacer
 import app.readylytics.health.core.ui.components.InvisibleMarker
 import app.readylytics.health.core.ui.components.LongPressMarkerController
 import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.core.ui.components.VicoChartTooltipOverlay
 import app.readylytics.health.core.ui.components.dismissOnMultiTouch
+import app.readylytics.health.core.ui.components.rangeProvider
+import app.readylytics.health.core.ui.components.rememberBottomAxis
 import app.readylytics.health.core.ui.components.rememberChartMarkerVisibilityListener
 import app.readylytics.health.core.ui.components.rememberLongPressMarkerController
+import app.readylytics.health.core.ui.components.rememberTrendValueAxis
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.Zoom
-import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
-import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
 import java.time.ZoneId
 import kotlin.math.abs
-import kotlin.math.ceil
-import kotlin.math.roundToInt
 import app.readylytics.health.core.ui.R as CoreUiR
 
 @Composable
@@ -255,38 +252,22 @@ private fun ResidualFatigueCartesianHost(
         }
     }
 
-    val peak = points.map { it.fatigueValue }.maxOrNull() ?: 0f
-    val maxY = maxOf(100.0, ceil(peak.toDouble() / Y_AXIS_GRID_STEP) * Y_AXIS_GRID_STEP)
+    val scale = remember(points) { residualFatigueScale(points) }
     val axisTicks = remember(points, range, zoneId) { residualFatigueAxisTicks(points, range, zoneId) }
     val maxX = remember(points, range, zoneId) { residualFatigueMaxX(points, range, zoneId) }
-    val rangeProvider =
-        remember(maxX, maxY) {
-            CartesianLayerRangeProvider.fixed(minX = 0.0, maxX = maxX, minY = 0.0, maxY = maxY)
-        }
+    val rangeProvider = remember(maxX, scale) { scale.rangeProvider(minX = 0.0, maxX = maxX) }
     val nowMarkerX = remember(points, maxX) { residualFatigueNowMarkerX(points, maxX) }
     val lineLayer = rememberResidualFatigueLineLayer(rangeProvider, nowMarkerX)
-    val itemPlacer = rememberResidualFatigueItemPlacer(axisTicks)
+    val itemPlacer = remember(axisTicks) { FixedLabelPlacer(axisTicks.values) }
     val valueFormatter = rememberResidualFatigueValueFormatter(axisTicks)
-    val label = ChartDefaults.labelTextComponent()
-    val axisLabel = ChartDefaults.axisLabelTextComponent()
-    val guideline = ChartDefaults.guidelineComponent()
 
     CartesianChartHost(
         chart =
             rememberCartesianChart(
                 lineLayer,
-                startAxis =
-                    VerticalAxis.rememberStart(
-                        label = label,
-                        titleComponent = axisLabel,
-                        guideline = guideline,
-                        valueFormatter = CartesianValueFormatter { _, v, _ -> v.roundToInt().toString() },
-                    ),
+                startAxis = rememberTrendValueAxis(scale.ticks),
                 bottomAxis =
-                    HorizontalAxis.rememberBottom(
-                        label = label,
-                        titleComponent = axisLabel,
-                        guideline = guideline,
+                    rememberBottomAxis(
                         valueFormatter = valueFormatter,
                         itemPlacer = itemPlacer,
                     ),

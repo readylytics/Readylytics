@@ -413,7 +413,7 @@ class BloodPressureDetailViewModelTest {
     fun `twelve month range buckets systolic and diastolic into eight week points`() =
         runTest {
             val start = LocalDate.of(2026, 1, 1)
-            selectedDateFlow.value = start
+            selectedDateFlow.value = start.plusMonths(5)
             val zone = java.time.ZoneId.systemDefault()
             val records =
                 listOf(
@@ -463,10 +463,9 @@ class BloodPressureDetailViewModelTest {
                 }
 
             // Three populated octads, one record each.
-            assertEquals(3, state.dailySystolic.count { it.value != null })
-            assertEquals(3, state.dailyDiastolic.count { it.value != null })
-            assertEquals(listOf(118f, 122f, 120f), state.dailySystolic.filter { it.value != null }.map { it.value })
-            assertEquals(listOf(78f, 82f, 80f), state.dailyDiastolic.filter { it.value != null }.map { it.value })
+            assertEquals(3, state.readings.size)
+            assertEquals(listOf(118, 122, 120), state.readings.map { it.systolic })
+            assertEquals(listOf(78, 82, 80), state.readings.map { it.diastolic })
             assertEquals(120, state.systolicPeriodSummary?.average?.roundToInt())
             assertEquals(80, state.diastolicPeriodSummary?.average?.roundToInt())
         }

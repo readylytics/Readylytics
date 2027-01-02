@@ -7,6 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -15,16 +16,22 @@ import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.data.preferences.Gender
 import app.readylytics.health.core.model.domain.display.MetricFormatter
 import app.readylytics.health.core.model.domain.model.MetricStatus
-import app.readylytics.health.core.ui.common.DeltaDirection
+import app.readylytics.health.core.model.domain.model.NormalRangeBasis
 import app.readylytics.health.core.ui.common.ScoreDialSkeleton
 import app.readylytics.health.core.ui.common.TimeRange
 import app.readylytics.health.core.ui.common.resolveOrNull
-import app.readylytics.health.core.ui.components.ChartDefaults
+import app.readylytics.health.core.ui.components.ReferenceKind
 import app.readylytics.health.core.ui.components.ScrollingDetailScaffold
 import app.readylytics.health.core.ui.components.TrendChart
+import app.readylytics.health.core.ui.components.TrendChartData
+import app.readylytics.health.core.ui.components.TrendPeriod
+import app.readylytics.health.core.ui.components.TrendReference
+import app.readylytics.health.core.ui.components.TrendValueFormat
+import app.readylytics.health.core.ui.components.TrendZones
 import app.readylytics.health.core.ui.components.metriccard.CardModeState
 import app.readylytics.health.core.ui.components.metriccard.ScaleMetricCard
 import app.readylytics.health.core.ui.components.metriccard.UniversalCardDisplayMode
+import app.readylytics.health.core.ui.components.rememberChartViewport
 import app.readylytics.health.feature.vitals.R
 import app.readylytics.health.feature.vitals.common.DetailTrendSection
 import app.readylytics.health.feature.vitals.common.detailCardPadding
@@ -55,12 +62,8 @@ fun BodyFatDetailScreen(
     onNextPage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val (chartScrollState, chartZoomState) =
-        ChartDefaults.rememberChartState(
-            rangeDays = uiState.selectedRange.days,
-            key = uiState.selectedRange,
-        )
     val scrollState = rememberScrollState()
+    val chartViewport = rememberChartViewport(uiState.selectedRange) { scrollState.isScrollInProgress }
 
     ScrollingDetailScaffold(
         title = stringResource(R.string.label_body_fat_percentage),
@@ -76,21 +79,9 @@ fun BodyFatDetailScreen(
             isLoading = uiState.isLoading,
         ) {
             TrendChart(
-                points = uiState.dailyBodyFat,
-                rangeStartMs = uiState.rangeStartMs,
-                rangeDays = uiState.selectedRange.days,
-                baselineUnit = stringResource(CoreUiR.string.unit_percent),
-                baseline = uiState.averageBodyFat,
-                baselineLabel = stringResource(CoreUiR.string.label_average),
-                baselineDecimalPlaces = 1,
-                axisDecimalPlaces = 1,
-                scrollState = chartScrollState,
-                zoomState = chartZoomState,
-                zoneBands = uiState.chartZoneBands,
-                parentScrollInProgress = { scrollState.isScrollInProgress },
-                granularity = uiState.selectedRange.granularity,
-                periodSummary = uiState.periodSummary,
-                deltaDirection = DeltaDirection.HIGHER_IS_BETTER,
+                data = remember(uiState) { uiState.trendData() },
+                format = TrendValueFormat(stringResource(CoreUiR.string.unit_percent), decimalPlaces = 1),
+                viewport = chartViewport,
             )
         }
 
@@ -146,3 +137,12 @@ private fun Gender?.labelRes(): Int =
         Gender.PREFER_NOT_TO_SAY -> CoreUiR.string.gender_prefer_not_to_say
         null -> R.string.body_fat_reference_group_unset
     }
+
+private fun BodyFatDetailUiState.trendData(): TrendChartData =
+    TrendChartData(
+        points = dailyBodyFat,
+        period = TrendPeriod(rangeStartMs, selectedRange.days, selectedRange.granularity),
+        reference = TrendReference(ReferenceKind.AVERAGE, averageBodyFat),
+        zones = TrendZones(NormalRangeBasis.REFERENCE, chartZoneBands),
+        summary = periodSummary,
+    )

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLocale
@@ -30,22 +28,25 @@ import app.readylytics.health.core.ui.common.ChartUtils
 import app.readylytics.health.core.ui.common.DailyDataPoint
 import app.readylytics.health.core.ui.common.SkeletonCard
 import app.readylytics.health.core.ui.components.CardTitle
-import app.readylytics.health.core.ui.components.ChartDefaults
+import app.readylytics.health.core.ui.components.ChartAxisScale
 import app.readylytics.health.core.ui.components.DataPointTooltip
 import app.readylytics.health.core.ui.components.DataPointTooltipData
+import app.readylytics.health.core.ui.components.EmptyChartPlaceholder
 import app.readylytics.health.core.ui.components.InvisibleMarker
 import app.readylytics.health.core.ui.components.LongPressMarkerController
 import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.core.ui.components.VicoChartTooltipOverlay
+import app.readylytics.health.core.ui.components.exactScale
+import app.readylytics.health.core.ui.components.rangeProvider
+import app.readylytics.health.core.ui.components.rememberBottomAxis
 import app.readylytics.health.core.ui.components.rememberChartLine
 import app.readylytics.health.core.ui.components.rememberLongPressMarkerController
 import app.readylytics.health.core.ui.components.rememberSingleChartPoint
+import app.readylytics.health.core.ui.components.rememberTrendValueAxis
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.Zoom
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
-import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
 import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
@@ -56,12 +57,14 @@ import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
 import java.time.format.TextStyle
 import kotlin.math.ceil
-import app.readylytics.health.core.ui.R as CoreUiR
 
 private const val DAYS_IN_WEEK = 7
 private const val CHART_HEIGHT_DP = 200
 private const val Y_AXIS_STEP_MINUTES = 30.0
 private const val Y_AXIS_FLOOR_MINUTES = 60.0
+
+/** Half hours, then one, two, four, … hours. */
+private val MinuteTickSteps = generateSequence(Y_AXIS_STEP_MINUTES) { it * 2 }
 
 /**
  * Matches the rendered card: 32dp vertical padding + title + 200dp chart + legend, so the skeleton
@@ -90,7 +93,7 @@ fun WeeklyVolumeTrendChartCard(
             if (hasAnyData) {
                 WeeklyVolumeTrendChart(daily = daily, parentScrollInProgress = parentScrollInProgress)
             } else {
-                EmptyWeeklyVolumeTrendPlaceholder()
+                EmptyChartPlaceholder(modifier = Modifier.height(CHART_HEIGHT_DP.dp))
             }
             Spacer(Modifier.height(MaterialTheme.spacing.small))
             WeeklyVolumeTrendLegend()
@@ -127,7 +130,7 @@ private fun WeeklyVolumeTrendChart(
 
     val modelProducer = rememberWeeklyVolumeModelProducer(currentPoints, previousPoints)
     val (currentLine, previousLine) = rememberWeeklyVolumeLines(todayOffset)
-    val rangeProvider = rememberWeeklyVolumeRangeProvider(currentPoints, previousPoints)
+    val scale = remember(series) { weeklyVolumeScale(currentPoints + previousPoints) }
     val markerVisibilityListener =
         rememberWeeklyVolumeMarkerVisibilityListener(onStateChanged = { selectedState = it })
     val tooltipData = rememberWeeklyVolumeTooltipData(daily, selectedState)
@@ -140,7 +143,7 @@ private fun WeeklyVolumeTrendChart(
                 modelProducer = modelProducer,
                 currentLine = currentLine,
                 previousLine = previousLine,
-                rangeProvider = rangeProvider,
+                scale = scale,
                 weekdayLabels = weekdayLabels,
                 markerVisibilityListener = markerVisibilityListener,
                 markerController = markerController,
@@ -160,7 +163,7 @@ private data class WeeklyVolumeChartSpec(
     val modelProducer: CartesianChartModelProducer,
     val currentLine: LineCartesianLayer.Line,
     val previousLine: LineCartesianLayer.Line,
-    val rangeProvider: CartesianLayerRangeProvider,
+    val scale: ChartAxisScale,
     val weekdayLabels: List<String>,
     val markerVisibilityListener: CartesianMarkerVisibilityListener,
     val markerController: LongPressMarkerController,
@@ -202,28 +205,10 @@ private fun rememberWeeklyVolumeLines(todayOffset: Int?): Pair<LineCartesianLaye
     return currentLine to previousLine
 }
 
-@Composable
-private fun rememberWeeklyVolumeRangeProvider(
-    currentPoints: List<DailyDataPoint>,
-    previousPoints: List<DailyDataPoint>,
-): CartesianLayerRangeProvider {
-    val maxY =
-        remember(currentPoints, previousPoints) {
-            val maxValue =
-                maxOf(
-                    currentPoints.maxOfOrNull { it.value ?: 0f } ?: 0f,
-                    previousPoints.maxOfOrNull { it.value ?: 0f } ?: 0f,
-                )
-            (ceil(maxValue / Y_AXIS_STEP_MINUTES) * Y_AXIS_STEP_MINUTES).coerceAtLeast(Y_AXIS_FLOOR_MINUTES)
-        }
-    return remember(maxY) {
-        CartesianLayerRangeProvider.fixed(
-            minX = 0.0,
-            maxX = (DAYS_IN_WEEK - 1).toDouble(),
-            minY = 0.0,
-            maxY = maxY,
-        )
-    }
+internal fun weeklyVolumeScale(points: List<DailyDataPoint>): ChartAxisScale {
+    val longest = points.maxOfOrNull { it.value ?: 0f } ?: 0f
+    val highest = ceil(longest / Y_AXIS_STEP_MINUTES) * Y_AXIS_STEP_MINUTES
+    return exactScale(0.0, highest.coerceAtLeast(Y_AXIS_FLOOR_MINUTES), MinuteTickSteps)
 }
 
 @Composable
@@ -274,13 +259,12 @@ private fun WeeklyVolumeTrendChartContent(
     modifier: Modifier = Modifier,
 ) {
     val weekdayLabels = spec.weekdayLabels
-    val labelComponent = ChartDefaults.labelTextComponent()
-    val guidelineComponent = ChartDefaults.guidelineComponent()
     val xAxisFormatter =
         remember(weekdayLabels) {
             CartesianValueFormatter { _, value, _ -> weekdayLabels.getOrElse(value.toInt()) { "" } }
         }
-    val yAxisFormatter = remember { CartesianValueFormatter { _, value, _ -> value.toInt().toString() } }
+    val rangeProvider =
+        remember(spec.scale) { spec.scale.rangeProvider(minX = 0.0, maxX = (DAYS_IN_WEEK - 1).toDouble()) }
     val itemPlacer = remember { HorizontalAxis.ItemPlacer.aligned(spacing = { 1 }, addExtremeLabelPadding = true) }
 
     Box(modifier = modifier.fillMaxWidth()) {
@@ -292,20 +276,13 @@ private fun WeeklyVolumeTrendChartContent(
                             LineCartesianLayer.LineProvider.series(
                                 weeklyVolumeSeriesOrder(spec.currentLine, spec.previousLine),
                             ),
-                        rangeProvider = spec.rangeProvider,
+                        rangeProvider = rangeProvider,
                     ),
-                    startAxis =
-                        VerticalAxis.rememberStart(
-                            label = labelComponent,
-                            valueFormatter = yAxisFormatter,
-                            guideline = guidelineComponent,
-                        ),
+                    startAxis = rememberTrendValueAxis(spec.scale.ticks),
                     bottomAxis =
-                        HorizontalAxis.rememberBottom(
-                            label = labelComponent,
+                        rememberBottomAxis(
                             valueFormatter = xAxisFormatter,
                             itemPlacer = itemPlacer,
-                            guideline = guidelineComponent,
                         ),
                     marker = InvisibleMarker,
                     markerVisibilityListener = spec.markerVisibilityListener,
@@ -329,20 +306,6 @@ private fun WeeklyVolumeTrendChartContent(
                 onDismissRequest = onDismissTooltip,
             )
         }
-    }
-}
-
-@Composable
-private fun EmptyWeeklyVolumeTrendPlaceholder(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier.fillMaxWidth().height(CHART_HEIGHT_DP.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = stringResource(CoreUiR.string.message_no_data_available),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

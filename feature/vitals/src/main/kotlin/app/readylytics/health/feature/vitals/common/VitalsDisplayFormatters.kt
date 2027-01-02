@@ -2,7 +2,6 @@ package app.readylytics.health.feature.vitals.common
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import app.readylytics.health.core.model.domain.model.MetricStatus
 import java.text.NumberFormat
 import app.readylytics.health.core.ui.R as CoreUiR
 
@@ -20,18 +19,6 @@ object VitalsDisplayFormatters {
      */
     fun formatNumberOrDash(value: Int?): String = value?.let { formatNumber(it) } ?: "--"
 }
-
-/**
- * Get the string resource ID for a metric status label.
- */
-internal fun metricStatusLabelRes(status: MetricStatus): Int =
-    when (status) {
-        MetricStatus.OPTIMAL -> CoreUiR.string.metric_status_optimal
-        MetricStatus.NEUTRAL -> CoreUiR.string.metric_status_neutral
-        MetricStatus.WARNING -> CoreUiR.string.metric_status_warning
-        MetricStatus.POOR -> CoreUiR.string.metric_status_poor
-        MetricStatus.NO_DATA, MetricStatus.CALIBRATING -> CoreUiR.string.metric_status_calibrating
-    }
 
 /**
  * Format a duration in milliseconds to minutes for display.

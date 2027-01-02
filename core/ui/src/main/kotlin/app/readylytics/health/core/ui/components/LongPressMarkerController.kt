@@ -1,7 +1,9 @@
 package app.readylytics.health.core.ui.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -22,15 +24,20 @@ import com.patrykandpatrick.vico.compose.cartesian.marker.Interaction
  *   parent scroll cannot steal the gesture;
  * - hides Vico's internal marker on release. The app tooltip stays visible because the chart
  *   listeners ignore `onHidden`, and the next long press always fires a fresh `onShown`;
- * - ignores taps. The tooltip `Popup` dismisses itself on the touch-down outside it, so a chart
- *   needs no dismiss path of its own.
+ * - reports each new point reached while scrubbing through [onTargetChanged];
+ * - reports taps through [onTap] and never shows a marker for them. Charts with a tooltip can ignore
+ *   taps: their `Popup` dismisses itself on the touch-down outside it.
  */
 class LongPressMarkerController(
     private val onLongPress: () -> Unit,
+    private val onTargetChanged: () -> Unit = {},
+    private val onTap: () -> Unit = {},
 ) : CartesianMarkerController {
     /** `true` from the long press until the finger lifts. */
     var isScrubbing: Boolean = false
         private set
+
+    private var scrubbedX: Double? = null
 
     /**
      * Consumes every pointer change in the [PointerEventPass.Initial] pass while [isScrubbing].
@@ -70,7 +77,11 @@ class LongPressMarkerController(
                 false
             }
             is Interaction.LongPress -> targets.isNotEmpty()
-            is Interaction.Move, is Interaction.Release -> isScrubbing
+            is Interaction.Move -> isScrubbing
+            is Interaction.Release -> {
+                if (!isScrubbing) onTap()
+                isScrubbing
+            }
             else -> false
         }
 
@@ -81,10 +92,18 @@ class LongPressMarkerController(
         when (interaction) {
             is Interaction.LongPress -> {
                 isScrubbing = true
+                scrubbedX = targets.firstOrNull()?.x
                 onLongPress()
                 true
             }
-            is Interaction.Move -> true
+            is Interaction.Move -> {
+                val x = targets.firstOrNull()?.x
+                if (x != null && x != scrubbedX) {
+                    scrubbedX = x
+                    onTargetChanged()
+                }
+                true
+            }
             is Interaction.Release -> {
                 isScrubbing = false
                 false
@@ -94,16 +113,19 @@ class LongPressMarkerController(
 }
 
 /**
- * Remembers a [LongPressMarkerController] that performs long-press haptic feedback when a tooltip
- * opens. Pass it to `rememberCartesianChart(markerController = …)` and add its
+ * Remembers a [LongPressMarkerController] that answers a long press and every new point with haptic
+ * feedback. Pass it to `rememberCartesianChart(markerController = …)` and add its
  * [LongPressMarkerController.scrubGate] to the `CartesianChartHost` modifier.
  */
 @Composable
-fun rememberLongPressMarkerController(): LongPressMarkerController {
+fun rememberLongPressMarkerController(onTap: () -> Unit = {}): LongPressMarkerController {
     val hapticFeedback = LocalHapticFeedback.current
+    val currentOnTap by rememberUpdatedState(onTap)
     return remember(hapticFeedback) {
         LongPressMarkerController(
             onLongPress = { hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress) },
+            onTargetChanged = { hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentTick) },
+            onTap = { currentOnTap() },
         )
     }
 }

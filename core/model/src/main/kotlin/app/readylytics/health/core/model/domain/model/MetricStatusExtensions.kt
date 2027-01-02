@@ -128,14 +128,3 @@ fun stepsStatus(
     stepCount: Int,
     stepGoal: Int,
 ): MetricStatus = StepsStatusClassifier.classify(stepCount, stepGoal)
-
-fun Float.strainRatioStatus(): MetricStatus =
-    when {
-        this.isNaN() || this < 0.0f -> MetricStatus.CALIBRATING
-        this < 0.5f -> MetricStatus.POOR
-        this < 0.8f -> MetricStatus.WARNING
-        this <= 1.3f -> MetricStatus.OPTIMAL
-        this <= 1.5f -> MetricStatus.NEUTRAL
-        this <= 2.0f -> MetricStatus.WARNING
-        else -> MetricStatus.POOR
-    }

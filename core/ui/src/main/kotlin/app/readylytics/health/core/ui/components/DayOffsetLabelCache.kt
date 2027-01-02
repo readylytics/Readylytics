@@ -22,9 +22,10 @@ internal class DayOffsetLabelCache(
     rangeStartMs: Long,
     zone: ZoneId,
     locale: Locale = Locale.getDefault(),
+    pattern: String = DateFormatUtils.DATE_FORMAT_SHORT,
 ) {
     private val baseDate = Instant.ofEpochMilli(rangeStartMs).atZone(zone).toLocalDate()
-    private val formatter = DateTimeFormatter.ofPattern(DateFormatUtils.DATE_FORMAT_SHORT, locale)
+    private val formatter = DateTimeFormatter.ofPattern(pattern, locale)
     private val cache = HashMap<Long, String>()
 
     fun label(value: Double): String {

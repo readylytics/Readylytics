@@ -2,28 +2,24 @@ package app.readylytics.health.core.ui.components
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import app.readylytics.health.core.ui.common.ChartUtils
+import app.readylytics.health.core.ui.common.DateFormatUtils
 import app.readylytics.health.core.ui.common.LocalScoringZone
 import app.readylytics.health.core.ui.common.TrendGranularity
-import app.readylytics.health.core.ui.common.allBucketOffsets
 import app.readylytics.health.core.ui.common.periodLabelFor
 import app.readylytics.health.core.ui.common.rememberPeriodOrdinalLabel
 import com.patrykandpatrick.vico.compose.cartesian.CartesianDrawingContext
-import com.patrykandpatrick.vico.compose.cartesian.VicoScrollState
-import com.patrykandpatrick.vico.compose.cartesian.VicoZoomState
-import com.patrykandpatrick.vico.compose.cartesian.Zoom
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
-import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
-import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
 import com.patrykandpatrick.vico.compose.common.Fill
+import com.patrykandpatrick.vico.compose.common.Insets
 import com.patrykandpatrick.vico.compose.common.component.LineComponent
 import com.patrykandpatrick.vico.compose.common.component.TextComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberTextComponent
-import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.roundToInt
 
@@ -36,51 +32,32 @@ object ChartDefaults {
      */
     const val MAX_X_AXIS_TICKS: Int = 4
 
+    private const val SHORT_WEEKDAY_PATTERN = "EEE"
+    private const val NARROW_WEEKDAY_PATTERN = "EEEEE"
+
+    /** Above this font scale seven short weekdays no longer fit next to each other. */
+    private const val LARGE_FONT_SCALE = 1.3f
+
     /**
-     * Generic remembered x-axis item placer for trend charts over a [rangeDays] window starting at
-     * [rangeStartMs], bucketed per [granularity].
-     *
-     * DAILY charts delegate to the zoom-aware [DayOffsetTickCalculator]. Bucketed charts place one
-     * candidate tick per calendar period via [allBucketOffsets]; the 360D (EIGHT_WEEK) range caps
-     * the rendered count to [MAX_X_AXIS_TICKS] with equal spacing, while 180D (MONTHLY) keeps every
-     * period. [explicitPointOffsets] overrides the derived candidates for charts whose x-domain is
-     * remapped to compact indices (sleep/workouts).
+     * X-axis labels of a trend chart. Daily charts delegate to the zoom-aware [DayOffsetTickCalculator];
+     * averages get one label per period, capped to [MAX_X_AXIS_TICKS] on the 360D (EIGHT_WEEK) range.
      */
     @Composable
-    fun rememberTrendAxisItemPlacer(
-        rangeDays: Int,
-        granularity: TrendGranularity,
-        rangeStartMs: Long,
-        zoneId: ZoneId = LocalScoringZone.current,
-        explicitPointOffsets: List<Int>? = null,
-    ): HorizontalAxis.ItemPlacer =
-        remember(rangeDays, granularity, rangeStartMs, zoneId, explicitPointOffsets) {
-            val pointOffsets =
-                explicitPointOffsets
-                    ?: if (granularity == TrendGranularity.DAILY) {
-                        emptyList()
-                    } else {
-                        val startDate = Instant.ofEpochMilli(rangeStartMs).atZone(zoneId).toLocalDate()
-                        val endDate = startDate.plusDays((rangeDays - 1).toLong())
-                        allBucketOffsets(granularity, startDate, endDate)
-                    }
+    internal fun rememberSlotItemPlacer(slots: TrendSlots): HorizontalAxis.ItemPlacer =
+        remember(slots) {
+            val granularity = slots.period.granularity
             itemPlacerForRangeDays(
-                rangeDays = rangeDays,
-                pointOffsets = pointOffsets,
+                rangeDays = slots.period.days,
+                pointOffsets = if (granularity == TrendGranularity.DAILY) emptyList() else List(slots.count) { it },
                 maxTicks = if (granularity == TrendGranularity.EIGHT_WEEK) MAX_X_AXIS_TICKS else Int.MAX_VALUE,
             )
         }
 
     @Composable
-    fun labelTextComponent(): TextComponent =
-        rememberTextComponent(
-            style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-        )
-
-    @Composable
-    fun axisLabelTextComponent(): TextComponent =
+    fun labelTextComponent(margins: Insets = Insets.Zero): TextComponent =
         rememberTextComponent(
             style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+            margins = margins,
         )
 
     @Composable
@@ -90,93 +67,44 @@ object ChartDefaults {
             thickness = 1.dp,
         )
 
-    @Composable
-    fun rememberDayOffsetFormatter(
-        rangeStartMs: Long,
-        zoneId: ZoneId = LocalScoringZone.current,
-    ): CartesianValueFormatter =
-        remember(rangeStartMs, zoneId) {
-            val labels = DayOffsetLabelCache(rangeStartMs, zoneId)
-            CartesianValueFormatter { _, value, _ -> labels.label(value) }
-        }
-
     /**
-     * Granularity-aware x-axis formatter. [DAILY] delegates to [rememberDayOffsetFormatter];
-     * [MONTHLY] and [EIGHT_WEEK] resolve each day offset to its calendar date in [zoneId] and
-     * format the containing period via [periodLabelFor].
+     * Weekdays for one week, dates for longer daily ranges, and the name of the month or week for
+     * averages per period.
      */
     @Composable
-    fun rememberPeriodFormatter(
-        rangeStartMs: Long,
-        granularity: TrendGranularity,
-        zoneId: ZoneId = LocalScoringZone.current,
-    ): CartesianValueFormatter {
-        if (granularity == TrendGranularity.DAILY) {
-            return rememberDayOffsetFormatter(rangeStartMs, zoneId)
-        }
+    internal fun rememberSlotFormatter(slots: TrendSlots): CartesianValueFormatter {
+        val period = slots.period
+        val zoneId = LocalScoringZone.current
+        if (period.granularity == TrendGranularity.DAILY) return rememberDayFormatter(period, zoneId)
         // Resolved outside remember{} so the formatter lambda can capture it; resource strings
         // must never be built as Kotlin literals.
-        val ordinalLabel = rememberPeriodOrdinalLabel(granularity)
-        return remember(rangeStartMs, granularity, zoneId, ordinalLabel) {
-            val baseDate = Instant.ofEpochMilli(rangeStartMs).atZone(zoneId).toLocalDate()
+        val ordinalLabel = rememberPeriodOrdinalLabel(period.granularity)
+        return remember(slots, zoneId, ordinalLabel) {
             CartesianValueFormatter { _, value, _ ->
-                periodLabelFor(granularity, baseDate.plusDays(value.toLong()), ordinalLabel)
+                val dayOffset = slots.dayOffsetOf(value.roundToInt())
+                val date = ChartUtils.dayOffsetToLocalDate(dayOffset, period.startMs, zoneId)
+                periodLabelFor(period.granularity, date, ordinalLabel)
             }
         }
     }
 
     @Composable
-    fun rememberChartState(
-        rangeDays: Int,
-        key: Any,
-    ): Pair<VicoScrollState, VicoZoomState> =
-        key(key) {
-            val scrollState = rememberVicoScrollState(scrollEnabled = rangeDays > 7)
-            val zoomState =
-                rememberVicoZoomState(
-                    zoomEnabled = rangeDays > 7,
-                    initialZoom = Zoom.Content,
-                    // minZoom = Zoom.min(Zoom.Content, Zoom.fixed(1f)): floor the zoom-out at
-                    // whichever is smaller — the content zoom (fits all data) or 1×. For 30d
-                    // (~0.86×) and 180d (~0.14×) the content zoom wins, so the floor equals the
-                    // initial fit-to-range view: the user can never zoom out past it and the
-                    // x-axis never reveals empty space / future dates beyond the latest point.
-                    // Mixing via Zoom.min (vs. a bare Zoom.Content floor) avoids the circular
-                    // constraint that silently rejects pinch-in gestures.
-                    minZoom = Zoom.min(Zoom.Content, Zoom.fixed(1f)),
-                    maxZoom =
-                        remember(rangeDays) {
-                            when (rangeDays) {
-                                30 -> Zoom.fixed(6f)
-                                180 -> Zoom.fixed(25f)
-                                360 -> Zoom.fixed(45f)
-                                else -> Zoom.fixed(2f)
-                            }
-                        },
-                )
-            scrollState to zoomState
+    private fun rememberDayFormatter(
+        period: TrendPeriod,
+        zoneId: ZoneId,
+    ): CartesianValueFormatter {
+        val hasLargeText = LocalDensity.current.fontScale > LARGE_FONT_SCALE
+        val pattern =
+            when {
+                !period.isWeek -> DateFormatUtils.DATE_FORMAT_SHORT
+                hasLargeText -> NARROW_WEEKDAY_PATTERN
+                else -> SHORT_WEEKDAY_PATTERN
+            }
+        return remember(period.startMs, zoneId, pattern) {
+            val labels = DayOffsetLabelCache(period.startMs, zoneId, pattern = pattern)
+            CartesianValueFormatter { _, value, _ -> labels.label(value) }
         }
-
-    /**
-     * Single tick source for all Vico horizontal axes. With [pointOffsets] non-empty (bucketed
-     * monthly/quarterly charts) it places one tick per actual plotted point offset. With empty
-     * [pointOffsets] (daily charts) it delegates to [DayOffsetTickCalculator], which owns the
-     * zoom-aware spacing/caching for `0..rangeDays-1` domains.
-     */
-    internal fun tickValuesFor(
-        rangeDays: Int,
-        pointOffsets: List<Int>,
-        visibleXRange: ClosedFloatingPointRange<Double>,
-    ): List<Double> =
-        if (pointOffsets.isEmpty()) {
-            DayOffsetTickCalculator(rangeDays).values(visibleXRange)
-        } else {
-            pointOffsets
-                .sorted()
-                .distinct()
-                .map { it.toDouble() }
-                .filter { it in visibleXRange }
-        }
+    }
 
     /**
      * The returned placer is stateful: the daily branch owns a [DayOffsetTickCalculator] holding

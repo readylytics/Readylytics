@@ -30,6 +30,7 @@ import app.readylytics.health.core.model.di.IoDispatcher
 import app.readylytics.health.core.model.domain.date.ScoringZoneClock
 import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
 import app.readylytics.health.core.model.domain.util.logE
+import app.readylytics.health.core.ui.common.LocalClock
 import app.readylytics.health.core.ui.common.LocalScoringZone
 import app.readylytics.health.crashreport.CachePrune
 import app.readylytics.health.crashreport.DiagnosticLogFileExport
@@ -134,7 +135,10 @@ class MainActivity : ComponentActivity() {
             onSendDiagnostics = ::sendMigrationDiagnostics,
             readyContent = {
                 val scoringZone by scoringZoneClock.scoringZone.collectAsStateWithLifecycle()
-                CompositionLocalProvider(LocalScoringZone provides scoringZone) { ReadylyticsContent(splashScreen) }
+                CompositionLocalProvider(
+                    LocalScoringZone provides scoringZone,
+                    LocalClock provides scoringZoneClock,
+                ) { ReadylyticsContent(splashScreen) }
             },
             keyRecoveryContent = {
                 splashScreen.setKeepOnScreenCondition { false }

@@ -13,7 +13,9 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.unit.IntOffset
 import app.readylytics.health.core.model.domain.workouts.FatigueCurvePoint
 import app.readylytics.health.core.model.domain.workouts.FatigueCurveRange
+import app.readylytics.health.core.ui.components.ChartAxisScale
 import app.readylytics.health.core.ui.components.DataPointTooltipData
+import app.readylytics.health.core.ui.components.exactScale
 import app.readylytics.health.core.ui.components.rememberChartLine
 import app.readylytics.health.core.ui.components.rememberSingleChartPoint
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
@@ -23,12 +25,14 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 import app.readylytics.health.core.ui.R as CoreUiR
 
 private const val NOW_MARKER_EPSILON_MINUTES = 0.5
 internal const val TOTAL_MINUTES_IN_DAY = 1440.0
-internal const val Y_AXIS_GRID_STEP = 25.0
+private const val Y_AXIS_GRID_STEP = 25.0
+private const val Y_AXIS_FLOOR = 100.0
 private const val VICO_X_VALUE_PRECISION = 10_000.0
 
 internal data class ResidualFatigueOverlayState(
@@ -52,6 +56,11 @@ internal fun residualFatigueSelectedPointOffset(
     isSelectionVisible: Boolean,
     selectedPointOffset: Offset?,
 ): Offset? = selectedPointOffset.takeIf { isSelectionVisible }
+
+internal fun residualFatigueScale(points: List<FatigueCurvePoint>): ChartAxisScale {
+    val peak = points.maxOfOrNull { it.fatigueValue } ?: 0f
+    return exactScale(0.0, maxOf(Y_AXIS_FLOOR, ceil(peak / Y_AXIS_GRID_STEP) * Y_AXIS_GRID_STEP))
+}
 
 internal fun residualFatigueChartXValues(points: List<FatigueCurvePoint>): List<Double> =
     points.map { point ->

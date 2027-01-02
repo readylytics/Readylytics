@@ -22,9 +22,9 @@ import app.readylytics.health.core.scoring.domain.cardio.CooperNormsClassifier
 import app.readylytics.health.core.ui.common.DailyDataPoint
 import app.readylytics.health.core.ui.common.PeriodAverageSummary
 import app.readylytics.health.core.ui.common.TimeRange
+import app.readylytics.health.core.ui.common.TrendGranularity
 import app.readylytics.health.core.ui.common.aggregateByRange
 import app.readylytics.health.core.ui.common.bucketBy
-import app.readylytics.health.core.ui.common.bucketByFixedSize
 import app.readylytics.health.core.ui.common.bucketLengthDays
 import app.readylytics.health.core.ui.common.bucketStartForDate
 import app.readylytics.health.feature.vitals.cardio.Vo2MaxAssessment
@@ -160,115 +160,15 @@ internal fun buildVitalsChartSeries(
             DailyMetricsMapper.hrvBaselineRounded(summary, hrvBaselineOverride)?.toFloat()
         }
 
-    val rangeEndOffsetExclusive = ChronoUnit.DAYS.between(startDate, endDate).toInt() + 1
-    val overlayBucketSizeDays = baselineOverlayBucketSizeDays(range)
-
-    val historicalRhrBaselineAverage: Int? =
-        rawRhrBaseline
-            .mapNotNull { it.value }
-            .takeIf { it.isNotEmpty() }
-            ?.average()
-            ?.roundToInt()
-    val historicalHrvBaselineAverage: Int? =
-        rawHrvBaseline
-            .mapNotNull { it.value }
-            .takeIf { it.isNotEmpty() }
-            ?.average()
-            ?.roundToInt()
-    val historicalRhrZoneBands: List<ZoneBand> =
-        historicalRhrBaselineAverage?.let {
+    val window = TrendWindow(startDate, endDate, range.granularity)
+    val rhrHistory =
+        baselineHistory(rawRhrBaseline, window) {
             rhrZoneBandsForBaseline(it, rhrOptimalThreshold, rhrWarningThreshold)
-        } ?: emptyList()
-    val historicalHrvZoneBands: List<ZoneBand> =
-        historicalHrvBaselineAverage?.let {
+        }
+    val hrvHistory =
+        baselineHistory(rawHrvBaseline, window) {
             hrvZoneBandsForBaseline(it, hrvOptimalThreshold, hrvWarningThreshold)
-        } ?: emptyList()
-
-    val historicalRhrBaseline: List<DailyDataPoint>
-    val historicalRhrBucketZoneBands: List<BucketZoneBands>
-    if (overlayBucketSizeDays != null) {
-        val rhrBuckets = rawRhrBaseline.bucketByFixedSize(overlayBucketSizeDays, rangeEndOffsetExclusive)
-        historicalRhrBaseline = rhrBuckets.map { DailyDataPoint(it.lastDayOffset, it.value) }
-        historicalRhrBucketZoneBands =
-            rhrBuckets.map { bucket ->
-                BucketZoneBands(
-                    startDayOffset = bucket.startDayOffset,
-                    endDayOffset = bucket.endDayOffsetExclusive,
-                    bands =
-                        rhrZoneBandsForBaseline(
-                            bucket.value.roundToInt(),
-                            rhrOptimalThreshold,
-                            rhrWarningThreshold,
-                        ),
-                )
-            }
-    } else {
-        // bucket.dayOffset is the bucket MIDPOINT (see bucketMidpointOffset), not the bucket start,
-        // so the true bucket boundary is re-derived via bucketStartForDate rather than used directly.
-        historicalRhrBaseline = rawRhrBaseline.bucketBy(range.granularity, startDate, endDate)
-        historicalRhrBucketZoneBands =
-            historicalRhrBaseline.mapNotNull { bucket ->
-                bucket.value?.roundToInt()?.let { baseline ->
-                    val bucketStart =
-                        bucketStartForDate(startDate.plusDays(bucket.dayOffset.toLong()), range.granularity)
-                    val startOffset =
-                        ChronoUnit.DAYS
-                            .between(startDate, bucketStart)
-                            .toInt()
-                            .coerceAtLeast(0)
-                    val endOffset =
-                        (startOffset + bucketLengthDays(bucketStart, range.granularity))
-                            .coerceAtMost(rangeEndOffsetExclusive)
-                    BucketZoneBands(
-                        startDayOffset = startOffset,
-                        endDayOffset = endOffset,
-                        bands = rhrZoneBandsForBaseline(baseline, rhrOptimalThreshold, rhrWarningThreshold),
-                    )
-                }
-            }
-    }
-
-    val historicalHrvBaseline: List<DailyDataPoint>
-    val historicalHrvBucketZoneBands: List<BucketZoneBands>
-    if (overlayBucketSizeDays != null) {
-        val hrvBuckets = rawHrvBaseline.bucketByFixedSize(overlayBucketSizeDays, rangeEndOffsetExclusive)
-        historicalHrvBaseline = hrvBuckets.map { DailyDataPoint(it.lastDayOffset, it.value) }
-        historicalHrvBucketZoneBands =
-            hrvBuckets.map { bucket ->
-                BucketZoneBands(
-                    startDayOffset = bucket.startDayOffset,
-                    endDayOffset = bucket.endDayOffsetExclusive,
-                    bands =
-                        hrvZoneBandsForBaseline(
-                            bucket.value.roundToInt(),
-                            hrvOptimalThreshold,
-                            hrvWarningThreshold,
-                        ),
-                )
-            }
-    } else {
-        historicalHrvBaseline = rawHrvBaseline.bucketBy(range.granularity, startDate, endDate)
-        historicalHrvBucketZoneBands =
-            historicalHrvBaseline.mapNotNull { bucket ->
-                bucket.value?.roundToInt()?.let { baseline ->
-                    val bucketStart =
-                        bucketStartForDate(startDate.plusDays(bucket.dayOffset.toLong()), range.granularity)
-                    val startOffset =
-                        ChronoUnit.DAYS
-                            .between(startDate, bucketStart)
-                            .toInt()
-                            .coerceAtLeast(0)
-                    val endOffset =
-                        (startOffset + bucketLengthDays(bucketStart, range.granularity))
-                            .coerceAtMost(rangeEndOffsetExclusive)
-                    BucketZoneBands(
-                        startDayOffset = startOffset,
-                        endDayOffset = endOffset,
-                        bands = hrvZoneBandsForBaseline(baseline, hrvOptimalThreshold, hrvWarningThreshold),
-                    )
-                }
-            }
-    }
+        }
 
     return VitalsChartSeries(
         hrv = hrvPoints,
@@ -279,28 +179,70 @@ internal fun buildVitalsChartSeries(
         rhrPeriodSummary = rhrSummary,
         spo2PeriodSummary = spo2Summary,
         bodyTempPeriodSummary = bodyTempSummary,
-        historicalRhrBaseline = historicalRhrBaseline,
-        historicalHrvBaseline = historicalHrvBaseline,
-        historicalRhrBaselineAverage = historicalRhrBaselineAverage,
-        historicalHrvBaselineAverage = historicalHrvBaselineAverage,
-        historicalRhrZoneBands = historicalRhrZoneBands,
-        historicalHrvZoneBands = historicalHrvZoneBands,
-        historicalRhrBucketZoneBands = historicalRhrBucketZoneBands,
-        historicalHrvBucketZoneBands = historicalHrvBucketZoneBands,
+        historicalRhrBaseline = rhrHistory.perPeriod,
+        historicalHrvBaseline = hrvHistory.perPeriod,
+        historicalRhrBaselineAverage = rhrHistory.average,
+        historicalHrvBaselineAverage = hrvHistory.average,
+        historicalRhrZoneBands = rhrHistory.averageBands,
+        historicalHrvZoneBands = hrvHistory.averageBands,
+        historicalRhrBucketZoneBands = rhrHistory.bandsPerPeriod,
+        historicalHrvBucketZoneBands = hrvHistory.bandsPerPeriod,
     )
 }
 
-/**
- * Fixed-size day bucketing for the baseline overlay at 7D/30D: 1 day (unaveraged) for 7D,
- * non-overlapping 2-day pairs for 30D. Returns null for 180D/360D, which keep the existing
- * calendar-anchored [bucketBy] path unchanged.
- */
-private fun baselineOverlayBucketSizeDays(range: TimeRange): Int? =
-    when (range) {
-        TimeRange.SEVEN_DAYS -> 1
-        TimeRange.THIRTY_DAYS -> 2
-        TimeRange.SIX_MONTHS, TimeRange.TWELVE_MONTHS -> null
-    }
+private data class TrendWindow(
+    val startDate: LocalDate,
+    val endDate: LocalDate,
+    val granularity: TrendGranularity,
+) {
+    fun offsetOf(date: LocalDate): Int = ChronoUnit.DAYS.between(startDate, date).toInt()
+}
+
+/** A metric's own baseline over time, with the zones it implies. */
+private data class BaselineHistory(
+    val perPeriod: List<DailyDataPoint>,
+    val average: Int?,
+    val averageBands: List<ZoneBand>,
+    val bandsPerPeriod: List<BucketZoneBands>,
+)
+
+/** Groups the baseline exactly like the values, so each value is compared with its own period's baseline. */
+private fun baselineHistory(
+    daily: List<DailyDataPoint>,
+    window: TrendWindow,
+    bandsFor: (Int) -> List<ZoneBand>,
+): BaselineHistory {
+    val perPeriod = daily.bucketBy(window.granularity, window.startDate, window.endDate)
+    val average =
+        daily
+            .mapNotNull(DailyDataPoint::value)
+            .takeIf { it.isNotEmpty() }
+            ?.average()
+            ?.roundToInt()
+    return BaselineHistory(
+        perPeriod = perPeriod,
+        average = average,
+        averageBands = average?.let(bandsFor).orEmpty(),
+        bandsPerPeriod =
+            perPeriod.mapNotNull { period ->
+                period.value?.let { window.bucketZoneBands(period.dayOffset, bandsFor(it.roundToInt())) }
+            },
+    )
+}
+
+/** [dayOffset] lies somewhere inside the period, so its first and last day come from the calendar. */
+private fun TrendWindow.bucketZoneBands(
+    dayOffset: Int,
+    bands: List<ZoneBand>,
+): BucketZoneBands {
+    val periodStart = bucketStartForDate(startDate.plusDays(dayOffset.toLong()), granularity)
+    val periodEnd = periodStart.plusDays(bucketLengthDays(periodStart, granularity).toLong())
+    return BucketZoneBands(
+        startDayOffset = offsetOf(periodStart).coerceAtLeast(0),
+        endDayOffset = offsetOf(periodEnd).coerceAtMost(offsetOf(endDate) + 1),
+        bands = bands,
+    )
+}
 
 private val defaultCooperClassifier = CooperNormsClassifier()
 
