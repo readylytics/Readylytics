@@ -269,4 +269,24 @@
     <string name="pagination_button_previous">Previous page</string>
     <string name="pagination_button_next">Next page</string>
 
+
+    <!-- Trend charts -->
+    <string name="chart_status_in_range">In your range</string>
+    <string name="chart_status_below_range">Below range</string>
+    <string name="chart_status_above_range">Above range</string>
+    <string name="chart_range_between">%1$s–%2$s</string>
+    <string name="chart_range_between_signed">%1$s to %2$s</string>
+    <string name="chart_range_from">≥ %1$s</string>
+    <string name="chart_range_to">≤ %1$s</string>
+    <string name="chart_legend_your_range">Your range %1$s</string>
+    <string name="chart_legend_optimal_range">Optimal %1$s</string>
+    <string name="chart_legend_unavailable">%1$s: %2$s</string>
+    <string name="chart_reference_goal">Goal</string>
+    <!-- %1$s is a signed difference such as +2, %2$s the value it is compared with -->
+    <string name="chart_delta_baseline">%1$s vs baseline %2$s</string>
+    <string name="chart_delta_average">%1$s vs average %2$s</string>
+    <string name="chart_delta_goal">%1$s vs goal %2$s</string>
+    <string name="chart_delta_normal_limit">%1$s vs normal limit %2$s</string>
+    <!-- Joins a date and a detail, e.g. Today · +2 vs baseline 27 -->
+    <string name="chart_supporting_text">%1$s · %2$s</string>
 </resources>

@@ -96,9 +96,10 @@ class DistanceSeriesFormattingTest {
     }
 
     @Test
-    fun `distance labels split the range into four intervals`() {
-        assertEquals(listOf(0.0), computeDistanceLabels(0.0))
-        assertEquals(listOf(0.0, 2.0, 4.0, 6.0, 8.0), computeDistanceLabels(8.0))
+    fun `distance labels are round and read exactly as placed`() {
+        assertEquals(listOf(0.0), distanceTicks(0.0))
+        assertEquals(listOf(0.0, 2.5, 5.0, 7.5), distanceTicks(8.0))
+        assertEquals(listOf(0.0, 5.0, 10.0), distanceTicks(10.0))
     }
 
     @Test

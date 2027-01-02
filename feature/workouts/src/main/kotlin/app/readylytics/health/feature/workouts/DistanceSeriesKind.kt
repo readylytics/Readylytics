@@ -2,6 +2,7 @@ package app.readylytics.health.feature.workouts
 
 import app.readylytics.health.core.model.domain.preferences.UnitSystem
 import app.readylytics.health.core.model.domain.util.UnitConverter
+import app.readylytics.health.core.ui.components.exactScale
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.round
@@ -100,15 +101,9 @@ internal fun seriesYRange(
     return (lo - margin).coerceAtLeast(0.0)..(hi + margin)
 }
 
-internal fun computeDistanceLabels(
-    maxDistance: Double,
-    target: Int = 5,
-): List<Double> {
-    if (maxDistance <= 0.0) return listOf(0.0)
-    val intervals = (target - 1).coerceAtLeast(1)
-    val step = maxDistance / intervals
-    return (0..intervals).map { (it * step) }.distinct()
-}
+/** Round distances to label, at the precision of [formatDistanceTick]. */
+internal fun distanceTicks(maxDistance: Double): List<Double> =
+    exactScale(0.0, maxDistance, decimalPlaces = if (maxDistance < WHOLE_TICK_DISTANCE) 1 else 0).ticks
 
 internal fun nearestPointIndex(
     points: List<Pair<Double, Double>>,

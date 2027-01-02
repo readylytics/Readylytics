@@ -9,19 +9,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import app.readylytics.health.core.ui.components.ChartDefaults
+import app.readylytics.health.core.ui.components.ChartAxisScale
+import app.readylytics.health.core.ui.components.FixedLabelPlacer
 import app.readylytics.health.core.ui.components.InvisibleMarker
+import app.readylytics.health.core.ui.components.exactScale
+import app.readylytics.health.core.ui.components.rangeProvider
+import app.readylytics.health.core.ui.components.rememberBottomAxis
 import app.readylytics.health.core.ui.components.rememberChartLine
 import app.readylytics.health.core.ui.components.rememberChartMarkerVisibilityListener
 import app.readylytics.health.core.ui.components.rememberLongPressMarkerController
+import app.readylytics.health.core.ui.components.rememberTrendValueAxis
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
-import com.patrykandpatrick.vico.compose.cartesian.CartesianDrawingContext
 import com.patrykandpatrick.vico.compose.cartesian.Zoom
-import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
-import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
 import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
@@ -34,6 +35,9 @@ internal val DistanceChartHeight = 200.dp
 
 private const val MIN_X_SPAN = 0.1
 private const val X_STEP = 0.1
+
+/** Minutes per kilometre or mile, in steps that read well as m:ss: 0:15, 0:30, then whole minutes. */
+private val PaceTickSteps = sequenceOf(0.25, 0.5) + generateSequence(1.0) { it * 2 }
 
 @Composable
 internal fun DistanceSeriesCartesianChart(
@@ -79,6 +83,7 @@ private fun rememberDistanceCartesianChart(
     markerController: CartesianMarkerController,
 ): CartesianChart {
     val maxDistance = points.lastOrNull()?.first ?: 0.0
+    val scale = remember(points, kind) { distanceSeriesScale(points, kind) }
     val markerVisibilityListener =
         rememberChartMarkerVisibilityListener(
             onPointSelected = { x, _, canvasX, canvasY ->
@@ -89,9 +94,16 @@ private fun rememberDistanceCartesianChart(
     return rememberCartesianChart(
         rememberLineCartesianLayer(
             lineProvider = LineCartesianLayer.LineProvider.series(rememberChartLine(lineColor, kind.areaAlpha)),
-            rangeProvider = rememberDistanceRangeProvider(points, kind, maxDistance),
+            rangeProvider =
+                remember(scale, maxDistance) {
+                    scale.rangeProvider(minX = 0.0, maxX = maxDistance.coerceAtLeast(MIN_X_SPAN))
+                },
         ),
-        startAxis = rememberDistanceStartAxis(kind, units),
+        startAxis =
+            rememberTrendValueAxis(
+                ticks = scale.ticks,
+                valueFormatter = CartesianValueFormatter { _, value, _ -> formatSeriesValue(kind, value) },
+            ),
         bottomAxis = rememberDistanceBottomAxis(units, maxDistance),
         marker = InvisibleMarker,
         markerVisibilityListener = markerVisibilityListener,
@@ -100,59 +112,25 @@ private fun rememberDistanceCartesianChart(
     )
 }
 
-@Composable
-private fun rememberDistanceRangeProvider(
+internal fun distanceSeriesScale(
     points: List<Pair<Double, Double>>,
     kind: DistanceSeriesKind,
-    maxDistance: Double,
-): CartesianLayerRangeProvider =
-    remember(points, kind, maxDistance) {
-        val yRange = seriesYRange(points.map { it.second }, kind.yMargin)
-        CartesianLayerRangeProvider.fixed(
-            minX = 0.0,
-            maxX = maxDistance.coerceAtLeast(MIN_X_SPAN),
-            minY = yRange.start,
-            maxY = yRange.endInclusive,
-        )
+): ChartAxisScale {
+    val range = seriesYRange(points.map { it.second }, kind.yMargin)
+    return when (kind) {
+        DistanceSeriesKind.PACE -> exactScale(range.start, range.endInclusive, PaceTickSteps)
+        DistanceSeriesKind.SPEED,
+        DistanceSeriesKind.ELEVATION,
+        -> exactScale(range.start, range.endInclusive)
     }
-
-@Composable
-private fun rememberDistanceStartAxis(
-    kind: DistanceSeriesKind,
-    units: DistanceSeriesUnits,
-) = VerticalAxis.rememberStart(
-    label = ChartDefaults.labelTextComponent(),
-    title = { units.value },
-    titleComponent = ChartDefaults.axisLabelTextComponent(),
-    guideline = ChartDefaults.guidelineComponent(),
-    valueFormatter = CartesianValueFormatter { _, value, _ -> formatSeriesValue(kind, value) },
-)
+}
 
 @Composable
 private fun rememberDistanceBottomAxis(
     units: DistanceSeriesUnits,
     maxDistance: Double,
-) = HorizontalAxis.rememberBottom(
-    label = ChartDefaults.labelTextComponent(),
-    title = { units.distance },
-    titleComponent = ChartDefaults.axisLabelTextComponent(),
-    guideline = ChartDefaults.guidelineComponent(),
+) = rememberBottomAxis(
+    itemPlacer = remember(maxDistance) { FixedLabelPlacer(distanceTicks(maxDistance)) },
     valueFormatter = CartesianValueFormatter { _, value, _ -> formatDistanceTick(value, maxDistance) },
-    itemPlacer = rememberDistanceItemPlacer(maxDistance),
+    title = units.distance,
 )
-
-@Composable
-private fun rememberDistanceItemPlacer(maxDistance: Double): HorizontalAxis.ItemPlacer {
-    val labels = remember(maxDistance) { computeDistanceLabels(maxDistance) }
-    return remember(labels) {
-        val base = HorizontalAxis.ItemPlacer.aligned(spacing = { 1 }, addExtremeLabelPadding = true)
-        object : HorizontalAxis.ItemPlacer by base {
-            override fun getLabelValues(
-                context: CartesianDrawingContext,
-                visibleXRange: ClosedFloatingPointRange<Double>,
-                fullXRange: ClosedFloatingPointRange<Double>,
-                maxLabelWidth: Float,
-            ): List<Double> = labels.filter { it in fullXRange }
-        }
-    }
-}

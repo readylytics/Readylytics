@@ -8,17 +8,13 @@ import androidx.compose.ui.Modifier
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.workouts.WorkoutChartConfiguration
 import app.readylytics.health.core.model.domain.workouts.WorkoutChartId
-import app.readylytics.health.core.ui.common.TrendGranularity
-import com.patrykandpatrick.vico.compose.cartesian.VicoScrollState
-import com.patrykandpatrick.vico.compose.cartesian.VicoZoomState
+import app.readylytics.health.core.ui.components.ChartViewport
+import app.readylytics.health.core.ui.components.TrendPeriod
 
 fun buildWorkoutsChartDataMap(
     uiState: WorkoutsUiState,
-    rangeDays: Int,
-    scrollState: VicoScrollState,
-    zoomState: VicoZoomState,
-    granularity: TrendGranularity,
-    parentScrollInProgress: () -> Boolean,
+    period: TrendPeriod,
+    viewport: ChartViewport,
     onFatigueRangeSelected: (app.readylytics.health.core.model.domain.workouts.FatigueCurveRange) -> Unit = {},
     onTrainingLoadMetricSelected: (TrainingLoadMetric) -> Unit = {},
 ): Map<WorkoutChartId, @Composable (WorkoutChartConfiguration) -> Unit> =
@@ -31,14 +27,10 @@ fun buildWorkoutsChartDataMap(
                         ratioPoints = uiState.dailyStrainRatio,
                         tsbPoints = uiState.dailyTsb,
                         selectedMetric = uiState.selectedTrainingLoadMetric,
-                        rangeStartMs = uiState.rangeStartMs,
-                        rangeDays = rangeDays,
-                        granularity = granularity,
+                        period = period,
                     ),
                 onMetricSelected = onTrainingLoadMetricSelected,
-                scrollState = scrollState,
-                zoomState = zoomState,
-                parentScrollInProgress = parentScrollInProgress,
+                viewport = viewport,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.pageHorizontal),
             )
         },
@@ -47,7 +39,7 @@ fun buildWorkoutsChartDataMap(
                 stats = uiState.weeklyTraining,
                 isLoading = uiState.isLoading,
                 modifier = Modifier.fillMaxWidth(),
-                parentScrollInProgress = parentScrollInProgress,
+                parentScrollInProgress = viewport.parentScrollInProgress,
             )
         },
         WorkoutChartId.ACTIVITY_VOLUME to { _: WorkoutChartConfiguration ->
@@ -70,7 +62,7 @@ fun buildWorkoutsChartDataMap(
             ResidualFatigueSection(
                 uiState = uiState,
                 onRangeSelected = onFatigueRangeSelected,
-                parentScrollInProgress = parentScrollInProgress,
+                parentScrollInProgress = viewport.parentScrollInProgress,
                 modifier = Modifier.fillMaxWidth(),
             )
         },

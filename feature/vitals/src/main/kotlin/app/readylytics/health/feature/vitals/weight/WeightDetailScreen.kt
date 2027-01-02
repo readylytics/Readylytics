@@ -16,18 +16,24 @@ import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.data.preferences.UnitSystem
 import app.readylytics.health.core.model.domain.model.BodyCompositionAssessment
 import app.readylytics.health.core.model.domain.model.MetricStatus
+import app.readylytics.health.core.model.domain.model.NormalRangeBasis
 import app.readylytics.health.core.model.domain.model.toMetricStatus
 import app.readylytics.health.core.model.domain.model.weightZoneBands
-import app.readylytics.health.core.ui.common.DeltaDirection
 import app.readylytics.health.core.ui.common.ScoreDialSkeleton
 import app.readylytics.health.core.ui.common.TimeRange
 import app.readylytics.health.core.ui.common.resolveOrNull
-import app.readylytics.health.core.ui.components.ChartDefaults
+import app.readylytics.health.core.ui.components.ReferenceKind
 import app.readylytics.health.core.ui.components.ScrollingDetailScaffold
 import app.readylytics.health.core.ui.components.TrendChart
+import app.readylytics.health.core.ui.components.TrendChartData
+import app.readylytics.health.core.ui.components.TrendPeriod
+import app.readylytics.health.core.ui.components.TrendReference
+import app.readylytics.health.core.ui.components.TrendValueFormat
+import app.readylytics.health.core.ui.components.TrendZones
 import app.readylytics.health.core.ui.components.metriccard.CardModeState
 import app.readylytics.health.core.ui.components.metriccard.ScaleMetricCard
 import app.readylytics.health.core.ui.components.metriccard.UniversalCardDisplayMode
+import app.readylytics.health.core.ui.components.rememberChartViewport
 import app.readylytics.health.feature.vitals.R
 import app.readylytics.health.feature.vitals.common.DetailCardRow
 import app.readylytics.health.feature.vitals.common.DetailTrendSection
@@ -74,13 +80,8 @@ fun WeightDetailScreen(
     onNextPage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val (chartScrollState, chartZoomState) =
-        ChartDefaults.rememberChartState(
-            rangeDays = uiState.selectedRange.days,
-            key = uiState.selectedRange,
-        )
     val scrollState = rememberScrollState()
-    val weightBands = remember(uiState.heightCm, uiState.unitSystem) { uiState.displayWeightBands() }
+    val chartViewport = rememberChartViewport(uiState.selectedRange) { scrollState.isScrollInProgress }
 
     ScrollingDetailScaffold(
         title = stringResource(R.string.label_weight),
@@ -96,21 +97,9 @@ fun WeightDetailScreen(
             isLoading = uiState.isLoading,
         ) {
             TrendChart(
-                points = uiState.dailyWeights,
-                rangeStartMs = uiState.rangeStartMs,
-                rangeDays = uiState.selectedRange.days,
-                baselineUnit = stringResource(uiState.unitSystem.weightUnitRes),
-                baseline = uiState.averageWeight,
-                baselineLabel = stringResource(CoreUiR.string.label_average),
-                baselineDecimalPlaces = 1,
-                axisDecimalPlaces = 1,
-                scrollState = chartScrollState,
-                zoomState = chartZoomState,
-                zoneBands = weightBands,
-                parentScrollInProgress = { scrollState.isScrollInProgress },
-                granularity = uiState.selectedRange.granularity,
-                periodSummary = uiState.periodSummary,
-                deltaDirection = DeltaDirection.HIGHER_IS_BETTER,
+                data = remember(uiState) { uiState.trendData() },
+                format = TrendValueFormat(stringResource(uiState.unitSystem.weightUnitRes), decimalPlaces = 1),
+                viewport = chartViewport,
             )
         }
 
@@ -203,3 +192,12 @@ private fun formatHeight(
     val totalInches = (heightCm / CM_PER_INCH).roundToInt()
     return "${totalInches / INCHES_PER_FOOT}'${totalInches % INCHES_PER_FOOT}\""
 }
+
+private fun WeightDetailUiState.trendData(): TrendChartData =
+    TrendChartData(
+        points = dailyWeights,
+        period = TrendPeriod(rangeStartMs, selectedRange.days, selectedRange.granularity),
+        reference = TrendReference(ReferenceKind.AVERAGE, averageWeight),
+        zones = displayWeightBands()?.let { TrendZones(NormalRangeBasis.REFERENCE, it) },
+        summary = periodSummary,
+    )

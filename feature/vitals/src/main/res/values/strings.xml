@@ -7,8 +7,6 @@
 
     <!-- General Labels -->
     <string name="label_physiological_trends">Physiological trends</string>
-    <string name="label_systolic_ref">Systolic (Ref: &lt;120)</string>
-    <string name="label_diastolic_ref">Diastolic (Ref: &lt;80)</string>
 
     <!-- Steps -->
     
@@ -73,8 +71,9 @@
     <string name="label_blood_pressure_trend">Blood Pressure Trend</string>
     <string name="bp_history_title_format">Blood Pressure (%1$s)</string>
     <string name="bp_history_subtitle_format">%1$d/%2$d mmHg</string>
-    <string name="bp_tooltip_systolic_only">Sys: %1$d mmHg</string>
-    <string name="bp_tooltip_diastolic_only">Dia: %1$d mmHg</string>
+    <string name="bp_value_format">%1$d/%2$d</string>
+    <string name="bp_measured_days">Measured on %1$d of %2$d days</string>
+    <string name="bp_legend_normal_limits">Normal limits %1$d/%2$d</string>
     <string name="bp_status_normal">Normal</string>
     <string name="bp_status_elevated">Elevated</string>
     <string name="bp_status_stage1">Stage 1</string>

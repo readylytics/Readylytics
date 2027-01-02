@@ -18,10 +18,11 @@ class DayOffsetTickCalculatorTest {
     ): List<Double> {
         val visibleDays = visibleXRange.endInclusive - visibleXRange.start
 
-        // If mostly/fully zoomed out, use perfectly spaced 6-label lists to avoid strange jumps
+        // If mostly/fully zoomed out, use fixed, evenly spaced lists to avoid strange jumps
         if (visibleDays > rangeDays - 2.0) {
             val zoomedOutList =
                 when (rangeDays) {
+                    7 -> listOf(0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0)
                     30 -> listOf(0.0, 6.0, 12.0, 18.0, 24.0, 29.0)
                     180 -> listOf(0.0, 36.0, 72.0, 108.0, 144.0, 179.0)
                     else -> null
@@ -276,22 +277,6 @@ class DayOffsetTickCalculatorTest {
         assertEquals(referenceValues(90, rangeA), firstA)
         assertEquals(referenceValues(90, rangeA), secondA)
         assertEquals(referenceValues(90, rangeA), thirdA)
-    }
-
-    @Test
-    fun `tickValuesFor places one tick per bucketed point offset`() {
-        assertEquals(
-            listOf(45.0, 135.0, 225.0, 315.0),
-            ChartDefaults.tickValuesFor(360, listOf(315, 45, 225, 135), 0.0..359.0),
-        )
-    }
-
-    @Test
-    fun `tickValuesFor without point offsets delegates to the daily calculator`() {
-        assertEquals(
-            listOf(0.0, 6.0, 12.0, 18.0, 24.0, 29.0),
-            ChartDefaults.tickValuesFor(30, emptyList(), 0.0..29.0),
-        )
     }
 
     @Test

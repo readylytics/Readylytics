@@ -17,10 +17,11 @@ internal class DayOffsetTickCalculator(
 ) {
     private val maxVal = (rangeDays - 1).toDouble()
 
-    // Precomputed once from rangeDays, matching the pre-caching zoomedOutList branch. Only 30 and
-    // 180 have a fixed 6-label list; every other rangeDays falls through to the general path.
+    // One week labels every weekday; 30 and 180 days have a fixed 6-label list. Every other rangeDays
+    // falls through to the general path.
     private val zoomedOutValues: DoubleArray? =
         when (rangeDays) {
+            7 -> doubleArrayOf(0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0)
             30 -> doubleArrayOf(0.0, 6.0, 12.0, 18.0, 24.0, 29.0)
             180 -> doubleArrayOf(0.0, 36.0, 72.0, 108.0, 144.0, 179.0)
             else -> null

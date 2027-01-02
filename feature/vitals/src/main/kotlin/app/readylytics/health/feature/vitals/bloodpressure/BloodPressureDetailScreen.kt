@@ -17,24 +17,24 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.model.BloodPressureStatus
+import app.readylytics.health.core.model.domain.service.HealthMetricsService.Companion.BP_NORMAL_DIA
+import app.readylytics.health.core.model.domain.service.HealthMetricsService.Companion.BP_NORMAL_SYS
 import app.readylytics.health.core.ui.common.ScoreDialSkeleton
 import app.readylytics.health.core.ui.common.TimeRange
-import app.readylytics.health.core.ui.components.ChartDefaults
 import app.readylytics.health.core.ui.components.LabeledPeriodAverage
 import app.readylytics.health.core.ui.components.PeriodAverageSummaryGroup
 import app.readylytics.health.core.ui.components.ScrollingDetailScaffold
+import app.readylytics.health.core.ui.components.TrendPeriod
 import app.readylytics.health.core.ui.components.metriccard.CardModeState
 import app.readylytics.health.core.ui.components.metriccard.ScaleMetricCard
 import app.readylytics.health.core.ui.components.metriccard.UniversalCardDisplayMode
+import app.readylytics.health.core.ui.components.rememberChartViewport
 import app.readylytics.health.feature.vitals.R
 import app.readylytics.health.feature.vitals.common.DetailCardRow
 import app.readylytics.health.feature.vitals.common.DetailTrendSection
 import app.readylytics.health.feature.vitals.common.computeBloodPressureDelta
 import app.readylytics.health.feature.vitals.common.formatBloodPressureDelta
 import app.readylytics.health.core.ui.R as CoreUiR
-
-private const val SYSTOLIC_TARGET = 120
-private const val DIASTOLIC_TARGET = 80
 
 @Composable
 fun BloodPressureDetailRoute(
@@ -61,12 +61,8 @@ fun BloodPressureDetailScreen(
     onNextPage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val (chartScrollState, chartZoomState) =
-        ChartDefaults.rememberChartState(
-            rangeDays = uiState.selectedRange.days,
-            key = uiState.selectedRange,
-        )
     val scrollState = rememberScrollState()
+    val chartViewport = rememberChartViewport(uiState.selectedRange) { scrollState.isScrollInProgress }
 
     ScrollingDetailScaffold(
         title = stringResource(R.string.label_blood_pressure),
@@ -81,18 +77,15 @@ fun BloodPressureDetailScreen(
             onRangeSelected = onRangeSelected,
             isLoading = uiState.isLoading,
         ) {
-            BloodPressureSplitChart(
-                systolicPoints = uiState.dailySystolic,
-                diastolicPoints = uiState.dailyDiastolic,
+            BloodPressureRangeChart(
+                readings = uiState.readings,
                 period =
-                    BloodPressurePeriod(
+                    TrendPeriod(
                         startMs = uiState.rangeStartMs,
                         days = uiState.selectedRange.days,
                         granularity = uiState.selectedRange.granularity,
                     ),
-                scrollState = chartScrollState,
-                zoomState = chartZoomState,
-                parentScrollInProgress = { scrollState.isScrollInProgress },
+                viewport = chartViewport,
             )
             BloodPressureAverages(uiState)
         }
@@ -130,7 +123,7 @@ private fun BloodPressureCards(uiState: BloodPressureDetailUiState) {
                 secondaryText =
                     computeBloodPressureDelta(
                         uiState.latestSystolic,
-                        SYSTOLIC_TARGET,
+                        BP_NORMAL_SYS,
                     )?.let { formatBloodPressureDelta(it) },
                 tooltip = stringResource(R.string.tooltip_blood_pressure_systolic),
             )
@@ -147,7 +140,7 @@ private fun BloodPressureCards(uiState: BloodPressureDetailUiState) {
                 secondaryText =
                     computeBloodPressureDelta(
                         uiState.latestDiastolic,
-                        DIASTOLIC_TARGET,
+                        BP_NORMAL_DIA,
                     )?.let { formatBloodPressureDelta(it) },
                 tooltip = stringResource(R.string.tooltip_blood_pressure_diastolic),
             )
@@ -178,13 +171,13 @@ private fun BloodPressureAverages(uiState: BloodPressureDetailUiState) {
         primary =
             LabeledPeriodAverage(
                 label = stringResource(R.string.label_systolic),
-                color = BloodPressureSeries.SYSTOLIC.color(),
+                color = MaterialTheme.colorScheme.primary,
                 summary = systolicSummary,
             ),
         secondary =
             LabeledPeriodAverage(
                 label = stringResource(R.string.label_diastolic),
-                color = BloodPressureSeries.DIASTOLIC.color(),
+                color = MaterialTheme.colorScheme.tertiary,
                 summary = diastolicSummary,
             ),
         unit = stringResource(CoreUiR.string.unit_mmHg),

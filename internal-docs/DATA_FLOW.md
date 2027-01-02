@@ -1148,10 +1148,9 @@ formula:
   HRV/RHR/SpO2 trend series. Room summary emissions (including recalculation) recalculate the
   display-only baseline stream, while scoring-zone preference changes independently resubscribe its
   window, so the baseline/legend remains aligned with chart summary updates without date navigation.
-  `VitalsStateFactory` converts the raw/baseline Celsius values to the display unit and
-  derives fixed chart-axis bounds (35.5–39.0 °C, unit-converted). `VitalsTrendSection` renders it as
-  a fourth `TrendChart`/`TrendCard` (test tag `BodyTemperatureTrendChart`) with the baseline plotted
-  as a reference line, using the same shared Vico chart component as the other Vitals trends — no
+  `VitalsStateFactory` converts the raw/baseline Celsius values to the display unit. `VitalsTrendSection` renders it as
+  a fourth `TrendChart`/`TrendCard` (test tag `BodyTemperatureTrendChart`) with the normal range
+  around the baseline as its band, using the same shared Vico chart component as the other Vitals trends — no
    bespoke chart implementation. All four Vitals trends share one point-construction path
    (`VitalsStateFactory.buildVitalsChartSeries`): the range selector renders raw daily points for
    7D/30D, calendar-month averages for 180D, and ISO-week-octad (8-week) averages for 360D,
@@ -1159,24 +1158,18 @@ formula:
    `core/ui/.../common/TrendPeriodAggregation.kt`. The RHR/HRV charts additionally
    plot a muted per-bucket *historical baseline* line (`historicalRhrBaseline`/`historicalHrvBaseline`)
    derived from each day's frozen baseline (`DailyMetricsMapper.rhrBaselineRounded`/
-   `hrvBaselineRounded`, frozen-only rows; the RHR line honors `rhrBaselineOverride`). The whole-range average
-   (`historicalRhrBaselineAverage`/`historicalHrvBaselineAverage`) drives the background zone bands
-   (`historicalRhrZoneBands`/`historicalHrvZoneBands`); the "Baseline" legend scalar instead prefers
+   `hrvBaselineRounded`, frozen-only rows; the RHR line honors `rhrBaselineOverride`). Each period's own baseline drives
+   the zones it is judged by, so the chart's "normal range" band follows the baseline. The "Baseline" value instead prefers
    the current day's frozen baseline (`VitalsPresentationState.rhr/hrv.baseline`, the same rounded
 value the dashboard displays), falling back to the whole-range average only when the current day's
     baseline is unavailable — so the chart's baseline label always agrees with the dashboard.
     This overlay spans all four ranges at range-appropriate granularity:
-    7D keeps one point per frozen day (unaveraged), 30D pairs days into non-overlapping 2-day
-   buckets via `bucketByFixedSize` (anchored at the window's `startDate`, independent of
-   `TrendGranularity`, with each point placed on its bucket's last day so the line ends on the
-   window's final day), and 180D/360D keep the existing calendar `bucketBy` path unchanged. The
+    7D and 30D keep one point per frozen day (unaveraged), and 180D/360D use the calendar `bucketBy` path. The
    whole-range average is always the mean of every frozen per-day baseline — never a mean of
-   bucket averages. The flat today-baseline `HorizontalLine` is replaced by this line whenever
-   historical baseline data is present, at any range; the legend scalar is labeled "Baseline" at
-   every range. The averaged ranges additionally show a
-   latest-bucket-vs-previous-bucket summary row (`PeriodAverageSummaryRow`) beneath the baseline
-   legend; zone-band and baseline decorations apply unchanged since bucketed points keep the same
-   day-offset x-axis.
+   bucket averages. The averaged ranges additionally show a
+   latest-bucket-vs-previous-bucket summary row (`PeriodAverageSummaryRow`) beneath the chart
+   legend. `TrendSlots` gives every day (or averaged period) one evenly spaced x position, so bands,
+   marks and labels share one geometry.
 
 ---
 
@@ -2533,8 +2526,8 @@ The global display mode in Settings offers both and changes only the cards that 
 | `UniversalMetricCard`                                                                          | `core/ui/src/main/kotlin/app/readylytics/health/core/ui/components/metriccard/UniversalMetricCard.kt`, `core/ui/src/main/kotlin/app/readylytics/health/core/ui/components/metriccard/UniversalMetricRenderers.kt` | Soft Arc Metric Card gauge layout (status-colored) with comparison delta pill (`UniversalGaugeRenderer` → `M3MetricGaugeWithValue`, `UniversalMetricDeltaPill`). |
 | `UniversalHistoryRenderer` / `MetricTrendChart` / `MetricDailyBarsChart`                      | `core/ui/src/main/kotlin/app/readylytics/health/core/ui/components/metriccard/` (`TrendGeometry.kt`, `DailyBarGeometry.kt`) | Trend and Daily bars modes of the metric cards on all four tabs (`ScaleMetricCard` wires a card to them) and the Steps card: `Canvas` sparkline or one pill per day, dashed reference, highlighted selected day, empty slot for a missing day. |
 | `UniversalMetricCard` / `MetricTooltip`                                                      | `core/ui/src/main/kotlin/app/readylytics/health/core/ui/components/metriccard/UniversalMetricCard.kt`, `core/ui/src/main/kotlin/app/readylytics/health/core/ui/components/MetricTooltip.kt` | Status-colored metric cards with tooltips. |
-| `TrendCharts`                                                                                 | `ui/components/TrendCharts.kt`                    | Vico line charts (`TrendChart`, `MultiSeriesTrendChart`) — Bezier curves, gradient fills, M3 tonal mapping.                                |
-| `SingleBloodPressureChart` / `BloodPressureSplitChart`                                        | `feature/vitals/src/main/kotlin/app/readylytics/health/feature/vitals/bloodpressure/`                       | Vico dual-series synchronized BP charts.                                                                                                   |
+| `TrendChart` / `TrendPanel` / `TrendReadings` | `core/ui/src/main/kotlin/app/readylytics/health/core/ui/components/` | Shared Vico trend charts: header with the focused day, normal-range band, Bezier curve with gradient fill, capsule columns. Domain zones in, colours out; no thresholds here. |
+| `BloodPressureRangeChart` | `feature/vitals/src/main/kotlin/app/readylytics/health/feature/vitals/bloodpressure/` | One capsule per reading, diastolic to systolic, on one mmHg axis. |
 | `HrTimelineChart` / `StepsBar`                                                                | `feature/vitals/src/main/kotlin/app/readylytics/health/feature/vitals/`                                     | Custom `Canvas` visualizations in feature:vitals.                                                                                          |
 | `RasWeeklyBar`                                                                                | `feature/workouts/src/main/kotlin/app/readylytics/health/feature/workouts/`                                 | Custom `Canvas` visualization in feature:workouts.                                                                                         |
 | `TrainingMixSection` / `TrainingMixCard`                                                      | `feature/workouts/src/main/kotlin/app/readylytics/health/feature/workouts/`                                 | Custom `Canvas` donut chart visualization of weekly training distribution by activity type.                                                |
@@ -2543,7 +2536,8 @@ The global display mode in Settings offers both and changes only the cards that 
 | `VicoChartTooltipOverlay` / `DataPointTooltip`                                                | `ui/components/`                                  | Passive point-highlight overlay + floating tooltip popup for charts; the popup dismisses itself on the next outside touch.                 |
 | `LongPressMarkerController` / `detectLongPressSelection` / `dismissOnMultiTouch`              | `ui/components/`                                  | Long-press-to-open chart tooltips (Vico marker controller + scrub gate, Canvas selection, multi-touch dismissal), so scrolling over a chart never flashes one.|
 | `ReorderableCardGrid` (+ `reorder/DragController`)                                            | `ui/components/`                                  | Drag-and-drop dashboard card grid.                                                                                                         |
-| `SleepTrendChart`                                                                             | `feature/sleep/src/main/kotlin/app/readylytics/health/feature/sleep/SleepTrendChart.kt` | Vico stacked column & line dual-axis sleep window & duration chart.                                                                        |                                                                        |
+| `SleepTrendChart` | `feature/sleep/src/main/kotlin/app/readylytics/health/feature/sleep/SleepTrendChart.kt` | Two linked Vico panels: sleep window capsules above, time asleep below. |
+| `AcwrChart` / `TsbChart` | `feature/workouts/src/main/kotlin/app/readylytics/health/feature/workouts/` | Training load: strain ratio above daily TRIMP columns as two linked Vico panels, or the TSB trend. Zones come from `StrainRatioZoneBands` and `TsbZoneBands`. |
 
 ### 3.4 Recalc-progress trace (background job → UI)
 
@@ -2794,7 +2788,7 @@ Feature paths and ViewModels maintain strict ownership of time queries by accept
 | `ui/sync/SyncViewModel.kt`                                                 | UI — sync state                                     | `recalcProgress` forward                                                                 |
 | `feature/vitals/src/main/kotlin/app/readylytics/health/feature/vitals/usecase/ObserveVitalsOverviewUseCase.kt` | Domain — vitals data streams | summary history, chart preferences, and the selected day's metrics + body temperature baseline |
 | `feature/vitals/src/main/kotlin/app/readylytics/health/feature/vitals/overview/VitalsViewModel.kt`         | UI — vitals state                                   | HRV / RHR / SpO2 / body temperature trends + bands                                       |
-| `feature/vitals/src/main/kotlin/app/readylytics/health/feature/vitals/overview/VitalsTrendSection.kt`      | UI — Vico chart                                     | body temperature trend chart + baseline reference line (display-only, see §1.5)          |
+| `feature/vitals/src/main/kotlin/app/readylytics/health/feature/vitals/overview/VitalsTrendSection.kt`      | UI — Vico chart                                     | body temperature trend chart + normal range around the baseline (display-only, see §1.5)          |
 | `core/model/src/main/kotlin/app/readylytics/health/core/model/domain/service/BodyTemperatureBaselineCalculator.kt`    | Domain — display-only baseline (non-scoring)         | 14-day plain trailing average baseline                                                      |
 | `core/model/src/main/kotlin/app/readylytics/health/core/model/domain/service/BodyTemperatureBaselineProvider.kt`      | Domain — display-only baseline (non-scoring)         | `observeBaseline(date)` stream; Room summary/scoring-zone emissions recalculate dashboard + Vitals baseline |
 | `feature/sleep/src/main/kotlin/app/readylytics/health/feature/sleep/usecase/ObserveSleepDayUseCase.kt` | Domain — sleep data streams | summary, session, stages, HR/HRV samples and trend days of one selected day |
@@ -2806,13 +2800,16 @@ Feature paths and ViewModels maintain strict ownership of time queries by accept
 | `ui/scaffold/MainScaffold.kt`                                                                              | UI — scaffold + banner                              | "Recalculating day X of Y"                                                               |
 | `feature/dashboard/src/main/kotlin/app/readylytics/health/feature/dashboard/InsightCard.kt`                | UI — component                                      | dismissible M3 health insight card + slim rerun restore state                            |
 | `core/ui/src/main/kotlin/app/readylytics/health/core/ui/components/metriccard/UniversalMetricRenderers.kt` | UI — visualization                                  | soft arc gauge metric card renderer + delta pill                                         |
-| `ui/components/TrendCharts.kt`                                                                             | UI — Vico charts                                    | line trends (Bezier, gradient)                                                           |
+| `core/ui/src/main/kotlin/app/readylytics/health/core/ui/components/TrendChart.kt` | UI — Vico charts | line trends (Bezier, gradient, normal-range band) |
+| `core/model/src/main/kotlin/app/readylytics/health/core/model/domain/model/NormalRange.kt` | Domain — chart normal range | which zone counts as normal, and where a value sits relative to it |
+| `core/model/src/main/kotlin/app/readylytics/health/core/model/domain/model/StrainRatioZones.kt` | Domain — strain ratio zones | the single source for strain ratio status and its chart band |
+| `core/scoring/src/main/kotlin/app/readylytics/health/core/scoring/domain/cardio/TsbZoneBands.kt` | Domain — TSB zones | TSB zone limits as chart bands |
 | `feature/vitals/src/main/kotlin/app/readylytics/health/feature/vitals/heartrate/HrTimelineChart.kt`         | UI — Canvas chart                                   | intra-day HR + zones                                                                     |
 | `feature/sleep/src/main/kotlin/app/readylytics/health/feature/sleep/SleepStagesChart.kt`                      | UI — Canvas chart                                   | sleep stage timeline                                                                     |
 | `feature/sleep/src/main/kotlin/app/readylytics/health/feature/sleep/SleepHrChart.kt`                          | UI — Canvas chart                                   | sleep HR timeline                                                                        |
 | `feature/workouts/src/main/kotlin/app/readylytics/health/feature/workouts/RasWeeklyBar.kt`                 | UI — Canvas chart                                   | 7-day RAS breakdown                                                                      |
 | `feature/workouts/src/main/kotlin/app/readylytics/health/feature/workouts/TrainingMixSection.kt`            | UI — Canvas chart                                   | Weekly training mix donut chart & breakdown                                               |
-| `feature/sleep/src/main/kotlin/app/readylytics/health/feature/sleep/SleepTrendChart.kt`                      | UI — Vico chart                                     | stacked column & line dual-axis sleep window & duration chart                            |
+| `feature/sleep/src/main/kotlin/app/readylytics/health/feature/sleep/SleepTrendChart.kt`                      | UI — Vico chart                                     | two linked panels: sleep window and time asleep |
 | `core/model/src/main/kotlin/app/readylytics/health/core/model/domain/sleep/SleepLayoutRepository.kt`                      | UI — sleep layout contract                          | Interface for observing and updating sleep top cards, trend charts, and metric card configurations |
 | `app/src/main/kotlin/app/readylytics/health/data/preferences/SleepLayoutRepositoryImpl.kt`                     | UI — sleep layout store implementation              | Proto DataStore persistence, default auto-healing/appending, and proto/domain mapping for sleep tab layout |
 | `app/src/main/kotlin/app/readylytics/health/data/preferences/SleepLayoutConfigurationsSerializer.kt`         | UI — sleep layout serializer                        | Proto DataStore serializer for `SleepLayoutConfigurationsProto`                          |

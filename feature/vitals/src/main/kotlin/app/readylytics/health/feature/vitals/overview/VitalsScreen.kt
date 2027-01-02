@@ -29,13 +29,13 @@ import app.readylytics.health.core.ui.common.ScreenHeaderSection
 import app.readylytics.health.core.ui.common.TimeRange
 import app.readylytics.health.core.ui.components.CardConfigurationsList
 import app.readylytics.health.core.ui.components.CardDataMap
-import app.readylytics.health.core.ui.components.ChartDefaults
 import app.readylytics.health.core.ui.components.CustomizeButton
 import app.readylytics.health.core.ui.components.EditModeToolbar
 import app.readylytics.health.core.ui.components.ReorderableCardGrid
 import app.readylytics.health.core.ui.components.SectionHeader
 import app.readylytics.health.core.ui.components.StatusLegend
 import app.readylytics.health.core.ui.components.TimeRangeSelector
+import app.readylytics.health.core.ui.components.rememberChartViewport
 import app.readylytics.health.core.ui.components.rememberManageLayoutState
 import app.readylytics.health.core.ui.dashboard.DateSwitcher
 import app.readylytics.health.feature.vitals.R
@@ -103,12 +103,8 @@ fun VitalsScreen(
 ) {
     // Single shared scroll + zoom state so all three trend charts stay in sync.
     // Keyed on selectedRange so state resets when the user switches time ranges.
-    val (chartScrollState, chartZoomState) =
-        ChartDefaults.rememberChartState(
-            rangeDays = uiState.selectedRange.days,
-            key = "vitals-${uiState.selectedRange}",
-        )
     val scrollState = rememberScrollState()
+    val chartViewport = rememberChartViewport(uiState.selectedRange) { scrollState.isScrollInProgress }
     val manageState = rememberManageLayoutState()
 
     val vitalsCardDataMap =
@@ -203,9 +199,7 @@ fun VitalsScreen(
                     isEditing = uiState.isManagingVitalsCharts,
                     onChartHide = { chartId -> onToggleChartVisibility(chartId, false) },
                     onChartReorder = onReorderVitalsCharts,
-                    chartScrollState = chartScrollState,
-                    chartZoomState = chartZoomState,
-                    parentScrollInProgress = { scrollState.isScrollInProgress },
+                    viewport = chartViewport,
                 )
 
                 Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGap))

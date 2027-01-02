@@ -10,25 +10,32 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.readylytics.health.core.designsystem.spacing
+import app.readylytics.health.core.model.domain.model.NormalRangeBasis
 import app.readylytics.health.core.scoring.domain.cardio.CooperCategory
 import app.readylytics.health.core.scoring.domain.cardio.Vo2MaxSourceResolver
 import app.readylytics.health.core.scoring.domain.cardio.toMetricStatus
-import app.readylytics.health.core.ui.common.DeltaDirection
 import app.readylytics.health.core.ui.common.ScoreDialSkeleton
 import app.readylytics.health.core.ui.common.TimeRange
-import app.readylytics.health.core.ui.components.ChartDefaults
 import app.readylytics.health.core.ui.components.NeutralCard
+import app.readylytics.health.core.ui.components.ReferenceKind
 import app.readylytics.health.core.ui.components.ScrollingDetailScaffold
 import app.readylytics.health.core.ui.components.StatusPill
 import app.readylytics.health.core.ui.components.TonalPill
 import app.readylytics.health.core.ui.components.TrendChart
+import app.readylytics.health.core.ui.components.TrendChartData
+import app.readylytics.health.core.ui.components.TrendPeriod
+import app.readylytics.health.core.ui.components.TrendReference
+import app.readylytics.health.core.ui.components.TrendValueFormat
+import app.readylytics.health.core.ui.components.TrendZones
 import app.readylytics.health.core.ui.components.ValueWithUnit
+import app.readylytics.health.core.ui.components.rememberChartViewport
 import app.readylytics.health.feature.vitals.R
 import app.readylytics.health.feature.vitals.common.DetailTrendSection
 import app.readylytics.health.feature.vitals.common.detailCardPadding
@@ -55,13 +62,8 @@ fun CardioFitnessDetailScreen(
     onRangeSelected: (TimeRange) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val (chartScrollState, chartZoomState) =
-        ChartDefaults.rememberChartState(
-            rangeDays = uiState.selectedRange.days,
-            key = uiState.selectedRange,
-        )
-
     val scrollState = rememberScrollState()
+    val chartViewport = rememberChartViewport(uiState.selectedRange) { scrollState.isScrollInProgress }
 
     ScrollingDetailScaffold(
         title = stringResource(R.string.label_cardio_fitness),
@@ -77,20 +79,9 @@ fun CardioFitnessDetailScreen(
             isLoading = uiState.isLoading,
         ) {
             TrendChart(
-                points = uiState.dailyVo2Max,
-                rangeStartMs = uiState.rangeStartMs,
-                rangeDays = uiState.selectedRange.days,
-                baselineUnit = stringResource(CoreUiR.string.unit_ml_kg_min),
-                baseline = uiState.averageVo2Max,
-                baselineLabel = stringResource(CoreUiR.string.label_average),
-                baselineDecimalPlaces = 1,
-                axisDecimalPlaces = 1,
-                scrollState = chartScrollState,
-                zoomState = chartZoomState,
-                zoneBands = uiState.chartZoneBands,
-                parentScrollInProgress = { scrollState.isScrollInProgress },
-                granularity = uiState.selectedRange.granularity,
-                deltaDirection = DeltaDirection.HIGHER_IS_BETTER,
+                data = remember(uiState) { uiState.trendData() },
+                format = TrendValueFormat(stringResource(CoreUiR.string.unit_ml_kg_min), decimalPlaces = 1),
+                viewport = chartViewport,
             )
         }
         CardioFitnessSupplementarySections(uiState)
@@ -174,3 +165,11 @@ private fun sourceLabelRes(source: String?): Int? =
         Vo2MaxSourceResolver.SOURCE_ESTIMATED_MATERKO_ADAPTED -> CoreUiR.string.vo2_max_source_label_materko_adapted
         else -> null
     }
+
+private fun CardioFitnessDetailUiState.trendData(): TrendChartData =
+    TrendChartData(
+        points = dailyVo2Max,
+        period = TrendPeriod(rangeStartMs, selectedRange.days, selectedRange.granularity),
+        reference = TrendReference(ReferenceKind.AVERAGE, averageVo2Max),
+        zones = TrendZones(NormalRangeBasis.REFERENCE, chartZoneBands),
+    )

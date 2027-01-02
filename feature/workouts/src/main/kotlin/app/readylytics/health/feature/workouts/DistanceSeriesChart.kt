@@ -1,6 +1,7 @@
 package app.readylytics.health.feature.workouts
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntOffset
 import app.readylytics.health.core.model.domain.preferences.UnitSystem
+import app.readylytics.health.core.ui.components.ChartPanelTitle
 import app.readylytics.health.core.ui.components.DataPointTooltip
 import app.readylytics.health.core.ui.components.DataPointTooltipData
 import app.readylytics.health.core.ui.components.VicoChartTooltipOverlay
@@ -86,29 +88,32 @@ internal fun DistanceSeriesChart(
     val colors = MaterialTheme.colorScheme
     val lineColor = if (kind == DistanceSeriesKind.ELEVATION) colors.tertiary else colors.primary
 
-    Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .testTag(kind.testTag)
-                .semantics {
-                    contentDescription = semanticsState.summary
-                    stateDescription = semanticsState.selection
-                    customActions = semanticsState.actions
-                }.dismissOnMultiTouch { selection.clearTooltip() },
-    ) {
-        DistanceSeriesCartesianChart(points, kind, units, lineColor, selection)
-        VicoChartTooltipOverlay(
-            selectedPointOffset = selection.pointOffset,
-            pointColor = lineColor,
-            modifier = Modifier.fillMaxWidth().height(DistanceChartHeight),
-        )
-        selection.tooltip?.let { data ->
-            DataPointTooltip(
-                isVisible = true,
-                data = data,
-                onDismissRequest = { selection.tooltip = null },
+    Column {
+        ChartPanelTitle(units.value)
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .testTag(kind.testTag)
+                    .semantics {
+                        contentDescription = semanticsState.summary
+                        stateDescription = semanticsState.selection
+                        customActions = semanticsState.actions
+                    }.dismissOnMultiTouch { selection.clearTooltip() },
+        ) {
+            DistanceSeriesCartesianChart(points, kind, units, lineColor, selection)
+            VicoChartTooltipOverlay(
+                selectedPointOffset = selection.pointOffset,
+                pointColor = lineColor,
+                modifier = Modifier.fillMaxWidth().height(DistanceChartHeight),
             )
+            selection.tooltip?.let { data ->
+                DataPointTooltip(
+                    isVisible = true,
+                    data = data,
+                    onDismissRequest = { selection.tooltip = null },
+                )
+            }
         }
     }
 }

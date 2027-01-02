@@ -4,8 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import app.readylytics.health.core.model.domain.workouts.FatigueCurvePoint
 import app.readylytics.health.core.model.domain.workouts.FatigueCurveRange
-import com.patrykandpatrick.vico.compose.cartesian.CartesianDrawingContext
-import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import java.time.Duration
 import java.time.Instant
@@ -113,20 +111,6 @@ private fun fallbackAxisTicks(
         range = range,
     )
 }
-
-@Composable
-internal fun rememberResidualFatigueItemPlacer(ticks: ResidualFatigueAxisTicks): HorizontalAxis.ItemPlacer =
-    remember(ticks) {
-        val base = HorizontalAxis.ItemPlacer.aligned(spacing = { 1 }, addExtremeLabelPadding = true)
-        object : HorizontalAxis.ItemPlacer by base {
-            override fun getLabelValues(
-                context: CartesianDrawingContext,
-                visibleXRange: ClosedFloatingPointRange<Double>,
-                fullXRange: ClosedFloatingPointRange<Double>,
-                maxLabelWidth: Float,
-            ): List<Double> = ticks.values.filter { it in fullXRange }
-        }
-    }
 
 @Composable
 internal fun rememberResidualFatigueValueFormatter(ticks: ResidualFatigueAxisTicks): CartesianValueFormatter =

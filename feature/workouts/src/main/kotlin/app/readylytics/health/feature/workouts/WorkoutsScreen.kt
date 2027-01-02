@@ -22,10 +22,11 @@ import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.ui.common.ScreenHeaderSection
 import app.readylytics.health.core.ui.common.TimeRange
 import app.readylytics.health.core.ui.components.CardDataMap
-import app.readylytics.health.core.ui.components.ChartDefaults
 import app.readylytics.health.core.ui.components.EditModeToolbar
+import app.readylytics.health.core.ui.components.TrendPeriod
 import app.readylytics.health.core.ui.components.WorkoutChartDataMap
 import app.readylytics.health.core.ui.components.WorkoutHistoryDataMap
+import app.readylytics.health.core.ui.components.rememberChartViewport
 import app.readylytics.health.core.ui.components.rememberManageLayoutState
 
 @Composable
@@ -104,11 +105,7 @@ fun WorkoutsScreen(
     val scrollState = rememberScrollState()
     val manageState = rememberManageLayoutState()
 
-    val (chartScrollState, chartZoomState) =
-        ChartDefaults.rememberChartState(
-            rangeDays = uiState.selectedRange.days,
-            key = uiState.selectedRange,
-        )
+    val chartViewport = rememberChartViewport(uiState.selectedRange) { scrollState.isScrollInProgress }
 
     val cardDataMap =
         remember(uiState, onWorkoutsCardDisplayModeChanged) {
@@ -124,19 +121,20 @@ fun WorkoutsScreen(
         remember(
             uiState,
             selectedRange,
-            chartScrollState,
-            chartZoomState,
+            chartViewport,
             onFatigueRangeSelected,
             onTrainingLoadMetricSelected,
         ) {
             WorkoutChartDataMap(
                 buildWorkoutsChartDataMap(
                     uiState = uiState,
-                    rangeDays = uiState.selectedRange.days,
-                    scrollState = chartScrollState,
-                    zoomState = chartZoomState,
-                    granularity = selectedRange.granularity,
-                    parentScrollInProgress = { scrollState.isScrollInProgress },
+                    period =
+                        TrendPeriod(
+                            startMs = uiState.rangeStartMs,
+                            days = uiState.selectedRange.days,
+                            granularity = selectedRange.granularity,
+                        ),
+                    viewport = chartViewport,
                     onFatigueRangeSelected = onFatigueRangeSelected,
                     onTrainingLoadMetricSelected = onTrainingLoadMetricSelected,
                 ),
