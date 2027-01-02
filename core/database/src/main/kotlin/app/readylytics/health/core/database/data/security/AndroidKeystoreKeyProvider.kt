@@ -31,4 +31,8 @@ class AndroidKeystoreKeyProvider
                 keyGenerator.generateKey()
             }
         }
+
+        override fun deleteKey(alias: String) {
+            KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(alias)
+        }
     }

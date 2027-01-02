@@ -22,10 +22,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,33 +44,16 @@ import app.readylytics.health.core.ui.components.NeutralCard
  */
 @Composable
 fun DatabaseRecoveryScreen(
-    onResetDatabase: () -> Unit,
-    onRestoreBackup: (Uri, onResult: (Boolean, String?) -> Unit) -> Unit,
+    state: DatabaseRecoveryUiState,
+    onReset: () -> Unit,
+    onRestore: (backup: Uri, password: String?) -> Unit,
+    onCancelPassword: () -> Unit,
+    onRestartApp: () -> Unit,
 ) {
-    var isRestoring by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    var successMessage by remember { mutableStateOf<String?>(null) }
-
-    val recoverySuccess = stringResource(R.string.recovery_success)
-    val recoveryErrorDefault = stringResource(R.string.recovery_error_default)
-
+    var isConfirmingReset by rememberSaveable { mutableStateOf(false) }
     val filePickerLauncher =
-        rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.GetContent(),
-        ) { uri: Uri? ->
-            if (uri != null) {
-                isRestoring = true
-                errorMessage = null
-                successMessage = null
-                onRestoreBackup(uri) { success, errorMsg ->
-                    isRestoring = false
-                    if (success) {
-                        successMessage = recoverySuccess
-                    } else {
-                        errorMessage = errorMsg ?: recoveryErrorDefault
-                    }
-                }
-            }
+        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            uri?.let { onRestore(it, null) }
         }
 
     Surface(
@@ -87,20 +71,61 @@ fun DatabaseRecoveryScreen(
         ) {
             RecoveryHeader()
             Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapLarge))
-
-            val colors = MaterialTheme.colorScheme
-            errorMessage?.let { RecoveryMessage(it, colors.errorContainer, colors.onErrorContainer) }
-            successMessage?.let { RecoveryMessage(it, colors.primaryContainer, colors.onPrimaryContainer) }
-
-            if (isRestoring) {
-                RestoringIndicator()
-            } else {
-                RecoveryActions(
-                    onRestore = { filePickerLauncher.launch("application/zip") },
-                    onReset = onResetDatabase,
-                )
+            RecoveryOutcome(state)
+            when (state) {
+                DatabaseRecoveryUiState.Working -> WorkingIndicator()
+                is DatabaseRecoveryUiState.RestartRequired -> RestartButton(onRestartApp)
+                else ->
+                    RecoveryActions(
+                        onRestore = { filePickerLauncher.launch("application/zip") },
+                        onReset = { isConfirmingReset = true },
+                        onTryAgain = onRestartApp,
+                    )
             }
         }
+    }
+
+    if (isConfirmingReset) {
+        ResetConfirmationDialog(
+            onConfirm = {
+                isConfirmingReset = false
+                onReset()
+            },
+            onDismiss = { isConfirmingReset = false },
+        )
+    }
+    if (state is DatabaseRecoveryUiState.NeedsPassword) {
+        BackupPasswordDialog(
+            previousWasWrong = state.previousWasWrong,
+            onConfirm = { onRestore(state.backup, it) },
+            onDismiss = onCancelPassword,
+        )
+    }
+}
+
+@Composable
+private fun RecoveryOutcome(state: DatabaseRecoveryUiState) {
+    val colors = MaterialTheme.colorScheme
+    when (state) {
+        DatabaseRecoveryUiState.RestoreFailed ->
+            RecoveryMessage(
+                stringResource(R.string.recovery_error_default),
+                colors.errorContainer,
+                colors.onErrorContainer,
+            )
+        DatabaseRecoveryUiState.ResetFailed ->
+            RecoveryMessage(
+                stringResource(R.string.recovery_reset_error),
+                colors.errorContainer,
+                colors.onErrorContainer,
+            )
+        is DatabaseRecoveryUiState.RestartRequired ->
+            RecoveryMessage(
+                stringResource(if (state.restored) R.string.recovery_success else R.string.recovery_reset_success),
+                colors.primaryContainer,
+                colors.onPrimaryContainer,
+            )
+        else -> Unit
     }
 }
 
@@ -127,7 +152,6 @@ private fun RecoveryHeader() {
     )
 }
 
-/** Outcome of the last restore attempt. */
 @Composable
 private fun RecoveryMessage(
     text: String,
@@ -150,21 +174,33 @@ private fun RecoveryMessage(
 }
 
 @Composable
-private fun RestoringIndicator() {
+private fun WorkingIndicator() {
     CircularProgressIndicator(modifier = Modifier.padding(MaterialTheme.spacing.pageSectionGap))
     Text(
-        text = stringResource(R.string.recovery_restoring_message),
+        text = stringResource(R.string.recovery_working_message),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onBackground,
     )
 }
 
 @Composable
+private fun RestartButton(onRestartApp: () -> Unit) {
+    Button(onClick = onRestartApp, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.recovery_restart_button))
+    }
+}
+
+@Composable
 private fun RecoveryActions(
     onRestore: () -> Unit,
     onReset: () -> Unit,
+    onTryAgain: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    TextButton(onClick = onTryAgain, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.recovery_try_again_button))
+    }
+    Spacer(Modifier.height(MaterialTheme.spacing.small))
     RecoveryCard(
         title = stringResource(R.string.recovery_recommended_title),
         body = stringResource(R.string.recovery_recommended_body),

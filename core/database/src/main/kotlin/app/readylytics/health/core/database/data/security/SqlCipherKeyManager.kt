@@ -1,8 +1,6 @@
 package app.readylytics.health.core.database.data.security
 
 import android.content.Context
-import android.util.Base64
-import androidx.core.content.edit
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import app.readylytics.health.core.model.domain.util.logE
 import app.readylytics.health.core.model.domain.util.logW
@@ -15,11 +13,7 @@ import java.io.IOException
 import java.io.RandomAccessFile
 import java.security.GeneralSecurityException
 import java.security.ProviderException
-import java.security.SecureRandom
 import java.util.concurrent.locks.ReentrantLock
-import javax.crypto.Cipher
-import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -73,8 +67,8 @@ class SqlCipherKeyManager
         private val _isKeyCorrupted = MutableStateFlow(false)
         val isKeyCorrupted: StateFlow<Boolean> = _isKeyCorrupted.asStateFlow()
 
-        private val prefs by lazy {
-            context.getSharedPreferences(PREF_FILE_NAME, Context.MODE_PRIVATE)
+        private val keyCodec by lazy {
+            DatabaseKeyCodec(context.getSharedPreferences(PREF_FILE_NAME, Context.MODE_PRIVATE), keyProvider)
         }
 
         /**
@@ -175,57 +169,6 @@ class SqlCipherKeyManager
                     database
                 }
         }
-
-        private inner class KeyCodec {
-            fun getOrCreateKeystoreKey(): SecretKey = keyProvider.getOrCreateKey(KEYSTORE_ALIAS)
-
-            fun encryptAndStoreKey(rawKey: ByteArray) {
-                val keystoreKey = getOrCreateKeystoreKey()
-                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-                cipher.init(Cipher.ENCRYPT_MODE, keystoreKey)
-                val iv = cipher.iv
-                val encryptedKey = cipher.doFinal(rawKey)
-
-                // commit = true: must be durably on disk before the cross-process lock is released,
-                // so a losing process's first (post-lock) read of this SharedPreferences file is
-                // guaranteed to see it. The default apply() is async and gives no cross-process
-                // ordering guarantee -- see withCrossProcessKeyLock's doc comment above.
-                prefs.edit(commit = true) {
-                    putString(PREF_ENCRYPTED_KEY, Base64.encodeToString(encryptedKey, Base64.NO_WRAP))
-                    putString(PREF_IV, Base64.encodeToString(iv, Base64.NO_WRAP))
-                }
-            }
-
-            fun decryptKey(): ByteArray {
-                val keystoreKey = getOrCreateKeystoreKey()
-                val encryptedKeyBase64 =
-                    prefs.getString(PREF_ENCRYPTED_KEY, null)
-                        ?: throw IllegalArgumentException("Encrypted key not found in preferences")
-                val ivBase64 =
-                    prefs.getString(PREF_IV, null)
-                        ?: throw IllegalArgumentException("Encryption IV not found in preferences")
-
-                val encryptedKey = Base64.decode(encryptedKeyBase64, Base64.NO_WRAP)
-                val iv = Base64.decode(ivBase64, Base64.NO_WRAP)
-
-                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-                cipher.init(Cipher.DECRYPT_MODE, keystoreKey, GCMParameterSpec(128, iv))
-                return cipher.doFinal(encryptedKey)
-            }
-
-            fun generateAndStoreNewKey(): ByteArray {
-                val rawKey = ByteArray(32)
-                SecureRandom().nextBytes(rawKey)
-                try {
-                    encryptAndStoreKey(rawKey)
-                    return rawKey.clone()
-                } finally {
-                    rawKey.fill(0)
-                }
-            }
-        }
-
-        private val keyCodec = KeyCodec()
 
         /**
          * Opens (creating if necessary) the SQLCipher database at [dbFile] and runs [block]
@@ -359,49 +302,28 @@ class SqlCipherKeyManager
 
         fun validateKeyDecryption() {
             withCrossProcessKeyLock {
-                if (prefs.contains(PREF_ENCRYPTED_KEY)) {
-                    try {
-                        val decrypted = keyCodec.decryptKey()
-                        decrypted.fill(0)
-                    } catch (e: Exception) {
-                        when (e) {
-                            is GeneralSecurityException,
-                            is ProviderException,
-                            is IOException,
-                            is IllegalArgumentException,
-                            -> {
-                                _isKeyCorrupted.value = true
-                                throw KeyDecryptionException("Failed to decrypt SQLite database key from KeyStore", e)
-                            }
-                            else -> throw e
-                        }
-                    }
-                }
+                if (keyCodec.hasStoredKey()) getOrCreateDbKeyLocked().fill(0)
             }
         }
 
         /**
          * Clears the stored key and deletes the encrypted database, so the next open regenerates
-         * both from scratch (the recovery path behind DatabaseRecoveryScreen).
+         * both from scratch (the recovery path behind DatabaseRecoveryScreen). The Keystore key goes
+         * too: when that is the broken part, a new database key could not be encrypted with it.
          *
          * Holds the same cross-process lock as [withCrossProcessKeyLock]: the key *removal* needs the
          * identical treatment as the key *write*, otherwise concurrent key retrieval in
          * another thread/process can interleave with a reset and read a stale key against an
-         * already-deleted DB file (or vice versa). The removal is likewise `commit = true` so it
-         * is durably on disk before the lock is released.
+         * already-deleted DB file (or vice versa). The database goes first, so an interrupted reset
+         * still finds the key unreadable and offers recovery again.
          */
         fun resetKeyAndDatabase(dbFile: File) {
             withCrossProcessKeyLock {
+                DATABASE_FILE_SUFFIXES.map { File("${dbFile.absolutePath}$it") }.forEach { file ->
+                    if (file.exists() && !file.delete()) throw IOException("Could not delete ${file.name}")
+                }
+                keyCodec.clearStoredKey()
                 _isKeyCorrupted.value = false
-                prefs.edit(commit = true) {
-                    remove(PREF_ENCRYPTED_KEY)
-                    remove(PREF_IV)
-                }
-                if (dbFile.exists()) {
-                    dbFile.delete()
-                    File("${dbFile.absolutePath}-wal").delete()
-                    File("${dbFile.absolutePath}-shm").delete()
-                }
             }
         }
 
@@ -413,35 +335,33 @@ class SqlCipherKeyManager
          * another key lock from within an already-held lock would throw
          * [java.nio.channels.OverlappingFileLockException].
          */
-        private fun getOrCreateDbKeyLocked(): ByteArray =
-            if (prefs.contains(PREF_ENCRYPTED_KEY)) {
-                try {
-                    keyCodec.decryptKey()
-                } catch (e: Exception) {
-                    when (e) {
-                        is GeneralSecurityException,
-                        is ProviderException,
-                        is IOException,
-                        is IllegalArgumentException,
-                        -> {
-                            _isKeyCorrupted.value = true
-                            logE("SqlCipherKeyManager", e) {
-                                "Failed to decrypt database key. KeyStore key may have changed or data is corrupted."
-                            }
-                            throw KeyDecryptionException("Database key decryption failed", e)
+        private fun getOrCreateDbKeyLocked(): ByteArray {
+            if (!keyCodec.hasStoredKey()) return keyCodec.generateAndStoreNewKey()
+            return try {
+                keyCodec.decryptKey()
+            } catch (e: Exception) {
+                when (e) {
+                    is GeneralSecurityException,
+                    is ProviderException,
+                    is IOException,
+                    is IllegalArgumentException,
+                    -> {
+                        _isKeyCorrupted.value = true
+                        logE("SqlCipherKeyManager", e) {
+                            "Failed to decrypt database key. KeyStore key may have changed or data is corrupted."
                         }
-                        else -> throw e
+                        throw KeyDecryptionException("Database key decryption failed", e)
                     }
+                    else -> throw e
                 }
-            } else {
-                keyCodec.generateAndStoreNewKey()
             }
+        }
 
         @androidx.annotation.VisibleForTesting
         fun getOrCreateDbKeyForTest(): ByteArray = withCrossProcessKeyLock { getOrCreateDbKeyLocked() }
 
         companion object {
-            private const val KEYSTORE_ALIAS = "sqlcipher_db_key"
+            private val DATABASE_FILE_SUFFIXES = listOf("", "-wal", "-shm", "-journal")
 
             // Serializes the key critical section across threads in THIS process (so we never
             // attempt to acquire the cross-process FileLock twice concurrently from the same JVM,

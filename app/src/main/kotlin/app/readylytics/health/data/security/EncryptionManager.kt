@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.core.content.edit
 import app.readylytics.health.core.model.domain.security.EncryptionInitException
 import app.readylytics.health.core.model.domain.util.logW
 import com.google.crypto.tink.Aead
@@ -69,8 +70,7 @@ class EncryptionManager
         }
 
         private fun ensureMasterKeyCreated(alias: String) {
-            val isTest = System.getProperty("java.runtime.name")?.contains("Android", ignoreCase = true) == false
-            if (isTest) return
+            if (isJvmTest()) return
 
             val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
             if (keyStore.containsAlias(alias)) {
@@ -126,6 +126,40 @@ class EncryptionManager
             keyGenerator.init(builder.build())
             keyGenerator.generateKey()
         }
+
+        /**
+         * False when the stored keyset can no longer be opened, for example because the Keystore was
+         * cleared. What it encrypted is then lost for good. A Keystore that does not work at all
+         * throws instead, because a new keyset would not help.
+         */
+        fun isKeysetReadable(): Boolean =
+            try {
+                aead
+                true
+            } catch (e: GeneralSecurityException) {
+                logW("EncryptionManager", e) { "Keyset unreadable" }
+                false
+            } catch (e: IOException) {
+                logW("EncryptionManager", e) { "Keyset unreadable" }
+                false
+            }
+
+        /** Replaces the keyset and its master key. Throws when the new one does not work either. */
+        fun replaceKeyset() {
+            deleteMasterKey(keyAliasForVersion(CURRENT_KEY_VERSION))
+            context
+                .getSharedPreferences(PREF_FILE_NAME, Context.MODE_PRIVATE)
+                .edit(commit = true) { remove(KEYSET_NAME) }
+            aead
+        }
+
+        private fun deleteMasterKey(alias: String) {
+            if (isJvmTest()) return
+            KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(alias)
+        }
+
+        private fun isJvmTest(): Boolean =
+            System.getProperty("java.runtime.name")?.contains("Android", ignoreCase = true) == false
 
         /**
          * Encrypts a string and returns a Base64 encoded ciphertext.

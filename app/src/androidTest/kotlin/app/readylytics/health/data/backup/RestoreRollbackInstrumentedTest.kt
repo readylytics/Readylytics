@@ -132,12 +132,12 @@ class RestoreRollbackInstrumentedTest {
             LocalRestoreManager(
                 context = context,
                 userPreferencesReader = settingsRepo,
-                snapshotSink = restoreDbOps,
+                snapshotSink = { restoreDbOps },
                 encryptionManager = encryptionManager,
-                auditTrailRepository = auditTrailRepo,
+                auditTrailRepository = { auditTrailRepo },
                 snapshotInspector = RestoreInventoryValidator(),
                 ioDispatcher = Dispatchers.Unconfined,
-                restoreMaintenanceCoordinator = coordinator,
+                restoreMaintenanceCoordinator = { coordinator },
                 clock = FIXED_TEST_CLOCK,
             )
     }

@@ -72,12 +72,12 @@ abstract class LocalRestoreManagerTestBase {
             LocalRestoreManager(
                 context = context,
                 userPreferencesReader = settingsRepo,
-                snapshotSink = restoreDbOps,
+                snapshotSink = { restoreDbOps },
                 encryptionManager = encryptionManager,
-                auditTrailRepository = auditTrailRepository,
+                auditTrailRepository = { auditTrailRepository },
                 snapshotInspector = RestoreInventoryValidator(),
                 ioDispatcher = Dispatchers.Unconfined,
-                restoreMaintenanceCoordinator = restoreMaintenanceCoordinator,
+                restoreMaintenanceCoordinator = { restoreMaintenanceCoordinator },
                 clock = clock,
             )
     }

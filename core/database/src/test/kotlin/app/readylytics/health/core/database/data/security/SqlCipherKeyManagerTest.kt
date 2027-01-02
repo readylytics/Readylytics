@@ -10,6 +10,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
+import java.security.ProviderException
 import javax.crypto.SecretKey
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -22,10 +23,17 @@ class SqlCipherKeyManagerTest {
 
     private class FakeKeyProvider : KeyProvider {
         var callCount = 0
+        var failuresLeft = 0
+        val deletedAliases = mutableListOf<String>()
 
         override fun getOrCreateKey(alias: String): SecretKey {
             callCount++
+            if (failuresLeft-- > 0) throw ProviderException("Keystore busy")
             return javax.crypto.spec.SecretKeySpec(ByteArray(32), "AES")
+        }
+
+        override fun deleteKey(alias: String) {
+            deletedAliases += alias
         }
     }
 
@@ -78,6 +86,8 @@ class SqlCipherKeyManagerTest {
                 override fun getOrCreateKey(alias: String): SecretKey {
                     error("Unexpected Keystore failure")
                 }
+
+                override fun deleteKey(alias: String) = Unit
             }
         val manager = SqlCipherKeyManager(context, throwingKeyProvider)
         setupCorruptedPrefs()
@@ -216,5 +226,39 @@ class SqlCipherKeyManagerTest {
 
         // Verify we got exactly the expected number of keys (all threads succeeded)
         assertEquals("All threads should have returned a key", threadCount, keys.size)
+    }
+
+    @Test
+    fun aKeystoreFaultThatPasses_isNotReportedAsCorruption() {
+        val key = keyManager.getOrCreateDbKeyForTest()
+        fakeKeyProvider.failuresLeft = 2
+
+        keyManager.validateKeyDecryption()
+
+        assertFalse(keyManager.isKeyCorrupted.value)
+        assertTrue(key.contentEquals(keyManager.getOrCreateDbKeyForTest()))
+    }
+
+    @Test
+    fun aKeystoreFaultThatPersists_isReportedAsCorruption() {
+        keyManager.getOrCreateDbKeyForTest()
+        fakeKeyProvider.failuresLeft = Int.MAX_VALUE
+
+        assertThrows(KeyDecryptionException::class.java) { keyManager.validateKeyDecryption() }
+
+        assertTrue(keyManager.isKeyCorrupted.value)
+    }
+
+    @Test
+    fun resetKeyAndDatabase_removesEveryDatabaseFileAndTheKeystoreKey() {
+        val oldKey = keyManager.getOrCreateDbKeyForTest()
+        val files = listOf("", "-wal", "-shm", "-journal").map { File(context.filesDir, "reset.db$it") }
+        files.forEach { it.writeText("data") }
+
+        keyManager.resetKeyAndDatabase(files.first())
+
+        assertTrue(files.none { it.exists() })
+        assertEquals(listOf("sqlcipher_db_key"), fakeKeyProvider.deletedAliases)
+        assertFalse(oldKey.contentEquals(keyManager.getOrCreateDbKeyForTest()))
     }
 }

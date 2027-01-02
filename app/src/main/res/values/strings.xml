@@ -43,10 +43,16 @@
     <string name="recovery_title">Database access problem</string>
     <string name="recovery_description">The secure encryption key for your database could not be
         decrypted. This typically happens if the Android Keystore was cleared or corrupted.</string>
-    <string name="recovery_success">Database restored. Restart the app.</string>
+    <string name="recovery_success">Database restored. Restart the app to continue.</string>
+    <string name="recovery_reset_success">Database reset. Restart the app to import your history from
+        Health Connect again.</string>
+    <string name="recovery_reset_error">Could not reset the database. Restart the app and try
+        again.</string>
+    <string name="recovery_restart_button">Restart app</string>
+    <string name="recovery_try_again_button">Try opening the database again</string>
     <string name="recovery_error_default">Could not restore backup. Make sure you selected the
         correct file.</string>
-    <string name="recovery_restoring_message">Restoring database…</string>
+    <string name="recovery_working_message">Working on your database…</string>
     <string name="recovery_recommended_title">Recommended recovery option</string>
     <string name="recovery_recommended_body">If you have a previously exported backup file (.zip),
         you can select it to restore your data safely.</string>
@@ -55,6 +61,17 @@
     <string name="recovery_danger_body">If you don\'t have a backup, you can reset the database.
         This will permanently delete all existing local health dashboards and records.</string>
     <string name="recovery_reset_button">Reset database &amp; start fresh</string>
+    <string name="recovery_reset_confirm_title">Reset the database?</string>
+    <string name="recovery_reset_confirm_body">All health data stored in Readylytics is deleted and
+        cannot be recovered. Data that is still in Health Connect is imported again.</string>
+    <string name="recovery_reset_confirm_button">Delete and reset</string>
+    <string name="recovery_password_title">Backup password</string>
+    <string name="recovery_password_body">This backup is encrypted. Enter the password it was created
+        with.</string>
+    <string name="recovery_password_wrong">That password does not open this backup. Try
+        again.</string>
+    <string name="recovery_password_label">Password</string>
+    <string name="recovery_password_confirm">Restore</string>
 
     <string name="crash_report_email_address">readylytics@gmail.com</string>
     <string name="crash_report_title">Readylytics crash report</string>

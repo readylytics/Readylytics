@@ -12,6 +12,7 @@ import app.readylytics.health.core.model.domain.backup.RestoreResult
 import app.readylytics.health.core.model.domain.backup.WrongBackupPasswordException
 import app.readylytics.health.core.model.domain.preferences.UserPreferencesReader
 import app.readylytics.health.data.security.EncryptionManager
+import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -20,24 +21,29 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.exception.ZipException
+import net.lingala.zip4j.model.FileHeader
 import java.io.File
 import java.time.Clock
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Validates and applies backup archives. The Room-backed dependencies are lazy: key recovery
+ * validates an archive while the database is still locked, and building them would open it.
+ */
 @Singleton
 class LocalRestoreManager
     @Inject
     constructor(
         @param:ApplicationContext private val context: Context,
         private val userPreferencesReader: UserPreferencesReader,
-        private val snapshotSink: HealthDataSnapshotSink,
+        private val snapshotSink: Lazy<HealthDataSnapshotSink>,
         private val encryptionManager: EncryptionManager,
-        private val auditTrailRepository: AuditTrailRepository,
+        private val auditTrailRepository: Lazy<AuditTrailRepository>,
         private val snapshotInspector: HealthDataSnapshotInspector,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
-        private val restoreMaintenanceCoordinator: RestoreMaintenanceCoordinator,
+        private val restoreMaintenanceCoordinator: Lazy<RestoreMaintenanceCoordinator>,
         private val clock: Clock,
     ) {
         private val json = Json { ignoreUnknownKeys = true }
@@ -52,22 +58,8 @@ class LocalRestoreManager
                     copyUriToTempFile(backupUri, tempZipFile)
 
                     try {
-                        val zipFile = ZipFile(tempZipFile)
-                        val password =
-                            providedPassword
-                                ?.takeIf { it.isNotBlank() }
-                                ?: userPreferencesReader.userPreferences.first().backupPasswordHash?.let {
-                                    encryptionManager.decrypt(it)
-                                }
-
-                        if (zipFile.isEncrypted) {
-                            if (password == null) throw WrongBackupPasswordException()
-                            zipFile.setPassword(password.toCharArray())
-                        }
-
-                        val header =
-                            zipFile.fileHeaders.firstOrNull { it.fileName.endsWith(".json") }
-                                ?: error("No JSON file found in backup ZIP")
+                        val zipFile = unlockedZip(tempZipFile, providedPassword)
+                        val header = zipFile.snapshotHeader()
 
                         val validated =
                             zipFile.getInputStream(header).use { inputStream ->
@@ -77,7 +69,8 @@ class LocalRestoreManager
                     } finally {
                         tempZipFile.delete()
                     }
-                }
+                }.recoverCatching { throw it.asRestoreCause() }
+                    .onFailure { if (it is CancellationException) throw it }
             }
 
         suspend fun applyRestore(
@@ -96,16 +89,8 @@ class LocalRestoreManager
                     }
                 } catch (e: CancellationException) {
                     throw e
-                } catch (e: ZipException) {
-                    val cause =
-                        if (e.message?.contains("password", ignoreCase = true) == true) {
-                            WrongBackupPasswordException()
-                        } else {
-                            e
-                        }
-                    buildRestoreFailure(cause)
                 } catch (e: Throwable) {
-                    buildRestoreFailure(e)
+                    buildRestoreFailure(e.asRestoreCause())
                 }
             }
 
@@ -113,22 +98,8 @@ class LocalRestoreManager
             tempZipFile: File,
             providedPassword: String?,
         ): RestoreResult {
-            val zipFile = ZipFile(tempZipFile)
-            val password =
-                providedPassword
-                    ?.takeIf { it.isNotBlank() }
-                    ?: userPreferencesReader.userPreferences.first().backupPasswordHash?.let {
-                        encryptionManager.decrypt(it)
-                    }
-
-            if (zipFile.isEncrypted) {
-                if (password == null) throw WrongBackupPasswordException()
-                zipFile.setPassword(password.toCharArray())
-            }
-
-            val header =
-                zipFile.fileHeaders.firstOrNull { it.fileName.endsWith(".json") }
-                    ?: error("No JSON file found in backup ZIP")
+            val zipFile = unlockedZip(tempZipFile, providedPassword)
+            val header = zipFile.snapshotHeader()
 
             // Read-only streaming validation pass before replacing any database data
             val validated =
@@ -141,13 +112,13 @@ class LocalRestoreManager
                     .readPreferencesJson(zipFile.getInputStream(header))
                     ?.let { json.decodeFromString<UserPreferencesBackup>(it) }
             val result =
-                restoreMaintenanceCoordinator.restore(
+                restoreMaintenanceCoordinator.get().restore(
                     archiveLocation = tempZipFile.absolutePath,
                     validatedManifest = validated.manifest,
                     prefsBackup = prefsBackup,
                     providedPassword = providedPassword,
                     executeDatabaseReplacement = { operationId ->
-                        snapshotSink.replaceHealthData(
+                        snapshotSink.get().replaceHealthData(
                             openSnapshot = { zipFile.getInputStream(header) },
                             validated = validated,
                             operationId = operationId,
@@ -168,11 +139,29 @@ class LocalRestoreManager
             return result
         }
 
+        /** Opens the archive with [providedPassword], or else with the saved backup password. */
+        private suspend fun unlockedZip(
+            file: File,
+            providedPassword: String?,
+        ): ZipFile {
+            val zipFile = ZipFile(file)
+            if (zipFile.isEncrypted) {
+                val password =
+                    providedPassword?.takeIf { it.isNotBlank() }
+                        ?: userPreferencesReader.userPreferences.first().backupPasswordHash?.let {
+                            encryptionManager.decrypt(it)
+                        }
+                        ?: throw WrongBackupPasswordException()
+                zipFile.setPassword(password.toCharArray())
+            }
+            return zipFile
+        }
+
         private suspend fun logAudit(
             type: AuditEvent.Type,
             detail: String? = null,
         ) {
-            auditTrailRepository.appendBestEffort(
+            auditTrailRepository.get().appendBestEffort(
                 "LocalRestoreManager",
                 AuditEvent(
                     type = type,
@@ -197,6 +186,16 @@ class LocalRestoreManager
                 }
             } ?: error("Could not open backup URI")
         }
+    }
+
+private fun ZipFile.snapshotHeader(): FileHeader =
+    fileHeaders.firstOrNull { it.fileName.endsWith(".json") } ?: error("No JSON file found in backup ZIP")
+
+private fun Throwable.asRestoreCause(): Throwable =
+    if (this is ZipException && message?.contains("password", ignoreCase = true) == true) {
+        WrongBackupPasswordException()
+    } else {
+        this
     }
 
 /**
