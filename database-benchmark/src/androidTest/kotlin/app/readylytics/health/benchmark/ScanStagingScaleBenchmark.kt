@@ -43,8 +43,8 @@ import java.time.ZoneId
  * Task 11 (WP-18/WP-19 acceptance): measures the three scalability claims this phase makes, using
  * the real production classes end to end rather than isolated unit assertions -- 1,000,000-parent
  * ingestion (heap plateau + transaction-batch scaling), dense single-day rollup (bounded heap +
- * interruption safety), and million-source backup export before/after the source-metadata GC
- * (bounded, FK-complete, shrinking). Reuses the same [CountingTransactionRunner]/
+ * interruption safety), and paging through a million sources before/after the source-metadata GC
+ * (bounded, complete, shrinking). Reuses the same [CountingTransactionRunner]/
  * [CountingQueryCallback]/[measured] instrumentation as [HealthPipelineBaselineBenchmark] --
  * counters only, never SQL values or health values.
  *
@@ -165,19 +165,19 @@ class ScanStagingScaleBenchmark {
         }
 
     /**
-     * WP-19 acceptance: exports a million-source-row database, runs the real source-metadata GC
+     * WP-19 acceptance: pages through a million source rows, runs the real source-metadata GC
      * (via `RetentionCleanup`, the public entry point production uses -- the GC collector itself is
-     * module-internal to `core:database`), and exports again. Both exports must be FK-complete for
-     * every still-referenced source and bounded in heap; the second must be smaller.
+     * module-internal to `core:database`), and pages through them again. Both passes must return every
+     * still-referenced source and be bounded in heap; the second must be smaller.
      */
     @Test
-    fun benchmarkMillionSourceBackupAfterGc() =
+    fun benchmarkMillionSourcesAfterGc() =
         runBlocking {
             val referencedIds = seedMillionSources()
 
-            val (beforeResult, beforeElapsedMs) = measured { exportSources(referencedIds) }
+            val (beforeResult, beforeElapsedMs) = measured { readSources(referencedIds) }
             val heapBefore = peakHeapBytes()
-            logMetric("backup.1m.sources.beforeGc", beforeElapsedMs, 0, 0, heapBefore)
+            logMetric("paging.1m.sources.beforeGc", beforeElapsedMs, 0, 0, heapBefore)
             assertEquals(TOTAL_SOURCES, beforeResult.rowCount)
             assertEquals(
                 "every referenced source must appear exactly once before GC",
@@ -185,26 +185,26 @@ class ScanStagingScaleBenchmark {
                 beforeResult.referencedIdsSeen,
             )
             assertTrue(
-                "export heap grew: ${heapBefore}B >= budget ${HEAP_PLATEAU_BUDGET_BYTES}B",
+                "paging heap grew: ${heapBefore}B >= budget ${HEAP_PLATEAU_BUDGET_BYTES}B",
                 heapBefore < HEAP_PLATEAU_BUDGET_BYTES,
             )
 
             runGc()
 
-            val (afterResult, afterElapsedMs) = measured { exportSources(referencedIds) }
+            val (afterResult, afterElapsedMs) = measured { readSources(referencedIds) }
             val heapAfter = peakHeapBytes()
-            logMetric("backup.1m.sources.afterGc", afterElapsedMs, 0, 0, heapAfter)
+            logMetric("paging.1m.sources.afterGc", afterElapsedMs, 0, 0, heapAfter)
             assertEquals(
                 "every referenced source must still appear exactly once after GC",
                 referencedIds,
                 afterResult.referencedIdsSeen,
             )
             assertTrue(
-                "GC export must be smaller: after=${afterResult.rowCount} before=${beforeResult.rowCount}",
+                "fewer sources must remain after GC: after=${afterResult.rowCount} before=${beforeResult.rowCount}",
                 afterResult.rowCount < beforeResult.rowCount,
             )
             assertTrue(
-                "export heap grew after GC: ${heapAfter}B >= budget ${HEAP_PLATEAU_BUDGET_BYTES}B",
+                "paging heap grew after GC: ${heapAfter}B >= budget ${HEAP_PLATEAU_BUDGET_BYTES}B",
                 heapAfter < HEAP_PLATEAU_BUDGET_BYTES,
             )
         }
@@ -404,12 +404,12 @@ class ScanStagingScaleBenchmark {
         )
     }
 
-    private suspend fun exportSources(referencedIds: Set<String>): SourceExportResult {
+    private suspend fun readSources(referencedIds: Set<String>): SourceReadResult {
         var rowCount = 0
         var afterRef = 0L
         val referencedSeenCounts = HashMap<String, Int>()
         while (true) {
-            val page = db.sourceRecordDao().pageAfter(afterRef, EXPORT_PAGE_SIZE)
+            val page = db.sourceRecordDao().pageAfter(afterRef, SOURCE_PAGE_SIZE)
             if (page.isEmpty()) break
             for (row in page) {
                 rowCount++
@@ -419,7 +419,7 @@ class ScanStagingScaleBenchmark {
                 afterRef = row.id
             }
         }
-        return SourceExportResult(rowCount, referencedSeenCounts.filterValues { it == 1 }.keys)
+        return SourceReadResult(rowCount, referencedSeenCounts.filterValues { it == 1 }.keys)
     }
 
     private fun logMetric(
@@ -448,7 +448,7 @@ class ScanStagingScaleBenchmark {
         return runtime.totalMemory() - runtime.freeMemory()
     }
 
-    private data class SourceExportResult(
+    private data class SourceReadResult(
         val rowCount: Int,
         val referencedIdsSeen: Set<String>,
     )
@@ -478,6 +478,6 @@ class ScanStagingScaleBenchmark {
         const val TOTAL_SOURCES = 1_000_000
         const val REFERENCED_SOURCES = 1_000
         const val ORPHAN_BATCH_SIZE = 5_000
-        const val EXPORT_PAGE_SIZE = 500
+        const val SOURCE_PAGE_SIZE = 500
     }
 }

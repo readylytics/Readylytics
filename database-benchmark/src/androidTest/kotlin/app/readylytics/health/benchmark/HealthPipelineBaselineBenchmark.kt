@@ -32,7 +32,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.ByteArrayOutputStream
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -42,8 +41,8 @@ import java.util.concurrent.atomic.AtomicLong
 /**
  * Baseline benchmark measuring the real current-schema health data pipeline.
  * Measures each pipeline stage separately on dedicated named SQLCipher databases:
- * provider-fake read, mapping, store, full-range relink, chronological scoring,
- * rollup, and streaming backup export.
+ * provider-fake read, mapping, store, full-range relink, chronological scoring
+ * and rollup.
  *
  * Instruments TransactionRunner and Room query callbacks with counters only (never logging SQL values).
  *
@@ -507,64 +506,16 @@ class HealthPipelineBaselineBenchmark {
                     rollupManager.rollupExpiredHotTier(cutoffMs)
                 }
             logStageMetric("rollup", rollupNanos, countingTxRunner.transactionCount, queryCounter.statementCount)
-
-            // Stage 7: Backup export streaming
-            val output = ByteArrayOutputStream()
-            val (_, exportNanos) =
-                measured {
-                    exportDatabaseTablesStreaming(db, output)
-                }
-            logStageMetric("backup_export", exportNanos, 0, output.size().toLong())
-            assertTrue("Exported bytes must be non-empty", output.size() > 0)
         }
 
     private fun logStageMetric(
         stage: String,
         nanos: Long,
         transactions: Long,
-        statementsOrBytes: Long,
+        statements: Long,
     ) {
         val ms = nanos / 1_000_000.0
-        Log.i("BaselineMetrics", "STAGE=$stage, DURATION_MS=$ms, TX=$transactions, EXTRA=$statementsOrBytes")
-    }
-
-    /** Streaming export of database tables matching BackupStreamWriter paging pattern. */
-    private suspend fun exportDatabaseTablesStreaming(
-        database: HealthDatabase,
-        out: ByteArrayOutputStream,
-    ) {
-        val writer = out.bufferedWriter()
-        writer.write("{\"tables\":{")
-
-        writer.write("\"heartRateRecords\":[")
-        var hrAfterTs = Long.MIN_VALUE
-        var hrAfterRef = Long.MIN_VALUE
-        var first = true
-        while (true) {
-            val page = database.heartRateDao().pageAfter(0, hrAfterTs, hrAfterRef, 500)
-            if (page.isEmpty()) break
-            for (row in page) {
-                if (!first) writer.write(",")
-                writer.write("{\"ts\":${row.timestampMs},\"bpm\":${row.beatsPerMinute}}")
-                first = false
-                hrAfterTs = row.timestampMs
-                hrAfterRef = row.sourceRecordRef
-            }
-        }
-        writer.write("],")
-
-        writer.write("\"dailySummaries\":[")
-        val summaries = database.dailySummaryDao().getAllSummaries()
-        var sFirst = true
-        for (summary in summaries) {
-            if (!sFirst) writer.write(",")
-            writer.write(
-                "{\"day\":${summary.dateMidnightMs},\"score\":${summary.readinessWorkoutOnly}}",
-            )
-            sFirst = false
-        }
-        writer.write("]}}")
-        writer.flush()
+        Log.i("BaselineMetrics", "STAGE=$stage, DURATION_MS=$ms, TX=$transactions, EXTRA=$statements")
     }
 }
 
