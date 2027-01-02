@@ -12,8 +12,8 @@ class SettingsSearchIndexTest {
     }
 
     @Test
-    fun `there are exactly 40 searchable items across all categories`() {
-        assertEquals(40, allSettingsSearchItems.size)
+    fun `there are exactly 41 searchable items across all categories`() {
+        assertEquals(41, allSettingsSearchItems.size)
     }
 
     @Test

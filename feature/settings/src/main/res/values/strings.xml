@@ -321,4 +321,14 @@
 <string name="settings_file_import_confirm_button">Replace</string>
 <string name="settings_file_import_done">Settings imported. Your scores are being recalculated.</string>
 <string name="error_settings_file_write">The file could not be saved.</string>
+<string name="scoring_zone_title">Time zone for daily scores</string>
+<string name="scoring_zone_value">%1$s (%2$s)</string>
+<string name="scoring_zone_description">Decides when a day starts and ends. It stays the same when you travel.</string>
+<string name="scoring_zone_differs">Your device is now set to %1$s. If you moved there for good, change this setting too.</string>
+<string name="scoring_zone_busy">You can change this when the current recalculation is done.</string>
+<string name="scoring_zone_change_failed">The time zone could not be changed. Your scores are unchanged. Try again.</string>
+<string name="scoring_zone_warning">Changing the time zone moves every midnight, so all your scores are recalculated from Health Connect. Past scores can change slightly. This can take several minutes. For a short trip, leave it as it is.</string>
+<string name="scoring_zone_search">Search city or region</string>
+<string name="scoring_zone_confirm">Change and recalculate</string>
+<string name="scoring_zone_cancel">Cancel</string>
 </resources>

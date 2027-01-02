@@ -19,6 +19,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import app.readylytics.health.core.designsystem.cardContainer
 import app.readylytics.health.core.model.domain.repository.HrvRecordData
 import app.readylytics.health.core.model.domain.repository.SleepSessionData
+import app.readylytics.health.core.ui.common.LocalScoringZone
 import app.readylytics.health.core.ui.components.DayTimelineScale
 import java.time.Instant
 import java.time.format.DateTimeFormatter
@@ -82,8 +83,11 @@ internal fun rememberSleepHrvDerivedData(
     val yMax = remember(bounds, yMin) { (bounds.second + 10).coerceAtLeast(yMin + 20) }
     val segments =
         remember(sortedSamples) { SleepHrvChartHelper.splitIntoSegments(sortedSamples, SLEEP_HRV_GAP_THRESHOLD_MS) }
+    val zoneId = LocalScoringZone.current
     val labelTimestamps =
-        remember(session.startTime, session.endTime) { getLabelTimestamps(session.startTime, session.endTime) }
+        remember(session.startTime, session.endTime, zoneId) {
+            getLabelTimestamps(session.startTime, session.endTime, zoneId)
+        }
     val yLabels =
         remember(yMin, yMax) {
             (0 until SLEEP_HRV_Y_TICK_COUNT).map { i -> yMin + (yMax - yMin) * i / (SLEEP_HRV_Y_TICK_COUNT - 1) }

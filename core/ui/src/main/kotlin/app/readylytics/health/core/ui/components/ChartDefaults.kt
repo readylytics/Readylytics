@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
+import app.readylytics.health.core.ui.common.LocalScoringZone
 import app.readylytics.health.core.ui.common.TrendGranularity
 import app.readylytics.health.core.ui.common.allBucketOffsets
 import app.readylytics.health.core.ui.common.periodLabelFor
@@ -50,7 +51,7 @@ object ChartDefaults {
         rangeDays: Int,
         granularity: TrendGranularity,
         rangeStartMs: Long,
-        zoneId: ZoneId = ZoneId.systemDefault(),
+        zoneId: ZoneId = LocalScoringZone.current,
         explicitPointOffsets: List<Int>? = null,
     ): HorizontalAxis.ItemPlacer =
         remember(rangeDays, granularity, rangeStartMs, zoneId, explicitPointOffsets) {
@@ -92,7 +93,7 @@ object ChartDefaults {
     @Composable
     fun rememberDayOffsetFormatter(
         rangeStartMs: Long,
-        zoneId: ZoneId = ZoneId.systemDefault(),
+        zoneId: ZoneId = LocalScoringZone.current,
     ): CartesianValueFormatter =
         remember(rangeStartMs, zoneId) {
             val labels = DayOffsetLabelCache(rangeStartMs, zoneId)
@@ -108,7 +109,7 @@ object ChartDefaults {
     fun rememberPeriodFormatter(
         rangeStartMs: Long,
         granularity: TrendGranularity,
-        zoneId: ZoneId = ZoneId.systemDefault(),
+        zoneId: ZoneId = LocalScoringZone.current,
     ): CartesianValueFormatter {
         if (granularity == TrendGranularity.DAILY) {
             return rememberDayOffsetFormatter(rangeStartMs, zoneId)

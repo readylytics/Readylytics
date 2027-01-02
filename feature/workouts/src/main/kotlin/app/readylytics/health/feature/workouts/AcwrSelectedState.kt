@@ -7,6 +7,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import app.readylytics.health.core.model.domain.display.MetricFormatter
 import app.readylytics.health.core.ui.common.ChartUtils
+import app.readylytics.health.core.ui.common.LocalScoringZone
 import app.readylytics.health.core.ui.common.TrendGranularity
 import app.readylytics.health.core.ui.components.DataPointTooltipData
 
@@ -52,6 +53,7 @@ internal fun rememberAcwrTooltipData(
     granularity: TrendGranularity,
     periodLabels: List<String>,
 ): DataPointTooltipData? {
+    val zoneId = LocalScoringZone.current
     val trimpFormat = stringResource(R.string.acwr_tooltip_trimp_format)
     val strainFormat = stringResource(R.string.acwr_tooltip_strain_format)
     val avgTrimpFormat = stringResource(R.string.acwr_tooltip_avg_trimp_format)
@@ -66,6 +68,7 @@ internal fun rememberAcwrTooltipData(
         avgStrainFormat,
         granularity,
         periodLabels,
+        zoneId,
     ) {
         selectedState?.let { s ->
             val anchorY = s.lineCanvasY ?: s.barCanvasYTop ?: 0f
@@ -81,7 +84,7 @@ internal fun rememberAcwrTooltipData(
                     offset = IntOffset(s.canvasX.toInt(), anchorY.toInt()),
                 )
             } else {
-                val date = ChartUtils.dayOffsetToLocalDate(s.dayOffset, rangeStartMs)
+                val date = ChartUtils.dayOffsetToLocalDate(s.dayOffset, rangeStartMs, zoneId)
                 DataPointTooltipData(
                     valueText = trimpFormat.format(trimpText),
                     dateText = strainFormat.format(strainText),

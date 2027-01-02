@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.readylytics.health.core.designsystem.spacing
+import app.readylytics.health.core.model.domain.util.toMidnightEpochMilli
+import app.readylytics.health.core.ui.common.LocalScoringZone
 import app.readylytics.health.core.ui.common.MetricCardSkeleton
 import app.readylytics.health.core.ui.common.SkeletonCard
 import app.readylytics.health.core.ui.components.NeutralCard
@@ -36,8 +38,6 @@ import app.readylytics.health.core.ui.components.ValueWithUnit
 import app.readylytics.health.core.ui.components.hrZoneColor
 import app.readylytics.health.feature.vitals.R
 import app.readylytics.health.feature.vitals.common.formatDurationToMinutes
-import java.time.LocalDate
-import java.time.ZoneId
 import app.readylytics.health.core.ui.R as CoreUiR
 
 private val STAT_CARD_SKELETON_HEIGHT = 80.dp
@@ -112,13 +112,15 @@ private fun HrTimelineSection(uiState: HeartRateDetailUiState) {
         SkeletonCard(height = 300.dp, modifier = sectionModifier)
         return
     }
-    val dayStartMs = remember(uiState.selectedDate) { uiState.selectedDate.startOfDayMs() }
-    val dayEndMs = remember(uiState.selectedDate) { uiState.selectedDate.plusDays(1).startOfDayMs() }
+    val zone = LocalScoringZone.current
+    val dayStartMs = remember(uiState.selectedDate, zone) { uiState.selectedDate.toMidnightEpochMilli(zone) }
+    val dayEndMs = remember(uiState.selectedDate, zone) { uiState.selectedDate.plusDays(1).toMidnightEpochMilli(zone) }
     NeutralCard(modifier = sectionModifier.fillMaxWidth()) {
         HrTimelineChart(
             samples = uiState.samples,
             dayStartMs = dayStartMs,
             dayEndMs = dayEndMs,
+            zoneId = zone,
             zoneBounds =
                 HrZoneBounds(
                     zone1MinBpm = uiState.zone1MinBpm,
@@ -135,8 +137,6 @@ private fun HrTimelineSection(uiState: HeartRateDetailUiState) {
         )
     }
 }
-
-private fun LocalDate.startOfDayMs(): Long = atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
 @Composable
 private fun HrZoneBreakdownCard(uiState: HeartRateDetailUiState) {

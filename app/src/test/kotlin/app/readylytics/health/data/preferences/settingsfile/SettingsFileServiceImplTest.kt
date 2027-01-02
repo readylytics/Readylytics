@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.readylytics.health.core.model.domain.dashboard.CardConfiguration
 import app.readylytics.health.core.model.domain.dashboard.CardConfigurationRepository
 import app.readylytics.health.core.model.domain.dashboard.CardId
+import app.readylytics.health.core.model.domain.date.ScoringZoneClock
 import app.readylytics.health.core.model.domain.preferences.CircadianThresholdPreferences
 import app.readylytics.health.core.model.domain.preferences.InvalidSettingsFileException
 import app.readylytics.health.core.model.domain.sleep.SleepLayoutRepository
@@ -98,7 +99,7 @@ class SettingsFileServiceImplTest {
                 ui = mockk(relaxed = true),
                 device = mockk(relaxed = true),
                 sync = mockk(relaxed = true),
-                clock = clock,
+                clock = ScoringZoneClock(clock),
             )
         service =
             SettingsFileServiceImpl(
@@ -168,6 +169,17 @@ class SettingsFileServiceImplTest {
                 "data":{"backgroundSyncEnabled":true,"backgroundSyncIntervalMinutes":60}}""",
             )
             verify { scheduler.schedulePeriodicSync(60L) }
+        }
+
+    @Test
+    fun `an import keeps the time zone the stored days were cut in`() =
+        runTest {
+            dataStore.updateData { it.toBuilder().setScoringZoneId("Asia/Tokyo").build() }
+
+            val result = import("""{"format":"readylytics-settings","version":1,"scoring":{"stepGoal":8000}}""")
+
+            assertTrue(result.isSuccess)
+            assertEquals("Asia/Tokyo", dataStore.data.first().scoringZoneId)
         }
 
     @Test

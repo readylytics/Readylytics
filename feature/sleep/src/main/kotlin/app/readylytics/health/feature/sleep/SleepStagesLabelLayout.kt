@@ -41,6 +41,7 @@ internal fun formatStageDuration(minutes: Int): String {
 internal fun getLabelTimestamps(
     startMs: Long,
     endMs: Long,
+    zoneId: ZoneId,
 ): List<Long> {
     val sessionDurationMinutes = (endMs - startMs) / 60_000L
     if (sessionDurationMinutes <= 0L) return emptyList()
@@ -56,7 +57,6 @@ internal fun getLabelTimestamps(
     val timestamps = mutableListOf<Long>()
     timestamps.add(startMs)
 
-    val zoneId = ZoneId.systemDefault()
     val startZDT = Instant.ofEpochMilli(startMs).atZone(zoneId)
     var currentZDT =
         startZDT

@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.dimens
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.ui.R
+import app.readylytics.health.core.ui.common.LocalScoringZone
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -59,7 +60,7 @@ fun DateSwitcher(
     onPreviousDay: () -> Unit,
     onNextDay: () -> Unit,
     modifier: Modifier = Modifier,
-    today: LocalDate = LocalDate.now(),
+    today: LocalDate = LocalDate.now(LocalScoringZone.current),
     onDateSelected: (LocalDate) -> Unit = {},
     earliestDate: LocalDate? = null,
     enabled: Boolean = true,

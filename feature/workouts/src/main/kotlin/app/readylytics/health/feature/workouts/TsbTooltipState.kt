@@ -15,12 +15,14 @@ import app.readylytics.health.core.scoring.domain.cardio.TrainingStressBalanceCa
 import app.readylytics.health.core.scoring.domain.cardio.TrainingStressBalanceCalculator.Companion.VERY_FRESH_THRESHOLD
 import app.readylytics.health.core.ui.common.ChartUtils
 import app.readylytics.health.core.ui.common.DailyDataPoint
+import app.readylytics.health.core.ui.common.LocalScoringZone
 import app.readylytics.health.core.ui.common.TrendGranularity
 import app.readylytics.health.core.ui.components.AutoDismissChartSelection
 import app.readylytics.health.core.ui.components.DataPointTooltipData
 import app.readylytics.health.core.ui.components.rememberChartMarkerVisibilityListener
 import com.patrykandpatrick.vico.compose.cartesian.VicoScrollState
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
+import java.time.ZoneId
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -35,6 +37,7 @@ internal data class TsbTooltipParams(
     val tsbValue: Float,
     val dayOffset: Int,
     val rangeStartMs: Long,
+    val zoneId: ZoneId,
     val granularity: TrendGranularity,
     val periodLabels: List<String>,
     val canvasX: Float,
@@ -57,7 +60,7 @@ internal fun TsbTooltipParams.toTooltipData(): DataPointTooltipData {
     val formattedTsb = String.format(Locale.US, "%+d", tsbValue.roundToInt())
     val offset = IntOffset(canvasX.toInt(), canvasY.toInt())
     return if (granularity == TrendGranularity.DAILY) {
-        val date = ChartUtils.dayOffsetToLocalDate(dayOffset, rangeStartMs)
+        val date = ChartUtils.dayOffsetToLocalDate(dayOffset, rangeStartMs, zoneId)
         DataPointTooltipData(
             valueText = tsbFormat.format(formattedTsb),
             dateText = zoneText,
@@ -96,6 +99,7 @@ internal fun rememberTsbTooltipState(
     val tsbFormat = stringResource(R.string.tsb_tooltip_format)
     val avgTsbFormat = stringResource(R.string.tsb_tooltip_avg_format)
     val resources = LocalResources.current
+    val zoneId = LocalScoringZone.current
 
     val markerVisibilityListener =
         rememberChartMarkerVisibilityListener { x, y, canvasX, canvasY ->
@@ -109,6 +113,7 @@ internal fun rememberTsbTooltipState(
                     tsbValue = tsbVal,
                     dayOffset = dayOffset,
                     rangeStartMs = rangeStartMs,
+                    zoneId = zoneId,
                     granularity = granularity,
                     periodLabels = periodLabels,
                     canvasX = canvasX,

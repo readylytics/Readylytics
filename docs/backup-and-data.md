@@ -128,6 +128,16 @@ For each category, choose:
 
 ---
 
+## Time zone for daily scores
+
+Your days start and end at midnight in one fixed time zone, so a trip doesn't shift or split them. Readylytics takes it from your device the first time you open the app.
+
+**Find it:** Settings → Data Sources & Sync → Time zone for daily scores
+
+Change it when you move for good. All your scores are then recalculated from Health Connect, which can take several minutes. An exported settings file does not contain it.
+
+---
+
 ## Full historical resync
 
 Every Health Connect has a data history. By default, Readylytics pulls recent data. But if you change how data is filtered, enable a data type you previously disabled, or suspect data loss, you can trigger a full historical resync.

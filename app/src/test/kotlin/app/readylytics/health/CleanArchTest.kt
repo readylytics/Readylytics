@@ -372,30 +372,35 @@ class CleanArchTest {
     }
 
     @Test
-    fun `no ZoneId systemDefault in scoring database or feature ViewModels`() {
+    fun `only named files read the device time zone`() {
+        val exempt =
+            setOf(
+                // Fallbacks until the saved zone is read.
+                "UserPreferences.kt",
+                "PreferenceAliases.kt",
+                "LocalScoringZone.kt",
+                "UtilModule.kt",
+                // Saves the zone once, on the first start.
+                "DataStoreModule.kt",
+                // Offers the device's zone in the picker.
+                "ScoringZoneSettings.kt",
+                // Generates benchmark data; not part of the app.
+                "ScoringBenchmarkHelper.kt",
+            )
+        val deviceZone = Regex("""ZoneId\.systemDefault\(\)|Clock\.systemDefaultZone\(\)|LocalDate\.now\(\)""")
         val violations =
             Konsist
                 .scopeFromProject()
                 .files
-                .filter { file ->
-                    (file.path.contains("/src/main/") || file.path.contains("\\src\\main\\")) &&
-                        (
-                            file.hasPackage("app.readylytics.health.core.scoring..") ||
-                                file.hasPackage("app.readylytics.health.core.database..") ||
-                                (
-                                    file.hasPackage("app.readylytics.health.feature..") &&
-                                        file.name.endsWith("ViewModel.kt")
-                                )
-                        )
-                }.flatMap { file ->
-                    val matches = Regex("""ZoneId\.systemDefault\(\)""").findAll(file.text)
-                    matches.map { "${file.name}: used ZoneId.systemDefault()" }.toList()
-                }
+                .filter { file -> file.path.contains("/src/main/") || file.path.contains("\\src\\main\\") }
+                .filterNot { it.nameWithExtension in exempt }
+                .filter { deviceZone.containsMatchIn(it.text) }
+                .map { it.nameWithExtension }
 
-        org.junit.Assert.assertTrue(
-            "Date keys and scoring must use the stored scoring zone. Forbidden ZoneId.systemDefault() occurrences:\n" +
-                violations.joinToString("\n"),
-            violations.isEmpty(),
+        org.junit.Assert.assertEquals(
+            "Use the injected Clock, UserPreferences.scoringZone() or LocalScoringZone",
+            emptyList<String>(),
+            violations,
         )
     }
 

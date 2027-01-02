@@ -76,7 +76,7 @@ data class SleepTrendChartData(
     val actualDurationPoints: List<DailyDataPoint>,
     val trendDays: List<SleepTrendDay>,
     val rangeStartMs: Long,
-    val scoringZoneId: ZoneId = ZoneId.systemDefault(),
+    val scoringZoneId: ZoneId,
 )
 
 @Composable

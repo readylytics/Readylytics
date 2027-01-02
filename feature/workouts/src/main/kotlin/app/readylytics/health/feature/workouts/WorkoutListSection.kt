@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import app.readylytics.health.core.designsystem.spacing
 import app.readylytics.health.core.model.domain.workouts.detail.ExerciseTypeMapper
+import app.readylytics.health.core.ui.common.LocalScoringZone
 import app.readylytics.health.core.ui.components.NeutralCard
 import app.readylytics.health.core.ui.components.PaginationControls
 import app.readylytics.health.core.ui.components.SectionHeader
@@ -63,14 +64,15 @@ private fun WorkoutHistoryItem(
 ) {
     val workout = item.workout
     val displayType = stringResource(ExerciseTypeMapper.fromRaw(workout.exerciseType).displayNameResId)
+    val zone = LocalScoringZone.current
     val dateStr =
-        remember(workout.startTime) {
+        remember(workout.startTime, zone) {
             val fmt =
                 java.time.format.DateTimeFormatter
                     .ofPattern("(dd.MM)", Locale.getDefault())
             java.time.Instant
                 .ofEpochMilli(workout.startTime)
-                .atZone(java.time.ZoneId.systemDefault())
+                .atZone(zone)
                 .toLocalDate()
                 .format(fmt)
         }

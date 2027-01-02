@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.model.domain.repository.HeartRateResolution
+import app.readylytics.health.core.ui.common.LocalScoringZone
 import app.readylytics.health.core.ui.components.DataPointTooltip
 import app.readylytics.health.core.ui.components.DataPointTooltipData
 import app.readylytics.health.core.ui.components.DayTimelineScale
@@ -106,7 +107,7 @@ fun HrTimelineChart(
     dayEndMs: Long,
     zoneBounds: HrZoneBounds,
     modifier: Modifier = Modifier,
-    zoneId: ZoneId = ZoneId.systemDefault(),
+    zoneId: ZoneId = LocalScoringZone.current,
     resolution: HeartRateResolution = HeartRateResolution.RAW,
 ) {
     if (samples.isEmpty()) {

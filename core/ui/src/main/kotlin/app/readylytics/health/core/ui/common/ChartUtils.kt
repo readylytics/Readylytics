@@ -28,11 +28,6 @@ object ChartUtils {
     fun dayOffsetToLocalDate(
         dayOffset: Int,
         rangeStartMs: Long,
-    ): LocalDate = dayOffsetToLocalDate(dayOffset, rangeStartMs, ZoneId.systemDefault())
-
-    fun dayOffsetToLocalDate(
-        dayOffset: Int,
-        rangeStartMs: Long,
         zoneId: ZoneId,
     ): LocalDate =
         Instant

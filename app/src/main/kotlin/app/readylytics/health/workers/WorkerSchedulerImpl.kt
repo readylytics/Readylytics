@@ -130,6 +130,8 @@ class WorkerSchedulerImpl
             return when {
                 unfinished.none { FULL_RESYNC_TAG in it.tags } -> ExistingWorkPolicy.APPEND_OR_REPLACE
                 trigger in USER_INITIATED_TRIGGERS && only?.isWaitingToRetry() == true -> ExistingWorkPolicy.REPLACE
+                // One that is running may have read the days in the old zone.
+                trigger == RecalcTrigger.SCORING_ZONE_CHANGE -> ExistingWorkPolicy.APPEND_OR_REPLACE
                 else -> ExistingWorkPolicy.KEEP
             }
         }
@@ -190,7 +192,8 @@ class WorkerSchedulerImpl
         }
     }
 
-private val USER_INITIATED_TRIGGERS = setOf(RecalcTrigger.FIRST_SYNC, RecalcTrigger.USER_RESYNC)
+private val USER_INITIATED_TRIGGERS =
+    setOf(RecalcTrigger.FIRST_SYNC, RecalcTrigger.USER_RESYNC, RecalcTrigger.SCORING_ZONE_CHANGE)
 
 private fun WorkInfo.isWaitingToRetry() = state == WorkInfo.State.ENQUEUED && runAttemptCount > 0
 

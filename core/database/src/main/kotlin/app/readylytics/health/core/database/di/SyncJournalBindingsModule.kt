@@ -1,5 +1,7 @@
 package app.readylytics.health.core.database.di
 
+import app.readylytics.health.core.model.domain.sync.DayKeyRekeyer
+import app.readylytics.health.core.database.data.local.RoomDayKeyRekeyer
 import app.readylytics.health.core.database.data.audit.RoomAuditTrailRepository
 import app.readylytics.health.core.database.data.local.HealthMutationCoordinatorImpl
 import app.readylytics.health.core.database.data.local.RoomDirtyRangeStore
@@ -25,6 +27,9 @@ abstract class SyncJournalBindingsModule {
     @Binds
     @Singleton
     abstract fun bindDirtyRangeStore(impl: RoomDirtyRangeStore): DirtyRangeStore
+
+    @Binds
+    abstract fun bindDayKeyRekeyer(impl: RoomDayKeyRekeyer): DayKeyRekeyer
 
     @Binds
     @Singleton

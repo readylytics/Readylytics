@@ -1,5 +1,6 @@
 package app.readylytics.health.core.database.data.repository
 
+import app.readylytics.health.core.model.domain.date.ScoringZoneClock
 import app.readylytics.health.core.databaseschema.data.local.dao.BloodPressureRecordDao
 import app.readylytics.health.core.databaseschema.data.local.dao.DailySummaryDao
 import app.readylytics.health.core.databaseschema.data.local.dao.HeartRateDao
@@ -19,7 +20,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
@@ -36,7 +36,7 @@ class SelectedDateRepository
         private val oxygenSaturationRecordDao: OxygenSaturationRecordDao? = null,
         private val bloodPressureRecordDao: BloodPressureRecordDao? = null,
         @param:ApplicationScope private val appScope: CoroutineScope,
-        private val clock: Clock,
+        private val clock: ScoringZoneClock,
     ) : SelectedDateStore {
         private val dateMutex = Mutex()
         private val _selectedDate = MutableStateFlow(LocalDate.now(clock))
@@ -57,18 +57,22 @@ class SelectedDateRepository
         // went cold. See internal-docs/plans/POST_REMEDIATION_FOLLOWUPS.md, Item 1.
         override val earliestDate: StateFlow<LocalDate?> =
             combine(
-                dao.observeEarliestDateMs(),
-                sleepSessionDao?.observeEarliestSessionTime() ?: flowOf(null),
-                heartRateDao?.observeEarliestHrTime() ?: flowOf(null),
-                hrvDao?.observeEarliestHrvTime() ?: flowOf(null),
-                oxygenSaturationRecordDao?.observeEarliestSpo2Time() ?: flowOf(null),
-                bloodPressureRecordDao?.observeEarliestBpTime() ?: flowOf(null),
-            ) { times ->
-                val minTime = times.filterNotNull().minOrNull()
-                minTime?.let { Instant.ofEpochMilli(it).atZone(clock.zone).toLocalDate() }
+                combine(
+                    dao.observeEarliestDateMs(),
+                    sleepSessionDao?.observeEarliestSessionTime() ?: flowOf(null),
+                    heartRateDao?.observeEarliestHrTime() ?: flowOf(null),
+                    hrvDao?.observeEarliestHrvTime() ?: flowOf(null),
+                    oxygenSaturationRecordDao?.observeEarliestSpo2Time() ?: flowOf(null),
+                    bloodPressureRecordDao?.observeEarliestBpTime() ?: flowOf(null),
+                ) { times -> times.filterNotNull().minOrNull() },
+                clock.scoringZone,
+            ) { minTime, zone ->
+                minTime?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
             }.stateIn(scope = appScope, started = SharingStarted.Eagerly, initialValue = null)
 
         init {
+            // "Today" can move by a day when the saved zone is read at startup or changed in Settings.
+            appScope.launch { clock.scoringZone.collect { advanceTodayIfNeeded() } }
             appScope.launch {
                 earliestDate.collect { earliest ->
                     if (earliest != null) {

@@ -21,8 +21,8 @@ class BackendClockArchitectureTest {
             listOf(
                 AllowedException(
                     relativePath = DATE_SWITCHER_PATH,
-                    symbolSnippet = "today: LocalDate = LocalDate.now(),",
-                    violation = "LocalDate.now()",
+                    symbolSnippet = "today: LocalDate = LocalDate.now(LocalScoringZone.current),",
+                    violation = "LocalDate.now(zoneId)",
                     reason = "UI default parameter for today fallback in DateSwitcher",
                 ),
             )

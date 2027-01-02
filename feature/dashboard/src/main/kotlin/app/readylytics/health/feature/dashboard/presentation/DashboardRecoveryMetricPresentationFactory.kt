@@ -11,6 +11,7 @@ import app.readylytics.health.core.model.domain.model.SleepSessionSummary
 import app.readylytics.health.core.model.domain.model.rasStatus
 import app.readylytics.health.core.model.domain.model.sleepDurationStatus
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.preferences.scoringZone
 import app.readylytics.health.core.model.domain.util.ResourceProvider
 import app.readylytics.health.core.ui.common.DateFormatUtils
 import app.readylytics.health.core.ui.common.DeltaDirection
@@ -89,6 +90,7 @@ class DashboardRecoveryMetricPresentationFactory
                         )
                 }
             val tooltip = resourceProvider.getString(CoreUiR.string.tooltip_sleep_duration, goalText)
+            val zone = preferences.scoringZone()
             val durationSplit = DailyMetricsMapper.formatSleepDurationSplit(summary?.sleepDurationMinutes)
 
             return UniversalMetricPresentation(
@@ -101,8 +103,8 @@ class DashboardRecoveryMetricPresentationFactory
                     lastSleepSession?.let { session ->
                         resourceProvider.getString(
                             DashboardR.string.sleep_session_time_range_format,
-                            formatTime(session.startTime),
-                            formatTime(session.endTime),
+                            DateFormatUtils.epochMilliToTimeString(session.startTime, zone),
+                            DateFormatUtils.epochMilliToTimeString(session.endTime, zone),
                         )
                     },
                 status = status,
@@ -162,6 +164,4 @@ class DashboardRecoveryMetricPresentationFactory
                 visual = visual,
             )
         }
-
-        private fun formatTime(timestamp: Long): String = DateFormatUtils.epochMilliToTimeString(timestamp)
     }

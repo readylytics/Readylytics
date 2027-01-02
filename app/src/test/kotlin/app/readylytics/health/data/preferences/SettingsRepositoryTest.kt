@@ -11,6 +11,7 @@ import app.readylytics.health.core.model.data.preferences.SettingsDefaults
 import app.readylytics.health.core.model.data.preferences.SyncPreference
 import app.readylytics.health.core.model.data.preferences.UnitSystem
 import app.readylytics.health.core.model.data.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.date.ScoringZoneClock
 import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
 import app.readylytics.health.core.model.domain.preferences.appliedTrainingReadinessConfig
 import app.readylytics.health.core.model.domain.scoring.LoadSourceMode
@@ -38,6 +39,7 @@ import java.time.ZoneId
 @RunWith(AndroidJUnit4::class)
 class SettingsRepositoryTest {
     private val testClock = Clock.fixed(Instant.parse("2026-01-01T12:00:00Z"), ZoneId.of("UTC"))
+    private val clock = ScoringZoneClock(testClock)
     private lateinit var context: Context
     private lateinit var dataStore: DataStore<UserPreferencesProto>
     private lateinit var repository: SettingsRepository
@@ -60,7 +62,7 @@ class SettingsRepositoryTest {
                 ui = mockk<UIPreferences>(relaxed = true),
                 device = mockk<DevicePreferences>(relaxed = true),
                 sync = mockk<SyncPreferences>(relaxed = true),
-                clock = testClock,
+                clock = clock,
             )
     }
 
@@ -81,12 +83,38 @@ class SettingsRepositoryTest {
                     ui = UIPreferences(dataStore),
                     device = DevicePreferences(dataStore, Lazy { error("database is not ready") }),
                     sync = SyncPreferences(dataStore, testClock),
-                    clock = testClock,
+                    clock = ScoringZoneClock(testClock),
                 )
 
             repositoryBeforeDatabaseReady.updateRetentionDays(90)
 
             assertEquals(90, repositoryBeforeDatabaseReady.userPreferences.first().retentionDays)
+        }
+
+    @Test
+    fun `the clock is in the saved zone as soon as the preferences are read`() =
+        runTest {
+            dataStore.updateData { it.toBuilder().setScoringZoneId("Asia/Tokyo").build() }
+
+            repository.userPreferences.first()
+
+            assertEquals(ZoneId.of("Asia/Tokyo"), clock.zone)
+        }
+
+    @Test
+    fun `a zone change stays pending until it is completed`() =
+        runTest {
+            val store = DataStoreScoringZoneStore(dataStore)
+            val tokyo = ZoneId.of("Asia/Tokyo")
+            store.completeChange(ZoneId.of("Europe/Berlin"))
+
+            store.beginChange(tokyo)
+            assertEquals(tokyo, store.pendingZone())
+            assertEquals("Europe/Berlin", repository.userPreferences.first().scoringZoneId)
+
+            store.completeChange(tokyo)
+            assertEquals(null, store.pendingZone())
+            assertEquals("Asia/Tokyo", repository.userPreferences.first().scoringZoneId)
         }
 
     @Test
@@ -333,7 +361,7 @@ class SettingsRepositoryTest {
                     ui = mockk<UIPreferences>(relaxed = true),
                     device = mockk<DevicePreferences>(relaxed = true),
                     sync = SyncPreferences(dataStore, clock = testClock),
-                    clock = testClock,
+                    clock = ScoringZoneClock(testClock),
                 )
             assertEquals(false, repositoryWithRealSync.userPreferences.first().selectedWorkoutRepairCompleted)
 
@@ -598,7 +626,7 @@ class SettingsRepositoryTest {
                     ui = mockk<UIPreferences>(relaxed = true),
                     device = mockk<DevicePreferences>(relaxed = true),
                     sync = mockSync,
-                    clock = testClock,
+                    clock = ScoringZoneClock(testClock),
                 )
 
             // PhysiologySettings
@@ -651,7 +679,7 @@ class SettingsRepositoryTest {
                     ui = mockUi,
                     device = mockDevice,
                     sync = mockk<SyncPreferences>(relaxed = true),
-                    clock = testClock,
+                    clock = ScoringZoneClock(testClock),
                 )
 
             // AboutPreferences

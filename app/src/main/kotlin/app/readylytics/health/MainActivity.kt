@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,8 +27,10 @@ import app.readylytics.health.benchmark.applyBenchmarkTestTagSemantics
 import app.readylytics.health.core.database.data.security.SqlCipherKeyManager
 import app.readylytics.health.core.model.data.preferences.AppTheme
 import app.readylytics.health.core.model.di.IoDispatcher
+import app.readylytics.health.core.model.domain.date.ScoringZoneClock
 import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
 import app.readylytics.health.core.model.domain.util.logE
+import app.readylytics.health.core.ui.common.LocalScoringZone
 import app.readylytics.health.crashreport.CachePrune
 import app.readylytics.health.crashreport.DiagnosticLogFileExport
 import app.readylytics.health.crashreport.buildLogFileShareIntent
@@ -63,6 +66,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var sqlCipherKeyManager: Lazy<SqlCipherKeyManager>
+
+    @Inject
+    lateinit var scoringZoneClock: ScoringZoneClock
 
     @Inject
     lateinit var databaseMigrationController: DatabaseMigrationController
@@ -126,7 +132,10 @@ class MainActivity : ComponentActivity() {
             state = if (isRecovering) DatabaseMigrationUiState(DatabaseReadiness.KeyCorrupted) else migrationState,
             onStartOrResume = databaseMigrationController::startOrResume,
             onSendDiagnostics = ::sendMigrationDiagnostics,
-            readyContent = { ReadylyticsContent(splashScreen) },
+            readyContent = {
+                val scoringZone by scoringZoneClock.scoringZone.collectAsStateWithLifecycle()
+                CompositionLocalProvider(LocalScoringZone provides scoringZone) { ReadylyticsContent(splashScreen) }
+            },
             keyRecoveryContent = {
                 splashScreen.setKeepOnScreenCondition { false }
                 DatabaseRecoveryScreen(

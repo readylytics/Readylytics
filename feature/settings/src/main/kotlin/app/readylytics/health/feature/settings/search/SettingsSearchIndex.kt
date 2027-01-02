@@ -208,6 +208,12 @@ private val dataSourcesSyncSearchItems =
             R.string.settings_sub_data_management,
             listOf("retention", "resync", "historical"),
         ),
+        SettingsSearchItem(
+            SettingsItemIds.DATA_SCORING_ZONE,
+            SettingsCategoryId.DATA_SOURCES_SYNC,
+            R.string.scoring_zone_title,
+            listOf("timezone", "travel", "midnight", "region"),
+        ),
     )
 
 private val settingsFileSearchItems =
