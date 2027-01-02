@@ -1,10 +1,8 @@
 package app.readylytics.health.data.preferences
 
-import app.readylytics.health.core.model.data.preferences.BackupSchedule
 import app.readylytics.health.core.model.data.preferences.PhysiologyProfile
 import app.readylytics.health.core.model.data.preferences.SyncPreference
 import app.readylytics.health.core.model.domain.preferences.AboutPreferences
-import app.readylytics.health.core.model.domain.preferences.BackupSettings
 import app.readylytics.health.core.model.domain.preferences.HeartRateZoneSettings
 import app.readylytics.health.core.model.domain.preferences.PhysiologySettings
 import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
@@ -188,18 +186,6 @@ internal class SyncSettingsDelegate(
 
     override suspend fun updateBackgroundSyncIntervalMinutes(minutes: Int) =
         sync.updateBackgroundSyncIntervalMinutes(minutes)
-}
-
-internal class BackupSettingsDelegate(
-    private val backup: BackupPreferences,
-) : BackupSettings {
-    override suspend fun updateBackupDirectoryUri(uri: String?) = backup.updateBackupDirectoryUri(uri)
-
-    override suspend fun updateBackupPasswordHash(hash: String?) = backup.updateBackupPasswordHash(hash)
-
-    override suspend fun updateBackupSchedule(schedule: BackupSchedule) = backup.updateBackupSchedule(schedule)
-
-    override suspend fun updateLastBackupTimestamp(timestamp: Long) = backup.updateLastBackupTimestamp(timestamp)
 }
 
 internal interface LegacyPreferences {

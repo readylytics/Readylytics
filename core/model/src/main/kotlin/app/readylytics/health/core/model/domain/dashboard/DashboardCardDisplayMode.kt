@@ -16,7 +16,7 @@ import kotlinx.serialization.encoding.Encoder
  * This is a tolerant, additive persistence field: unknown/future mode names
  * (e.g. from a newer app version) and missing values both decode to `null`
  * via [NullableDashboardCardDisplayModeSerializer] rather than crashing or
- * rejecting the surrounding backup/preferences payload.
+ * rejecting the surrounding preferences payload.
  */
 @Serializable
 enum class DashboardCardDisplayMode {

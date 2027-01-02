@@ -21,9 +21,9 @@ class SafeDiagnosticFormatterTest {
             )
         val root = IllegalStateException(corpus.joinToString(";"), IllegalArgumentException(corpus[3]))
         root.addSuppressed(IOException(corpus[4]))
-        val text = safeDiagnostic(DiagnosticReason.RESTORE_FAILED, root)
+        val text = safeDiagnostic(DiagnosticReason.PERMISSION_DENIED, root)
         corpus.forEach { assertFalse(text.contains(it)) }
-        assertTrue(text.contains("RESTORE_FAILED"))
+        assertTrue(text.contains("PERMISSION_DENIED"))
         assertTrue(text.contains("java.lang.IllegalStateException"))
         assertTrue(text.contains("SafeDiagnosticFormatterTest"))
     }

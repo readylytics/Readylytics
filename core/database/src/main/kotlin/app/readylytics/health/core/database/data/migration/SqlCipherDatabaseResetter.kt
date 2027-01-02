@@ -14,9 +14,6 @@ class SqlCipherDatabaseResetter
         private val keyManager: SqlCipherKeyManager,
         private val readinessGate: DatabaseReadinessGate,
     ) : DatabaseResetter {
-        override fun needsReset(): Boolean =
-            keyManager.isKeyCorrupted.value || readinessGate.inspect() == DatabaseReadiness.KeyCorrupted
-
         override fun reset() {
             readinessGate.invalidate()
             keyManager.resetKeyAndDatabase(context.getDatabasePath(DatabaseReadinessGate.DATABASE_NAME))

@@ -8,7 +8,7 @@ import app.readylytics.health.core.databaseschema.data.local.entity.Vo2MaxRecord
 /**
  * WP-18 staged-scan reconciliation for `vo2_max_records`: the anti-join pair that finds and prunes
  * rows this run's completed scan never staged. Split out of [Vo2MaxRecordDao] -- which owns the
- * record's own CRUD, retention and backup paging -- so neither interface crosses detekt's
+ * record's own CRUD and retention -- so neither interface crosses detekt's
  * `TooManyFunctions` threshold, the same structural split already used for
  * [SourceRecordDao]/[SourceRecordResolutionDao]. [Vo2MaxRecordDao] extends this interface, so
  * callers keep using the single `Vo2MaxRecordDao` type unchanged.
@@ -47,7 +47,7 @@ interface Vo2MaxScanReconciliationDao {
 
 /**
  * Bind-safe batch lookup/delete by id. Split out of [Vo2MaxRecordDao] -- which owns the record's
- * own single-row CRUD, retention and backup paging -- so neither interface crosses detekt's
+ * own single-row CRUD and retention -- so neither interface crosses detekt's
  * `TooManyFunctions` threshold, the same structural split already used for
  * [SourceRecordDao]/[SourceRecordResolutionDao]. [Vo2MaxRecordDao] extends this interface, so
  * callers keep using the single `Vo2MaxRecordDao` type unchanged.
@@ -88,22 +88,6 @@ interface Vo2MaxRecordDao : Vo2MaxScanReconciliationDao, Vo2MaxBatchDao {
 
     @Query("DELETE FROM vo2_max_records WHERE id = :id")
     suspend fun deleteById(id: String): Int
-
-    @Query(
-        "SELECT * FROM vo2_max_records " +
-            "WHERE timestampMs >= :fromMs AND (" +
-            "  timestampMs > :afterTs OR " +
-            "  (timestampMs = :afterTs AND id > :afterId)" +
-            ") " +
-            "ORDER BY timestampMs ASC, id ASC " +
-            "LIMIT :limit",
-    )
-    suspend fun pageAfter(
-        fromMs: Long,
-        afterTs: Long,
-        afterId: String,
-        limit: Int,
-    ): List<Vo2MaxRecordEntity>
 
     @Query("SELECT COUNT(*) FROM vo2_max_records")
     suspend fun count(): Int

@@ -2,14 +2,11 @@ package app.readylytics.health.ui.recovery
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextInput
 import app.readylytics.health.core.designsystem.FitDashboardTheme
-import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -39,19 +36,8 @@ class DatabaseRecoveryScreenTest {
     }
 
     @Test
-    fun anEncryptedBackupAsksForItsPassword() {
-        show(DatabaseRecoveryUiState.NeedsPassword(mockk(), previousWasWrong = false))
-
-        composeRule.onNodeWithText("Restore").assertIsNotEnabled()
-        composeRule.onNodeWithText("Password").performTextInput("secret")
-        composeRule.onNodeWithText("Restore").performClick()
-
-        assertEquals(listOf("restore secret"), events)
-    }
-
-    @Test
     fun aFinishedRecoveryOffersOnlyTheRestart() {
-        show(DatabaseRecoveryUiState.RestartRequired(restored = true))
+        show(DatabaseRecoveryUiState.RestartRequired)
 
         composeRule.onNodeWithText("Reset database & start fresh").assertDoesNotExist()
         composeRule
@@ -72,8 +58,6 @@ class DatabaseRecoveryScreenTest {
         DatabaseRecoveryScreen(
             state = state,
             onReset = { events += "reset" },
-            onRestore = { _, password -> events += "restore $password" },
-            onCancelPassword = { events += "cancel" },
             onRestartApp = { events += "restart" },
         )
 }

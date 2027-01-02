@@ -1,7 +1,5 @@
 package app.readylytics.health
 
-import android.content.Context
-import app.readylytics.health.core.model.data.preferences.BackupSchedule
 import app.readylytics.health.core.model.data.preferences.SettingsDefaults
 import app.readylytics.health.core.model.data.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
@@ -10,7 +8,6 @@ import app.readylytics.health.core.model.domain.repository.WorkoutTrimpBackfillS
 import app.readylytics.health.core.model.domain.sync.HealthMutationCoordinator
 import app.readylytics.health.core.model.workers.WorkerScheduler
 import app.readylytics.health.core.scoring.domain.scoring.BackfillHistoricalBaselinesUseCase
-import app.readylytics.health.data.backup.RestoreMaintenanceCoordinator
 import app.readylytics.health.data.preferences.PhysiologyPreferences
 import app.readylytics.health.domain.migration.DatabaseMigrationUiState
 import dagger.Lazy
@@ -33,10 +30,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -64,7 +59,6 @@ class DatabaseReadyStartupInitializerTest {
             verify(exactly = 0) { backfillLazy.get() }
             verify(exactly = 0) { userPreferencesReaderLazy.get() }
             verify(exactly = 0) { physiologyPreferencesLazy.get() }
-            verify(exactly = 0) { workerScheduler.scheduleBackupWorker(any()) }
             verify(exactly = 0) { workerScheduler.scheduleBirthdayWorker() }
             verify(exactly = 0) { workerScheduler.scheduleDataCleanupWorker() }
             verify(exactly = 0) { workerScheduler.schedulePeriodicSync(any()) }
@@ -88,7 +82,6 @@ class DatabaseReadyStartupInitializerTest {
             verify(exactly = 1) { backfillLazy.get() }
             verify(exactly = 1) { userPreferencesReaderLazy.get() }
             coVerify(exactly = 1) { backfill.execute() }
-            verify(exactly = 1) { workerScheduler.scheduleBackupWorker(BackupSchedule.DAILY) }
             verify(exactly = 1) { workerScheduler.scheduleBirthdayWorker() }
             verify(exactly = 1) { workerScheduler.scheduleDataCleanupWorker() }
             verify(exactly = 1) { workerScheduler.schedulePeriodicSync(30L) }
@@ -105,11 +98,10 @@ class DatabaseReadyStartupInitializerTest {
             }
             coEvery { backfill.execute() } returns 0
             val initializer =
-                createInitializer(preferences = flowOf(startupPreferences(backupSchedule = BackupSchedule.WEEKLY)))
+                createInitializer()
 
             initializer.initializeIfReady(DatabaseReadiness.Ready)
 
-            verify(exactly = 1) { workerScheduler.scheduleBackupWorker(BackupSchedule.WEEKLY) }
             verify(exactly = 1) { workerScheduler.scheduleBirthdayWorker() }
             verify(exactly = 1) { workerScheduler.scheduleDataCleanupWorker() }
             verify(exactly = 1) { workerScheduler.cancelPeriodicSync() }
@@ -150,7 +142,6 @@ class DatabaseReadyStartupInitializerTest {
             verify(exactly = 2) { mutationCoordinatorLazy.get() }
             verify(exactly = 2) { backfillLazy.get() }
             coVerify(exactly = 2) { backfill.execute() }
-            verify(exactly = 1) { workerScheduler.scheduleBackupWorker(BackupSchedule.DAILY) }
             verify(exactly = 1) { workerScheduler.scheduleBirthdayWorker() }
             verify(exactly = 1) { workerScheduler.scheduleDataCleanupWorker() }
             verify(exactly = 1) { workerScheduler.schedulePeriodicSync(30L) }
@@ -181,7 +172,6 @@ class DatabaseReadyStartupInitializerTest {
             assertTrue(cancellationRethrown)
             assertEquals(StartupInitializationResult.COMPLETE, initializer.initializeIfReady(DatabaseReadiness.Ready))
             assertEquals(2, migrationCalls)
-            verify(exactly = 1) { workerScheduler.scheduleBackupWorker(BackupSchedule.DAILY) }
         }
 
     @Test
@@ -214,7 +204,6 @@ class DatabaseReadyStartupInitializerTest {
             advanceUntilIdle()
 
             verify(exactly = 2) { mutationCoordinatorLazy.get() }
-            verify(exactly = 1) { workerScheduler.scheduleBackupWorker(BackupSchedule.DAILY) }
             verify(exactly = 1) { workerScheduler.scheduleBirthdayWorker() }
             verify(exactly = 1) { workerScheduler.scheduleDataCleanupWorker() }
             verify(exactly = 1) { workerScheduler.schedulePeriodicSync(30L) }
@@ -248,7 +237,6 @@ class DatabaseReadyStartupInitializerTest {
             advanceUntilIdle()
 
             verify(exactly = 1) { mutationCoordinatorLazy.get() }
-            verify(exactly = 0) { workerScheduler.scheduleBackupWorker(any()) }
             verify(exactly = 0) { workerScheduler.schedulePeriodicSync(any()) }
         }
 
@@ -282,91 +270,7 @@ class DatabaseReadyStartupInitializerTest {
 
             assertTrue(observation.isCancelled)
             verify(exactly = 1) { mutationCoordinatorLazy.get() }
-            verify(exactly = 0) { workerScheduler.scheduleBackupWorker(any()) }
             verify(exactly = 0) { workerScheduler.schedulePeriodicSync(any()) }
-        }
-
-    @Test
-    fun `ready startup cleans up orphan backup staging before scheduling work`() =
-        runTest {
-            val cacheDir =
-                java.nio.file.Files
-                    .createTempDirectory("cache")
-                    .toFile()
-            try {
-                val stagingDir = File(cacheDir, "backup-staging").apply { mkdirs() }
-                val orphan = File(stagingDir, "backup_orphan.json").apply { writeText("{}") }
-                val context = mockk<Context>()
-                every { context.cacheDir } returns cacheDir
-
-                every { mutationCoordinatorLazy.get() } returns mutationCoordinator
-                every { backfillLazy.get() } returns backfill
-                coEvery { mutationCoordinator.withMutation<Int>(any()) } coAnswers {
-                    firstArg<suspend () -> Int>().invoke()
-                }
-                coEvery { backfill.execute() } returns 0
-                val initializer = createInitializer(context = context)
-
-                initializer.initializeIfReady(DatabaseReadiness.Ready)
-
-                assertFalse(orphan.exists())
-                verify(exactly = 1) { workerScheduler.scheduleBackupWorker(BackupSchedule.DAILY) }
-            } finally {
-                cacheDir.deleteRecursively()
-            }
-        }
-
-    @Test
-    fun `ready startup recovers interrupted restore before backfill`() =
-        runTest {
-            val restoreCoordinator = mockk<RestoreMaintenanceCoordinator>()
-            coEvery { restoreCoordinator.recoverInterruptedRestoreOnStartup() } returns true
-            coEvery { restoreCoordinator.isMaintenancePending() } returns false
-
-            every { mutationCoordinatorLazy.get() } returns mutationCoordinator
-            every { backfillLazy.get() } returns backfill
-            coEvery { mutationCoordinator.withMutation<Int>(any()) } coAnswers {
-                firstArg<suspend () -> Int>().invoke()
-            }
-            coEvery { backfill.execute() } returns 0
-
-            val initializer =
-                createInitializer(
-                    restoreMaintenanceCoordinator = Lazy { restoreCoordinator },
-                )
-
-            val result = initializer.initializeIfReady(DatabaseReadiness.Ready)
-            assertEquals(StartupInitializationResult.COMPLETE, result)
-
-            coVerify(exactly = 1) { restoreCoordinator.recoverInterruptedRestoreOnStartup() }
-            coVerify(exactly = 1) { backfill.execute() }
-        }
-
-    @Test
-    fun `failed restore recovery keeps startup retryable until maintenance is released`() =
-        runTest {
-            val restoreCoordinator = mockk<RestoreMaintenanceCoordinator>()
-            coEvery { restoreCoordinator.recoverInterruptedRestoreOnStartup() } returns false
-            coEvery { restoreCoordinator.isMaintenancePending() } returns true
-            every { mutationCoordinatorLazy.get() } returns mutationCoordinator
-            every { backfillLazy.get() } returns backfill
-            coEvery { mutationCoordinator.withMutation<Int>(any()) } coAnswers {
-                firstArg<suspend () -> Int>().invoke()
-            }
-            coEvery { backfill.execute() } returns 0
-            val initializer = createInitializer(restoreMaintenanceCoordinator = Lazy { restoreCoordinator })
-
-            assertEquals(
-                StartupInitializationResult.RETRYABLE_FAILURE,
-                initializer.initializeIfReady(DatabaseReadiness.Ready),
-            )
-            coVerify(exactly = 0) { backfill.execute() }
-            verify(exactly = 0) { workerScheduler.scheduleBackupWorker(any()) }
-
-            coEvery { restoreCoordinator.recoverInterruptedRestoreOnStartup() } returns true
-            coEvery { restoreCoordinator.isMaintenancePending() } returns false
-            assertEquals(StartupInitializationResult.COMPLETE, initializer.initializeIfReady(DatabaseReadiness.Ready))
-            coVerify(exactly = 1) { backfill.execute() }
         }
 
     @Test
@@ -407,20 +311,15 @@ class DatabaseReadyStartupInitializerTest {
             verify(exactly = 0) { workerScheduler.scheduleSelectedWorkoutRepair() }
         }
 
-    private fun startupPreferences(
-        backupSchedule: BackupSchedule = BackupSchedule.DAILY,
-        backgroundSyncEnabled: Boolean = false,
-    ) = UserPreferences(
-        scoringVersion = SettingsDefaults.CURRENT_SCORING_VERSION,
-        backupSchedule = backupSchedule,
-        backgroundSyncEnabled = backgroundSyncEnabled,
-        backgroundSyncIntervalMinutes = 30,
-    )
+    private fun startupPreferences(backgroundSyncEnabled: Boolean = false) =
+        UserPreferences(
+            scoringVersion = SettingsDefaults.CURRENT_SCORING_VERSION,
+            backgroundSyncEnabled = backgroundSyncEnabled,
+            backgroundSyncIntervalMinutes = 30,
+        )
 
     private fun createInitializer(
         preferences: Flow<UserPreferences> = flowOf(startupPreferences()),
-        context: Context? = null,
-        restoreMaintenanceCoordinator: Lazy<RestoreMaintenanceCoordinator>? = null,
     ): DatabaseReadyStartupInitializer {
         every { userPreferencesReaderLazy.get() } returns userPreferencesReader
         every { physiologyPreferencesLazy.get() } returns physiologyPreferences
@@ -437,8 +336,6 @@ class DatabaseReadyStartupInitializerTest {
                         override suspend fun hasUnbackfilledWorkouts(retentionStartMs: Long): Boolean = false
                     }
                 },
-            context = context,
-            restoreMaintenanceCoordinator = restoreMaintenanceCoordinator,
             clock = Clock.fixed(Instant.parse("2026-08-31T12:00:00Z"), ZoneOffset.UTC),
         )
     }

@@ -28,8 +28,8 @@ import app.readylytics.health.core.model.workers.WorkerScheduler
 import app.readylytics.health.core.scoring.domain.scoring.BackfillHistoricalBaselinesUseCase
 import app.readylytics.health.crashreport.CachePrune
 import app.readylytics.health.crashreport.CrashReportHandler
-import app.readylytics.health.data.backup.RestoreMaintenanceCoordinator
 import app.readylytics.health.data.preferences.PhysiologyPreferences
+import app.readylytics.health.data.preferences.settingsfile.RetiredBackupCleanup
 import app.readylytics.health.di.ReleaseLogSink
 import app.readylytics.health.domain.migration.DatabaseMigrationController
 import app.readylytics.health.util.SecureFileLogSink
@@ -69,7 +69,7 @@ class HealthDashboardApplication :
     lateinit var dirtyRangeStore: Lazy<DirtyRangeStore>
 
     @Inject
-    lateinit var restoreMaintenanceCoordinator: Lazy<RestoreMaintenanceCoordinator>
+    lateinit var retiredBackupCleanup: Lazy<RetiredBackupCleanup>
 
     @Inject
     lateinit var healthMutationCoordinator: Lazy<HealthMutationCoordinator>
@@ -141,15 +141,14 @@ class HealthDashboardApplication :
                 physiologyPreferences = physiologyPreferences,
                 workerScheduler = workerScheduler,
                 workoutTrimpBackfillStatus = workoutTrimpBackfillStatus,
-                context = this,
                 dirtyRangeStore = dirtyRangeStore,
-                restoreMaintenanceCoordinator = restoreMaintenanceCoordinator,
                 clock = clock,
                 healthMutationCoordinator = healthMutationCoordinator,
             )
         val startupCoordinator = DatabaseReadyStartupCoordinator(startupInitializer)
         val preferencesPrewarmer = PreferencesPrewarmer(userPreferencesReader)
         appScope.launch { preferencesPrewarmer.prewarm() }
+        appScope.launch { retiredBackupCleanup.get().run() }
         appScope.launch {
             startupCoordinator.observe(databaseMigrationController.state)
         }

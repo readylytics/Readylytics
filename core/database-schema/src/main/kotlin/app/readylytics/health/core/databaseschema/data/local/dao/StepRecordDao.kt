@@ -8,7 +8,7 @@ import app.readylytics.health.core.databaseschema.data.local.entity.StepRecordEn
 /**
  * WP-18 staged-scan reconciliation for `step_records`: the anti-join pair that finds and prunes
  * rows this run's completed scan never staged. Split out of [StepRecordDao] -- which owns the
- * record's own CRUD, retention and backup paging -- so neither interface crosses detekt's
+ * record's own CRUD, retention and paging -- so neither interface crosses detekt's
  * `TooManyFunctions` threshold, the same structural split already used for
  * [Vo2MaxRecordDao]/[Vo2MaxScanReconciliationDao]. [StepRecordDao] extends this interface, so
  * callers keep using the single `StepRecordDao` type unchanged.

@@ -5,11 +5,11 @@ import androidx.room.Query
 import app.readylytics.health.core.databaseschema.data.local.entity.HrMinuteBucketEntity
 
 /**
- * Retention/pruning/backup-bookkeeping half of the warm-tier `hr_minute_buckets` table, split out
+ * Retention/pruning half of the warm-tier `hr_minute_buckets` table, split out
  * of [MinuteBucketDao] (R2-UI-002) purely to stay under detekt's `TooManyFunctions` threshold once
  * [MinuteBucketDao.getBucketsInTimeRange] was added. Nothing scoring- or UI-facing calls anything
- * here -- consumers are `RetentionCleanup`, `SelectedSourcePrunerImpl`, `HealthDeviceRepository`,
- * and the local backup/restore path (`BackupStreamWriter`/`LocalRestoreManager`). Both DAOs are
+ * here -- consumers are `RetentionCleanup`, `SelectedSourcePrunerImpl` and
+ * `HealthDeviceRepository`. Both DAOs are
  * exposed via `HealthDatabase`'s two abstract accessor methods and back the same table -- Room
  * supports multiple `@Dao` interfaces over one entity/table with no extra `@Database` config.
  */

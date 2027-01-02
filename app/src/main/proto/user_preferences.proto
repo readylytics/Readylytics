@@ -18,12 +18,6 @@ enum AppThemeProto {
     THEME_DARK = 2;
 }
 
-enum BackupScheduleProto {
-    BACKUP_MANUAL = 0;
-    BACKUP_DAILY = 1;
-    BACKUP_WEEKLY = 2;
-}
-
 enum PhysiologyProfileProto {
     // PROFILE_GENERAL (the proto3 zero/default) and PROFILE_SHIFT_WORKER are removed product
     // profiles. The enumerators are kept reserved (never reused) so older payloads/backups still
@@ -157,9 +151,9 @@ message UserPreferencesProto {
     reserved 32, 42;
     reserved "drive_account_email", "collapse_cloud_data";
     
-    BackupScheduleProto backup_schedule = 33;
-    
-    int64 last_backup_timestamp = 34;
+    reserved 33, 34;
+    reserved "backup_schedule", "last_backup_timestamp";
+
     int32 consistency_threshold_minutes = 35;
     int32 consistency_evaluation_days = 36;
     int32 consistency_baseline_days = 37;
@@ -191,6 +185,7 @@ message UserPreferencesProto {
         string primary_device_name = 56;
     }
 
+    // Retired with the health data backup. Read only to clear what older versions stored.
     oneof backup_directory_uri_oneof {
         string backup_directory_uri = 57;
     }

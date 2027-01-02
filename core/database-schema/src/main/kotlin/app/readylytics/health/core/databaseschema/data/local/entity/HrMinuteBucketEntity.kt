@@ -4,11 +4,6 @@ import androidx.room.Entity
 import androidx.room.Index
 import kotlinx.serialization.Serializable
 
-// @Serializable is load-bearing: BackupStreamWriter.writeSnapshot encodes this entity
-// row-by-row, and json.encodeToString falls back to a runtime serializer lookup that throws
-// for a non-@Serializable class. The loop body only runs when the table has rows, so a
-// missing annotation here fails at backup time on real devices while every empty-table
-// unit test passes. See LocalBackupSerializationRegressionTest.
 @Serializable
 @Entity(
     tableName = "hr_minute_buckets",

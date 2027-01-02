@@ -58,7 +58,7 @@ class ProductionReadinessStaticTest {
         val uiFiles =
             listOf(
                 "feature/dashboard/src/main/kotlin/app/readylytics/health/feature/dashboard/DashboardViewModel.kt",
-                "feature/settings/src/main/kotlin/app/readylytics/health/feature/settings/LocalBackupViewModel.kt",
+                "feature/settings/src/main/kotlin/app/readylytics/health/feature/settings/SettingsFileViewModel.kt",
                 "app/src/main/kotlin/app/readylytics/health/ui/sync/SyncViewModel.kt",
                 "app/src/main/kotlin/app/readylytics/health/MainActivity.kt",
             )
@@ -106,18 +106,13 @@ class ProductionReadinessStaticTest {
     }
 
     @Test
-    fun `foreground sync and local backup helpers do not swallow coroutine cancellation`() {
+    fun `foreground sync does not swallow coroutine cancellation`() {
         val foregroundSyncController =
             sourceFile(
                 "src/main/kotlin/app/readylytics/health/core/healthconnect/domain/sync/ForegroundSyncController.kt",
             ).readText()
-        val localBackupManager =
-            sourceFile(
-                "src/main/kotlin/app/readylytics/health/data/backup/LocalBackupManager.kt",
-            ).readText()
 
         assertTrue(foregroundSyncController.contains("catch (e: CancellationException)"))
-        assertFalse(localBackupManager.contains("runCatching"))
     }
 
     @Test
@@ -134,14 +129,6 @@ class ProductionReadinessStaticTest {
             "CancellationException must be rethrown before the generic failure handler",
             cancellationRethrow >= 0 && genericFailureHandler >= 0 && cancellationRethrow < genericFailureHandler,
         )
-    }
-
-    @Test
-    fun `local backup stages encrypted zip before publishing default backup file`() {
-        val source = sourceFile("src/main/kotlin/app/readylytics/health/data/backup/LocalBackupManager.kt").readText()
-
-        assertTrue(source.contains("store.publish(tempZipFile, zipFilename)"))
-        assertFalse(source.contains("createZip(jsonFile, file, password)"))
     }
 
     @Test

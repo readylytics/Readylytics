@@ -7,8 +7,6 @@ import java.util.IdentityHashMap
 enum class DiagnosticReason {
     OPERATION_FAILED,
     PERMISSION_DENIED,
-    BACKUP_FAILED,
-    RESTORE_FAILED,
     LOG_WRITE_FAILED,
 
     /** Routine progress, not a failure. */

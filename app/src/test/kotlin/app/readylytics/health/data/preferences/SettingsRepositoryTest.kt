@@ -7,7 +7,6 @@ import androidx.datastore.dataStoreFile
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.readylytics.health.core.model.data.preferences.AppTheme
-import app.readylytics.health.core.model.data.preferences.BackupSchedule
 import app.readylytics.health.core.model.data.preferences.SettingsDefaults
 import app.readylytics.health.core.model.data.preferences.SyncPreference
 import app.readylytics.health.core.model.data.preferences.UnitSystem
@@ -61,7 +60,6 @@ class SettingsRepositoryTest {
                 ui = mockk<UIPreferences>(relaxed = true),
                 device = mockk<DevicePreferences>(relaxed = true),
                 sync = mockk<SyncPreferences>(relaxed = true),
-                backup = mockk<BackupPreferences>(relaxed = true),
                 clock = testClock,
             )
     }
@@ -83,7 +81,6 @@ class SettingsRepositoryTest {
                     ui = UIPreferences(dataStore),
                     device = DevicePreferences(dataStore, Lazy { error("database is not ready") }),
                     sync = SyncPreferences(dataStore, testClock),
-                    backup = BackupPreferences(dataStore),
                     clock = testClock,
                 )
 
@@ -336,7 +333,6 @@ class SettingsRepositoryTest {
                     ui = mockk<UIPreferences>(relaxed = true),
                     device = mockk<DevicePreferences>(relaxed = true),
                     sync = SyncPreferences(dataStore, clock = testClock),
-                    backup = mockk<BackupPreferences>(relaxed = true),
                     clock = testClock,
                 )
             assertEquals(false, repositoryWithRealSync.userPreferences.first().selectedWorkoutRepairCompleted)
@@ -602,7 +598,6 @@ class SettingsRepositoryTest {
                     ui = mockk<UIPreferences>(relaxed = true),
                     device = mockk<DevicePreferences>(relaxed = true),
                     sync = mockSync,
-                    backup = mockk<BackupPreferences>(relaxed = true),
                     clock = testClock,
                 )
 
@@ -646,7 +641,6 @@ class SettingsRepositoryTest {
             val mockSleep = mockk<SleepPreferences>(relaxed = true)
             val mockUi = mockk<UIPreferences>(relaxed = true)
             val mockDevice = mockk<DevicePreferences>(relaxed = true)
-            val mockBackup = mockk<BackupPreferences>(relaxed = true)
 
             val repo =
                 SettingsRepository(
@@ -657,7 +651,6 @@ class SettingsRepositoryTest {
                     ui = mockUi,
                     device = mockDevice,
                     sync = mockk<SyncPreferences>(relaxed = true),
-                    backup = mockBackup,
                     clock = testClock,
                 )
 
@@ -688,10 +681,6 @@ class SettingsRepositoryTest {
             // DeviceSettings
             repo.updatePrimaryDevice("Watch 1")
             coVerify(exactly = 1) { mockDevice.updatePrimaryDevice("Watch 1") }
-
-            // BackupSettings
-            repo.updateBackupSchedule(BackupSchedule.WEEKLY)
-            coVerify(exactly = 1) { mockBackup.updateBackupSchedule(BackupSchedule.WEEKLY) }
 
             // Overlapping methods
             val testDate = LocalDate.of(1995, 5, 20)

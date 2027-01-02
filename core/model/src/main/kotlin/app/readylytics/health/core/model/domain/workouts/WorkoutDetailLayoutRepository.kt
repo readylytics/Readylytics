@@ -13,7 +13,7 @@ interface WorkoutDetailLayoutRepository {
     /** Stored layout for [type], merged with defaults; defaults when nothing is stored. */
     fun layoutFor(type: WorkoutLayoutType): Flow<List<WorkoutDetailItemConfiguration>>
 
-    /** Only the types that have a stored customization. Used by backup. */
+    /** Only the types that have a stored customization. Used by the settings export. */
     fun allLayouts(): Flow<Map<WorkoutLayoutType, List<WorkoutDetailItemConfiguration>>>
 
     suspend fun updateLayout(

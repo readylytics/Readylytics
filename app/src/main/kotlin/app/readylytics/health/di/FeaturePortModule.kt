@@ -38,10 +38,4 @@ abstract class FeaturePortModule {
     @Binds
     @Singleton
     abstract fun bindRecomputeToday(impl: RecomputeTodayUseCase): RecomputeToday
-
-    @Binds
-    @Singleton
-    abstract fun bindBackupStoreFactory(
-        impl: app.readylytics.health.data.backup.DefaultBackupStoreFactory,
-    ): app.readylytics.health.data.backup.BackupStoreFactory
 }

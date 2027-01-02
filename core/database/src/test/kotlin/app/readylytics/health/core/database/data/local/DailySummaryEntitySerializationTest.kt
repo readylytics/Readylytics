@@ -62,27 +62,27 @@ class DailySummaryEntitySerializationTest {
     }
 
     @Test
-    fun testDecodesBackupWithoutResidualFatigueKeyToNull() {
-        val legacyBackup = """{"dateMidnightMs":123456789,"sleepScore":87.5,"napCount":2}"""
+    fun testDecodesJsonWithoutResidualFatigueKeyToNull() {
+        val olderJson = """{"dateMidnightMs":123456789,"sleepScore":87.5,"napCount":2}"""
 
         val testCodec = Json { encodeDefaults = true }
-        val fromTestCodec = testCodec.decodeFromString<DailySummaryEntity>(legacyBackup)
+        val fromTestCodec = testCodec.decodeFromString<DailySummaryEntity>(olderJson)
         assertEquals(123456789L, fromTestCodec.dateMidnightMs)
         assertEquals(87.5f, fromTestCodec.sleepScore)
         assertEquals(2, fromTestCodec.napCount)
         assertEquals(null, fromTestCodec.residualFatigue)
 
-        val restoreCodec = Json { ignoreUnknownKeys = true }
-        val fromRestoreCodec = restoreCodec.decodeFromString<DailySummaryEntity>(legacyBackup)
+        val strictCodec = Json { ignoreUnknownKeys = true }
+        val fromRestoreCodec = strictCodec.decodeFromString<DailySummaryEntity>(olderJson)
         assertEquals(123456789L, fromRestoreCodec.dateMidnightMs)
         assertEquals(null, fromRestoreCodec.residualFatigue)
     }
 
     @Test
-    fun testDecodesBackupWithoutTrainingReadinessKeysToNull() {
-        val legacyBackup = """{"dateMidnightMs":123456789,"sleepScore":87.5,"napCount":2}"""
+    fun testDecodesJsonWithoutTrainingReadinessKeysToNull() {
+        val olderJson = """{"dateMidnightMs":123456789,"sleepScore":87.5,"napCount":2}"""
 
-        val decoded = Json { ignoreUnknownKeys = true }.decodeFromString<DailySummaryEntity>(legacyBackup)
+        val decoded = Json { ignoreUnknownKeys = true }.decodeFromString<DailySummaryEntity>(olderJson)
 
         assertEquals(null, decoded.acuteLoadRecovery)
         assertEquals(null, decoded.trainingLoadReadinessWorkoutOnly)

@@ -20,14 +20,10 @@ class PortBoundaryTest {
     @Test
     fun `concrete SettingsRepository is only used by its own package and Hilt`() {
         val concrete = "app.readylytics.health.data.preferences.SettingsRepository"
-        // Restoring a backup writes the whole DataStore proto in one batchUpdate call. That is an
-        // adapter-level operation with no port, so this file keeps the concrete type.
-        val exempt = setOf("RestorePreferencesApplier.kt")
         val violations =
             mainFiles { file ->
                 !file.hasPackage("app.readylytics.health.data.preferences..") &&
-                    !file.hasPackage("app.readylytics.health.di..") &&
-                    file.nameWithExtension !in exempt
+                    !file.hasPackage("app.readylytics.health.di..")
             }.filter { concrete in it.text }.map { it.nameWithExtension }
 
         assertEquals("Inject a core:model preferences port instead", emptyList<String>(), violations)

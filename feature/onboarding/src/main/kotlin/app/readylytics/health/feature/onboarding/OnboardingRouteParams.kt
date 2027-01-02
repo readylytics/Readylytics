@@ -13,9 +13,8 @@ data class OnboardingRouteParams(
     val optionalPermissions: Set<String>,
     val onPermissionsGranted: () -> Unit,
     val onPermissionsDenied: () -> Unit,
-    val onRestartApp: () -> Unit,
     val syncStatus: OnboardingSyncStatus,
     val onboardingViewModel: OnboardingViewModel,
-    val restoreViewModel: OnboardingRestoreViewModel,
+    val importViewModel: OnboardingImportViewModel,
     val syncLogViewModel: SyncLogViewModel,
 )

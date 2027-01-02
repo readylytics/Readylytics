@@ -11,8 +11,8 @@ import app.readylytics.health.core.databaseschema.data.local.entity.MinuteCovera
  * WP-17/OD-1 publication surface for the per-minute visible-coverage ledger (`minute_coverage`)
  * and the per-source minute evidence it is derived from (`hr_source_minute_contributions`).
  *
- * Backup/restore bookkeeping over the same two tables (keyset paging, counts, table-wide deletes)
- * lives in the sibling [MinuteCoverageMaintenanceDao] -- split for exactly the reason
+ * Counts and table-wide deletes over the same two tables live in the sibling
+ * [MinuteCoverageMaintenanceDao] -- split for exactly the reason
  * [MinuteBucketDao]/[MinuteBucketMaintenanceDao] are split: this interface stays the surface the
  * publication path depends on, and neither interface trips detekt's `TooManyFunctions` threshold.
  */

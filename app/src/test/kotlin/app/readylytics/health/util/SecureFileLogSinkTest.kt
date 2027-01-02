@@ -664,22 +664,16 @@ class SecureFileLogSinkTest {
                 )
 
             sink.log(LogLevel.INFO, "ForegroundSyncController", "Sync success", null, LogContext())
-            sink.log(LogLevel.INFO, "RestoreMaintenanceCoordinator", "Recovering", null, LogContext())
             sink.log(LogLevel.WARN, "HealthConnectRepository", "Route omitted", null, LogContext())
-            sink.log(LogLevel.WARN, "RestorePreferencesApplier", "Ignoring value", null, LogContext())
             sink.log(LogLevel.ERROR, "DailySyncUseCase", "Sync failed", null, LogContext())
-            sink.log(LogLevel.ERROR, "LocalBackupWorker", "Backup failed", null, LogContext())
             sink.log(LogLevel.ERROR, "Pixel Watch", "Sync failed", null, LogContext())
 
             assertEquals(
                 listOf(
                     SESSION_LINE,
                     "INFO component=ForegroundSyncController",
-                    "INFO component=RestoreMaintenanceCoordinator",
                     "WARNING component=HealthConnectRepository",
-                    "RESTORE_FAILED component=RestorePreferencesApplier",
                     "OPERATION_FAILED component=DailySyncUseCase",
-                    "BACKUP_FAILED component=LocalBackupWorker",
                     "OPERATION_FAILED",
                 ),
                 sink

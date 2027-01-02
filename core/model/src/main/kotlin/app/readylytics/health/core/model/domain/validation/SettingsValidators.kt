@@ -27,6 +27,7 @@ object SettingsValidators {
             "Oversleep penalty: 100–125% in 5% steps",
         )
 
+    val MAX_HEART_RATE_RULE = IntRangeRule(100, 250, "Max HR: 100–250 bpm")
     val HEART_RATE_RULE = IntRangeRule(1, 220, "HR: 1–220 bpm")
 
     // Heart rate zone validation
@@ -44,6 +45,12 @@ object SettingsValidators {
 
     // Step goal
     val STEP_GOAL_RULE = StepGoalRule()
+
+    // Sleep goal and bedtime consistency
+    val GOAL_SLEEP_HOURS_RULE = FloatRangeRule(4f, 12f, "Sleep goal: 4–12 hours")
+    val CONSISTENCY_THRESHOLD_MINUTES_RULE = IntRangeRule(0, 90, "Consistency: 0–90 min")
+    val CONSISTENCY_EVALUATION_DAYS_RULE = IntRangeRule(3, 14, "Evaluation: 3–14 days")
+    val CONSISTENCY_BASELINE_DAYS_RULE = IntRangeRule(3, 30, "Baseline: 3–30 days")
 
     // Data retention days
     val RETENTION_DAYS_RULE = RetentionDaysRule()

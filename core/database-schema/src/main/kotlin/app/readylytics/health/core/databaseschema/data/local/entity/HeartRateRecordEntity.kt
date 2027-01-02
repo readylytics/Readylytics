@@ -35,8 +35,7 @@ data class HeartRateRecordEntity(
     /**
      * Integer FK to [HealthSourceRecordEntity.id], normalizing the per-row source UUID out of the
      * hot tier. Idempotent re-ingestion upserts on the unique (sourceRecordRef, timestampMs) index,
-     * so the same source record updates mutable columns in place and preserves rowId — never persist
-     * or compare rowId across backup/restore (restore deleteAll's then reinserts, so rowIds renumber).
+     * so the same source record updates mutable columns in place and preserves rowId.
      */
     val sourceRecordRef: Long,
     val timestampMs: Long,

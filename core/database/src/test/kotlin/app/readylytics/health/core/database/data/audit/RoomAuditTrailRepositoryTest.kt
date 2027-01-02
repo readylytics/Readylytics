@@ -21,13 +21,13 @@ class RoomAuditTrailRepositoryTest {
         runTest {
             val first =
                 AuditEvent(
-                    type = AuditEvent.Type.RESTORE_STARTED,
+                    type = AuditEvent.Type.KEY_CREATED,
                     occurredAt = Instant.ofEpochMilli(1_000),
                     detail = null,
                 )
             val second =
                 AuditEvent(
-                    type = AuditEvent.Type.RESTORE_FAILED,
+                    type = AuditEvent.Type.KEY_ROTATION_FAILED,
                     occurredAt = Instant.ofEpochMilli(2_000),
                     detail = "IllegalStateException",
                 )
@@ -38,7 +38,7 @@ class RoomAuditTrailRepositoryTest {
             val recent = repository.observeRecent(limit = 1).first()
 
             assertEquals(listOf(second.copy(id = 2)), recent)
-            assertEquals("restore_started", dao.inserted[0].type)
+            assertEquals("key_created", dao.inserted[0].type)
             assertEquals(1_000, dao.inserted[0].occurredAtEpochMs)
             assertEquals(null, dao.inserted[0].detail)
         }

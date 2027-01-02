@@ -47,8 +47,6 @@ object UserPreferencesSerializer : Serializer<UserPreferencesProto> {
             .setAppTheme(AppThemeProto.valueOf("THEME_${SettingsDefaults.APP_THEME.name}"))
             .setDynamicColorEnabled(SettingsDefaults.DYNAMIC_COLOR_ENABLED)
             .setFallbackThemeColor(SettingsDefaults.FALLBACK_THEME_COLOR.toProto())
-            .setBackupSchedule(BackupScheduleProto.valueOf("BACKUP_${SettingsDefaults.BACKUP_SCHEDULE.name}"))
-            .setLastBackupTimestamp(SettingsDefaults.LAST_BACKUP_TIMESTAMP)
             .setConsistencyThresholdMinutes(SettingsDefaults.CONSISTENCY_THRESHOLD_MINUTES)
             .setConsistencyEvaluationDays(SettingsDefaults.CONSISTENCY_EVALUATION_DAYS)
             .setConsistencyBaselineDays(SettingsDefaults.CONSISTENCY_BASELINE_DAYS)
@@ -109,12 +107,23 @@ fun DayOfWeek.toProto(): DayOfWeekProto =
         DayOfWeek.SUNDAY -> DayOfWeekProto.DAY_OF_WEEK_SUNDAY
     }
 
-fun UserPreferences.toProto(): UserPreferencesProto =
-    UserPreferencesProto
-        .newBuilder()
-        .applySyncAndBaselineFields(this)
-        .applyZoneAndDemographicFields(this)
-        .applyThresholdAndDisplayFields(this)
-        .applyPaletteAndUiFields(this)
-        .applyScoringAndRecalcFields(this)
-        .build()
+fun UserPreferences.toProto(): UserPreferencesProto = UserPreferencesProto.newBuilder().applyAll(this).build()
+
+/** Overwrites the stored settings with [domain], including the optional ones it leaves unset. */
+internal fun UserPreferencesProto.Builder.replaceSettings(domain: UserPreferences): UserPreferencesProto.Builder =
+    clearHrvBaselineOverride()
+        .clearRhrBaselineOverride()
+        .clearGender()
+        .clearHeightCm()
+        .clearCircadianThresholdOverride()
+        .clearPrimaryDeviceName()
+        .clearDeviceByDataType()
+        .putAllDeviceByDataType(domain.deviceByDataType)
+        .applyAll(domain)
+
+private fun UserPreferencesProto.Builder.applyAll(domain: UserPreferences): UserPreferencesProto.Builder =
+    applySyncAndBaselineFields(domain)
+        .applyZoneAndDemographicFields(domain)
+        .applyThresholdAndDisplayFields(domain)
+        .applyPaletteAndUiFields(domain)
+        .applyScoringAndRecalcFields(domain)

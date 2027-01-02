@@ -52,7 +52,7 @@ class WorkoutRecommendationDocumentationDriftTest {
                 "not a \"safe,\" \"optimal,\" or validated strength or training prescription",
                 "it is not medical or training advice",
                 "no network request is made to produce it",
-                "included like any other computed data",
+                "the settings export does not include them",
                 "No cloud feature or telemetry was introduced",
             )
 

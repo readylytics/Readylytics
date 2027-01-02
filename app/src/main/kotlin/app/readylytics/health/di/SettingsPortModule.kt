@@ -1,7 +1,6 @@
 package app.readylytics.health.di
 
 import app.readylytics.health.core.model.domain.preferences.AboutPreferences
-import app.readylytics.health.core.model.domain.preferences.BackupSettings
 import app.readylytics.health.core.model.domain.preferences.DeviceSettings
 import app.readylytics.health.core.model.domain.preferences.DisplaySettings
 import app.readylytics.health.core.model.domain.preferences.HeartRateZoneSettings
@@ -55,8 +54,4 @@ abstract class SettingsPortModule {
     @Binds
     @Singleton
     abstract fun bindDeviceSettings(impl: SettingsRepository): DeviceSettings
-
-    @Binds
-    @Singleton
-    abstract fun bindBackupSettings(impl: SettingsRepository): BackupSettings
 }

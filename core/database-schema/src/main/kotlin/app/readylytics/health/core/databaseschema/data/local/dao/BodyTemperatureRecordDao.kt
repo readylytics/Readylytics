@@ -20,22 +20,6 @@ interface BodyTemperatureRecordDao {
     suspend fun upsertAll(records: List<BodyTemperatureRecordEntity>)
 
 
-    @Query(
-        "SELECT * FROM body_temperature_records " +
-            "WHERE timestampMs >= :fromMs AND (" +
-            "  timestampMs > :afterTs OR " +
-            "  (timestampMs = :afterTs AND id > :afterId)" +
-            ") " +
-            "ORDER BY timestampMs ASC, id ASC " +
-            "LIMIT :limit",
-    )
-    suspend fun pageAfter(
-        fromMs: Long,
-        afterTs: Long,
-        afterId: String,
-        limit: Int,
-    ): List<BodyTemperatureRecordEntity>
-
     @Query("DELETE FROM body_temperature_records WHERE timestampMs < :beforeMs")
     suspend fun deleteBeforeTimestamp(beforeMs: Long): Int
 

@@ -1,7 +1,6 @@
 package app.readylytics.health.core.model.workers
 
 import app.readylytics.health.core.model.domain.sync.RecomputeScope
-import app.readylytics.health.core.model.data.preferences.BackupSchedule
 import app.readylytics.health.core.model.domain.scoring.TrainingReadinessConfig
 import app.readylytics.health.core.model.domain.sync.RecalcTrigger
 
@@ -14,7 +13,6 @@ import app.readylytics.health.core.model.domain.sync.RecalcTrigger
  * that class.
  */
 interface PeriodicWorkScheduler {
-    fun scheduleBackupWorker(schedule: BackupSchedule)
     fun scheduleBirthdayWorker()
     fun schedulePeriodicSync(intervalMinutes: Long)
     fun cancelPeriodicSync()
@@ -24,7 +22,6 @@ interface PeriodicWorkScheduler {
 
 interface WorkerScheduler : PeriodicWorkScheduler {
     companion object {
-        const val LOCAL_BACKUP_WORK_NAME = "local_backup_periodic"
         const val BIRTHDAY_WORK_NAME = "birthday_check_periodic"
         const val DATA_CLEANUP_WORK_NAME = "data_cleanup_periodic"
         const val DATA_ROLLUP_WORK_NAME = "data_rollup_periodic"

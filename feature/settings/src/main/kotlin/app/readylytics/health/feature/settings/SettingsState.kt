@@ -1,15 +1,12 @@
 package app.readylytics.health.feature.settings
 
 import app.readylytics.health.core.model.data.preferences.AppTheme
-import app.readylytics.health.core.model.data.preferences.BackupSchedule
 import app.readylytics.health.core.model.data.preferences.FallbackThemeColor
 import app.readylytics.health.core.model.data.preferences.Gender
 import app.readylytics.health.core.model.data.preferences.PhysiologyProfile
 import app.readylytics.health.core.model.data.preferences.SettingsDefaults
 import app.readylytics.health.core.model.data.preferences.SyncPreference
 import app.readylytics.health.core.model.data.preferences.UnitSystem
-import app.readylytics.health.core.model.domain.backup.BackupFileInfo
-import app.readylytics.health.core.model.domain.backup.BackupOperationState
 import app.readylytics.health.core.model.domain.dashboard.DashboardCardDisplayMode
 import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
 import app.readylytics.health.core.model.domain.preferences.Vo2MaxEstimationMethod
@@ -81,25 +78,6 @@ data class HeartRateZonesState(
     val zone2MaxBpm: Int = SettingsDefaults.ZONE_2_MAX_BPM,
     val zone3MaxBpm: Int = SettingsDefaults.ZONE_3_MAX_BPM,
     val zone4MaxBpm: Int = SettingsDefaults.ZONE_4_MAX_BPM,
-)
-
-data class LocalBackupState(
-    val lastBackupTimestamp: Long = SettingsDefaults.LAST_BACKUP_TIMESTAMP,
-    val backupSchedule: BackupSchedule = SettingsDefaults.BACKUP_SCHEDULE,
-    val backupDirectory: String? = null,
-    val isBackingUp: Boolean = false,
-    val isRestoring: Boolean = false,
-    val isReencrypting: Boolean = false,
-    val isPasswordSet: Boolean = false,
-    val showSetPasswordDialog: Boolean = false,
-    val showRestoreConfirmDialog: Boolean = false,
-    val backupError: UiText? = null,
-    val restoreSuccess: Boolean = false,
-    val pendingRestoreFile: BackupFileInfo? = null,
-    val availableBackups: List<BackupFileInfo> = emptyList(),
-    val isLoadingBackups: Boolean = false,
-    val passwordVerificationResult: Boolean? = null,
-    val operationState: BackupOperationState = BackupOperationState(),
 )
 
 data class UIState(

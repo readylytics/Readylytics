@@ -18,7 +18,6 @@ class HealthSyncUseCaseTest {
         object : HealthMutationCoordinator {
             override suspend fun <T> withMutation(block: suspend () -> T): T = block()
 
-            override suspend fun <T> withMaintenance(operationId: String, block: suspend () -> T): T = block()
         }
 
     private val useCase = HealthSyncUseCase(

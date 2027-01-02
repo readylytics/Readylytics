@@ -1,69 +1,49 @@
 ---
 layout: default
-title: Backup & Data Management
+title: Settings Export & Data Management
 permalink: /backup-and-data/
 ---
 
 # Your data, your control
 
-Readylytics stores everything locally on your device—no cloud account, no data leaving your phone. But that also means *you're* responsible for backing up your data. The app makes this easy with encrypted, password-protected backups, flexible retention settings, and full control over what syncs from Health Connect.
+Readylytics stores everything locally on your device—no cloud account, no data leaving your phone. Health Connect keeps your original health data, so Readylytics can import it again at any time. Your settings exist only in the app, and you can save them to a file.
 
 ---
 
-## Local encrypted backup
+## Export and import settings
 
-Your supported local records, calculated summaries, and preferences can be backed up to a local folder on your device, encrypted with AES-256 (bank-grade security).
+Changing phones or reinstalling the app? Take your settings with you.
 
-**Find it:** Settings → Data & Backup → Local Backup
+**Find it:** Settings → Export & import settings
 
-**What gets backed up:**
-- Sleep-session aggregates, including the stored session span and stage totals
-- Heart-rate and HRV records, health source records, and heart-rate minute buckets
-- Workout records and workout GPS route points
-- Calculated daily summaries, including frozen baselines
-- Body measurements and vitals (weight, body fat, blood pressure, oxygen saturation, body temperature, step records, and VO2 Max records)
-- Preferences, including scoring, readiness, UI, backup schedule, and custom card/chart layout configurations across dashboard, sleep, workouts, and vitals
+**What is in the file:**
+- Your profile: birth date, gender, height and physiology profile
+- Heart rate zones, thresholds, baselines you set yourself, sleep and training settings
+- Theme, units, and the card and chart layouts of every screen
+- Sync and retention settings, and the devices you selected
 
-**Not included:** Raw sleep-stage rows (which are aggregated from Health Connect) and transient device-local logs/insight dismissals. A backup does not modify or replace the original data managed by Health Connect.
+**What is not:** your health data, scores and workouts. Readylytics imports your history from Health Connect again and recalculates the scores. The scoring time zone is not in the file either; a new phone uses its own.
 
-**Cache and diagnostics are never backed up.** The app's internal cache — including temporary backup staging, diagnostic logs, crash reports, and logcat captures — is excluded from both Android auto-backup and device-to-device transfer (`data_extraction_rules.xml` / `full_backup_content.xml`). Transient plaintext staging files and exports are pruned on startup and never included in a Readylytics backup.
+**The file is not encrypted.** It is a readable text file (JSON). It contains no health measurements, but it does contain your birth date, gender, height and device names, so store it somewhere safe.
 
-### Create a backup
+### Export
 
-1. **Set a backup directory** — Choose a folder where the app can store backups (e.g., Documents/Readylytics Backups).
-2. **Set a password** (optional but recommended) — Encrypts the backup file. Without a password, the file is stored unencrypted.
-3. **Tap "Create Backup Now"** — The app creates a timestamped backup file. Existing backups are retained until the newly published archive is verified (read-back and schema inventory check), protecting recovery points against creation or publication failure.
+Tap **Export settings** and choose where to save the file.
 
-### Automate backups
+### Import
 
-Don't want to remember to back up manually?
+- **On a new phone:** tap **Import settings from a file** on the welcome screen.
+- **Later:** tap **Import settings**, choose the file and confirm. This replaces your current settings. Readylytics then syncs your history and recalculates all scores, which can take a while.
 
-**Find it:** Settings → Data & Backup → Backup Schedule
+If the file contains a value the app cannot use, your current setting stays. Files from a newer app version may be rejected; update the app first.
 
-- **Manual** (default) — You tap "Create Backup Now" when you want.
-- **Daily** — A new backup is created every 24 hours.
-- **Weekly** — A new backup every 7 days.
+### Backups made by earlier versions
 
-The app will create backups in the background. Each backup is timestamped, so you can keep multiple versions.
-
-### Restore from backup
-
-Lost your settings after reinstalling the app? Restore them in seconds.
-
-1. **Go to:** Settings → Data & Backup → Available Backups
-2. **Select the backup** you want to restore.
-3. **Enter the backup password** (if you set one).
-4. **Tap "Restore"** — Readylytics validates the complete schema inventory, declared record counts, and data integrity before replacing local data. The supported local records, summaries, and preferences are restored in an atomic transaction; the app may restart to apply changes.
-
-Backup manifests from version 5 through current version 19 all restore into current entities. When restoring legacy v5 or v6 backups, Readylytics normalizes legacy heart-rate and HRV composite IDs to `(sourceRecordId, timestampMs)` so records retain their current stable identity. All table replacements execute in child-before-parent order with transaction rollback protection if validation or foreign-key checks fail.
+Earlier versions could create encrypted backups of your health data. That feature is gone: Health Connect already keeps the data, and a resync brings it back. Backup files in a folder you chose stay there, but Readylytics can no longer read them. You can delete them. Backups the app kept in its own private storage are removed after the update.
 
 ### If the database cannot be opened
 
-Android can lose the key that protects the local database. Readylytics then offers two ways on. **Restore from backup file** checks the whole backup first and asks for its password if needed; the unreadable database is replaced only after that check. **Reset** asks for confirmation, deletes the local database, and imports what Health Connect still holds. Both end with an app restart. If the saved backup password was lost as well, set one again in Settings; until then no new backups are made.
-
-### Changing your backup password
-
-If you want to change the backup password, the app will automatically re-encrypt all existing backups with the new password the next time it backs up. No manual steps needed.
+Android can lose the key that protects the local database. Readylytics then offers a **reset**. It asks for confirmation, deletes the local database, keeps your settings, and imports what Health Connect still holds after a restart.
 
 ---
 
@@ -71,12 +51,11 @@ If you want to change the backup password, the app will automatically re-encrypt
 
 The app can store unlimited historical health data, but if you're concerned about device storage, you can set an automatic data retention window.
 
-**Find it:** Settings → Data & Backup → Data Retention
+**Find it:** Settings → Data Sources & Sync → Data Retention
 
 **Retention window** (180–1095 days, default 365):
 - Dates older than this window are automatically deleted from the app's local database. State retention applies to every imported health-record table.
 - Does **not** affect Health Connect—your original data stays in Health Connect unless you delete it there.
-- Backups contain only supported exported records present in the local database at backup time (archived backups created before pruning may contain older supported records).
 
 **Retention disabled:**
 - Turn off "Enable Data Retention" to keep all historical data indefinitely.
@@ -91,7 +70,7 @@ The app can store unlimited historical health data, but if you're concerned abou
 - Long-term trends become more meaningful with years of history.
 - Readiness comparisons across seasons require historical context.
 
-If you enable retention after years of data, the oldest entries will be pruned. This is irreversible, so consider a backup first.
+If you enable retention after years of data, the oldest entries will be pruned. This is irreversible for data that Health Connect no longer holds.
 
 ---
 
@@ -99,7 +78,7 @@ If you enable retention after years of data, the oldest entries will be pruned. 
 
 Readylytics pulls sleep, heart rate, HRV, and workout data from Health Connect (Android's native health data hub). You control *when* and *how often* this sync happens.
 
-**Find it:** Settings → Data & Backup → Health Connect Sync
+**Find it:** Settings → Data Sources & Sync → Health Connect Sync
 
 ### Sync on app open
 
@@ -113,7 +92,7 @@ Controls whether the app syncs with Health Connect automatically when you launch
 
 For continuous health monitoring, enable background syncing.
 
-**Find it:** Settings → Data & Backup → Background Sync
+**Find it:** Settings → Data Sources & Sync → Background Sync
 
 - **Enabled** — The app periodically syncs in the background, even when closed.
 - **Sync interval** — How often (15 minutes, 1 hour, 4 hours, 12 hours, or daily).
@@ -123,7 +102,7 @@ For continuous health monitoring, enable background syncing.
 
 Missed data? Reconnected a device? Force a full resync.
 
-**Find it:** Settings → Data & Backup → Resync Health Connect Button
+**Find it:** Settings → Data Sources & Sync → Resync Health Connect Button
 
 Tap to trigger a fresh sync from Health Connect. This pulls the latest data across all connected devices.
 
@@ -153,7 +132,7 @@ For each category, choose:
 
 Every Health Connect has a data history. By default, Readylytics pulls recent data. But if you change how data is filtered, enable a data type you previously disabled, or suspect data loss, you can trigger a full historical resync.
 
-**Find it:** Settings → Data & Backup → Resync All Historical Data
+**Find it:** Settings → Data Sources & Sync → Resync All Historical Data
 
 **What it does:**
 - Pulls all available health data from Health Connect, back to your retention window limit (or 10 years if retention is off).
@@ -214,13 +193,13 @@ Readylytics adds interpretive layers (scores, baselines, trends), but the raw nu
 
 ## Cloud backup and device transfer exclusions
 
-To safeguard your sensitive health information and ensure the cryptographic security of the local database (which uses Android Keystore keys that cannot be transferred off the device), **Readylytics explicitly excludes all database files, preferences, encryption keys, and local backup files from Android Auto Backup and OEM device-to-device transfers.**
+To safeguard your sensitive health information and ensure the cryptographic security of the local database (which uses Android Keystore keys that cannot be transferred off the device), **Readylytics explicitly excludes all database files, preferences, and encryption keys from Android Auto Backup and OEM device-to-device transfers.**
 
 ### Manual Release Verification Checklist
 
 During release validation, the following checks should be performed:
-1. **Bmgr Verification:** Run `adb shell bmgr backupnow app.readylytics.health` followed by inspecting the backup sets to confirm that no databases, DataStores, Tink keysets, or backup ZIPs are included in the backup data.
-2. **OEM D2D Transfer:** Manually verify that local app data is not transferred during a device migration, and that a fresh install correctly prompts the user to restore from their manually-exported local backup file.
+1. **Bmgr Verification:** Run `adb shell bmgr backupnow app.readylytics.health` followed by inspecting the backup sets to confirm that no databases, DataStores, or Tink keysets are included in the backup data.
+2. **OEM D2D Transfer:** Manually verify that local app data is not transferred during a device migration, and that a fresh install starts with the welcome screen, where an exported settings file can be imported.
 
 ---
 
@@ -230,7 +209,7 @@ During release validation, the following checks should be performed:
 - **No cloud processing** — All calculations happen on your device.
 - **No data sharing** — Your health data never leaves your phone (except to Health Connect, which is controlled by you).
 - **Open source** — Every calculation and security practice is auditable on GitHub.
-- **You own the backups** — Encrypted locally, you control the encryption key.
+- **You own the export** — A settings file is written only when you ask for it, to a place you choose.
 
 For full details, see our [Privacy Policy](/privacy/).
 

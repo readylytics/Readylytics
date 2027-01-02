@@ -223,7 +223,6 @@ PERF-003 | 410c8c82 | `./gradlew :database-benchmark:connectedBenchmarkAndroidTe
 | **4. Session Link Reconcile** | Whole-Range Session Linking | `SessionLinkReconcilerImpl.reconcile(...)` | Runs across 30-day window linking resting vs workout/sleep intervals and recalculating TRIMP/zones. |
 | **5. Chronological Scoring** | Calibrated Walk-Forward Scoring | `ScoringRepositoryImpl.computeAndPersistDailySummary(...)` | Evaluated against 30-day seeded history (sleep sessions, sleep stages, HRV, workouts, resting HR) to traverse fully calibrated scoring models rather than the sparse/calibrating branch. |
 | **6. Hot-to-Warm Rollup** | Tier Downsampling & Pruning | `DataRollupManager.rollupExpiredHotTier(...)` | Aggregates raw 1-second samples older than 7-day cutoff into 1-minute `hr_minute_buckets` and deletes raw rows atomically per day-chunk. |
-| **7. Backup Export** | Streaming Archive Serialization | `exportDatabaseTablesStreaming(...)` / `BackupStreamWriter` | Paged streaming export of database tables to JSON stream without materializing entire tables in memory. |
 
 ### Baseline Execution Instructions (Device Run)
 
@@ -251,7 +250,7 @@ adb devices
 2. **Reconciliation Batch Sizing (PERF-001):** Baseline reconciliation operates at 5,000-row chunks. Target budget: 30-day reconciliation across $10^5$ samples must execute in $\le 1.5$ seconds wall-clock time.
 3. **Ingestion Memory Bound (HC-001):** Memory allocation during paged ingestion must scale as $O(\text{page\_size})$ (bounded at $\le 1,000$ records per page) and remain flat regardless of whether total history contains 1,000 or 1,000,000 parent records.
 4. **Scoring Recompute (PERF-002):** Calibrated daily summary recompute for day $D$ must not re-scan or expand unneeded historical raw samples, completing within $\le 50$ ms per scored day.
-5. **Rollup & Export Streaming (PERF-003):** Hot-to-warm rollup and backup export must maintain chunked page boundaries (500 rows/page) with zero full-table heap buffering.
+5. **Rollup Streaming (PERF-003):** Hot-to-warm rollup must maintain chunked page boundaries (500 rows/page) with zero full-table heap buffering.
 
 ## Phase 2 — query plans and index cost (Task 10)
 
@@ -388,8 +387,8 @@ be removed once that happens.
 | `ingest.1m.parents` (`benchmarkMillionParentIngestPlateau`) | PENDING | PENDING | PENDING | PENDING (assert target: `< 50,000`) | PENDING | PENDING (budget: provisional 300 MiB, see above) | PENDING | PENDING |
 | `rollup.dense.day` (`benchmarkDenseDayRollupMemory`, steady-state pass) | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING (budget: provisional 300 MiB) | PENDING | PENDING |
 | `rollup.dense.day` (interruption-safety pass) | n/a (structural assertion, not timed) | — | — | — | — | — | — | PENDING — confirms published minutes are raw-deleted and unpublished minutes are fully intact after mid-pass cancellation |
-| `backup.1m.sources.beforeGc` (`benchmarkMillionSourceBackupAfterGc`) | PENDING | PENDING | PENDING | n/a (read-only paging) | PENDING | PENDING (budget: provisional 300 MiB) | n/a | PENDING |
-| `backup.1m.sources.afterGc` | PENDING | PENDING | PENDING | n/a (read-only paging) | PENDING | PENDING (budget: provisional 300 MiB) | n/a | PENDING; must show a smaller `rowCount` than the `beforeGc` row |
+| `paging.1m.sources.beforeGc` (`benchmarkMillionSourcesAfterGc`) | PENDING | PENDING | PENDING | n/a (read-only paging) | PENDING | PENDING (budget: provisional 300 MiB) | n/a | PENDING |
+| `paging.1m.sources.afterGc` | PENDING | PENDING | PENDING | n/a (read-only paging) | PENDING | PENDING (budget: provisional 300 MiB) | n/a | PENDING; must show a smaller `rowCount` than the `beforeGc` row |
 
 All "PENDING" cells require `./gradlew :database-benchmark:connectedBenchmarkAndroidTest` on a
 connected device or emulator, repeated across several runs for the median/P90/P99 columns, with

@@ -4,7 +4,6 @@ import app.readylytics.health.core.database.data.repository.SelectedDateReposito
 import app.readylytics.health.core.healthconnect.domain.sync.ForegroundSyncController
 import app.readylytics.health.core.model.domain.date.SelectedDateStore
 import app.readylytics.health.core.model.domain.preferences.AboutPreferences
-import app.readylytics.health.core.model.domain.preferences.BackupSettings
 import app.readylytics.health.core.model.domain.preferences.DeviceSettings
 import app.readylytics.health.core.model.domain.preferences.DisplaySettings
 import app.readylytics.health.core.model.domain.preferences.HeartRateZoneSettings
@@ -36,7 +35,6 @@ class FeaturePortBindingTest {
         assertImplements<SettingsRepository, DisplaySettings>()
         assertImplements<SettingsRepository, SyncSettings>()
         assertImplements<SettingsRepository, DeviceSettings>()
-        assertImplements<SettingsRepository, BackupSettings>()
         assertImplements<SelectedDateRepository, SelectedDateStore>()
         assertImplements<ForegroundSyncController, ForegroundSyncGateway>()
         assertImplements<HealthDataRefreshAdapter, HealthDataRefresh>()

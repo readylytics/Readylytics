@@ -439,14 +439,12 @@ It reflects the same recovery-adjacent signals your other scores already use, me
 own judgment, not replace it.
 
 **Privacy.** Everything above is computed and stored entirely on your device from data you already
-have locally — no network request is made to produce it. If you use encrypted local backups, your
-stored recommendations (and the examples they reference) are included like any other computed data.
+have locally — no network request is made to produce it. Stored recommendations stay in the app;
+the settings export does not include them.
 No cloud feature or telemetry was introduced to support this.
 
 Heart-rate history older than 90 days is kept as one-minute summaries rather than individual
-samples. Each summarised minute now also records which device or app it came from, and that
-coverage information is included in encrypted local backups so a restore reproduces the same
-history. Every minute is read from exactly one of the two stores — the raw samples or its
+samples. Each summarised minute now also records which device or app it came from. Every minute is read from exactly one of the two stores — the raw samples or its
 summary, never both added together — so a minute can never be counted twice. When a sleep
 session or workout is later corrected, the summaries it covers are re-derived from that stored
 per-device record rather than from the previous result, so repeating the correction always lands
@@ -483,7 +481,7 @@ If a particular metric is missing on a given day, we'll either:
 
 Local encryption keys are stored through Android Keystore. On devices that support StrongBox,
 Readylytics attempts to use StrongBox-backed key protection and falls back to standard Keystore
-when StrongBox is unavailable. Backup passwords and database keys remain local to the device.
+when StrongBox is unavailable. Database keys remain local to the device.
 
 ---
 

@@ -7,8 +7,7 @@ import app.readylytics.health.core.model.data.preferences.SettingsDefaults
  *
  * The invariant this type exists to hold: `halfLifeHours` and `fatigueGain` are always finite.
  * `halfLifeMs = halfLifeHours * 3_600_000` is a divisor in the decay term, so a non-finite (or
- * zero) half-life produces `NaN`, which would be persisted into `daily_summaries` and survive into
- * the backup JSON. [UserPreferences][app.readylytics.health.core.model.data.preferences.UserPreferences]
+ * zero) half-life produces `NaN`, which would be persisted into `daily_summaries`. [UserPreferences][app.readylytics.health.core.model.data.preferences.UserPreferences]
  * is a plain data class any caller can build with an out-of-range value, so the guard belongs here
  * rather than only in the DataStore mappers.
  *

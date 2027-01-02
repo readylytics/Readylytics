@@ -48,20 +48,25 @@ Readylytics stores app data locally on your device using its private app
 storage. Health data, preferences, and computed summaries are not uploaded by
 Readylytics to a cloud service.
 
-Readylytics may create encrypted local backup files when you use the backup
-feature. These backup files are controlled by you and remain local to your
-device or the storage location you choose. Prior valid backups are retained
-until any replacement archive is fully published and verified; temporary
-plaintext staging files in private app cache are cleaned up on process startup.
-If password rotation is interrupted after saving the new credential, recovery retains the
-verified archives encrypted with that credential. Interrupted restores keep recovery state
-until local maintenance is released; startup retries unfinished recovery before admitting sync.
+You can export your settings to a file. Readylytics writes that file only when you
+ask it to, and only to the place you choose. It contains your app settings, including
+your birth date, gender, height and the names of your selected devices. It contains no
+health measurements, scores or workouts. **The file is not encrypted**, so anyone who
+can open it can read it. Keep it somewhere safe and delete it when you no longer need it.
+If you choose a cloud folder in Android's file picker, that provider receives the file.
+
+Importing a settings file replaces your current settings. Your scores are then
+recalculated on your device. Health data is not part of the file; on a new device it is
+imported from Health Connect again.
+
+Earlier versions could create encrypted backups of your health data. This feature was
+removed. Backup files in a folder you chose stay there until you delete them, and
+Readylytics can no longer read them. Copies the app had stored in its own private storage,
+and the saved backup password, are deleted after the update.
 
 Local encryption keys are stored through Android Keystore. On devices that support StrongBox,
 Readylytics attempts to use StrongBox-backed key protection and falls back to standard Keystore
-when StrongBox is unavailable. Backup passwords and database keys remain local to the device.
-
-A local restore replaces local health data from the selected backup after validating the complete schema inventory and declared record counts. If parsing, count verification, or database integrity checks fail, no data is modified and the database is rolled back. If settings restoration fails after health data is restored, Readylytics reports a partial restore and asks you to restart and rerun restore. An older backup made before workout recommendations existed, or one otherwise missing that computed data, still restores successfully; Readylytics detects the gap from the restored data itself and quietly recomputes those recommendations locally afterward, entirely on-device.
+when StrongBox is unavailable. Database keys remain local to the device.
 
 The production app does not request the Android `INTERNET` permission. It does
 not include analytics, advertising, telemetry uploads, or any Readylytics-run
@@ -84,7 +89,7 @@ private health payloads are never logged or stored.
 Each entry in the on-device diagnostic log contains only:
 
 - the date and time (UTC) the entry was written;
-- a reason code — operation failed, permission denied, backup failed, restore failed, log write failed,
+- a reason code — operation failed, permission denied, log write failed,
   warning, or info (routine progress, not a problem);
 - the name of the part of Readylytics' own code that wrote the entry (for example
   "ForegroundSyncController");
@@ -113,9 +118,9 @@ value, they can also reveal the calendar date of an affected day. A logcat expor
 contains the same entries, and Android adds its own date and time to every logcat line. The log stays
 on your device unless you share it.
 
-Diagnostic, crash, logcat export, and backup staging files are written to the app's internal
+Diagnostic, crash and logcat export files are written to the app's internal
 cache and are excluded from Android auto-backup and device-to-device transfer.
-The app prunes these cache directories on startup, so transient staging and diagnostic
+The app prunes these cache directories on startup, so these
 files do not accumulate on your device.
 
 If Readylytics crashes, it stores a local, plain-text crash report on your
@@ -148,25 +153,21 @@ If permissions are revoked, Readylytics preserves your existing local data and
 suspends synchronization for the revoked types without data loss or blanket deletions.
 When permissions are re-granted, data synchronization resumes safely.
 You can delete local app data through Android system settings. You can also
-delete local backup files from their storage location.
+delete exported settings files, and backup files made by earlier versions, from the place
+where you saved them.
 
 Readylytics limits locally stored history using a retention setting. By
 default, retention is enabled at 365 days, and you can adjust it in Settings
 to any value between 180 days and 3 years (1095 days). State retention
 applies to every imported health-record table. If you turn retention
 limiting off, Readylytics disables periodic age-based cleanup and keeps existing local history without a time limit. The separate 10-year (3650-day) Health Connect import horizon only bounds how far a resync attempts to read; it is not
-an automatic deletion ceiling for data already stored locally. Backups contain only records present in the local
-database at backup time. Since heart-rate history older than 90 days is stored as
-one-minute summaries rather than individual samples, an encrypted local backup now also
-includes the per-minute coverage records that say which device or app each summarised
-minute came from, so a restore reproduces the same history. This is the same on-device
-health data you already had; no new data is collected and nothing is uploaded. Files
-staged for an in-progress data refresh are working state and are not included in backups.
+an automatic deletion ceiling for data already stored locally. Heart-rate
+history older than 90 days is stored as one-minute summaries rather than individual samples.
 Retention cleanup removes expired minute coverage and per-source heart-rate evidence together
 with their summaries. Changing the selected heart-rate device also removes discarded devices'
 contributions from the affected range before rebuilding summaries.
 
-To protect your privacy and prevent decryption or data corruption issues on new devices (since cryptographic keys are hardware-bound and do not transfer), all local app data—including databases, preferences, encryption keys, and local backup files—is explicitly excluded from standard Android Auto Backup (cloud backup) and device-to-device transfers.
+To protect your privacy and prevent decryption or data corruption issues on new devices (since cryptographic keys are hardware-bound and do not transfer), all local app data—including databases, preferences, and encryption keys—is explicitly excluded from standard Android Auto Backup (cloud backup) and device-to-device transfers.
 
 ## Age requirement
 

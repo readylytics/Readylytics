@@ -1,5 +1,7 @@
 package app.readylytics.health.feature.onboarding
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,6 +36,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.readylytics.health.core.designsystem.cardContainer
 import app.readylytics.health.core.designsystem.spacing
+import app.readylytics.health.core.ui.common.SettingsFileMimeTypes
+import app.readylytics.health.core.ui.common.resolveOrNull
+import app.readylytics.health.core.ui.components.DismissibleError
 import app.readylytics.health.feature.onboarding.R
 
 private val WELCOME_ICON_SIZE = 56.dp
@@ -41,7 +46,7 @@ private val WELCOME_ICON_SIZE = 56.dp
 @Composable
 internal fun WelcomeScreen(
     onNext: () -> Unit,
-    onRestoreFromBackupClick: () -> Unit,
+    settingsImport: OnboardingImport,
 ) {
     Column(
         modifier =
@@ -62,7 +67,7 @@ internal fun WelcomeScreen(
         Spacer(Modifier.height(MaterialTheme.spacing.extraLarge))
         WelcomePrivacyNote()
         Spacer(Modifier.height(MaterialTheme.spacing.extraLarge))
-        WelcomeActionButtons(onNext = onNext, onRestoreFromBackupClick = onRestoreFromBackupClick)
+        WelcomeActionButtons(onNext = onNext, settingsImport = settingsImport)
     }
 }
 
@@ -113,11 +118,16 @@ private fun WelcomePrivacyNote() {
 @Composable
 private fun WelcomeActionButtons(
     onNext: () -> Unit,
-    onRestoreFromBackupClick: () -> Unit,
+    settingsImport: OnboardingImport,
 ) {
+    val filePicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri?.let { settingsImport.onFileSelected(it.toString()) }
+        }
     Button(
         onClick = onNext,
         shapes = ButtonDefaults.shapes(),
+        enabled = !settingsImport.state.isImporting,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(stringResource(R.string.onboarding_get_started))
@@ -126,11 +136,15 @@ private fun WelcomeActionButtons(
     Spacer(Modifier.height(MaterialTheme.spacing.pageSectionGapSmall))
 
     TextButton(
-        onClick = onRestoreFromBackupClick,
+        onClick = { filePicker.launch(SettingsFileMimeTypes) },
         shapes = ButtonDefaults.shapes(),
+        enabled = !settingsImport.state.isImporting,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Text(stringResource(R.string.onboarding_restore_backup_button))
+        Text(stringResource(R.string.onboarding_import_settings_button))
+    }
+    settingsImport.state.error.resolveOrNull()?.let { message ->
+        DismissibleError(message = message, onDismiss = settingsImport.onDismissError)
     }
 }
 

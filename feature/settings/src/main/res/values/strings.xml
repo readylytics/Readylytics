@@ -1,18 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-<string name="accessibility_backup_delete">Delete backup from %1$s</string>
 <string name="accessibility_circadian_threshold_adjustment">Circadian threshold adjustment.
         Range: 0 to 90 minutes</string>
 <string name="accessibility_clear">Clear</string>
 <string name="accessibility_search">Search</string>
 
-<string name="action_change">Change</string>
-<string name="action_save">Save</string>
 
 <string name="action_reset_to_default">Reset to default</string>
-<string name="action_restore">Restore</string>
-<string name="action_set">Set</string>
-<string name="action_verify">Verify</string>
 <string name="advanced_banister_multiplier_desc">Default: 1.00 for all profiles.</string>
 <string name="advanced_banister_multiplier_label">Banister Multiplier</string>
 <string name="advanced_baseline_override_tooltip">Overrides the 30-day rolling median used in
@@ -74,30 +68,6 @@
 <string name="background_sync_interval_daily">Daily</string>
 <string name="background_sync_interval_label">Sync interval</string>
 <string name="background_sync_label">Background sync</string>
-<string name="backup_auto_label">Auto backup</string>
-<string name="backup_create_button">Create new backup</string>
-<string name="backup_description">Backups are stored locally on your device. You can create a
-        new backup at any time or restore from a previous one.</string>
-<string name="backup_directory_default">Default (App Internal)</string>
-<string name="backup_directory_label">Backup directory</string>
-<string name="backup_encryption_disabled">Encryption is disabled.</string>
-<string name="backup_encryption_enabled">Encryption is enabled.</string>
-<string name="backup_loading_message">Loading backups…</string>
-<string name="backup_new_password_label">New password</string>
-<string name="backup_none_found">No backups found.</string>
-<string name="backup_password_label">Backup password</string>
-<string name="backup_password_match">Match! ✓</string>
-<string name="backup_password_no_match">No match ✗</string>
-<string name="backup_reencrypting_message">Updating existing backup passwords…</string>
-<string name="backup_repeat_password_label">Repeat password</string>
-<string name="backup_schedule_daily">Daily</string>
-<string name="backup_schedule_manual">Manual only</string>
-<string name="backup_schedule_weekly">Weekly</string>
-<string name="backup_section_available">Available backups</string>
-<string name="backup_security_section">Security</string>
-<string name="backup_size_kb">%1$d KB</string>
-<string name="backup_test_password_label">Test backup password</string>
-<string name="backup_this_backup">this backup</string>
 <string name="category_activity">Activity</string>
 <string name="category_body_measurements">Body measurements</string>
 <string name="category_sleep">Sleep</string>
@@ -155,19 +125,8 @@
 <string name="device_change_notice_dont_show_again">Don\'t show this again</string>
 <string name="device_change_notice_title">Apply your device selection</string>
 <string name="device_this_phone">This Phone</string>
-<string name="dialog_restore_backup_body">This will replace all local health data with the
-        contents of %1$s and restart the app. This cannot be undone.</string>
-<string name="dialog_restore_backup_title">Restore backup?</string>
-<string name="dialog_set_password_body">This password will be used to encrypt your backups with
-        AES-256. If you lose it, you won\'t be able to restore your data.</string>
-<string name="dialog_set_password_title">Set backup password</string>
-<string name="error_backup_create_failed">Backup failed</string>
-<string name="error_backup_delete_failed">Could not delete backup</string>
-<string name="error_backup_reencrypt_failed">Could not update backup encryption</string>
-<string name="error_backup_restore_failed">Restore failed</string>
 <string name="error_hr_zones_invalid">Invalid: All values must be 1–%1$d bpm and strictly
         increasing</string>
-<string name="error_passwords_do_not_match">Passwords do not match</string>
 <string name="error_threshold_invalid_range">Invalid threshold value. Range: 0–90 minutes.</string>
 <string name="error_threshold_update_failed">Failed to update threshold settings. Changes rolled
         back.</string>
@@ -274,7 +233,6 @@
 <string name="settings_sub_data_management">Data management</string>
 <string name="settings_sub_health_connect">Health Connect</string>
 <string name="settings_sub_heart_rate_zones">Heart rate zones</string>
-<string name="settings_sub_local_backup">Local backup</string>
 <string name="settings_sub_thresholds">Thresholds</string>
 <string name="settings_tertiary_color_label">Tertiary color</string>
 <string name="source_code_url" translatable="false">https://github.com/readylytics/Readylytics</string>
@@ -329,8 +287,6 @@
 <string name="settings_category_vitals_subtitle">HRV/RHR baselines, readiness thresholds</string>
 <string name="settings_category_data_sync_title">Data Sources &amp; Sync</string>
 <string name="settings_category_data_sync_subtitle">Devices, Health Connect sync, retention</string>
-<string name="settings_category_backup_title">Backup &amp; Restore</string>
-<string name="settings_category_backup_subtitle">Local encrypted backups</string>
 <string name="settings_category_display_title">Display &amp; Appearance</string>
 <string name="settings_category_display_subtitle">Theme, units, dashboard layout</string>
 <string name="settings_category_support_title">Support &amp; About</string>
@@ -348,4 +304,21 @@
         <item quantity="one">%1$d session</item>
         <item quantity="other">%1$d sessions</item>
     </plurals>
+<string name="settings_category_file_title">Export &amp; import settings</string>
+<string name="settings_category_file_subtitle">Keep your settings when you change phones</string>
+<string name="settings_file_export_button">Export settings</string>
+<string name="settings_file_export_description">Saves all settings and card layouts to a file you choose. Health
+        data is not included: after a reinstall it is imported from Health Connect again.</string>
+<string name="settings_file_export_privacy">The file is not encrypted. It contains your birth date, gender, height
+        and device names, so store it somewhere safe.</string>
+<string name="settings_file_export_done">Settings exported.</string>
+<string name="settings_file_import_button">Import settings</string>
+<string name="settings_file_import_description">Replaces your current settings with those from an exported file, then
+        recalculates your scores.</string>
+<string name="settings_file_import_confirm_title">Replace your settings?</string>
+<string name="settings_file_import_confirm_body">All current settings are overwritten, including how long data is kept
+        and which devices are used. Your history is then synced and recalculated, which can take a while.</string>
+<string name="settings_file_import_confirm_button">Replace</string>
+<string name="settings_file_import_done">Settings imported. Your scores are being recalculated.</string>
+<string name="error_settings_file_write">The file could not be saved.</string>
 </resources>

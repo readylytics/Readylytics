@@ -420,8 +420,6 @@ class WorkoutRouteIngestionPreservationTest {
         override suspend fun count() = delegate.count()
 
         override suspend fun deleteAll() = delegate.deleteAll()
-
-        override suspend fun pageAfter(afterId: Long, limit: Int) = delegate.pageAfter(afterId, limit)
     }
 
     private fun workoutWithRoute(): WorkoutInput =

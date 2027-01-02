@@ -31,8 +31,8 @@ data class OnboardingPermissionsState(
     val optionalPermissions: Set<String>,
 )
 
-data class OnboardingRestoreCallbacks(
-    val restoreState: OnboardingRestoreState,
-    val onRestoreBackupClick: (uri: android.net.Uri, password: String) -> Unit,
-    val onDismissRestoreError: () -> Unit,
+data class OnboardingImport(
+    val state: OnboardingImportState,
+    val onFileSelected: (location: String) -> Unit,
+    val onDismissError: () -> Unit,
 )
