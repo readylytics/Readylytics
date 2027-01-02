@@ -1,6 +1,7 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
 import app.readylytics.health.core.scoring.domain.recompute.DailyRecomputeSupport
+import app.readylytics.health.core.scoring.domain.recompute.journalFailedDay
 import app.readylytics.health.core.model.domain.model.HealthDataType
 import app.readylytics.health.core.model.domain.model.Result
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
@@ -163,6 +164,11 @@ class HistoricalRecomputePhase
             }
         }
 
+        /**
+         * A day that cannot be scored is journaled as pending work and the walk continues; otherwise
+         * one bad day would keep every later day unscored on each retry. Only when a whole chunk
+         * fails is the cause assumed to be general, and the run fails so the worker retries it.
+         */
         private suspend fun recomputeChunk(
             context: RecomputePhaseContext,
             chunkStartDay: LocalDate,
@@ -174,6 +180,8 @@ class HistoricalRecomputePhase
         ): Result.Failure? {
             var day = chunkStartDay
             var daysDone = daysBeforeChunk
+            var failedDays = 0
+            var lastFailure: Result.Failure? = null
             while (!day.isAfter(chunkEndDay)) {
                 currentCoroutineContext().ensureActive()
                 val stepsForDay =
@@ -195,14 +203,17 @@ class HistoricalRecomputePhase
                     }
                 if (dayResult is Result.Failure) {
                     logD(TELEMETRY_TAG) { "[RECOMPUTE] Failed at day $day: ${dayResult.reason}" }
-                    return dayResult
+                    recomputeSupport.journalFailedDay(day, context.endDate)
+                    failedDays++
+                    lastFailure = dayResult
                 }
                 daysDone++
                 onProgress?.invoke(ResyncPhase.RECOMPUTE, daysDone, context.totalDays)
                 day = day.plusDays(1)
                 yield()
             }
-            return null
+            val chunkDays = daysDone - daysBeforeChunk
+            return lastFailure.takeIf { failedDays == chunkDays && chunkDays >= MIN_DAYS_FOR_GENERAL_FAILURE }
         }
 
         private suspend fun saveChunkCheckpoint(
@@ -228,5 +239,6 @@ class HistoricalRecomputePhase
         companion object {
             private const val TELEMETRY_TAG = "ResyncTelemetry"
             private const val RECOMPUTE_CHECKPOINT_INTERVAL_DAYS = 30
+            private const val MIN_DAYS_FOR_GENERAL_FAILURE = 7
         }
     }

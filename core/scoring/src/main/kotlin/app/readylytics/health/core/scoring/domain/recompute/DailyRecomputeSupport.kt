@@ -14,6 +14,7 @@ import app.readylytics.health.core.model.domain.repository.WalkForwardRasWindow
 import app.readylytics.health.core.model.domain.repository.WalkForwardTrimpContext
 import app.readylytics.health.core.model.domain.repository.WalkForwardVo2MaxContext
 import app.readylytics.health.core.model.domain.sync.DirtyRangeStore
+import app.readylytics.health.core.model.domain.sync.FAILED_DAY_DIRTY_REASON
 import app.readylytics.health.core.model.domain.sync.ResyncPhase
 import app.readylytics.health.core.model.domain.sync.ScoringRunContext
 import app.readylytics.health.core.scoring.domain.util.HeartRateFormulas
@@ -42,7 +43,7 @@ class DailyRecomputeSupport
         private val settingsRepo: SettingsRepository,
         private val transactionRunner: TransactionRunner,
         private val clock: Clock,
-        private val dirtyRangeStore: DirtyRangeStore? = null,
+        internal val dirtyRangeStore: DirtyRangeStore? = null,
     ) {
         /**
          * Recomputes and persists the daily summary for [day]. Already invoked from an IO context;
@@ -220,8 +221,25 @@ class DailyRecomputeSupport
                 }
             }
         }
-
-        private companion object {
-            const val PENDING_TICKET_SCAN_LIMIT = 100
-        }
     }
+
+/**
+ * Keeps a day that could not be scored as pending work, so the run can continue and a later
+ * one repairs it. Covers the days up to [endDate] too: they were just scored without it.
+ * A day that keeps failing holds on to its one ticket, which grows by the days scored since.
+ */
+suspend fun DailyRecomputeSupport.journalFailedDay(
+    day: LocalDate,
+    endDate: LocalDate,
+) {
+    val store = dirtyRangeStore ?: return
+    store.extendTickets(FAILED_DAY_DIRTY_REASON, endDate)
+    val alreadyPending =
+        store.pending(PENDING_TICKET_SCAN_LIMIT).any {
+            !it.nextDay.isAfter(day) && !it.endInclusive.isBefore(endDate)
+        }
+    if (!alreadyPending) store.journalDirtyRange(day, endDate, FAILED_DAY_DIRTY_REASON, ACTIVE_SNAPSHOT)
+}
+
+private const val PENDING_TICKET_SCAN_LIMIT = 100
+private const val ACTIVE_SNAPSHOT = "ACTIVE"

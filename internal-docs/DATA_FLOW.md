@@ -1307,11 +1307,14 @@ independent per-workout values that must not be confused:
   and `modelTrimpAlgorithmRevision` (`SettingsDefaults.CURRENT_SCORING_VERSION`).
   A row keeps `modelTrimp = null` until the walk-forward recompute touches it. `SessionLinkReconcilerImpl.recomputeWorkouts`
   cannot populate it (no RHR baseline/hrMax/gender available at that call site) and intentionally leaves it null.
+- A reading counts until the next one, or until the workout ends, for at most `MAX_ZONE_SEGMENT_MS` (10 minutes, shared
+  with the zone-share chart). The time before the first reading has the same limit.
 - Zero-duration workouts (`endTime <= startTime`) produce a canonical finite `0f` result under existing formula rules.
 - **OD-3 Gate (Missing HR policy):** Missing HR samples with no matching valid prior yields `trimp = null` and
-  `WorkoutHrQuality.UNAVAILABLE` (never 0 or legacy zone TRIMP). Days with unresolved canonical contribution (`dailyTrimpRaw == null`)
-  become `DayAssembly.Unavailable(DayAssemblyUnavailableReason.WORKOUT_LOAD_UNAVAILABLE)`, leaving prior published summary and
-  dirty state intact under C3. Prior reuse is strictly allowed only when all 3 revision keys match
+  `WorkoutHrQuality.UNAVAILABLE` (never 0 or legacy zone TRIMP). Such a workout adds nothing to
+  `dailyTrimpRaw`; the day is scored from its other inputs and published normally. The stored `UNAVAILABLE` quality is
+  what marks the load as incomplete (the workout detail header says the workout is not counted). HR that arrives later
+  changes the workout's source revision and marks its day as affected, so the day is scored again. Prior reuse is strictly allowed only when all 3 revision keys match
   (`sourceRevision`, `scoringSnapshotId`, `algorithmRevision`). `scoringSnapshotId` is computed without
   redundant `resolvedHrMax` via `HistoricalRunIdentity.computeSnapshotId(prefs)`. Both daily scoring and display derive
   the current input fingerprint through pure-Kotlin `WorkoutInputRevision` from workout identity,
@@ -1387,6 +1390,10 @@ Workout recommendation rule version 2 (§2.11: Readiness input, `MODERATE` tier,
 raises the current scoring version to **10**. No score changes. `WorkoutRecommendationCodec` rejects
 snapshots stored under rule version 1, so those days read as "not calculated yet" until the startup
 gate's local recompute reaches them. Health Connect is not read again.
+
+Scoring days that contain a workout without HR, and limiting how long one HR reading counts (§2.5), raised the
+scoring version to **12**. TRIMP falls for workouts with HR gaps over 10 minutes, and days that had no summary get one,
+so the startup gate recomputes the retained history once. Health Connect is not read again.
 
 Reading Readiness from the wake-time load (§2.5.2) raised the scoring version to **11**: Readiness changes
 for every day with training load, and Training Readiness is no longer copied from it, so the startup gate
@@ -1984,7 +1991,7 @@ Registration is idempotent by workout ID, so a retried day cannot add an impulse
 drains only entries whose end is at or before that timestamp. After the deterministic Room/index and queue
 ordering cost, reconstruction and evaluation are **O(W + D)**.
 
-**Dual-cursor preview and commit ordering (WP-22).** To eliminate fatigue state leakage on failed day assembly, `WalkForwardFatigueContext` manages two independent fatigue cursors: a morning cursor evaluated at wake timestamp (`morningCursor.previewThrough(wakeTimeMs)`) for morning recovery metrics, and a day-end cursor evaluated at next-day midnight (`dayEndCursor.previewThrough(nextDayMidnightMs)`). Canonical impulses are registered in a monotonic queue ordered by `(endTimeMs, workoutId)`. Previewing generates an immutable candidate accumulator state without altering the committed baseline. Only after `persistDayAssembly` commits the day's atomic 1-day transaction does `commitWalkForwardContexts` advance the cursors. If a day's calculation fails or degrades to `Unavailable`, the candidate is dropped and neither accumulator is advanced.
+**Dual-cursor preview and commit ordering (WP-22).** To eliminate fatigue state leakage on failed day assembly, `WalkForwardFatigueContext` manages two independent fatigue cursors: a morning cursor evaluated at wake timestamp (`morningCursor.previewThrough(wakeTimeMs)`) for morning recovery metrics, and a day-end cursor evaluated at next-day midnight (`dayEndCursor.previewThrough(nextDayMidnightMs)`). Canonical impulses are registered in a monotonic queue ordered by `(endTimeMs, workoutId)`. Previewing generates an immutable candidate accumulator state without altering the committed baseline. Only after `persistDayAssembly` commits the day's atomic 1-day transaction does `commitWalkForwardContexts` advance the cursors. If a day's calculation fails or degrades to `Unavailable`, the candidate is dropped and neither accumulator is advanced. The walk then continues: the failed day is journaled as a `FAILED_DAY` dirty ticket through the end of the run (`DailyRecomputeSupport.journalFailedDay`, one ticket per day however often it fails), because the days after it were scored without it. The ticket grows with every day scored since: `DirtyRangeStore.extendTickets` moves its end when the day fails again and when a drain starts, because the daily sync stops retrying the day after `MAX_INLINE_RECOMPUTE_DAYS`. Daily sync commits its change tokens and still reports `SYNC_PARTIAL_FAILURE`; the historical walk completes. Only when a whole 30-day chunk of at least 7 days fails is the cause assumed to be general: the run fails at the previous checkpoint and the worker retries.
 
 **Never-backfilled canonical TRIMP (HIGH-2).** `modelTrimp` is backfilled lazily by the walk-forward, so a
 retained workout that no walk-forward has touched (restore from a pre-SCORE-001 backup, or a day whose
@@ -1995,7 +2002,9 @@ rather than *unknown*. Two things address that. First, `WorkoutDao.countUnbackfi
 `loadUnbackfilledCountThrough`, let the fatigue paths detect a dropped row (one `COUNT(*)` per walk-forward,
 not per day). Both gate queries are **bounded below by `RetentionBounds.resolveHistoricalWindow(prefs).startTimeMs`**,
 the same instant `countUnbackfilledSince` uses, and both filter that lower bound on `startTime` so a
-boundary-straddling workout is classified identically by all three. That bound is what makes the gate
+boundary-straddling workout is classified identically by all three. All three also count only
+never-evaluated rows (`modelTrimpQuality IS NULL`): a workout evaluated without HR stays `NULL` for good, and waiting
+for it would blank residual fatigue for the whole retention period. The bound is what makes the gate
 terminate: an unbounded gate counts rows the recompute-only resync can never reach (history beyond
 `ABSOLUTE_MAX_DAYS` with retention disabled, or backup-restored rows awaiting the next `DataCleanupWorker`
 pass), so `seedIncomplete` would stay true on every sync and `daily_summaries.residualFatigue` would stay
@@ -2271,10 +2280,9 @@ returns a failure, `MorningRecoveryLoader` logs it at WARN and returns `null`; `
 previous run computed), leaving `workoutRecommendation` `null` for a day that never had one. The
 day's own scores are unaffected and still persist. This must not throw: the recommendation is
 assembled *after* the readiness pipeline has produced a complete summary, and throwing would abort
-`computeAndPersistDailySummary` — which during the version 4→5 backfill means one
-deterministically-failing historical day fails the whole retained-history recompute
-(`Result.retry()`, no version bump), and `DatabaseReadyStartupInitializer` re-enqueues the same
-doomed pass on every launch indefinitely. `null` is the existing "no snapshot for this day" value; a
+`computeAndPersistDailySummary` — which would leave the day without any scores, and its `FAILED_DAY`
+ticket would make `DatabaseReadyStartupInitializer` re-enqueue the same doomed pass on every
+launch. `null` is the existing "no snapshot for this day" value; a
 computation failure is deliberately *not* dressed up as one of the unavailable
 `WorkoutRecommendationState` values, which are user-facing explanations of missing *data*.
 `ComputeSleepMetricsUseCase` rethrows `CancellationException` before it can become a failure result,

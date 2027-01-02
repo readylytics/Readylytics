@@ -46,7 +46,16 @@ interface DirtyRangeStore {
         reason: String,
         snapshotId: String,
     ): Long = -1
+
+    /** Moves the end of unfinished tickets journaled for [reason] to [endInclusive]; never shortens one. */
+    suspend fun extendTickets(
+        reason: String,
+        endInclusive: LocalDate,
+    ) = Unit
 }
+
+/** `dirty_ranges.reason` of a day that could not be scored, and of the days scored without it. */
+const val FAILED_DAY_DIRTY_REASON = "FAILED_DAY"
 
 /** `dirty_ranges.reason` values written only by builds that still journaled data aging. */
 val RETIRED_AGING_DIRTY_REASONS: List<String> = listOf("HOT_TIER_ROLLUP", "RETENTION_CLEANUP")

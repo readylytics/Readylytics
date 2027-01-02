@@ -1,43 +1,27 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
-import app.readylytics.health.core.healthconnect.testutil.FIXED_TEST_CLOCK
-import app.readylytics.health.core.model.domain.repository.ReadRetryScope
 import app.readylytics.health.core.model.domain.sync.*
-import app.readylytics.health.core.scoring.domain.recompute.DailyRecomputeSupport
+import app.readylytics.health.core.model.domain.repository.ReadRetryScope
 import app.readylytics.health.core.model.domain.model.HealthDataType
-import app.readylytics.health.core.scoring.domain.util.HeartRateFormulas
-import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.preferences.scoringZone
 import app.readylytics.health.core.model.domain.repository.HealthConnectPermissionRevokedException
-import app.readylytics.health.core.model.domain.repository.HealthConnectRepository
 import app.readylytics.health.core.model.domain.repository.ReadOutcome
-import app.readylytics.health.core.model.domain.repository.ScoringRepository
-import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
-import app.readylytics.health.core.model.domain.repository.WalkForwardFatigueContext
-import app.readylytics.health.core.model.domain.repository.WalkForwardTrimpContext
-import app.readylytics.health.core.model.domain.sync.link.SessionLinkReconciler
 import io.mockk.coEvery
-import io.mockk.coJustRun
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.every
-import io.mockk.mockk
 import io.mockk.slot
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import java.io.File
-import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.TreeMap
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 
@@ -46,89 +30,7 @@ import kotlin.test.assertSame
  * data-touching collaborators are real over low-level mocks, preserving the chunk-boundary reach-
  * back, prune→reconcile→walk-forward ordering, step-device, and progress assertions post-extraction.
  */
-class ResyncRangeUseCaseTest {
-    private val hcRepo = mockk<HealthConnectRepository>(relaxed = true)
-    private val healthIngestionStore = mockk<HealthIngestionStore>(relaxed = true)
-    private val settingsRepo = mockk<SettingsRepository>(relaxed = true)
-    private val scoringRepository = mockk<ScoringRepository>(relaxed = true)
-    private val sessionLinkReconciler = mockk<SessionLinkReconciler>(relaxed = true)
-    private val changeSynchronizer = mockk<HealthChangeSynchronizer>(relaxed = true)
-    private val selectedSourcePruner = mockk<SelectedSourcePruner>(relaxed = true)
-    private val checkpointStore = InMemoryResyncCheckpointStore()
-    private val transactionRunner = RecordingTransactionRunner()
-
-    // Required (no default) since the final-review fix: production binds RoomScanStagingStore via
-    // Hilt, so tests must name their store explicitly rather than inherit a heap-backed default.
-    private val staging = FakeScanStagingStore()
-
-    private lateinit var useCase: ResyncRangeUseCase
-
-    @Before
-    fun setup() {
-        coEvery { changeSynchronizer.applyPendingChanges() } returns HealthChangeSyncOutcome(emptySet(), false)
-        every { settingsRepo.userPreferences } returns flowOf(UserPreferences())
-        // PERF-002/WP-20/WP-22: every non-empty RECOMPUTE range now fetches batched TRIMP-series and
-        // baseline contexts once up front via these methods before calling the 6-arg
-        // computeAndPersistDailySummary overload.
-        coEvery { scoringRepository.fetchWalkForwardTrimpContext(any(), any(), any()) } returns
-            WalkForwardTrimpContext(TreeMap(), TreeMap())
-        coEvery { scoringRepository.fetchWalkForwardBaselineContext(any(), any(), any()) } returns
-            WalkForwardBaselineContext(emptyList())
-        // WP-27: the walk-forward also prefetches one mutable residual-fatigue accumulator per run.
-        // A relaxed mock would return null here, and the recompute loop's non-null-context guard
-        // would then silently fall back to the 3-arg recomputeDay (no fatigue computed) -- stub it
-        // so the walk-forward actually exercises the 6-arg path.
-        coEvery { scoringRepository.fetchWalkForwardFatigueContext(any(), any(), any(), any()) } returns
-            WalkForwardFatigueContext(emptyList())
-        coEvery { hcRepo.readSleepSessions(any(), any(), any()) } returns ReadOutcome.Available(emptyList())
-        coEvery { hcRepo.readExerciseSessionsWithCompletion(any(), any(), any()) } coAnswers {
-            app.readylytics.health.core.model.domain.repository.ExerciseSessionRead(
-                hcRepo.readExerciseSessions(firstArg(), secondArg(), true, thirdArg()),
-            )
-        }
-
-        coEvery { hcRepo.readExerciseSessions(any(), any(), any(), any()) } returns ReadOutcome.Available(emptyList())
-        coEvery { hcRepo.readHeartRateSamplesPaged(any(), any(), any(), any(), any()) } returns
-            ReadOutcome.Available(Unit)
-        coEvery { hcRepo.readHrvSamplesPaged(any(), any(), any(), any(), any()) } returns ReadOutcome.Available(Unit)
-        coEvery { hcRepo.readStepsRecords(any(), any(), any()) } returns ReadOutcome.Available(emptyList())
-        coEvery { hcRepo.readStepsRecordsPaged(any(), any(), any(), any()) } returns ReadOutcome.Available(Unit)
-        coEvery { hcRepo.readSteps(any(), any(), any()) } returns ReadOutcome.Available(0L)
-        coEvery { hcRepo.readDailyStepTotals(any(), any(), any(), any()) } returns ReadOutcome.Available(emptyMap())
-        coEvery { hcRepo.readWeightRecords(any(), any(), any()) } returns ReadOutcome.Available(emptyList())
-        coEvery { hcRepo.readBodyFatRecords(any(), any(), any()) } returns ReadOutcome.Available(emptyList())
-        coEvery { hcRepo.readBloodPressureRecords(any(), any(), any()) } returns ReadOutcome.Available(emptyList())
-        coEvery { hcRepo.readOxygenSaturationRecords(any(), any(), any()) } returns ReadOutcome.Available(emptyList())
-        coEvery { hcRepo.readBodyTemperatureRecords(any(), any(), any()) } returns ReadOutcome.Available(emptyList())
-        coEvery { hcRepo.readVo2MaxRecords(any(), any(), any()) } returns ReadOutcome.Available(emptyList())
-
-        useCase =
-            ResyncRangeUseCase(
-                settingsRepo = settingsRepo,
-                sessionLinkReconciler = sessionLinkReconciler,
-                changeSynchronizer = changeSynchronizer,
-                selectedSourcePruner = selectedSourcePruner,
-                checkpointStore = checkpointStore,
-                healthIngestionStore = healthIngestionStore,
-                ingestion =
-                    ResyncIngestionDependencies(
-                        ingestionCoordinator = HealthIngestionCoordinator(hcRepo, healthIngestionStore, staging),
-                        stepCountFetcher = StepCountFetcher(hcRepo),
-                        staging = staging,
-                    ),
-                recomputeSupport = DailyRecomputeSupport(
-                    scoringRepository,
-                    settingsRepo,
-                    transactionRunner,
-                    clock = FIXED_TEST_CLOCK,
-                ),
-                runtime = ResyncRuntime(
-                    Dispatchers.Unconfined,
-                    Clock.fixed(Instant.parse("2026-08-31T12:00:00Z"), ZoneId.of("UTC")),
-                ),
-            )
-    }
-
+class ResyncRangeUseCaseTest : ResyncRangeUseCaseTestBase() {
     @Test
     fun `resyncRange first chunk fetches samples from startDate minus 1 to cover cross-midnight sleep`() =
         runTest {
@@ -594,78 +496,6 @@ class ResyncRangeUseCaseTest {
             assertTrue(actual.message.orEmpty().contains("operation=read"))
             assertTrue(actual.message.orEmpty().contains("recordType=HeartRateRecord"))
             assertTrue(actual.message.orEmpty().contains("READ_HEART_RATE denied"))
-        }
-
-    @Test
-    fun `recompute opens one transaction per day`() =
-        runTest {
-            // 65 days => 65 per-day transactions: bounded so a kill or failure leaves previously
-            // calculated days committed and avoids holding the database writer lock for 30 days.
-            val startDate = LocalDate.of(2024, 6, 1)
-            val endDate = startDate.plusDays(64)
-
-            useCase.run(startDate = startDate, endDate = endDate, chunkDays = 30, onProgress = null)
-
-            assertEquals(65, transactionRunner.transactionCount)
-            assertEquals(1, transactionRunner.maxDepth)
-        }
-
-    @Test
-    fun `recompute checkpoints only after a chunk transaction commits`() =
-        runTest {
-            // A checkpoint saved inside the transaction would record days as done that a rollback
-            // then discarded, so a resumed run would skip them.
-            val startDate = LocalDate.of(2024, 6, 1)
-            val endDate = startDate.plusDays(64)
-            val depthAtCheckpoint = mutableListOf<Int>()
-            checkpointStore.onSave = { depthAtCheckpoint += transactionRunner.openDepth }
-
-            useCase.run(startDate = startDate, endDate = endDate, chunkDays = 30, onProgress = null)
-
-            assertTrue(depthAtCheckpoint.all { it == 0 })
-        }
-
-    @Test
-    fun `a failing day rolls back only its own chunk and leaves the prior checkpoint`() =
-        runTest {
-            val startDate = LocalDate.of(2024, 6, 1)
-            val endDate = startDate.plusDays(64)
-            // Day 35 is in chunk 2 (days 31..60); chunk 1 (days 1..30) must already be committed
-            // and checkpointed at nextDate = startDate + 30.
-            coEvery {
-                scoringRepository.computeAndPersistDailySummary(
-                    startDate.plusDays(34),
-                    any(),
-                    any(),
-                    any(),
-                    any(),
-                )
-            } throws IllegalStateException("scoring failed")
-
-            val result =
-                useCase.run(startDate = startDate, endDate = endDate, chunkDays = 30, onProgress = null)
-
-            assertEquals(false, result.isSuccess)
-            assertEquals(35, transactionRunner.transactionCount)
-            assertEquals(ResyncPhase.RECOMPUTE, checkpointStore.value?.phase)
-            assertEquals(startDate.plusDays(30), checkpointStore.value?.nextDate)
-            coVerify(exactly = 0) { changeSynchronizer.commitTokens(any(), any()) }
-        }
-
-    @Test
-    fun `resyncRange fetches and supplies WalkForwardFatigueContext for each recompute chunk`() =
-        runTest {
-            val startDate = LocalDate.of(2024, 6, 1)
-            val endDate = startDate.plusDays(64) // 3 chunks: 30, 30, 5
-
-            useCase.run(startDate = startDate, endDate = endDate, chunkDays = 30, onProgress = null)
-
-            coVerify(exactly = 1) {
-                scoringRepository.fetchWalkForwardFatigueContext(any(), any(), any(), any())
-            }
-            coVerify(exactly = 65) {
-                scoringRepository.computeAndPersistDailySummary(any(), any(), any(), any(), any())
-            }
         }
 
     @Test

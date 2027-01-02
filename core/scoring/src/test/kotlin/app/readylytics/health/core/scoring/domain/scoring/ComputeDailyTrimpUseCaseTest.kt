@@ -32,7 +32,7 @@ class ComputeDailyTrimpUseCaseTest {
                 rhrBaselineValue = 60f,
                 frozenHrMax = null,
             )
-        assertEquals(0f, result.totalDailyTrimpRaw!!, 0.0f)
+        assertEquals(0f, result.totalDailyTrimpRaw, 0.0f)
         assertEquals(0, result.workoutModelTrimpUpdates.size)
         assertEquals(0, result.canonicalWorkoutTrimps.size)
     }
@@ -83,7 +83,7 @@ class ComputeDailyTrimpUseCaseTest {
                 frozenHrMax = null,
             )
 
-        assertEquals(60f, result.totalDailyTrimpRaw!!, 0.001f)
+        assertEquals(60f, result.totalDailyTrimpRaw, 0.001f)
         assertEquals(1, result.workoutModelTrimpUpdates.size)
         assertEquals("w1", result.workoutModelTrimpUpdates[0].workoutId)
         assertEquals(25f, result.workoutModelTrimpUpdates[0].modelTrimp!!, 0.001f)
@@ -91,7 +91,7 @@ class ComputeDailyTrimpUseCaseTest {
     }
 
     @Test
-    fun `workout with missing hr and no prior causes totalDailyTrimpRaw to be null`() {
+    fun `a workout without hr adds no load and is marked unavailable`() {
         val workout =
             ComputeDailyTrimpUseCase.WorkoutInput(
                 id = "w1",
@@ -107,12 +107,42 @@ class ComputeDailyTrimpUseCaseTest {
                 rhrBaselineValue = 60f,
                 frozenHrMax = null,
             )
-        assertNull(result.totalDailyTrimpRaw)
+        assertEquals(0f, result.totalDailyTrimpRaw, 0f)
         assertEquals(1, result.canonicalWorkoutTrimps.size)
         assertNull(result.canonicalWorkoutTrimps[0].trimp)
         assertEquals(1, result.workoutModelTrimpUpdates.size)
         assertNull(result.workoutModelTrimpUpdates[0].modelTrimp)
         assertEquals(WorkoutHrQuality.UNAVAILABLE, result.workoutModelTrimpUpdates[0].quality)
+    }
+
+    @Test
+    fun `a workout without hr does not discard the load of the others`() {
+        every {
+            computeWorkoutTrimpUseCase.execute(any(), any(), any(), any(), any(), any(), any())
+        } returns Result.success(25f)
+        val measured =
+            ComputeDailyTrimpUseCase.WorkoutInput(
+                id = "measured",
+                startTime = 1000L,
+                endTime = 2000L,
+                currentModelTrimp = null,
+                samples = listOf(ComputeWorkoutTrimpUseCase.HeartRateSample(Instant.ofEpochMilli(1200L), 140)),
+            )
+        val withoutHr = measured.copy(id = "without-hr", startTime = 3000L, endTime = 4000L, samples = emptyList())
+
+        val result =
+            useCase.execute(
+                workouts = listOf(measured, withoutHr),
+                prefs = UserPreferences(),
+                rhrBaselineValue = 60f,
+                frozenHrMax = null,
+            )
+
+        assertEquals(25f, result.totalDailyTrimpRaw, 0.001f)
+        assertEquals(
+            mapOf("measured" to WorkoutHrQuality.RAW, "without-hr" to WorkoutHrQuality.UNAVAILABLE),
+            result.workoutModelTrimpUpdates.associate { it.workoutId to it.quality },
+        )
     }
 
     private fun assertCanonicalWorkoutTrimps(result: ComputeDailyTrimpUseCase.DailyTrimpResult) {

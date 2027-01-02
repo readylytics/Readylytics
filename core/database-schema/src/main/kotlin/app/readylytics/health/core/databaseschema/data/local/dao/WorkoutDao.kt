@@ -130,9 +130,11 @@ interface WorkoutDao {
         // Retention-bounded, exactly like countUnbackfilledSince. This gate must never reach further
         // back than the rows the startup self-heal can repair: a single null-modelTrimp row older
         // than the retention start would otherwise pin residual fatigue to null forever, because no
-        // recompute will ever visit it to clear the count.
+        // recompute will ever visit it to clear the count. Evaluated rows without HR (quality
+        // UNAVAILABLE) do not count for the same reason.
         "SELECT COUNT(*) FROM workout_records " +
-            "WHERE startTime >= :retentionStartMs AND startTime < :startBeforeMs AND modelTrimp IS NULL",
+            "WHERE startTime >= :retentionStartMs AND startTime < :startBeforeMs " +
+            "AND modelTrimp IS NULL AND modelTrimpQuality IS NULL",
     )
     suspend fun countUnbackfilledBefore(
         retentionStartMs: Long,
@@ -146,7 +148,8 @@ interface WorkoutDao {
             // The lower bound filters startTime, matching countUnbackfilledSince exactly, so a
             // workout straddling the retention boundary cannot be counted here while being
             // invisible to the self-heal that would repair it.
-            "WHERE startTime >= :retentionStartMs AND endTime <= :evaluationTimeMs AND modelTrimp IS NULL",
+            "WHERE startTime >= :retentionStartMs AND endTime <= :evaluationTimeMs " +
+            "AND modelTrimp IS NULL AND modelTrimpQuality IS NULL",
     )
     suspend fun countUnbackfilledThrough(
         retentionStartMs: Long,

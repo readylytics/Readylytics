@@ -156,7 +156,7 @@ class ResidualFatigueComputer @Inject constructor(
             )
         val stagedUnbackfilledInDb =
             stagedWorkouts.count {
-                it.modelTrimp == null && it.startTime >= retentionStartMs && it.endTime <= evalMs
+                it.isNeverEvaluated() && it.startTime >= retentionStartMs && it.endTime <= evalMs
             }
         val unbackfilled = (unbackfilledInDb - stagedUnbackfilledInDb).coerceAtLeast(0)
         if (unbackfilled > 0) return null
@@ -176,3 +176,5 @@ class ResidualFatigueComputer @Inject constructor(
     }
 }
 
+/** Matches the `WorkoutDao.countUnbackfilled*` gates; a workout evaluated without HR stays unfilled for good. */
+private fun ScoringWorkout.isNeverEvaluated() = modelTrimp == null && modelTrimpQuality == null

@@ -460,15 +460,10 @@ object ScoringBenchmarkHelper {
                         avgHr = 150f,
                     )
 
-                // EXERCISE-tagged samples across the workout window. Without them
-                // DailyTrimpComputer -> CanonicalWorkoutResolver has no samples to integrate and no
-                // prior canonical metadata to reuse, so every workout resolves to
-                // WorkoutHrQuality.UNAVAILABLE, the day's raw TRIMP comes back null, and
-                // ScoringRepositoryImpl correctly returns DayAssembly.Unavailable with
-                // WORKOUT_LOAD_UNAVAILABLE -- which is a deliberate, unit-tested contract
-                // (ScoringRepositoryImplAssemblyStatusTest), not a bug. The stored `trimp`/`avgHr`
-                // columns above are Edwards-style values and are NOT inputs to canonical TRIMP, so
-                // seeding them is not enough on its own.
+                // EXERCISE-tagged samples across the workout window. Without them every workout resolves
+                // to WorkoutHrQuality.UNAVAILABLE and adds no load, so the benchmark would skip the
+                // TRIMP path. The stored `trimp`/`avgHr` columns above are Edwards-style values and
+                // are NOT inputs to canonical TRIMP, so seeding them is not enough on its own.
                 var workoutSampleTime = workoutStart
                 var workoutSampleIdx = 0
                 while (workoutSampleTime < workoutEnd) {

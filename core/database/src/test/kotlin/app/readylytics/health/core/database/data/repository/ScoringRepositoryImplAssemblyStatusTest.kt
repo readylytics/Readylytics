@@ -35,7 +35,6 @@ import app.readylytics.health.core.model.domain.repository.ScoringHistoryReposit
 import app.readylytics.health.core.model.domain.repository.SleepSessionRepository
 import app.readylytics.health.core.model.domain.repository.WalkForwardContexts
 import app.readylytics.health.core.model.domain.repository.WalkForwardFatigueContext
-import app.readylytics.health.core.model.domain.scoring.DayAssemblyUnavailableReason
 import app.readylytics.health.core.scoring.domain.dailysummary.DayAssemblyUnavailableException
 import app.readylytics.health.core.scoring.domain.dailysummary.ReadinessSummaryCoordinator
 import app.readylytics.health.core.scoring.domain.dailysummary.ScoringRepositoryImpl
@@ -404,7 +403,7 @@ class ScoringRepositoryImplAssemblyStatusTest {
         )
 
     @Test
-    fun `workout load unavailable registers valid canonical impulses into walk forward fatigue context`() =
+    fun `a workout without hr leaves the day scored from the other workouts`() =
         runTest {
             val today = LocalDate.of(2026, 4, 15)
             val zoneId = ZoneId.of("UTC")
@@ -430,26 +429,25 @@ class ScoringRepositoryImplAssemblyStatusTest {
             val fatigueContext = WalkForwardFatigueContext(seedInputs = emptyList())
             val contexts = WalkForwardContexts(fatigue = fatigueContext)
 
-            val exception =
-                assertFailsWith<DayAssemblyUnavailableException> {
-                    repo.computeAndPersistDailySummary(
-                        today,
-                        steps = null,
-                        prefs = UserPreferences(scoringZoneId = zoneId.id),
-                        contexts = contexts,
-                    )
-                }
-            assertEquals(
-                "Day assembly unavailable: ${DayAssemblyUnavailableReason.WORKOUT_LOAD_UNAVAILABLE}",
-                exception.message,
+            coEvery { workoutDao.getByIds(any()) } returns listOf(w1, w2)
+            val summary = slot<DailySummaryEntity>()
+            val stored = slot<List<WorkoutRecordEntity>>()
+            coEvery { dailySummaryDao.upsert(capture(summary)) } returns Unit
+            coEvery { workoutDao.upsertAll(capture(stored)) } returns Unit
+
+            repo.computeAndPersistDailySummary(
+                today,
+                steps = null,
+                prefs = UserPreferences(scoringZoneId = zoneId.id),
+                contexts = contexts,
             )
 
-            coVerify(exactly = 0) { dailySummaryDao.upsert(any()) }
-            coVerify(exactly = 0) { workoutDao.upsertAll(any()) }
+            assertEquals(55f, summary.captured.trimpWorkoutOnly)
+            assertEquals(
+                mapOf("valid-w1" to "RAW", "missing-hr-w2" to "UNAVAILABLE"),
+                stored.captured.associate { it.id to it.modelTrimpQuality },
+            )
 
-            val registeredImpulses = fatigueContext.takeImpulsesThrough(Long.MAX_VALUE)
-            assertEquals(1, registeredImpulses.size)
-            assertEquals("valid-w1", registeredImpulses.first().workoutId)
-            assertEquals(55f, registeredImpulses.first().trimp)
+            assertTrue(requireNotNull(summary.captured.residualFatigue) > 0f)
         }
 }

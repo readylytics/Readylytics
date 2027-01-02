@@ -46,7 +46,7 @@ object SettingsDefaults {
     // stricter HARDER) invalidates every stored snapshot, so retained history is reassembled.
     // v11: Readiness reads the training load as it stood on waking, so a day's own workouts no longer
     // move it. Training Readiness keeps reading the live load.
-    const val CURRENT_SCORING_VERSION = 11
+    const val CURRENT_SCORING_VERSION = 12
     const val CORE_MERGE_GAP_MINUTES = 180
     const val MIN_CORE_MERGE_GAP_MINUTES = 30
     const val MAX_CORE_MERGE_GAP_MINUTES = 240

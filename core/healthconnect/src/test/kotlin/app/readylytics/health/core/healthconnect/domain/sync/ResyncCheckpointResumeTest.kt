@@ -1,5 +1,7 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
+import kotlin.test.assertFailsWith
+import kotlinx.coroutines.CancellationException
 import app.readylytics.health.core.healthconnect.testutil.FIXED_TEST_CLOCK
 import app.readylytics.health.core.model.domain.sync.*
 import app.readylytics.health.core.model.domain.util.RetentionBounds
@@ -478,15 +480,21 @@ class ResyncCheckpointResumeTest {
         }
 
     @Test
-    fun `resyncRange keeps checkpoint and tokens when recompute fails`() =
+    fun `resyncRange keeps checkpoint and tokens when every day fails to recompute`() =
         runTest {
             val startDate = LocalDate.of(2024, 6, 1)
             coEvery {
-                scoringRepository.computeAndPersistDailySummary(startDate, any(), any(), any(), any())
+                scoringRepository.computeAndPersistDailySummary(any(), any(), any(), any(), any())
             } throws
                 IllegalStateException("scoring failed")
 
-            val result = useCase.run(startDate = startDate, endDate = startDate, chunkDays = 30, onProgress = null)
+            val result =
+                useCase.run(
+                    startDate = startDate,
+                    endDate = startDate.plusDays(6),
+                    chunkDays = 30,
+                    onProgress = null,
+                )
 
             assertEquals(false, result.isSuccess)
             coVerify(exactly = 0) { changeSynchronizer.commitTokens(any(), any()) }
@@ -508,15 +516,17 @@ class ResyncCheckpointResumeTest {
                     any(),
                     any(),
                     any())
-            } throws IllegalStateException("scoring failed")
+            } throws CancellationException("worker stopped")
 
-            useCase.run(
-                startDate = startDate,
-                endDate = endDate,
-                chunkDays = 30,
-                onProgress = null,
-                skipIngestAndPrune = true,
-            )
+            assertFailsWith<CancellationException> {
+                useCase.run(
+                    startDate = startDate,
+                    endDate = endDate,
+                    chunkDays = 30,
+                    onProgress = null,
+                    skipIngestAndPrune = true,
+                )
+            }
 
             // PERF-002/WP-20: checkpoints during RECOMPUTE now save every
             // RECOMPUTE_CHECKPOINT_INTERVAL_DAYS days (or on the final day) instead of every day, so
@@ -571,15 +581,17 @@ class ResyncCheckpointResumeTest {
                     any(),
                     any(),
                     any())
-            } throws IllegalStateException("scoring failed")
+            } throws CancellationException("worker stopped")
 
-            useCase.run(
-                startDate = startDate,
-                endDate = endDate,
-                chunkDays = 30,
-                onProgress = null,
-                skipIngestAndPrune = true,
-            )
+            assertFailsWith<CancellationException> {
+                useCase.run(
+                    startDate = startDate,
+                    endDate = endDate,
+                    chunkDays = 30,
+                    onProgress = null,
+                    skipIngestAndPrune = true,
+                )
+            }
 
             // PERF-002/WP-20: see the equivalent comment in the "same scoring preferences" test above
             // -- day 1 succeeding doesn't move the checkpoint past the pre-loop

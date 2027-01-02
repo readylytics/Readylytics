@@ -14,7 +14,8 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.Instant
@@ -37,12 +38,13 @@ class DailyTrimpInputRevisionTest {
         runTest {
             val workout = workout()
             val original = score(workout, samples())
-            assertNotNull(original.dailyTrimpRaw)
+            assertTrue(original.dailyTrimpRaw > 0f)
             val cached = cached(workout, original)
 
             val afterDeletion = score(cached, emptyList())
 
-            assertNull(afterDeletion.dailyTrimpRaw)
+            assertEquals(0f, afterDeletion.dailyTrimpRaw)
+            assertEquals(WorkoutHrQuality.UNAVAILABLE, afterDeletion.workoutModelTrimpUpdates.single().quality)
             assertNull(afterDeletion.workoutModelTrimpUpdates.single().modelTrimp)
             assertNotEquals(
                 cached.modelTrimpSourceRevision,
@@ -58,7 +60,7 @@ class DailyTrimpInputRevisionTest {
 
             val afterEdit = score(cached.copy(endTime = 60_000L), emptyList())
 
-            assertNull(afterEdit.dailyTrimpRaw)
+            assertEquals(WorkoutHrQuality.UNAVAILABLE, afterEdit.workoutModelTrimpUpdates.single().quality)
             assertNotEquals(cached.modelTrimpSourceRevision, afterEdit.workoutModelTrimpUpdates.single().sourceRevision)
         }
 
