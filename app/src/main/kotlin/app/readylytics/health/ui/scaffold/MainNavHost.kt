@@ -9,15 +9,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import app.readylytics.health.core.model.domain.sync.RecalcProgress
 import app.readylytics.health.core.ui.navigation.rememberScreenTransitions
-import app.readylytics.health.crashreport.GithubIssueIntentResult
 import app.readylytics.health.ui.navigation.TabDestination
-
-// Holds an oversized GitHub-issue report awaiting a SAF save-file result, plus whether the
-// crash-report store should be cleared once the fallback issue is opened.
-internal data class PendingGithubSave(
-    val oversized: GithubIssueIntentResult.Oversized,
-    val consumeCrashReport: Boolean,
-)
 
 internal enum class SyncProgressDismissalState {
     StayOpen,

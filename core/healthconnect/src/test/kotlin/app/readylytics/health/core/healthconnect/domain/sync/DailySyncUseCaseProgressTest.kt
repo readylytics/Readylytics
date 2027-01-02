@@ -2,42 +2,27 @@ package app.readylytics.health.core.healthconnect.domain.sync
 import app.readylytics.health.core.model.domain.sync.*
 import app.readylytics.health.core.scoring.domain.recompute.DailyRecomputeSupport
 import app.readylytics.health.core.model.domain.model.DomainHeartRateRecord
-import app.readylytics.health.core.model.domain.model.DomainHrvRecord
 import app.readylytics.health.core.model.domain.model.HealthDataType
-import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
-import app.readylytics.health.core.model.domain.repository.HealthConnectRepository
-import app.readylytics.health.core.model.domain.repository.HealthConnectWindowTimeoutException
 import app.readylytics.health.core.model.domain.repository.HealthConnectPermissionRevokedException
 import app.readylytics.health.core.model.domain.repository.ReadOutcome
-import app.readylytics.health.core.model.domain.repository.ScoringRepository
-import app.readylytics.health.core.model.domain.repository.WalDiagnostics
-import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
-import app.readylytics.health.core.model.domain.repository.WalkForwardFatigueContext
-import app.readylytics.health.core.model.domain.repository.WalkForwardTrimpContext
-import app.readylytics.health.core.scoring.domain.scoring.RasSourceModeBootstrapUseCase
-import app.readylytics.health.core.model.domain.sync.link.SessionLinkReconciler
 import io.mockk.coEvery
 import io.mockk.coJustRun
 import io.mockk.coVerify
-import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.slot
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.test.assertFailsWith
-import app.readylytics.health.core.model.domain.repository.WalkForwardContexts
 
 class DailySyncUseCaseProgressTest : DailySyncUseCaseTestFixture() {
     @Test
@@ -116,6 +101,7 @@ class DailySyncUseCaseProgressTest : DailySyncUseCaseTestFixture() {
                         settingsRepo,
                         transactionRunner,
                         clock = historicalClock,
+                        dirtyRangeStore = FakeDirtyRangeStore(),
                     ),
                     walDiagnostics = walDiagnostics,
                     ingestion =

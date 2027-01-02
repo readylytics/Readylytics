@@ -4,7 +4,6 @@ import app.readylytics.health.core.healthconnect.testutil.FIXED_TEST_CLOCK
 import app.readylytics.health.core.model.domain.model.Result
 import app.readylytics.health.core.model.domain.repository.HealthConnectReadBlockedException
 import app.readylytics.health.core.model.domain.sync.*
-import app.readylytics.health.core.model.domain.util.RetentionBounds
 import app.readylytics.health.core.scoring.domain.recompute.DailyRecomputeSupport
 import app.readylytics.health.core.model.domain.model.HealthDataType
 import app.readylytics.health.core.model.domain.preferences.SettingsRepository
@@ -15,19 +14,13 @@ import app.readylytics.health.core.model.domain.repository.ScoringRepository
 import app.readylytics.health.core.model.domain.repository.WalkForwardBaselineContext
 import app.readylytics.health.core.model.domain.repository.WalkForwardFatigueContext
 import app.readylytics.health.core.model.domain.repository.WalkForwardTrimpContext
-import app.readylytics.health.core.model.domain.scoring.TrimpModel
 import app.readylytics.health.core.model.domain.sync.link.SessionLinkReconciler
-import io.mockk.clearMocks
 import io.mockk.*
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.slot
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -122,6 +115,7 @@ class ResyncIntervalCheckpointTest {
                     settingsRepo,
                     transactionRunner,
                     clock = FIXED_TEST_CLOCK,
+                    dirtyRangeStore = FakeDirtyRangeStore(),
                 ),
                 runtime = ResyncRuntime(
                     Dispatchers.Unconfined,

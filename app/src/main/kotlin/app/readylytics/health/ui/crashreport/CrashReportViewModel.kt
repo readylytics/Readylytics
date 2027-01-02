@@ -28,7 +28,7 @@ class CrashReportViewModel
     @Inject
     constructor(
         private val crashReportStore: CrashReportStore,
-        private val recalcDiagnosticStore: RecalcDiagnosticStore? = null,
+        private val recalcDiagnosticStore: RecalcDiagnosticStore,
         val clock: Clock,
     ) : ViewModel() {
         private val _promptKind = MutableStateFlow(resolvePromptKind())
@@ -46,13 +46,13 @@ class CrashReportViewModel
 
         fun promptReportFile(): File =
             when (_promptKind.value) {
-                StartupReportKind.RECALC_DIAGNOSTIC -> recalcDiagnosticStore?.reportFile() ?: reportFile()
+                StartupReportKind.RECALC_DIAGNOSTIC -> recalcDiagnosticStore.reportFile()
                 else -> reportFile()
             }
 
         fun promptReportText(): String =
             when (_promptKind.value) {
-                StartupReportKind.RECALC_DIAGNOSTIC -> recalcDiagnosticStore?.read().orEmpty()
+                StartupReportKind.RECALC_DIAGNOSTIC -> recalcDiagnosticStore.read().orEmpty()
                 else -> reportText()
             }
 
@@ -67,7 +67,7 @@ class CrashReportViewModel
         /** Deletes whichever report the prompt is showing and hides the prompt. */
         fun consumePromptReport() {
             when (_promptKind.value) {
-                StartupReportKind.RECALC_DIAGNOSTIC -> recalcDiagnosticStore?.delete()
+                StartupReportKind.RECALC_DIAGNOSTIC -> recalcDiagnosticStore.delete()
                 StartupReportKind.CRASH -> {
                     crashReportStore.delete()
                     _hasReport.value = false
@@ -86,7 +86,7 @@ class CrashReportViewModel
         private fun resolvePromptKind(): StartupReportKind? =
             when {
                 crashReportStore.hasReport() -> StartupReportKind.CRASH
-                recalcDiagnosticStore?.hasReport() == true -> StartupReportKind.RECALC_DIAGNOSTIC
+                recalcDiagnosticStore.hasReport() -> StartupReportKind.RECALC_DIAGNOSTIC
                 else -> null
             }
     }

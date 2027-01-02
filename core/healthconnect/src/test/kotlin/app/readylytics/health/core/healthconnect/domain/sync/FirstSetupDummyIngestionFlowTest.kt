@@ -225,6 +225,7 @@ class FirstSetupDummyIngestionFlowTest {
                 settingsRepo,
                 RecordingTransactionRunner(),
                 clock = FIXED_TEST_CLOCK,
+                dirtyRangeStore = FakeDirtyRangeStore(),
             ),
             walDiagnostics = mockk<WalDiagnostics>(relaxed = true),
             ingestion =

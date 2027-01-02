@@ -3,7 +3,6 @@ package app.readylytics.health.core.database.data.security
 import android.content.Context
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import app.readylytics.health.core.model.domain.util.logE
-import app.readylytics.health.core.model.domain.util.logW
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,38 +16,6 @@ import java.security.ProviderException
 import java.util.concurrent.locks.ReentrantLock
 import javax.inject.Inject
 import javax.inject.Singleton
-
-// SQLCipher 4 default; pinned explicitly so a freshly-ATTACHed database (which uses
-// the library's current default) and a reopened one (via the legacy
-// openOrCreateDatabase overloads, which can default to an older compatibility level)
-// always agree on page size / KDF / HMAC settings.
-private const val CIPHER_COMPATIBILITY = 4
-
-internal val CIPHER_COMPATIBILITY_HOOK =
-    object : net.zetetic.database.sqlcipher.SQLiteDatabaseHook {
-        override fun preKey(connection: net.zetetic.database.sqlcipher.SQLiteConnection) {
-            connection.execute("PRAGMA cipher_compatibility = $CIPHER_COMPATIBILITY", null, null)
-        }
-
-        override fun postKey(connection: net.zetetic.database.sqlcipher.SQLiteConnection) = Unit
-    }
-
-private val libraryLock = Any()
-private var libraryLoaded = false
-
-private fun ensureNativeLibraryLoaded() {
-    synchronized(libraryLock) {
-        if (libraryLoaded) return
-        try {
-            System.loadLibrary("sqlcipher")
-        } catch (e: UnsatisfiedLinkError) {
-            logW("SqlCipherKeyManager", e) {
-                "Could not load sqlcipher library via System.loadLibrary"
-            }
-        }
-        libraryLoaded = true
-    }
-}
 
 /**
  * Manages SQLCipher database encryption key generation, storage, and decryption.
@@ -126,11 +93,9 @@ class SqlCipherKeyManager
                             }
 
                         try {
-                            val keyHex = decryptedKey.toHex()
-                            val rawKeyBytes = "x'$keyHex'".toByteArray(Charsets.UTF_8)
                             val factory =
                                 net.zetetic.database.sqlcipher
-                                    .SupportOpenHelperFactory(rawKeyBytes)
+                                    .SupportOpenHelperFactory(decryptedKey.toSqlCipherPassword())
                             factory.create(configuration)
                         } finally {
                             decryptedKey.fill(0)
@@ -265,21 +230,8 @@ class SqlCipherKeyManager
             ensureNativeLibraryLoaded()
             val rawKey = withCrossProcessKeyLock { getOrCreateDbKeyLocked() }
             try {
-                // Raw key must be passed as bytes, not a String: see withWritableDatabase.
-                val rawKeyBytes = "x'${rawKey.toHex()}'".toByteArray(Charsets.UTF_8)
-                // ENABLE_WRITE_AHEAD_LOGGING here too: see withWritableDatabase. dbFile is the
-                // live app database -- opening it without this flag would silently downgrade its
-                // journal_mode from wal back to delete as a side effect of the export.
-                val db =
-                    net.zetetic.database.sqlcipher.SQLiteDatabase.openDatabase(
-                        dbFile.absolutePath,
-                        rawKeyBytes,
-                        null,
-                        net.zetetic.database.sqlcipher.SQLiteDatabase.CREATE_IF_NECESSARY or
-                            net.zetetic.database.sqlcipher.SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING,
-                        null,
-                        CIPHER_COMPATIBILITY_HOOK,
-                    )
+                // dbFile is the live app database: openWritableDatabase keeps its WAL journal mode.
+                val db = openWritableDatabase(dbFile, rawKey)
                 db.rawExecSQL("ATTACH DATABASE '${destFile.absolutePath}' AS plaintext KEY ''")
                 // Force rollback journaling on the attached copy so sqlcipher_export's writes land
                 // directly in destFile instead of a WAL side-file that DETACH won't checkpoint away.
@@ -395,30 +347,3 @@ class SqlCipherKeyManager
             const val PREF_IV = "encryption_iv"
         }
     }
-
-private fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it.toInt() and 0xFF) }
-
-private fun openWritableDatabase(
-    dbFile: File,
-    rawKey: ByteArray,
-): net.zetetic.database.sqlcipher.SQLiteDatabase {
-    // Raw key must be passed as bytes, not a String: the String-password overload
-    // derives a PBKDF2 key from the literal "x'hex'" text instead of recognizing it
-    // as a raw-hex key, silently opening with the wrong key (see getOrCreateFactory).
-    val rawKeyBytes = "x'${rawKey.toHex()}'".toByteArray(Charsets.UTF_8)
-    // The convenience openOrCreateDatabase() overloads hardcode CREATE_IF_NECESSARY
-    // only, so every open runs setWalModeFromConfiguration() without the WAL flag and
-    // forcibly resets journal_mode back to the default (delete) -- even if a previous
-    // session had explicitly set WAL. Passing ENABLE_WRITE_AHEAD_LOGGING here makes
-    // WAL mode stick across every reopen, matching Room's own WRITE_AHEAD_LOGGING config.
-    return net.zetetic.database.sqlcipher.SQLiteDatabase
-        .openDatabase(
-            dbFile.absolutePath,
-            rawKeyBytes,
-            null,
-            net.zetetic.database.sqlcipher.SQLiteDatabase.CREATE_IF_NECESSARY or
-                net.zetetic.database.sqlcipher.SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING,
-            null,
-            CIPHER_COMPATIBILITY_HOOK,
-        )
-}

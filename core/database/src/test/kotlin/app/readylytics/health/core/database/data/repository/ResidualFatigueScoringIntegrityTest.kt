@@ -1,5 +1,6 @@
 package app.readylytics.health.core.database.data.repository
 
+import app.readylytics.health.core.database.data.local.RoomDirtyRangeStore
 import app.readylytics.health.core.model.domain.scoring.ScoringConstants
 import app.readylytics.health.core.database.testutil.nightHeartRateCalculatorsForTest
 import androidx.room.Room
@@ -484,6 +485,7 @@ class ResidualFatigueScoringIntegrityTest {
             settingsRepo,
             RoomTransactionRunner(database),
             clock = FIXED_TEST_CLOCK,
+            dirtyRangeStore = RoomDirtyRangeStore(database.dirtyRangeDao(), database.healthMutationStateDao()),
         )
         val runContext = ScoringRunContext.capture(prefs, startDate.atStartOfDay(zoneId).toInstant())
 

@@ -43,7 +43,7 @@ class DailyRecomputeSupport
         private val settingsRepo: SettingsRepository,
         private val transactionRunner: TransactionRunner,
         private val clock: Clock,
-        internal val dirtyRangeStore: DirtyRangeStore? = null,
+        internal val dirtyRangeStore: DirtyRangeStore,
     ) {
         /**
          * Recomputes and persists the daily summary for [day]. Already invoked from an IO context;
@@ -175,9 +175,8 @@ class DailyRecomputeSupport
             oldestTargetDay: LocalDate,
             inlineFloor: LocalDate,
         ): LocalDate {
-            val store = dirtyRangeStore ?: return oldestTargetDay
             val earliestReachable =
-                store
+                dirtyRangeStore
                     .pending(PENDING_TICKET_SCAN_LIMIT)
                     .map { it.nextDay }
                     .filter { !it.isBefore(inlineFloor) && it.isBefore(oldestTargetDay) }
@@ -232,13 +231,12 @@ suspend fun DailyRecomputeSupport.journalFailedDay(
     day: LocalDate,
     endDate: LocalDate,
 ) {
-    val store = dirtyRangeStore ?: return
-    store.extendTickets(FAILED_DAY_DIRTY_REASON, endDate)
+    dirtyRangeStore.extendTickets(FAILED_DAY_DIRTY_REASON, endDate)
     val alreadyPending =
-        store.pending(PENDING_TICKET_SCAN_LIMIT).any {
+        dirtyRangeStore.pending(PENDING_TICKET_SCAN_LIMIT).any {
             !it.nextDay.isAfter(day) && !it.endInclusive.isBefore(endDate)
         }
-    if (!alreadyPending) store.journalDirtyRange(day, endDate, FAILED_DAY_DIRTY_REASON, ACTIVE_SNAPSHOT)
+    if (!alreadyPending) dirtyRangeStore.journalDirtyRange(day, endDate, FAILED_DAY_DIRTY_REASON, ACTIVE_SNAPSHOT)
 }
 
 private const val PENDING_TICKET_SCAN_LIMIT = 100

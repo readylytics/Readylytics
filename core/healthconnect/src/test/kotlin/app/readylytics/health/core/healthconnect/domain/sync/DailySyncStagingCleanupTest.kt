@@ -44,7 +44,10 @@ class DailySyncStagingCleanupTest {
     private val fixedClock = Clock.fixed(Instant.parse("2024-06-15T12:00:00Z"), ZoneId.of("UTC"))
 
     private fun recomputeSupport() =
-        DailyRecomputeSupport(scoringRepository, settingsRepo, transactionRunner, clock = fixedClock)
+        DailyRecomputeSupport(
+scoringRepository, settingsRepo, transactionRunner, clock = fixedClock,
+dirtyRangeStore = FakeDirtyRangeStore(),
+)
 
     @Test
     fun `sync clears stale DAILY_SYNC staging from a prior day`() =

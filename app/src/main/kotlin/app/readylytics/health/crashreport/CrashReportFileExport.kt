@@ -9,8 +9,7 @@ import java.time.Instant
 import java.time.format.DateTimeFormatter
 
 // Writes an oversized crash/bug report to a user-picked SAF uri, for attaching to a GitHub issue
-// manually once the report no longer fits in the issue-URL body. Mirrors LocalBackupManager's
-// filename and contentResolver.openOutputStream write pattern.
+// manually once the report no longer fits in the issue-URL body.
 object CrashReportFileExport {
     private val FILENAME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss-SSS")
 

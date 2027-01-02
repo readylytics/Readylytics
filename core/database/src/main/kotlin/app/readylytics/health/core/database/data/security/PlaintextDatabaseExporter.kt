@@ -30,7 +30,7 @@ internal class PlaintextDatabaseExporter {
     fun export(dbFile: File, rawKey: ByteArray, beforeReplace: () -> Unit) {
         val target = File(dbFile.parentFile, "${dbFile.name}.cipher_tmp")
         deleteTarget(target)
-        val password = "x'${rawKey.joinToString("") { "%02x".format(it.toInt() and 0xFF) }}'".encodeToByteArray()
+        val password = rawKey.toSqlCipherPassword()
         try {
             SQLiteDatabase.openOrCreateDatabase(
                 target,

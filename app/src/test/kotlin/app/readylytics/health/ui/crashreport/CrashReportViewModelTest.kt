@@ -11,10 +11,14 @@ import org.junit.Test
 import java.io.File
 
 class CrashReportViewModelTest {
+    private val noDiagnostics = FakeRecalcStore(hasReport = false)
+
     @Test
     fun showPromptReflectsHasReportAtConstructionTime() {
-        val withReport = CrashReportViewModel(FakeCrashReportStore(hasReport = true), clock = FIXED_TEST_CLOCK)
-        val withoutReport = CrashReportViewModel(FakeCrashReportStore(hasReport = false), clock = FIXED_TEST_CLOCK)
+        val withReport =
+            CrashReportViewModel(FakeCrashReportStore(hasReport = true), noDiagnostics, clock = FIXED_TEST_CLOCK)
+        val withoutReport =
+            CrashReportViewModel(FakeCrashReportStore(hasReport = false), noDiagnostics, clock = FIXED_TEST_CLOCK)
 
         assertTrue(withReport.showPrompt.value)
         assertTrue(withReport.hasReport.value)
@@ -25,7 +29,7 @@ class CrashReportViewModelTest {
     @Test
     fun dismissHidesPromptButKeepsReport() {
         val store = FakeCrashReportStore(hasReport = true)
-        val viewModel = CrashReportViewModel(store, clock = FIXED_TEST_CLOCK)
+        val viewModel = CrashReportViewModel(store, noDiagnostics, clock = FIXED_TEST_CLOCK)
 
         viewModel.dismiss()
 
@@ -37,7 +41,7 @@ class CrashReportViewModelTest {
     @Test
     fun consumeReportHidesPromptAndDeletesReport() {
         val store = FakeCrashReportStore(hasReport = true)
-        val viewModel = CrashReportViewModel(store, clock = FIXED_TEST_CLOCK)
+        val viewModel = CrashReportViewModel(store, noDiagnostics, clock = FIXED_TEST_CLOCK)
 
         viewModel.consumeReport()
 
@@ -49,7 +53,7 @@ class CrashReportViewModelTest {
     @Test
     fun clearReportHidesPromptAndDeletesReport() {
         val store = FakeCrashReportStore(hasReport = true)
-        val viewModel = CrashReportViewModel(store, clock = FIXED_TEST_CLOCK)
+        val viewModel = CrashReportViewModel(store, noDiagnostics, clock = FIXED_TEST_CLOCK)
 
         viewModel.clearReport()
 

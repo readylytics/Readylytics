@@ -13,6 +13,7 @@ import app.readylytics.health.core.model.domain.migration.DatabaseReadinessInspe
 import app.readylytics.health.core.model.domain.repository.HealthConnectPermissionRevokedException
 import app.readylytics.health.core.model.domain.repository.HealthConnectReadBlockedException
 import app.readylytics.health.core.model.domain.sync.RecalcTrigger
+import app.readylytics.health.core.model.domain.sync.SyncResultCodes
 import app.readylytics.health.core.model.domain.util.logE
 import app.readylytics.health.core.model.workers.WorkerScheduler
 import dagger.Lazy
@@ -68,7 +69,7 @@ class PeriodicHealthSyncWorker
                         Result.success()
                     }
                     result is DomainResult.Failure &&
-                        result.code == REQUIRES_HISTORICAL_RESYNC -> {
+                        result.code == SyncResultCodes.REQUIRES_HISTORICAL_RESYNC -> {
                         workerScheduler.scheduleResyncWorker(
                             trigger = RecalcTrigger.PERIODIC_SYNC_ESCALATION,
                             triggerDetail = result.reason,
@@ -103,6 +104,5 @@ class PeriodicHealthSyncWorker
         companion object {
             private const val TAG = "PeriodicHealthSyncWorker"
             private const val WINDOW_DAYS = 2
-            private const val REQUIRES_HISTORICAL_RESYNC = "REQUIRES_HISTORICAL_RESYNC"
         }
     }

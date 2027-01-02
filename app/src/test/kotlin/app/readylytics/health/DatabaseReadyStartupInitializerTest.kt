@@ -336,6 +336,7 @@ class DatabaseReadyStartupInitializerTest {
                         override suspend fun hasUnbackfilledWorkouts(retentionStartMs: Long): Boolean = false
                     }
                 },
+            dirtyRangeStore = Lazy { mockk(relaxed = true) },
             clock = Clock.fixed(Instant.parse("2026-08-31T12:00:00Z"), ZoneOffset.UTC),
         )
     }

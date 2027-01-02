@@ -1,8 +1,5 @@
 package app.readylytics.health.ui.scaffold
 
-import android.content.Context
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
@@ -23,13 +20,8 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
-import app.readylytics.health.core.model.domain.githubissue.IssueReportRequest
 import app.readylytics.health.core.ui.sync.SyncProgressScreen
-import app.readylytics.health.crashreport.CrashReportFileExport
-import app.readylytics.health.crashreport.GithubIssueIntentResult
-import app.readylytics.health.crashreport.buildIssueReportIntent
 import app.readylytics.health.crashreport.buildLogFileShareIntent
-import app.readylytics.health.crashreport.buildOversizedFallbackIntent
 import app.readylytics.health.feature.about.AboutScreen
 import app.readylytics.health.feature.onboarding.SyncLogViewModel
 import app.readylytics.health.feature.settings.SettingsRoute
@@ -45,13 +37,14 @@ import app.readylytics.health.feature.vitals.weight.WeightDetailRoute
 import app.readylytics.health.feature.workouts.WorkoutDetailRoute
 import app.readylytics.health.feature.workouts.WorkoutsRoute
 import app.readylytics.health.ui.crashreport.CrashReportViewModel
-import app.readylytics.health.ui.crashreport.OversizedReportDialog
+import app.readylytics.health.ui.crashreport.OversizedIssueReport
+import app.readylytics.health.ui.crashreport.OversizedReportSaver
+import app.readylytics.health.ui.crashreport.submitIssueReport
 import app.readylytics.health.ui.health.rememberExerciseRouteRequest
 import app.readylytics.health.ui.logcat.LogcatCaptureViewModel
 import app.readylytics.health.ui.navigation.AppDestination
 import app.readylytics.health.ui.navigation.TabDestination
 import app.readylytics.health.ui.sync.SyncViewModel
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 internal fun NavGraphBuilder.vitalsAndSleepDestinations(navController: NavHostController) {
@@ -217,101 +210,21 @@ private fun SettingsDestination(
         }
     }
 
-    var pendingOversized by remember { mutableStateOf<PendingGithubSave?>(null) }
-    var showOversizedDialog by remember { mutableStateOf(false) }
-
-    val saveLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
-            handleSaveFileResult(uri, pendingOversized, context, coroutineScope, crashReportViewModel)
-            pendingOversized = null
-        }
+    var oversizedReport by remember { mutableStateOf<OversizedIssueReport?>(null) }
 
     SettingsRoute(
         onNavigateToAbout = { navController.navigate(AppDestination.About) },
         onSendIssueReport = { request ->
-            handleSendIssueReport(
-                request = request,
-                context = context,
-                coroutineScope = coroutineScope,
-                crashReportViewModel = crashReportViewModel,
-                logcatCaptureViewModel = logcatCaptureViewModel,
-                onOversized = { oversized ->
-                    pendingOversized = PendingGithubSave(oversized, request.hasCrashReport)
-                    showOversizedDialog = true
-                },
-            )
+            coroutineScope.launch {
+                oversizedReport =
+                    submitIssueReport(context, request, crashReportViewModel, logcatCaptureViewModel)
+            }
         },
     )
 
-    OversizedReportDialog(
-        isShown = showOversizedDialog,
-        onDismiss = {
-            showOversizedDialog = false
-            pendingOversized = null
-        },
-        onSaveFile = { filename ->
-            showOversizedDialog = false
-            pendingOversized?.let { saveLauncher.launch(filename) }
-        },
-        suggestedFilename = pendingOversized?.oversized?.suggestedFilename ?: "",
+    OversizedReportSaver(
+        report = oversizedReport,
+        onFinished = { oversizedReport = null },
+        onConsumeCrashReport = crashReportViewModel::consumeReport,
     )
-}
-
-private fun handleSaveFileResult(
-    uri: android.net.Uri?,
-    pending: PendingGithubSave?,
-    context: Context,
-    coroutineScope: CoroutineScope,
-    crashReportViewModel: CrashReportViewModel,
-) {
-    if (uri == null || pending == null) return
-    coroutineScope.launch {
-        val filename =
-            CrashReportFileExport
-                .writeReport(context, uri, pending.oversized.fullReport)
-                .getOrElse { pending.oversized.suggestedFilename }
-        context.startActivity(buildOversizedFallbackIntent(context, pending.oversized, filename))
-        if (pending.consumeCrashReport) crashReportViewModel.consumeReport()
-    }
-}
-
-private fun handleSendIssueReport(
-    request: IssueReportRequest,
-    context: Context,
-    coroutineScope: CoroutineScope,
-    crashReportViewModel: CrashReportViewModel,
-    logcatCaptureViewModel: LogcatCaptureViewModel,
-    onOversized: (GithubIssueIntentResult.Oversized) -> Unit,
-) {
-    coroutineScope.launch {
-        val crashText = if (request.hasCrashReport) crashReportViewModel.reportText() else null
-        val crashFile = if (request.hasCrashReport) crashReportViewModel.reportFile() else null
-        val logcatText =
-            if (request.includeLogcat) {
-                logcatCaptureViewModel.capture(request.logcatDurationMinutes)
-            } else {
-                null
-            }
-        val logcatFile = if (logcatText != null) logcatCaptureViewModel.captureFile() else null
-        when (
-            val result =
-                buildIssueReportIntent(
-                    context,
-                    request,
-                    crashText,
-                    crashFile,
-                    logcatText,
-                    logcatFile,
-                    crashReportViewModel.clock,
-                )
-        ) {
-            is GithubIssueIntentResult.Ready -> {
-                context.startActivity(result.intent)
-                if (request.hasCrashReport) crashReportViewModel.consumeReport()
-            }
-            is GithubIssueIntentResult.Oversized -> {
-                onOversized(result)
-            }
-        }
-    }
 }

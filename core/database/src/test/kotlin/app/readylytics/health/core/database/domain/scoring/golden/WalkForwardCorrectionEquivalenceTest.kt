@@ -1,5 +1,6 @@
 package app.readylytics.health.core.database.domain.scoring.golden
 
+import app.readylytics.health.core.database.data.local.RoomDirtyRangeStore
 import app.readylytics.health.core.database.testutil.nightHeartRateCalculatorsForTest
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -224,7 +225,10 @@ class WalkForwardCorrectionEquivalenceTest {
                 readinessSummaryCoordinator = readinessCoordinator,
                 runtime = ScoringRuntime(UnconfinedTestDispatcher(), FIXED_TEST_CLOCK),
             )
-        return DailyRecomputeSupport(scoringRepo, settingsRepo, RoomTransactionRunner(db), clock = FIXED_TEST_CLOCK)
+        return DailyRecomputeSupport(
+scoringRepo, settingsRepo, RoomTransactionRunner(db), clock = FIXED_TEST_CLOCK,
+dirtyRangeStore = RoomDirtyRangeStore(db.dirtyRangeDao(), db.healthMutationStateDao()),
+)
     }
 
     private data class ScoringTestDependencies(
