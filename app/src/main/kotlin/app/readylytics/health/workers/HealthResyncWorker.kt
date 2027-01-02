@@ -47,6 +47,8 @@ class HealthResyncWorker
         private val foregroundSyncController: Lazy<ForegroundSyncController>,
         private val databaseReadinessGate: DatabaseReadinessInspector,
     ) : CoroutineWorker(appContext, params) {
+        private val progressThrottle = ProgressThrottle()
+
         override suspend fun doWork(): Result {
             if (databaseReadinessGate.inspect() != DatabaseReadiness.Ready) {
                 return Result.retry()
@@ -80,6 +82,8 @@ class HealthResyncWorker
                 Result.retry()
             } finally {
                 syncController.onBackgroundRecalcFinished(success)
+                // WorkManager removes it only if the foreground service could be started.
+                NotificationManagerCompat.from(appContext).cancel(SyncNotifications.NOTIFICATION_ID)
             }
         }
 
@@ -89,8 +93,9 @@ class HealthResyncWorker
             current: Int,
             total: Int,
         ) {
-            setProgressAsync(workDataOf(KEY_CURRENT to current, KEY_TOTAL to total))
             syncController.onBackgroundRecalcProgress(phase, current, total)
+            if (!progressThrottle.shouldPublish(phase, current, total)) return
+            setProgressAsync(workDataOf(KEY_CURRENT to current, KEY_TOTAL to total))
             if (ContextCompat.checkSelfPermission(
                     appContext,
                     Manifest.permission.POST_NOTIFICATIONS,

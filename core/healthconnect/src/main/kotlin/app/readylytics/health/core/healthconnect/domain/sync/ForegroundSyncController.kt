@@ -19,11 +19,9 @@ import app.readylytics.health.core.model.workers.WorkerScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -63,12 +61,11 @@ class ForegroundSyncController
                 onBufferOverflow = BufferOverflow.DROP_OLDEST,
             )
 
-        private val _isSyncing = MutableStateFlow(false)
-        override val isSyncing: StateFlow<Boolean> = _isSyncing.asStateFlow()
+        private val activity = SyncActivityTracker()
+        override val isSyncing: StateFlow<Boolean> = activity.isSyncing
 
         // Phase-tagged resync progress (INGEST/PRUNE/RECONCILE/RECOMPUTE); null when no resync is running.
-        private val _recalcProgress = MutableStateFlow<RecalcProgress?>(null)
-        override val recalcProgress: StateFlow<RecalcProgress?> = _recalcProgress.asStateFlow()
+        override val recalcProgress: StateFlow<RecalcProgress?> = activity.progress
 
         override suspend fun evaluateAndSync() {
             logD("ForegroundSyncController") { "evaluateAndSync called" }
@@ -178,8 +175,7 @@ class ForegroundSyncController
         // the existing dashboard progress banner and completion snackbar surface it with no UI rewrite.
 
         fun onBackgroundRecalcStarted() {
-            _isSyncing.value = true
-            _recalcProgress.value = null
+            activity.reportBackground(isRunning = true)
         }
 
         fun onBackgroundRecalcProgress(
@@ -187,12 +183,11 @@ class ForegroundSyncController
             current: Int,
             total: Int,
         ) {
-            _recalcProgress.value = RecalcProgress(phase = phase, current = current, total = total)
+            activity.reportBackground(isRunning = true, RecalcProgress(phase, current, total))
         }
 
         fun onBackgroundRecalcFinished(success: Boolean) {
-            _isSyncing.value = false
-            _recalcProgress.value = null
+            activity.reportBackground(isRunning = false)
             if (success) _syncCompletedEvent.tryEmit(Unit) else backgroundRunFailed.tryEmit(Unit)
         }
 
@@ -227,10 +222,10 @@ class ForegroundSyncController
                 return
             }
             val onProgress: (ResyncPhase, Int, Int) -> Unit = { phase, current, total ->
-                _recalcProgress.value = RecalcProgress(phase = phase, current = current, total = total)
+                activity.reportForeground(isRunning = true, RecalcProgress(phase, current, total))
             }
             try {
-                _isSyncing.value = true
+                activity.reportForeground(isRunning = true)
                 val result = syncUseCase.sync(windowDays = windowDays, onProgress = onProgress)
 
                 if (result is Result.Failure &&
@@ -257,8 +252,7 @@ class ForegroundSyncController
                 logE("ForegroundSyncController", e, DiagnosticFields(status = SyncStatus.FAILED)) { "Sync failed" }
                 throw e
             } finally {
-                _isSyncing.value = false
-                _recalcProgress.value = null
+                activity.reportForeground(isRunning = false)
                 syncMutex.unlock()
             }
         }

@@ -10,25 +10,21 @@ import app.readylytics.health.core.model.domain.sync.ScoringRunSnapshot
 import java.time.LocalDate
 
 object HistoricalRunResolver {
+    /**
+     * The run to execute for [requested]: [existing] when it covers the same days, a continuation of
+     * it that covers the requested days when only the calendar has moved on, or else [requested].
+     */
     fun resolve(
         existing: HistoricalRunIdentity?,
         requested: HistoricalRunIdentity,
-    ): HistoricalRunIdentity = if (isCompatible(existing, requested)) existing!! else requested
-
-    private fun isCompatible(
-        existing: HistoricalRunIdentity?,
-        requested: HistoricalRunIdentity,
-    ): Boolean =
-        existing != null &&
-            existing.protocolVersion == HistoricalRunIdentity.CURRENT_PROTOCOL_VERSION &&
-            existing.protocolVersion == requested.protocolVersion &&
-            existing.mode == requested.mode &&
-            existing.zoneId == requested.zoneId &&
-            existing.algorithmRevision == requested.algorithmRevision &&
-            existing.sourceSelectionId == requested.sourceSelectionId &&
-            existing.scoringSnapshotId == requested.scoringSnapshotId &&
+    ): HistoricalRunIdentity =
+        when {
+            existing == null || !hasSameSettings(existing, requested) -> requested
             existing.startEpochDay == requested.startEpochDay &&
-            requested.endEpochDayInclusive >= existing.endEpochDayInclusive
+                existing.endEpochDayInclusive == requested.endEpochDayInclusive -> existing
+            hasMovedForward(existing, requested) -> requested.copy(runId = existing.runId)
+            else -> requested
+        }
 
     fun resolveEffectiveCheckpoint(
         savedCheckpoint: ResyncCheckpoint?,
@@ -38,13 +34,42 @@ object HistoricalRunResolver {
         runStartDate: LocalDate,
     ): ResyncCheckpoint? {
         val checkpoint = savedCheckpoint ?: return null
-        return if (isSameRun) {
-            checkpoint.takeIf { skipIngestAndPrune || it.baselineChangeTokens.isNotEmpty() }
-        } else {
-            checkpoint.runIdentity
-                ?.takeIf { canPreservePhases(it, runIdentity) }
-                ?.let { remapCheckpointForNewSettings(checkpoint, runIdentity, runStartDate) }
+        val savedRun = checkpoint.runIdentity
+        val isUsable = skipIngestAndPrune || checkpoint.baselineChangeTokens.isNotEmpty()
+        return when {
+            isSameRun -> checkpoint.takeIf { isUsable }
+            savedRun == null -> null
+            hasSameSettings(savedRun, runIdentity) && hasMovedForward(savedRun, runIdentity) ->
+                checkpoint.takeIf { isUsable }?.let { continueInLaterWindow(it, savedRun, runIdentity) }
+            canPreservePhases(savedRun, runIdentity) ->
+                remapCheckpointForNewSettings(checkpoint, runIdentity, runStartDate)
+            else -> null
         }
+    }
+
+    /**
+     * Keeps what is loaded and adds the new days. A run that had finished loading goes back to
+     * [ResyncPhase.INGEST] for just those days; the later phases then cover the whole range again.
+     */
+    private fun continueInLaterWindow(
+        checkpoint: ResyncCheckpoint,
+        savedRun: HistoricalRunIdentity,
+        newRun: HistoricalRunIdentity,
+    ): ResyncCheckpoint {
+        val newStart = LocalDate.ofEpochDay(newRun.startEpochDay)
+        val firstNewDay = LocalDate.ofEpochDay(savedRun.endEpochDayInclusive + 1)
+        val mustLoadNewDays =
+            newRun.mode == HistoricalRunIdentity.MODE_FULL_INGEST && checkpoint.phase != ResyncPhase.INGEST
+        return checkpoint.copy(
+            startDate = newStart,
+            endDate = LocalDate.ofEpochDay(newRun.endEpochDayInclusive),
+            phase = if (mustLoadNewDays) ResyncPhase.INGEST else checkpoint.phase,
+            nextDate = maxOf(newStart, if (mustLoadNewDays) firstNewDay else checkpoint.nextDate),
+            runIdentity = newRun,
+            // They belong to a window that ended on the old last day.
+            hrPageToken = null,
+            hrvPageToken = null,
+        )
     }
 
     /**
@@ -192,6 +217,34 @@ object HistoricalRunResolver {
             runCatching { HealthDataType.valueOf(key) }.getOrNull()
         }
     }
+}
+
+private fun hasSameSettings(
+    existing: HistoricalRunIdentity,
+    requested: HistoricalRunIdentity,
+): Boolean =
+    existing.protocolVersion == HistoricalRunIdentity.CURRENT_PROTOCOL_VERSION &&
+        existing.protocolVersion == requested.protocolVersion &&
+        existing.mode == requested.mode &&
+        existing.zoneId == requested.zoneId &&
+        existing.algorithmRevision == requested.algorithmRevision &&
+        existing.sourceSelectionId == requested.sourceSelectionId &&
+        existing.scoringSnapshotId == requested.scoringSnapshotId
+
+/**
+ * Whether [requested] covers later days than [existing] and nothing before it, as after
+ * midnight: with a retention limit the first day moves along with the last, by no more than it.
+ * A recompute-only run must start on the same day, because its days can have become outdated
+ * again since the checkpoint.
+ */
+private fun hasMovedForward(
+    existing: HistoricalRunIdentity,
+    requested: HistoricalRunIdentity,
+): Boolean {
+    val addedDays = requested.endEpochDayInclusive - existing.endEpochDayInclusive
+    val droppedDays = requested.startEpochDay - existing.startEpochDay
+    val canDropDays = existing.mode == HistoricalRunIdentity.MODE_FULL_INGEST
+    return addedDays > 0 && droppedDays in 0..(if (canDropDays) addedDays else 0)
 }
 
 internal fun UserPreferences.scoringCheckpointIdentity(): String =

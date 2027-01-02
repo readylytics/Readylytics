@@ -91,7 +91,7 @@ internal class IntervalChangeSync(
             val intervalKind = intervalKindFor(tokenType)
             while (hasMore) {
                 if (state.budget.isExhausted()) return state.budgetExhaustedOutcome()
-                val response = client.getChanges(currentToken)
+                val response = client.getChangesWithRetry(currentToken)
                 if (response.changesTokenExpired) {
                     logD(TAG) { "Token for ${tokenType.tokenKey} is expired, requesting full resync" }
                     return HealthChangeSyncOutcome.fullResync("Change token expired for ${tokenType.tokenKey}")

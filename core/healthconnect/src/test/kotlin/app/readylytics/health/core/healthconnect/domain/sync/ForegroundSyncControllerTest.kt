@@ -380,6 +380,40 @@ class ForegroundSyncControllerTest {
         }
 
     @Test
+    fun `a foreground sync that ends leaves a running worker visible`() =
+        runTest {
+            coEvery { syncUseCase.sync(any(), any()) } coAnswers {
+                secondArg<(ResyncPhase, Int, Int) -> Unit>()(ResyncPhase.INGEST, 1, 2)
+                controller.onBackgroundRecalcStarted()
+                controller.onBackgroundRecalcProgress(ResyncPhase.RECOMPUTE, 3, 10)
+                app.readylytics.health.core.model.domain.model.Result.Success(Unit)
+            }
+
+            controller.triggerDailySync()
+
+            kotlin.test.assertTrue(controller.isSyncing.value)
+            kotlin.test.assertEquals(3, controller.recalcProgress.value?.current)
+            controller.onBackgroundRecalcFinished(success = true)
+            kotlin.test.assertFalse(controller.isSyncing.value)
+            kotlin.test.assertNull(controller.recalcProgress.value)
+        }
+
+    @Test
+    fun `a worker that ends leaves a running foreground sync visible`() =
+        runTest {
+            coEvery { syncUseCase.sync(any(), any()) } coAnswers {
+                controller.onBackgroundRecalcStarted()
+                controller.onBackgroundRecalcFinished(success = true)
+                kotlin.test.assertTrue(controller.isSyncing.value)
+                app.readylytics.health.core.model.domain.model.Result.Success(Unit)
+            }
+
+            controller.triggerDailySync()
+
+            kotlin.test.assertFalse(controller.isSyncing.value)
+        }
+
+    @Test
     fun `evaluateAndSync hands the first sync to the worker ALWAYS when installDate non-zero`() =
         runTest {
             val prefs =

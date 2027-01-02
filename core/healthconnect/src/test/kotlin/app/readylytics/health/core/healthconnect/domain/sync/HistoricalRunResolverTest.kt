@@ -48,7 +48,7 @@ class HistoricalRunResolverTest {
     }
 
     @Test
-    fun `resolve returns savedRun when run identity parameters match and request has same or later end date`() {
+    fun `a request for the same days continues the saved run and later days extend it`() {
         val startDate = LocalDate.of(2026, 3, 1)
         val endDate = LocalDate.of(2026, 3, 28)
         val savedRun = createRun(startDate = startDate, endDate = endDate)
@@ -56,11 +56,92 @@ class HistoricalRunResolverTest {
         val requestLaterEnd = createRun(runId = "new-attempt-2", startDate = startDate, endDate = endDate.plusDays(2))
 
         assertEquals(savedRun, HistoricalRunResolver.resolve(savedRun, requestSameEnd))
-        assertEquals(savedRun, HistoricalRunResolver.resolve(savedRun, requestLaterEnd))
+        // Returning the shorter run would report days as done that nothing has loaded.
+        val extended = requestLaterEnd.copy(runId = savedRun.runId)
+        assertEquals(extended, HistoricalRunResolver.resolve(savedRun, requestLaterEnd))
     }
 
     @Test
-    fun `resolve preserves savedRun across DST and midnight transitions in Europe Berlin for all phases`() {
+    fun `a retention window that moved on overnight continues the saved run`() {
+        val saved = createRun()
+        val nextDay =
+            createRun(runId = "retry", startDate = LocalDate.of(2026, 3, 2), endDate = LocalDate.of(2026, 3, 29))
+
+        assertEquals(nextDay.copy(runId = saved.runId), HistoricalRunResolver.resolve(saved, nextDay))
+    }
+
+    @Test
+    fun `a window that lost more days than it gained, or starts earlier, is a new run`() {
+        val saved = createRun()
+        val shorter = createRun(startDate = LocalDate.of(2026, 3, 10), endDate = LocalDate.of(2026, 3, 29))
+        val earlier = createRun(startDate = LocalDate.of(2026, 2, 20), endDate = LocalDate.of(2026, 3, 29))
+
+        assertEquals(shorter, HistoricalRunResolver.resolve(saved, shorter))
+        assertEquals(earlier, HistoricalRunResolver.resolve(saved, earlier))
+    }
+
+    @Test
+    fun `a recompute-only run that starts on another day is a new run`() {
+        val mode = HistoricalRunIdentity.MODE_RECOMPUTE_ONLY
+        val saved = createRun(mode = mode)
+        val nextDay =
+            createRun(mode = mode, startDate = LocalDate.of(2026, 3, 2), endDate = LocalDate.of(2026, 3, 29))
+
+        assertEquals(nextDay, HistoricalRunResolver.resolve(saved, nextDay))
+    }
+
+    @Test
+    fun `a run that loads history keeps its place when the window moves on`() {
+        val resolved = continuedOvernight(ResyncPhase.INGEST, nextDate = LocalDate.of(2026, 3, 11))
+
+        assertEquals(ResyncPhase.INGEST, resolved?.phase)
+        assertEquals(LocalDate.of(2026, 3, 11), resolved?.nextDate)
+        assertEquals(LocalDate.of(2026, 3, 2), resolved?.startDate)
+        assertEquals(LocalDate.of(2026, 3, 29), resolved?.endDate)
+        assertEquals(7, resolved?.chunkDaysOverride)
+        assertNull(resolved?.hrPageToken)
+    }
+
+    @Test
+    fun `a run past loading goes back for just the new days`() {
+        listOf(ResyncPhase.PRUNE, ResyncPhase.RECONCILE, ResyncPhase.RECOMPUTE).forEach { phase ->
+            val resolved = continuedOvernight(phase, nextDate = LocalDate.of(2026, 3, 11))
+
+            assertEquals("phase $phase", ResyncPhase.INGEST, resolved?.phase)
+            assertEquals("phase $phase", LocalDate.of(2026, 3, 29), resolved?.nextDate)
+        }
+    }
+
+    private fun continuedOvernight(
+        phase: ResyncPhase,
+        nextDate: LocalDate,
+    ): ResyncCheckpoint? {
+        val saved = createRun()
+        val requested =
+            createRun(runId = "retry", startDate = LocalDate.of(2026, 3, 2), endDate = LocalDate.of(2026, 3, 29))
+        val active = HistoricalRunResolver.resolve(saved, requested)
+        return HistoricalRunResolver.resolveEffectiveCheckpoint(
+            savedCheckpoint =
+                ResyncCheckpoint(
+                    startDate = LocalDate.of(2026, 3, 1),
+                    endDate = LocalDate.of(2026, 3, 28),
+                    phase = phase,
+                    nextDate = nextDate,
+                    selectionHash = saved.scoringSnapshotId,
+                    baselineChangeTokens = mapOf(HealthDataType.SLEEP to "token"),
+                    chunkDaysOverride = 7,
+                    hrPageToken = "page",
+                    runIdentity = saved,
+                ),
+            runIdentity = active,
+            isSameRun = false,
+            skipIngestAndPrune = false,
+            runStartDate = LocalDate.of(2026, 3, 2),
+        )
+    }
+
+    @Test
+    fun `resolve continues savedRun across DST and midnight transitions in Europe Berlin for all phases`() {
         val berlin = ZoneId.of("Europe/Berlin")
         val startDate = LocalDate.of(2026, 3, 1)
         val endBeforeDst = LocalDate.of(2026, 3, 28)
@@ -104,7 +185,8 @@ class HistoricalRunResolverTest {
                     runIdentity = savedRun,
                 )
             val resolved = HistoricalRunResolver.resolve(checkpoint.runIdentity, requestForTomorrow)
-            assertEquals("Phase $phase should preserve savedRun", savedRun, resolved)
+            val expected = requestForTomorrow.copy(runId = savedRun.runId)
+            assertEquals("Phase $phase should continue savedRun", expected, resolved)
         }
     }
 

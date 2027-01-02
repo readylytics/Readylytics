@@ -22,13 +22,12 @@ class HistoricalResyncControllerImpl
             workManager
                 .getWorkInfosForUniqueWorkFlow(WorkerScheduler.RESYNC_WORK_NAME)
                 .map { workInfos ->
-                    val info = workInfos.firstOrNull()
-                    val running =
-                        info?.state == WorkInfo.State.RUNNING || info?.state == WorkInfo.State.ENQUEUED
+                    // Requests queue up behind each other, and finished ones stay in the list.
+                    val progress = workInfos.firstOrNull { it.state == WorkInfo.State.RUNNING }?.progress
                     HistoricalResyncState(
-                        running = running,
-                        current = info?.progress?.getInt(HealthResyncWorker.KEY_CURRENT, 0) ?: 0,
-                        total = info?.progress?.getInt(HealthResyncWorker.KEY_TOTAL, 0) ?: 0,
+                        running = workInfos.any { !it.state.isFinished },
+                        current = progress?.getInt(HealthResyncWorker.KEY_CURRENT, 0) ?: 0,
+                        total = progress?.getInt(HealthResyncWorker.KEY_TOTAL, 0) ?: 0,
                     )
                 }
 

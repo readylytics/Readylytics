@@ -1,5 +1,8 @@
 package app.readylytics.health.core.healthconnect.data.healthconnect
 
+import app.readylytics.health.core.healthconnect.domain.sync.HealthConnectRetryPolicy
+import androidx.health.connect.client.response.ChangesResponse
+import androidx.health.connect.client.HealthConnectClient
 import android.os.RemoteException
 import androidx.health.connect.client.records.BloodPressureRecord as HealthConnectBloodPressureRecord
 import androidx.health.connect.client.records.BodyFatRecord as HealthConnectBodyFatRecord
@@ -59,12 +62,20 @@ internal fun recordClassesFor(tokenType: IngestionTokenType): Set<kotlin.reflect
 internal fun recordClassesFor(dataType: HealthDataType): Set<kotlin.reflect.KClass<out Record>> =
     recordClassesFor(IngestionTokenType.fromHealthDataType(dataType))
 
+/** Fewer attempts than a record read gets, because pull-to-refresh waits for this. */
+private val CHANGES_RETRY_POLICY = HealthConnectRetryPolicy(maxAttempts = 3)
+
+/** One page of changes. A short outage of Health Connect must not look like an expired token. */
+internal suspend fun HealthConnectClient.getChangesWithRetry(token: String): ChangesResponse =
+    retryingRead(retryScope = null, policy = CHANGES_RETRY_POLICY) { getChanges(token) }
+
 internal fun isTokenExpiredException(e: Exception): Boolean {
     // The Health Connect client maps ErrorCode.CHANGES_TOKEN_OUTDATED to a RemoteException, so the
     // expired-token signal is detected by concrete type rather than by scanning message text (which
     // was brittle and locale-dependent). A bare RemoteException is an imprecise signal (it can also
-    // mean a genuine service failure), so warn when it fires; a full resync is safe and idempotent
-    // either way. `android.health.connect.HealthConnectException` (API 34+) is deliberately not
+    // mean a genuine service failure), so it only counts once [getChangesWithRetry] has used up its
+    // attempts; a full resync is safe and idempotent either way.
+    // `android.health.connect.HealthConnectException` (API 34+) is deliberately not
     // referenced here — the module's minSdk is 26, and the client already normalizes the platform
     // exception to RemoteException.
     if (containsRemoteException(e)) {
