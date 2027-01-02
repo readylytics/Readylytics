@@ -27,7 +27,6 @@ class DirtySummaryPublisher
         suspend fun captureDay(day: LocalDate): DayPublication =
             transactionRunner.runInTransaction {
                 val state = healthMutationStateDao.getOrCreate()
-                check(state.maintenanceOperationId == null) { "MAINTENANCE_PENDING" }
                 DayPublication(day, state.sourceGeneration, dirtyRangeDao.pendingForDay(day.toEpochDay()))
             }
 
@@ -39,9 +38,7 @@ class DirtySummaryPublisher
             try {
                 transactionRunner.runInTransaction {
                     val state = healthMutationStateDao.current()
-                    if (state.maintenanceOperationId != null ||
-                        state.sourceGeneration != publication.sourceGeneration
-                    ) {
+                    if (state.sourceGeneration != publication.sourceGeneration) {
                         throw PublishAbortedException()
                     }
                     write()

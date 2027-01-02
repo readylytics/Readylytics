@@ -2,7 +2,6 @@ package app.readylytics.health.data.preferences
 
 import androidx.datastore.core.DataStore
 import app.readylytics.health.core.model.domain.preferences.AboutPreferences
-import app.readylytics.health.core.model.domain.preferences.BackupSettings
 import app.readylytics.health.core.model.domain.preferences.DeviceSettings
 import app.readylytics.health.core.model.domain.preferences.DisplaySettings
 import app.readylytics.health.core.model.domain.preferences.HeartRateZoneSettings
@@ -34,7 +33,6 @@ class SettingsRepository
         private val ui: UIPreferences,
         private val device: DevicePreferences,
         private val sync: SyncPreferences,
-        private val backup: BackupPreferences,
         private val clock: Clock,
     ) : app.readylytics.health.core.model.domain.preferences.SettingsRepository,
         UserPreferencesReader,
@@ -46,7 +44,6 @@ class SettingsRepository
         DisplaySettings by DisplaySettingsDelegate(ThemePreferences(dataStore), ui, sleep, physiology),
         SyncSettings by SyncSettingsDelegate(sync),
         DeviceSettings by device,
-        BackupSettings by BackupSettingsDelegate(backup),
         LegacyPreferences by LegacyPreferencesDelegate(sync) {
         /**
          * The primary flow of user preferences.

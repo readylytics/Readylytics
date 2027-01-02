@@ -18,7 +18,6 @@ class CleanArchTest {
 
     private val dataLayerPackagePrefixes =
         listOf(
-            "app.readylytics.health.data.backup.",
             "app.readylytics.health.data.crashreport.",
             "app.readylytics.health.data.device.",
             "app.readylytics.health.data.logcat.",
@@ -47,7 +46,6 @@ class CleanArchTest {
             "app.readylytics.health.core.model.data.preferences.SyncPreference",
             "app.readylytics.health.core.model.data.preferences.BackgroundSyncInterval",
             "app.readylytics.health.core.model.data.preferences.FallbackThemeColor",
-            "app.readylytics.health.core.model.data.preferences.BackupSchedule",
         )
 
     @Test
@@ -320,8 +318,6 @@ class CleanArchTest {
                 "UserPreferencesMapperExtensions.kt",
                 "UserPreferencesSerializer.kt",
                 "UserPreferencesSerializerExtensions.kt",
-                "BackupPreferencesBuilder.kt",
-                "RestorePreferencesExtensions.kt",
             )
         val violations =
             Konsist

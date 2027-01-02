@@ -9,7 +9,7 @@ import app.readylytics.health.core.databaseschema.data.local.entity.HrSourceMinu
  * `hr_source_minute_contributions`.
  *
  * Third `@Dao` over the same two tables, split out of [MinuteCoverageDao] (the publication
- * surface) and [MinuteCoverageMaintenanceDao] (backup/restore bookkeeping) for exactly the reason
+ * surface) and [MinuteCoverageMaintenanceDao] (counts and table-wide deletes) for exactly the reason
  * those two are split from each other: each interface stays small enough that none trips detekt's
  * `TooManyFunctions` threshold, and each has one obvious owner. Room supports several `@Dao`
  * interfaces over one table with no extra `@Database` configuration, and adding one changes no

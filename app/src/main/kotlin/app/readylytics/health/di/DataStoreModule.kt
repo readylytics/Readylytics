@@ -254,11 +254,6 @@ object DataStoreModule {
                                         dynamicColorEnabled =
                                             it
                                     }
-                                    prefs[stringPreferencesKey("backup_schedule")]?.let { value ->
-                                        runCatching { BackupScheduleProto.valueOf("BACKUP_${value.uppercase()}") }
-                                            .onSuccess { backupSchedule = it }
-                                    }
-                                    prefs[longPreferencesKey("last_backup_timestamp")]?.let { lastBackupTimestamp = it }
                                     prefs[intPreferencesKey("consistency_threshold_minutes")]?.let {
                                         consistencyThresholdMinutes =
                                             it
@@ -310,6 +305,20 @@ object DataStoreModule {
                                 .setScoringZoneId(zoneId)
                                 .build()
                         }
+
+                        override suspend fun cleanUp() = Unit
+                    },
+                    // The health data backup is gone: forget its folder and the password it was saved with.
+                    object : DataMigration<UserPreferencesProto> {
+                        override suspend fun shouldMigrate(currentData: UserPreferencesProto): Boolean =
+                            currentData.hasBackupDirectoryUri() || currentData.hasBackupPasswordHash()
+
+                        override suspend fun migrate(currentData: UserPreferencesProto): UserPreferencesProto =
+                            currentData
+                                .toBuilder()
+                                .clearBackupDirectoryUri()
+                                .clearBackupPasswordHash()
+                                .build()
 
                         override suspend fun cleanUp() = Unit
                     },

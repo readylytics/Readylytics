@@ -169,8 +169,7 @@ interface SourceRecordDao : SourceRecordMaintenanceDao, SourceRecordResolutionDa
     // future record type therefore defaults to "kept", never to "collectable".
     //
     // (2) Nothing may reference the row any more: no raw HR/HRV children, no warm contribution
-    // evidence (OD-1 lineage), and no in-flight staging naming it. Backup pages every remaining
-    // source, so this predicate is also what keeps an export FK-complete.
+    // evidence (OD-1 lineage), and no in-flight staging naming it.
     @Query(
         "SELECT id FROM health_source_records " +
             "WHERE id > :afterRef " +

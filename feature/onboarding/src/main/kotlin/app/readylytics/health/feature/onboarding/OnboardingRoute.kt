@@ -4,7 +4,6 @@ import android.content.Intent
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,7 +15,6 @@ import androidx.health.connect.client.PermissionController
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun OnboardingRoute(
@@ -26,10 +24,9 @@ fun OnboardingRoute(
     optionalPermissions: Set<String>,
     onPermissionsGranted: () -> Unit,
     onPermissionsDenied: () -> Unit,
-    onRestartApp: () -> Unit,
     syncStatus: OnboardingSyncStatus = OnboardingSyncStatus(),
     onboardingViewModel: OnboardingViewModel = hiltViewModel(),
-    restoreViewModel: OnboardingRestoreViewModel = hiltViewModel(),
+    importViewModel: OnboardingImportViewModel = hiltViewModel(),
     syncLogViewModel: SyncLogViewModel = hiltViewModel(),
 ) {
     // Bundle parameters into a data class to reduce long parameter list.
@@ -41,10 +38,9 @@ fun OnboardingRoute(
             optionalPermissions = optionalPermissions,
             onPermissionsGranted = onPermissionsGranted,
             onPermissionsDenied = onPermissionsDenied,
-            onRestartApp = onRestartApp,
             syncStatus = syncStatus,
             onboardingViewModel = onboardingViewModel,
-            restoreViewModel = restoreViewModel,
+            importViewModel = importViewModel,
             syncLogViewModel = syncLogViewModel,
         )
     OnboardingRouteBody(routeParams)
@@ -79,7 +75,7 @@ private fun PermissionGateSection(params: PermissionGateParams) {
 private fun OnboardingRouteBody(params: OnboardingRouteParams) {
     val context = LocalContext.current
     val userPrefs by params.userPreferencesFlow.collectAsStateWithLifecycle(initialValue = null)
-    val restoreState by params.restoreViewModel.state.collectAsStateWithLifecycle()
+    val importState by params.importViewModel.state.collectAsStateWithLifecycle()
     val logText by params.syncLogViewModel.logText.collectAsStateWithLifecycle()
     val permissions = remember { params.allPermissions }
 
@@ -96,8 +92,6 @@ private fun OnboardingRouteBody(params: OnboardingRouteParams) {
             missingPermissions = missing
             params.onPermissionsDenied()
         })
-
-    ObserveRestartAppSideEffect(params.restoreViewModel.sideEffect, params.onRestartApp)
 
     var profileJustSaved by rememberSaveable { mutableStateOf(false) }
     val skipToPermissions = userPrefs?.isBirthdayConfigured == true && !profileJustSaved
@@ -120,8 +114,8 @@ private fun OnboardingRouteBody(params: OnboardingRouteParams) {
             onPermissionsDenied = params.onPermissionsDenied,
             requiredPermissions = params.requiredPermissions,
             optionalPermissions = params.optionalPermissions,
-            restoreState = restoreState,
-            restoreViewModel = params.restoreViewModel,
+            importState = importState,
+            importViewModel = params.importViewModel,
             onboardingViewModel = params.onboardingViewModel,
             onProfileSaved = { profileJustSaved = true },
             allPermissions = permissions,
@@ -154,11 +148,11 @@ private fun PermissionGateOrScreen(params: PermissionGateOrScreenParams) {
 
     OnboardingScreenContent(
         permissions = OnboardingPermissionsState(params.requiredPermissions, params.optionalPermissions),
-        restoreCallbacks =
-            OnboardingRestoreCallbacks(
-                params.restoreState,
-                params.restoreViewModel::restore,
-                params.restoreViewModel::dismissError,
+        settingsImport =
+            OnboardingImport(
+                params.importState,
+                params.importViewModel::import,
+                params.importViewModel::dismissError,
             ),
         onProfileSaved = params.onProfileSaved,
         onboardingViewModel = params.onboardingViewModel,
@@ -168,23 +162,9 @@ private fun PermissionGateOrScreen(params: PermissionGateOrScreenParams) {
 }
 
 @Composable
-private fun ObserveRestartAppSideEffect(
-    sideEffect: Flow<OnboardingRestoreViewModel.SideEffect>,
-    onRestartApp: () -> Unit,
-) {
-    LaunchedEffect(sideEffect) {
-        sideEffect.collectLatest { effect ->
-            when (effect) {
-                OnboardingRestoreViewModel.SideEffect.RestartApp -> onRestartApp()
-            }
-        }
-    }
-}
-
-@Composable
 private fun OnboardingScreenContent(
     permissions: OnboardingPermissionsState,
-    restoreCallbacks: OnboardingRestoreCallbacks,
+    settingsImport: OnboardingImport,
     onProfileSaved: () -> Unit,
     onboardingViewModel: OnboardingViewModel,
     permissionLauncher: ManagedActivityResultLauncher<Set<String>, Set<String>>,
@@ -215,7 +195,7 @@ private fun OnboardingScreenContent(
             runCatching { context.startActivity(intent) }
         },
         permissions = permissions,
-        restoreCallbacks = restoreCallbacks,
+        settingsImport = settingsImport,
         birthdayBounds = birthdayBounds,
     )
 }

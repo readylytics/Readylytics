@@ -85,8 +85,6 @@ sealed interface V7MigrationResult {
 
 /** Replaces a database whose key cannot be read. Blocking; call it off the main thread. */
 interface DatabaseResetter {
-    fun needsReset(): Boolean
-
     /** Deletes the database and its key. Throws if the app could not open a new one afterwards. */
     fun reset()
 }

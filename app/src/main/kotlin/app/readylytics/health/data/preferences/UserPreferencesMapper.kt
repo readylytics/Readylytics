@@ -56,7 +56,7 @@ fun UserPreferencesProto.toDomainModel(clock: Clock): UserPreferences {
         .withZonesAndDemographics(this, today)
         .withThresholdsAndDisplay(this)
         .withPaletteAndUi(this)
-        .withDevicesAndBackups(this)
+        .withDevicesAndNotices(this)
         .withScoringProfiles(this, profile)
         .withResidualFatigueAndTrainingReadiness(this)
         .withRecalcAndVersion(this)

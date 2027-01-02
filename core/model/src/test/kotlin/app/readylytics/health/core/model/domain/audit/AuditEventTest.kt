@@ -8,10 +8,6 @@ class AuditEventTest {
     fun allEventTypesAreStableForPersistence() {
         assertEquals(
             mapOf(
-                AuditEvent.Type.BACKUP_CREATED to "backup_created",
-                AuditEvent.Type.RESTORE_STARTED to "restore_started",
-                AuditEvent.Type.RESTORE_COMPLETED to "restore_completed",
-                AuditEvent.Type.RESTORE_FAILED to "restore_failed",
                 AuditEvent.Type.KEY_CREATED to "key_created",
                 AuditEvent.Type.KEY_ROTATED to "key_rotated",
                 AuditEvent.Type.KEY_ROTATION_FAILED to "key_rotation_failed",

@@ -2,11 +2,11 @@ package app.readylytics.health.feature.settings.nav
 
 import androidx.annotation.Keep
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Bloodtype
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.DirectionsRun
 import androidx.compose.material.icons.filled.HelpOutline
+import androidx.compose.material.icons.filled.ImportExport
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.Palette
@@ -46,10 +46,10 @@ enum class SettingsCategoryId(
         R.string.settings_category_data_sync_subtitle,
         Icons.Filled.Devices,
     ),
-    BACKUP_RESTORE(
-        R.string.settings_category_backup_title,
-        R.string.settings_category_backup_subtitle,
-        Icons.Filled.Backup,
+    SETTINGS_FILE(
+        R.string.settings_category_file_title,
+        R.string.settings_category_file_subtitle,
+        Icons.Filled.ImportExport,
     ),
     DISPLAY(
         R.string.settings_category_display_title,

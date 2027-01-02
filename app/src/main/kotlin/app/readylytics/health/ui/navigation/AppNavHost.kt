@@ -1,7 +1,6 @@
 package app.readylytics.health.ui.navigation
 
 import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
@@ -29,7 +28,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import app.readylytics.health.MainActivity
 import app.readylytics.health.R
 import app.readylytics.health.core.model.domain.githubissue.GitHubIssueType
 import app.readylytics.health.core.model.domain.githubissue.IssueReportRequest
@@ -357,13 +355,6 @@ private fun NavGraphBuilder.addOnboardingDestination(
             optionalPermissions = args.viewModel.optionalPermissions,
             onPermissionsGranted = { args.viewModel.onPermissionsGranted() },
             onPermissionsDenied = { args.viewModel.onPermissionsDenied() },
-            onRestartApp = {
-                val restartIntent =
-                    Intent(context, MainActivity::class.java).apply {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                    }
-                context.startActivity(restartIntent)
-            },
             syncStatus = syncStatus,
         )
     }

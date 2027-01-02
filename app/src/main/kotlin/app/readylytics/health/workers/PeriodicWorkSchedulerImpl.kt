@@ -3,17 +3,15 @@ package app.readylytics.health.workers
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import app.readylytics.health.core.model.data.preferences.BackupSchedule
 import app.readylytics.health.core.model.workers.PeriodicWorkScheduler
 import app.readylytics.health.core.model.workers.WorkerScheduler
 import dagger.Lazy
 import java.util.concurrent.TimeUnit
 
 /**
- * WP-17 (HC-102): the six recurring `PeriodicWorkRequest` schedulers, split out of
+ * WP-17 (HC-102): the five recurring `PeriodicWorkRequest` schedulers, split out of
  * [WorkerSchedulerImpl] purely to keep both it and [WorkerScheduler] under detekt's
  * `TooManyFunctions` threshold -- see [PeriodicWorkScheduler]'s doc comment. [WorkerSchedulerImpl]
  * delegates to an instance of this class via Kotlin interface delegation (`by`), so these methods
@@ -22,34 +20,6 @@ import java.util.concurrent.TimeUnit
 class PeriodicWorkSchedulerImpl(
     private val workManager: Lazy<WorkManager>,
 ) : PeriodicWorkScheduler {
-    override fun scheduleBackupWorker(schedule: BackupSchedule) {
-        if (schedule == BackupSchedule.MANUAL) {
-            workManager.get().cancelUniqueWork(WorkerScheduler.LOCAL_BACKUP_WORK_NAME)
-            return
-        }
-
-        val intervalDays = if (schedule == BackupSchedule.DAILY) 1L else 7L
-        val constraints =
-            Constraints
-                .Builder()
-                .setRequiresBatteryNotLow(true)
-                .setRequiresCharging(true)
-                .setRequiredNetworkType(NetworkType.CONNECTED)
-                .build()
-
-        val request =
-            PeriodicWorkRequestBuilder<LocalBackupWorker>(intervalDays, TimeUnit.DAYS)
-                .setConstraints(constraints)
-                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
-                .build()
-
-        workManager.get().enqueueUniquePeriodicWork(
-            WorkerScheduler.LOCAL_BACKUP_WORK_NAME,
-            ExistingPeriodicWorkPolicy.UPDATE,
-            request,
-        )
-    }
-
     override fun scheduleBirthdayWorker() {
         val constraints =
             Constraints

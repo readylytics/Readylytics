@@ -1,16 +1,7 @@
 package app.readylytics.health.core.database.data.local
 
 import app.readylytics.health.core.database.testutil.FIXED_TEST_CLOCK
-import app.readylytics.health.core.databaseschema.data.local.dao.BloodPressureRecordDao
-import app.readylytics.health.core.databaseschema.data.local.dao.BodyFatRecordDao
-import app.readylytics.health.core.databaseschema.data.local.dao.DailySummaryDao
 import app.readylytics.health.core.databaseschema.data.local.dao.HeartRateDao
-import app.readylytics.health.core.databaseschema.data.local.dao.HrvDao
-import app.readylytics.health.core.databaseschema.data.local.dao.OxygenSaturationRecordDao
-import app.readylytics.health.core.databaseschema.data.local.dao.SleepSessionDao
-import app.readylytics.health.core.databaseschema.data.local.dao.SleepStageDao
-import app.readylytics.health.core.databaseschema.data.local.dao.WeightRecordDao
-import app.readylytics.health.core.databaseschema.data.local.dao.WorkoutDao
 import app.readylytics.health.core.databaseschema.data.local.dao.WorkoutRoutePointDao
 import app.readylytics.health.core.databaseschema.data.local.entity.HealthSourceRecordEntity
 import app.readylytics.health.core.databaseschema.data.local.entity.WorkoutRoutePointEntity
@@ -378,12 +369,6 @@ class PersistenceBatchingTest {
             points.clear()
             return count
         }
-
-
-        override suspend fun pageAfter(
-            afterId: Long,
-            limit: Int,
-        ): List<WorkoutRoutePointEntity> = points.filter { it.id > afterId }.sortedBy { it.id }.take(limit)
     }
 
     private inline fun <reified T> recordingDao(

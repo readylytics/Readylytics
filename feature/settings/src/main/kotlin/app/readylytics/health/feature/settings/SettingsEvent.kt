@@ -1,12 +1,10 @@
 package app.readylytics.health.feature.settings
 
 import app.readylytics.health.core.model.data.preferences.AppTheme
-import app.readylytics.health.core.model.data.preferences.BackupSchedule
 import app.readylytics.health.core.model.data.preferences.FallbackThemeColor
 import app.readylytics.health.core.model.data.preferences.Gender
 import app.readylytics.health.core.model.data.preferences.PhysiologyProfile
 import app.readylytics.health.core.model.data.preferences.SyncPreference
-import app.readylytics.health.core.model.domain.backup.BackupFileInfo
 import app.readylytics.health.core.model.domain.dashboard.DashboardCardDisplayMode
 import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
 import app.readylytics.health.core.model.domain.preferences.Vo2MaxEstimationMethod
@@ -181,30 +179,6 @@ sealed interface SettingsEvent {
         val color: FallbackThemeColor,
     ) : SettingsEvent
 
-    data object CreateLocalBackup : SettingsEvent
-
-    data class RestoreLocalBackup(
-        val file: BackupFileInfo,
-    ) : SettingsEvent
-
-    data object RestoreConfirmed : SettingsEvent
-
-    data object RestoreDismissed : SettingsEvent
-
-    data object DismissBackupError : SettingsEvent
-
-    data class DeleteLocalBackup(
-        val file: BackupFileInfo,
-    ) : SettingsEvent
-
-    data class ChangeBackupDirectory(
-        val path: String,
-    ) : SettingsEvent
-
-    data class BackupScheduleChanged(
-        val schedule: BackupSchedule,
-    ) : SettingsEvent
-
     data class RetentionDaysEnabledChanged(
         val enabled: Boolean,
     ) : SettingsEvent
@@ -212,21 +186,6 @@ sealed interface SettingsEvent {
     data class RetentionDaysChanged(
         val days: Int,
     ) : SettingsEvent
-
-    data object OpenSetPasswordDialog : SettingsEvent
-
-    data object DismissSetPasswordDialog : SettingsEvent
-
-    data class UpdateBackupPassword(
-        val raw: String,
-        val autoStartBackup: Boolean = false,
-    ) : SettingsEvent
-
-    data class VerifyBackupPassword(
-        val test: String,
-    ) : SettingsEvent
-
-    data object ClearPasswordVerificationResult : SettingsEvent
 
     data object ResyncHealthConnect : SettingsEvent
 

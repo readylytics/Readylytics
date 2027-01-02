@@ -1,7 +1,6 @@
 package app.readylytics.health.data.preferences
 
 import app.readylytics.health.core.model.data.preferences.AppTheme
-import app.readylytics.health.core.model.data.preferences.BackupSchedule
 import app.readylytics.health.core.model.data.preferences.FallbackThemeColor
 import app.readylytics.health.core.model.data.preferences.Gender
 import app.readylytics.health.core.model.data.preferences.PhysiologyProfile
@@ -77,8 +76,6 @@ internal fun UserPreferences.withThresholdsAndDisplay(proto: UserPreferencesProt
                     if (proto.hasRestingHrWindowAfterMinutes()) proto.restingHrWindowAfterMinutes else null,
             ),
         appTheme = AppTheme.valueOf(proto.appTheme.name.removePrefix("THEME_")),
-        backupSchedule = BackupSchedule.valueOf(proto.backupSchedule.name.removePrefix("BACKUP_")),
-        lastBackupTimestamp = proto.lastBackupTimestamp,
         consistencyThresholdMinutes = proto.consistencyThresholdMinutes,
         consistencyEvaluationDays = proto.consistencyEvaluationDays,
         consistencyBaselineDays = proto.consistencyBaselineDays,
@@ -143,12 +140,10 @@ internal fun UserPreferences.withPaletteAndUi(proto: UserPreferencesProto): User
             },
     )
 
-internal fun UserPreferences.withDevicesAndBackups(proto: UserPreferencesProto): UserPreferences =
+internal fun UserPreferences.withDevicesAndNotices(proto: UserPreferencesProto): UserPreferences =
     copy(
         primaryDeviceName = if (proto.hasPrimaryDeviceName()) proto.primaryDeviceName else null,
         deviceByDataType = proto.deviceByDataTypeMap.toMap(),
-        backupDirectoryUri = if (proto.hasBackupDirectoryUri()) proto.backupDirectoryUri else null,
-        backupPasswordHash = if (proto.hasBackupPasswordHash()) proto.backupPasswordHash else null,
         scoringZoneId = proto.scoringZoneId,
         deviceChangeNoticeDismissed = proto.deviceChangeNoticeDismissed,
         bulkDisplayModeNoticeDismissed = proto.bulkDisplayModeNoticeDismissed,

@@ -15,7 +15,7 @@ Offline-first Android health app (Health Connect + Room DB). minSdk=26, targetSd
 ### Core Architecture & Tech Stack
 
 - **Data Flow:** Room DB is single source of truth. Health Connect is ingestion-only. UI must NEVER access Health Connect directly.
-- **Stack:** Kotlin, Compose (M3), Room, Health Connect API, WorkManager (sync/backup/historical resync), DataStore (prefs), local encrypted backup/restore, Vico (charts).
+- **Stack:** Kotlin, Compose (M3), Room, Health Connect API, WorkManager (sync/historical resync), DataStore (prefs), settings export/import as plain JSON (no health data), Vico (charts).
 - **Patterns:** Strict MVVM + Clean Architecture. ViewModels expose StateFlow/SharedFlow only. Compose uses `collectAsStateWithLifecycle`.
 - **Logic Isolation:** All business/calculation logic must be pure Kotlin (zero Android dependencies).
 

@@ -1,6 +1,5 @@
 package app.readylytics.health.core.scoring.domain.scoring
 
-import app.readylytics.health.core.scoring.domain.scoring.BaselineComputer
 import app.readylytics.health.core.scoring.domain.scoring.ComputeWorkoutTrimpUseCase
 import app.readylytics.health.core.scoring.domain.scoring.RasCalculator
 
@@ -72,7 +71,7 @@ class ComputeWorkoutTrimpUseCase
         ): Float {
             val durationMinutes = (workoutEndTime - workoutStartTime) / 60_000f
             if (durationMinutes <= 0f) {
-                // Backup rows can contain equal/reversed timestamps. Edwards-style stored `trimp`
+                // Stored rows can contain equal/reversed timestamps. Edwards-style stored `trimp`
                 // is not an input here, so invalid duration canonicalizes to zero.
                 return 0f
             }

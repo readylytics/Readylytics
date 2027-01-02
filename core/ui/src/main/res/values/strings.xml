@@ -6,8 +6,6 @@
 
 
     <string name="action_dismiss">Dismiss</string>
-    <string name="accessibility_password_hide">Hide password</string>
-    <string name="accessibility_password_show">Show password</string>
     <string name="gender_male">Male</string>
     <string name="gender_female">Female</string>
     <string name="gender_other">Other</string>
@@ -20,9 +18,8 @@
         12+)</string>
     <string name="hr_zone_n">Zone %1$d</string>
     <string name="message_no_data_available">No data available</string>
-    <string name="error_backup_restore_validation">Restore validation failed</string>
-    <string name="error_backup_wrong_password">Incorrect backup password</string>
-    <string name="restore_partial_success_message">Health data was restored, but settings could not be restored. Restart Readylytics, then run restore again if settings still look wrong.</string>
+    <string name="error_settings_file_invalid">This is not a Readylytics settings file, or it comes from a newer app version.</string>
+    <string name="error_settings_file_read">The file could not be read.</string>
     <string name="delta_up">↑</string>
     <string name="delta_up_format">%1$s %2$s</string>
     <string name="delta_up_with_unit">↑ %1$d %2$s</string>

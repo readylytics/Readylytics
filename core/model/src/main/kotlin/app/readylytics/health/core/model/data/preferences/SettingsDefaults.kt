@@ -98,8 +98,6 @@ object SettingsDefaults {
     val APP_THEME = AppTheme.SYSTEM
     const val DYNAMIC_COLOR_ENABLED = true
     val FALLBACK_THEME_COLOR = FallbackThemeColor.GREEN_PERFORMANCE
-    val BACKUP_SCHEDULE = BackupSchedule.MANUAL
-    const val LAST_BACKUP_TIMESTAMP = 0L
     const val CONSISTENCY_THRESHOLD_MINUTES = 30
     const val CONSISTENCY_EVALUATION_DAYS = 7
     const val CONSISTENCY_BASELINE_DAYS = 14

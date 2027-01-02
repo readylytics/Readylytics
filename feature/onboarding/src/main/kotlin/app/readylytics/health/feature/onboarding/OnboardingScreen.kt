@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -48,27 +49,25 @@ fun OnboardingScreen(
     onRetentionSetupComplete: (retentionDays: Int) -> Unit,
     onOpenSettingsClick: () -> Unit,
     permissions: OnboardingPermissionsState,
-    restoreCallbacks: OnboardingRestoreCallbacks,
+    settingsImport: OnboardingImport,
     birthdayBounds: BirthdayBounds,
     modifier: Modifier = Modifier,
 ) {
     var step by rememberSaveable { mutableIntStateOf(0) }
+
+    // A file with a birthday leads straight to the permissions; without one the profile is still needed.
+    LaunchedEffect(settingsImport.state.isImported) {
+        if (settingsImport.state.isImported && step == 0) step = 1
+    }
 
     Surface(modifier = modifier.fillMaxSize().safeDrawingPadding()) {
         when (step) {
             0 ->
                 WelcomeScreen(
                     onNext = { step = 1 },
-                    onRestoreFromBackupClick = { step = 2 },
+                    settingsImport = settingsImport,
                 )
             2 ->
-                RestoreBackupScreen(
-                    state = restoreCallbacks.restoreState,
-                    onRestoreClick = restoreCallbacks.onRestoreBackupClick,
-                    onDismissError = restoreCallbacks.onDismissRestoreError,
-                    onBack = { step = 0 },
-                )
-            3 ->
                 RetentionSetupScreen(
                     onContinueClick = { retentionDays ->
                         onRetentionSetupComplete(retentionDays)
@@ -82,7 +81,7 @@ fun OnboardingScreen(
                     birthdayBounds = birthdayBounds,
                     onNextClick = { result ->
                         onProfileSetupComplete(result) {
-                            step = 3
+                            step = 2
                         }
                     },
                 )

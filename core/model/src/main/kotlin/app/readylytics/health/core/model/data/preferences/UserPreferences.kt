@@ -10,8 +10,6 @@ import app.readylytics.health.core.model.domain.scoring.TrimpModel
 import java.time.DayOfWeek
 import java.time.ZoneId
 
-enum class BackupSchedule { MANUAL, DAILY, WEEKLY }
-
 data class UserPreferences(
     val goalSleepHours: Float = SettingsDefaults.GOAL_SLEEP_HOURS,
     val hrvBaselineOverride: Float? = SettingsDefaults.HRV_BASELINE_OVERRIDE,
@@ -44,8 +42,6 @@ data class UserPreferences(
     val restingHrPercentile: Int = SettingsDefaults.RESTING_HR_PERCENTILE,
     val restingHrWindow: RestingHrWindow = RestingHrWindow.DEFAULT,
     val appTheme: AppTheme = SettingsDefaults.APP_THEME,
-    val backupSchedule: BackupSchedule = SettingsDefaults.BACKUP_SCHEDULE,
-    val lastBackupTimestamp: Long = SettingsDefaults.LAST_BACKUP_TIMESTAMP,
     val consistencyThresholdMinutes: Int = SettingsDefaults.CONSISTENCY_THRESHOLD_MINUTES,
     val consistencyEvaluationDays: Int = SettingsDefaults.CONSISTENCY_EVALUATION_DAYS,
     val consistencyBaselineDays: Int = SettingsDefaults.CONSISTENCY_BASELINE_DAYS,
@@ -71,13 +67,6 @@ data class UserPreferences(
      * name, value = device label. A missing key means "All devices" for that data type.
      */
     val deviceByDataType: Map<String, String> = emptyMap(),
-    val backupDirectoryUri: String? = null,
-    /**
-     * Stored Base64-encoded AES-256-GCM ciphertext of the backup password (encrypted via Google Tink).
-     * NOTE: Named "backupPasswordHash" for database/Proto schema backwards compatibility,
-     * but stores decryptable ciphertext required by background backup workers.
-     */
-    val backupPasswordHash: String? = null,
     val isBirthdayConfigured: Boolean = SettingsDefaults.IS_BIRTHDAY_CONFIGURED,
     val unitSystem: UnitSystem = SettingsDefaults.UNIT_SYSTEM,
     val weekStartDay: DayOfWeek = SettingsDefaults.WEEK_START_DAY,

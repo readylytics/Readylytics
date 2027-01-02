@@ -7,7 +7,6 @@ import androidx.work.OneTimeWorkRequest
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
-import app.readylytics.health.core.model.data.preferences.BackupSchedule
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.sync.HistoricalRunIdentity
 import app.readylytics.health.core.model.domain.sync.RecalcTrigger
@@ -389,26 +388,6 @@ class WorkerSchedulerTest {
         scheduler.cancelResyncWorker()
         verify(exactly = 1) {
             workManager.cancelUniqueWork(WorkerScheduler.RESYNC_WORK_NAME)
-        }
-    }
-
-    @Test
-    fun `scheduleBackupWorker cancels work on MANUAL schedule`() {
-        scheduler.scheduleBackupWorker(BackupSchedule.MANUAL)
-        verify(exactly = 1) {
-            workManager.cancelUniqueWork(WorkerScheduler.LOCAL_BACKUP_WORK_NAME)
-        }
-    }
-
-    @Test
-    fun `scheduleBackupWorker enqueues unique periodic work for DAILY`() {
-        scheduler.scheduleBackupWorker(BackupSchedule.DAILY)
-        verify(exactly = 1) {
-            workManager.enqueueUniquePeriodicWork(
-                WorkerScheduler.LOCAL_BACKUP_WORK_NAME,
-                ExistingPeriodicWorkPolicy.UPDATE,
-                any<androidx.work.PeriodicWorkRequest>(),
-            )
         }
     }
 

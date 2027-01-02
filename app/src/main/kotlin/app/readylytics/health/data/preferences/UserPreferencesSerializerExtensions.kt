@@ -82,8 +82,6 @@ internal fun UserPreferencesProto.Builder.applyThresholdAndDisplayFields(
         setAppTheme(AppThemeProto.valueOf("THEME_${domain.appTheme.name}"))
         setDynamicColorEnabled(domain.dynamicColorEnabled)
         setFallbackThemeColor(domain.fallbackThemeColor.toProto())
-        setBackupSchedule(BackupScheduleProto.valueOf("BACKUP_${domain.backupSchedule.name}"))
-        setLastBackupTimestamp(domain.lastBackupTimestamp)
         setConsistencyThresholdMinutes(domain.consistencyThresholdMinutes)
         setConsistencyEvaluationDays(domain.consistencyEvaluationDays)
         setConsistencyBaselineDays(domain.consistencyBaselineDays)
@@ -108,8 +106,6 @@ internal fun UserPreferencesProto.Builder.applyPaletteAndUiFields(
         setCustomTertiaryColor(domain.customTertiaryColor)
         setCustomPrimaryColor(domain.customPrimaryColor)
         domain.primaryDeviceName?.let { setPrimaryDeviceName(it) }
-        domain.backupDirectoryUri?.let { setBackupDirectoryUri(it) }
-        domain.backupPasswordHash?.let { setBackupPasswordHash(it) }
         setScoringZoneId(domain.scoringZoneId)
         setLastGlobalDisplayMode(
             when (domain.lastGlobalDisplayMode) {

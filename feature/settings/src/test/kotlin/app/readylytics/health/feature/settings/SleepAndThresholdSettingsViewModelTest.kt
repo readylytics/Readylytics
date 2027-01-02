@@ -458,10 +458,10 @@ class SleepAndThresholdSettingsViewModelTest {
         }
 
     @Test
-    fun sleepSettingsViewModel_maintenancePending_doesNotEscapeCoroutine() =
+    fun sleepSettingsViewModel_recomputeFailure_doesNotEscapeCoroutine() =
         runTest {
             coEvery { recomputeToday.execute(any()) } returns
-                Result.failure(reason = "Maintenance is pending", code = "MAINTENANCE_PENDING")
+                Result.failure(reason = "Recompute failed", code = "RECOMPUTE_TODAY_ERROR")
 
             sleepViewModel.onEvent(SettingsEvent.GoalSleepHoursChanged(8.5f))
             advanceUntilIdle()
@@ -471,14 +471,14 @@ class SleepAndThresholdSettingsViewModelTest {
         }
 
     @Test
-    fun thresholdSettingsViewModel_maintenancePending_doesNotEscapeCoroutineAndPreservesSetting() =
+    fun thresholdSettingsViewModel_recomputeFailure_doesNotEscapeCoroutineAndPreservesSetting() =
         runTest {
             val job =
                 backgroundScope.launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) {
                     thresholdViewModel.consolidatedState.collect { }
                 }
             coEvery { recomputeToday.execute(any()) } returns
-                Result.failure(reason = "Maintenance is pending", code = "MAINTENANCE_PENDING")
+                Result.failure(reason = "Recompute failed", code = "RECOMPUTE_TODAY_ERROR")
 
             thresholdViewModel.onEvent(SettingsEvent.CircadianThresholdOverrideChanged(30))
             advanceUntilIdle()

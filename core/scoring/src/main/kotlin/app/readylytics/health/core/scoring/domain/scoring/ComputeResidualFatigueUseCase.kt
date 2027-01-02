@@ -21,7 +21,7 @@ class ComputeResidualFatigueUseCase
             // The half-life guard is defence in depth: ResidualFatigueConfig.clamped keeps
             // halfLifeHours inside the validated positive range, so it is unreachable. Without it a
             // zero half-life turns the decay exponent into NaN, which would be persisted into
-            // daily_summaries and exported in backups.
+            // daily_summaries.
             if (halfLifeMs <= 0.0) return 0f
             var fatigue = 0.0
             for (w in workouts) {

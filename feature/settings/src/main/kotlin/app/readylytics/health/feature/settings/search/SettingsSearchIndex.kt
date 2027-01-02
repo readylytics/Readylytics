@@ -210,13 +210,13 @@ private val dataSourcesSyncSearchItems =
         ),
     )
 
-private val backupRestoreSearchItems =
+private val settingsFileSearchItems =
     listOf(
         SettingsSearchItem(
-            SettingsItemIds.BACKUP_RESTORE,
-            SettingsCategoryId.BACKUP_RESTORE,
-            R.string.settings_sub_local_backup,
-            listOf("export", "import", "restore", "password", "encrypted"),
+            SettingsItemIds.SETTINGS_FILE,
+            SettingsCategoryId.SETTINGS_FILE,
+            R.string.settings_category_file_title,
+            listOf("backup", "restore", "save", "file", "json"),
         ),
     )
 
@@ -289,6 +289,6 @@ val allSettingsSearchItems: List<SettingsSearchItem> =
         trainingSearchItems +
         vitalsSearchItems +
         dataSourcesSyncSearchItems +
-        backupRestoreSearchItems +
+        settingsFileSearchItems +
         displaySearchItems +
         supportAboutSearchItems

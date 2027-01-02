@@ -9,10 +9,6 @@ data class AuditEvent(
     val detail: String?,
 ) {
     enum class Type(val storageKey: String) {
-        BACKUP_CREATED("backup_created"),
-        RESTORE_STARTED("restore_started"),
-        RESTORE_COMPLETED("restore_completed"),
-        RESTORE_FAILED("restore_failed"),
         KEY_CREATED("key_created"),
         KEY_ROTATED("key_rotated"),
         KEY_ROTATION_FAILED("key_rotation_failed"),

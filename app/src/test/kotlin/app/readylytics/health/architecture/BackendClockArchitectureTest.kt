@@ -106,21 +106,17 @@ class BackendClockArchitectureTest {
             requireFiles(repoRoot, listOf("$appPrefix/DatabaseReadyStartupInitializer.kt"))
     }
 
-    // Backup/restore, key rotation and crash-report classes that take an injected Clock.
+    // Settings import, key rotation and crash-report classes that take an injected Clock.
     private fun collectClockedAppFiles(repoRoot: File): List<File> {
         val appPrefix = "app/src/main/kotlin/app/readylytics/health"
         return requireFiles(
             repoRoot,
             listOf(
-                "data/backup/LocalBackupManager.kt",
-                "data/backup/LocalRestoreManager.kt",
-                "data/backup/BackupRotationService.kt",
-                "data/backup/RestoreRecommendationCoverageChecker.kt",
+                "data/preferences/settingsfile/SettingsFileImport.kt",
                 "domain/security/DatabaseKeyRotator.kt",
                 "crashreport/CrashReportHandler.kt",
                 "crashreport/CrashReportFileExport.kt",
                 "crashreport/CrashReportShareIntent.kt",
-                "data/backup/BackupSnapshotExporter.kt",
                 "ui/sync/SyncViewModel.kt",
             ).map { "$appPrefix/$it" },
         )
@@ -146,7 +142,7 @@ class BackendClockArchitectureTest {
         return requireFiles(
             repoRoot,
             listOf(
-                "$settingsPrefix/LocalBackupViewModel.kt",
+                "$settingsPrefix/SettingsFileViewModel.kt",
                 "$dashPrefix/DashboardFlowIntermediate.kt",
                 "$dashPrefix/DashboardViewModel.kt",
                 "$dashPrefix/DashboardClockPresentation.kt",

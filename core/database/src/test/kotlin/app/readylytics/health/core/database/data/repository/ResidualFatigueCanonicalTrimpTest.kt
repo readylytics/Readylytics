@@ -146,7 +146,7 @@ class ResidualFatigueCanonicalTrimpTest : ResidualFatigueWalkForwardTestBase() {
         }
 
     @Test
-    fun `non-positive duration backup rows never promote Edwards TRIMP to canonical fatigue`() =
+    fun `non-positive duration rows never promote Edwards TRIMP to canonical fatigue`() =
         runTest {
             val day0Start = day0.atStartOfDay(zoneId).toInstant().toEpochMilli()
             val prefs =
@@ -162,7 +162,7 @@ class ResidualFatigueCanonicalTrimpTest : ResidualFatigueWalkForwardTestBase() {
                 val startTime = day0Start + 2 * HOUR_MS
                 val workout =
                     workoutRecord(
-                        id = "invalid-backup-duration-$index",
+                        id = "invalid-duration-$index",
                         startTime = startTime,
                         endTime = startTime + durationMs,
                         trimp = 80f,

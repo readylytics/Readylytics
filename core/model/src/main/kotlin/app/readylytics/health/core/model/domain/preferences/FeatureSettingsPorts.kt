@@ -3,7 +3,6 @@ package app.readylytics.health.core.model.domain.preferences
 import app.readylytics.health.core.model.domain.preferences.Vo2MaxSourceMode
 
 import app.readylytics.health.core.model.data.preferences.AppTheme
-import app.readylytics.health.core.model.data.preferences.BackupSchedule
 import app.readylytics.health.core.model.data.preferences.FallbackThemeColor
 import app.readylytics.health.core.model.data.preferences.PhysiologyProfile
 import app.readylytics.health.core.model.domain.preferences.RestingHrWindow
@@ -140,9 +139,3 @@ interface DeviceSettings {
     suspend fun updateDeviceChangeNoticeDismissed(dismissed: Boolean)
 }
 
-interface BackupSettings {
-    suspend fun updateBackupDirectoryUri(uri: String?)
-    suspend fun updateBackupPasswordHash(hash: String?)
-    suspend fun updateBackupSchedule(schedule: BackupSchedule)
-    suspend fun updateLastBackupTimestamp(timestamp: Long)
-}

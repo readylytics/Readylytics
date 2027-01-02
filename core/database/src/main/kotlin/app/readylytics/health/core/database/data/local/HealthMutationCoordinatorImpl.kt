@@ -25,7 +25,8 @@ class HealthMutationCoordinatorImpl
             val owner = context[MutationOwner]
             if (owner?.coordinator === this && owner.job === context[Job]) return block()
             return mutex.withLock {
-                check(stateDao.getOrCreate().maintenanceOperationId == null) { "MAINTENANCE_PENDING" }
+                // Generation updates inside the block need the state row to exist.
+                stateDao.getOrCreate()
                 val marker = MutationOwner(this)
                 withContext(marker) {
                     // withContext installs its own Job; bind ownership inside that exact context.
@@ -41,23 +42,5 @@ class HealthMutationCoordinatorImpl
             var job: Job? = null
             companion object Key : CoroutineContext.Key<MutationOwner>
         }
-
-        override suspend fun <T> withMaintenance(
-            operationId: String,
-            block: suspend () -> T,
-        ): T =
-            mutex.withLock {
-                val current = stateDao.getOrCreate()
-                val existingOp = current.maintenanceOperationId
-                check(existingOp == null || existingOp == operationId) {
-                    "MAINTENANCE_PENDING: $existingOp"
-                }
-                if (existingOp == null) {
-                    stateDao.setMaintenance(operationId, "ACTIVE")
-                }
-                val result = block()
-                stateDao.setMaintenance(null, null)
-                result
-            }
 
     }

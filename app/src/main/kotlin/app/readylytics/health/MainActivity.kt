@@ -132,8 +132,6 @@ class MainActivity : ComponentActivity() {
                 DatabaseRecoveryScreen(
                     state = recoveryState,
                     onReset = recoveryViewModel::reset,
-                    onRestore = recoveryViewModel::restore,
-                    onCancelPassword = recoveryViewModel::cancelPasswordEntry,
                     onRestartApp = ::restartProcess,
                 )
             },

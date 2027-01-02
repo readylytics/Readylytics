@@ -39,7 +39,7 @@ object SettingsItemIds {
     const val DATA_HEALTH_CONNECT_SYNC = "data_health_connect_sync"
     const val DATA_RETENTION_RESYNC = "data_retention_resync"
 
-    const val BACKUP_RESTORE = "backup_restore"
+    const val SETTINGS_FILE = "settings_file"
 
     const val DISPLAY_APP_THEME = "display_app_theme"
     const val DISPLAY_DYNAMIC_COLOR_PALETTE = "display_dynamic_color_palette"

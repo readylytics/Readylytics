@@ -134,8 +134,6 @@ class SecureFileLogSink(
             throwable is SecurityException -> DiagnosticReason.PERMISSION_DENIED
             matchingEntry != null -> matchingEntry
             lowerTag.contains("permission") -> DiagnosticReason.PERMISSION_DENIED
-            lowerTag.contains("backup") -> DiagnosticReason.BACKUP_FAILED
-            lowerTag.contains("restore") -> DiagnosticReason.RESTORE_FAILED
             lowerTag.contains("log") -> DiagnosticReason.LOG_WRITE_FAILED
             level == LogLevel.WARN -> DiagnosticReason.WARNING
             else -> DiagnosticReason.OPERATION_FAILED

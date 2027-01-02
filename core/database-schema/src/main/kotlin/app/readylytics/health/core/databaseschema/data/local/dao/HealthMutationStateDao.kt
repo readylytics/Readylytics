@@ -21,15 +21,6 @@ interface HealthMutationStateDao {
     @Query("UPDATE health_mutation_state SET sourceGeneration = sourceGeneration + 1 WHERE id = 1")
     suspend fun incrementGeneration()
 
-    @Query(
-        "UPDATE health_mutation_state " +
-            "SET maintenanceOperationId = :operationId, maintenancePhase = :phase WHERE id = 1",
-    )
-    suspend fun setMaintenance(
-        operationId: String?,
-        phase: String?,
-    )
-
     @Query("UPDATE health_mutation_state SET backfillAfterSourceRef = :afterRef WHERE id = 1")
     suspend fun advanceBackfill(afterRef: Long)
 

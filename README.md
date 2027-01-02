@@ -18,7 +18,7 @@ For full details and user guides, please visit our [website](https://readylytics
 - **Health Connect Ingestion:** Locally imports sleep, heart rate, HRV, and exercise data.
 - **Offline-First scoring:** All physiological calculations run locally in Kotlin without network calls.
 - **Material 3 UI:** Built using native Jetpack Compose components, support for dynamic color theming, and beautiful charts powered by Vico.
-- **Secure Backups:** Local, user-controlled encrypted backups.
+- **Portable Settings:** Export your settings to a file and import them on a new phone.
 
 ## Getting Started
 

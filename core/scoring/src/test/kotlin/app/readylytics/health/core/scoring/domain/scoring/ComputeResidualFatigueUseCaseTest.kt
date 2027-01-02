@@ -168,7 +168,7 @@ class ComputeResidualFatigueUseCaseTest {
     @Test
     fun `non-positive half-life yields a finite zero instead of NaN`() {
         // halfLifeMs == 0 makes -elapsed / halfLifeMs either NaN (elapsed 0) or -Infinity, and the
-        // resulting NaN would be persisted into daily_summaries and survive into the backup JSON.
+        // resulting NaN would be persisted into daily_summaries.
         val w = workout(endTimeMs = 0L, trimp = 100f)
         for (halfLifeHours in listOf(0f, -24f)) {
             val config = defaultConfig.copy(halfLifeHours = halfLifeHours)

@@ -8,6 +8,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import androidx.annotation.VisibleForTesting
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
@@ -253,8 +254,9 @@ class SqlCipherKeyManager
 
         /**
          * Exports a decrypted copy of the database to a plaintext file.
-         * Used only as an intermediate for encrypted local backups.
+         * Only tests need one, to look at what a migration wrote.
          */
+        @VisibleForTesting
         fun exportPlaintext(
             dbFile: File,
             destFile: File,
@@ -267,7 +269,7 @@ class SqlCipherKeyManager
                 val rawKeyBytes = "x'${rawKey.toHex()}'".toByteArray(Charsets.UTF_8)
                 // ENABLE_WRITE_AHEAD_LOGGING here too: see withWritableDatabase. dbFile is the
                 // live app database -- opening it without this flag would silently downgrade its
-                // journal_mode from wal back to delete as a side effect of a backup export.
+                // journal_mode from wal back to delete as a side effect of the export.
                 val db =
                     net.zetetic.database.sqlcipher.SQLiteDatabase.openDatabase(
                         dbFile.absolutePath,

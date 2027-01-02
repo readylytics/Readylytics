@@ -1,6 +1,5 @@
 package app.readylytics.health
 
-import app.readylytics.health.core.model.data.preferences.BackupSchedule
 import app.readylytics.health.core.model.data.preferences.SettingsDefaults
 import app.readylytics.health.core.model.data.preferences.UserPreferences
 import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
@@ -386,11 +385,6 @@ class DatabaseReadyStartupInitializerScoringVersionTest {
         val healthMutationCoordinator =
             object : HealthMutationCoordinator {
                 override suspend fun <T> withMutation(block: suspend () -> T): T = block()
-
-                override suspend fun <T> withMaintenance(
-                    operationId: String,
-                    block: suspend () -> T,
-                ): T = block()
             }
         val backfill = mockk<BackfillHistoricalBaselinesUseCase>()
         coEvery { backfill.execute() } returns 0
@@ -486,8 +480,6 @@ class DatabaseReadyStartupInitializerScoringVersionTest {
         override fun scheduleTrainingReadinessRecompute(
             config: app.readylytics.health.core.model.domain.scoring.TrainingReadinessConfig,
         ) { /* no-op */ }
-
-        override fun scheduleBackupWorker(schedule: BackupSchedule) { /* no-op */ }
 
         override fun scheduleBirthdayWorker() { /* no-op */ }
 

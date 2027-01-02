@@ -4,7 +4,7 @@ package app.readylytics.health.core.model.domain.repository
  * Reports whether any retained workout still lacks a canonical `modelTrimp` backfill.
  *
  * `modelTrimp` is written lazily: only a walk-forward recompute that touches a workout persists it.
- * A workout restored from a pre-SCORE-001 backup, or one whose day failed a recompute, therefore
+ * A workout stored before SCORE-001, or one whose day failed a recompute, therefore
  * keeps `modelTrimp = NULL` indefinitely. Such a row still contributes to ATL/CTL through
  * `COALESCE(modelTrimp, trimp)` but contributes nothing to Residual Fatigue, which is
  * canonical-only. Startup uses this port to detect that state and enqueue the existing

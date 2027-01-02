@@ -7,7 +7,7 @@ import androidx.room.Query
 import app.readylytics.health.core.databaseschema.data.local.entity.HrMinuteBucketEntity
 import app.readylytics.health.core.model.domain.model.HrMinuteBucketRow
 
-// R2-UI-002: retention/pruning/backup-bookkeeping queries live in the sibling
+// R2-UI-002: retention/pruning queries live in the sibling
 // MinuteBucketMaintenanceDao (same table, same package) -- split out so this interface stays the
 // "core" warm-tier read/write surface scoring and UI reconstruction actually depend on, and so
 // neither interface trips detekt's TooManyFunctions threshold.

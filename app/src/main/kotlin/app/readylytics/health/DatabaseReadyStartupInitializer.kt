@@ -1,6 +1,5 @@
 package app.readylytics.health
 
-import android.content.Context
 import app.readylytics.health.core.model.data.preferences.SettingsDefaults
 import app.readylytics.health.core.model.domain.migration.DatabaseReadiness
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
@@ -17,8 +16,6 @@ import app.readylytics.health.core.model.domain.util.logE
 import app.readylytics.health.core.model.domain.util.logI
 import app.readylytics.health.core.model.workers.WorkerScheduler
 import app.readylytics.health.core.scoring.domain.scoring.BackfillHistoricalBaselinesUseCase
-import app.readylytics.health.crashreport.CachePrune
-import app.readylytics.health.data.backup.RestoreMaintenanceCoordinator
 import app.readylytics.health.data.preferences.PhysiologyPreferences
 import app.readylytics.health.domain.migration.DatabaseMigrationUiState
 import dagger.Lazy
@@ -37,9 +34,7 @@ internal class DatabaseReadyStartupInitializer(
     private val workerScheduler: WorkerScheduler,
     private val workoutTrimpBackfillStatus: Lazy<WorkoutTrimpBackfillStatus>,
     private val healthMutationCoordinator: Lazy<HealthMutationCoordinator>,
-    private val context: Context? = null,
     private val dirtyRangeStore: Lazy<DirtyRangeStore>? = null,
-    private val restoreMaintenanceCoordinator: Lazy<RestoreMaintenanceCoordinator>? = null,
     private val clock: Clock,
 ) {
     private val initialized = AtomicBoolean(false)
@@ -53,25 +48,8 @@ internal class DatabaseReadyStartupInitializer(
         }
     }
 
-    private suspend fun initializeDatabase(): StartupInitializationResult {
-        return try {
-            if (context != null) {
-                runNonFatal("Orphan backup staging cleanup") {
-                    CachePrune.pruneBackupStaging(context)
-                }
-            }
-
-            if (restoreMaintenanceCoordinator != null) {
-                val recoveryCoordinator = restoreMaintenanceCoordinator.get()
-                runNonFatal("Restore recovery") {
-                    recoveryCoordinator.recoverInterruptedRestoreOnStartup()
-                }
-                if (recoveryCoordinator.isMaintenancePending()) {
-                    initialized.set(false)
-                    return StartupInitializationResult.RETRYABLE_FAILURE
-                }
-            }
-
+    private suspend fun initializeDatabase(): StartupInitializationResult =
+        try {
             runNonFatal("Historical baseline backfill") {
                 val backfilled =
                     healthMutationCoordinator.get().withMutation {
@@ -108,10 +86,8 @@ internal class DatabaseReadyStartupInitializer(
             logE(TAG, e) { "Database-ready startup initialization failed" }
             StartupInitializationResult.RETRYABLE_FAILURE
         }
-    }
 
     private fun scheduleStartupWorkers(prefs: UserPreferences) {
-        workerScheduler.scheduleBackupWorker(prefs.backupSchedule)
         workerScheduler.scheduleBirthdayWorker()
         workerScheduler.scheduleDataCleanupWorker()
         workerScheduler.scheduleDataRollupWorker()
