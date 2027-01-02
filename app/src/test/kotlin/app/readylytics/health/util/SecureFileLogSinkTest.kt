@@ -465,11 +465,13 @@ class SecureFileLogSinkTest {
                     secureFileStore = secureFileStore,
                 )
 
-            val exception = RuntimeException("Invalid reading: HR is 245")
+            // Long enough not to turn up by chance in a timestamp or a line number.
+            val exception = RuntimeException("Invalid reading: HR is 245871")
             sink.log(LogLevel.ERROR, "ErrorTag", "Validation failed", exception, LogContext("session-1"))
 
             val content = sink.readLogsDecrypted()
-            assertFalse("Stack trace text should be redacted too", content.contains("245"))
+            assertTrue("The exception itself is logged", content.contains("java.lang.RuntimeException"))
+            assertFalse("Stack trace text should be redacted too", content.contains("245871"))
         }
 
     @Test
