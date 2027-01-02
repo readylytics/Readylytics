@@ -22,6 +22,7 @@ import app.readylytics.health.core.model.domain.migration.DatabaseReadinessInspe
 import app.readylytics.health.core.model.domain.repository.HealthConnectPermissionRevokedException
 import app.readylytics.health.core.model.domain.scoring.TrainingReadinessConfig
 import app.readylytics.health.core.model.domain.sync.RecalcTrigger
+import app.readylytics.health.core.model.domain.sync.RecomputeScope
 import app.readylytics.health.core.model.domain.sync.ResyncPhase
 import app.readylytics.health.core.model.domain.sync.ScoreInvalidation
 import app.readylytics.health.core.model.domain.util.logE
@@ -69,8 +70,11 @@ class HealthResyncWorker
             } catch (e: CancellationException) {
                 throw e
             } catch (e: HealthConnectPermissionRevokedException) {
+                // Not Result.failure(): that also cancels every request queued behind this one, and
+                // recompute-only requests do not need Health Connect. Retrying cannot help either;
+                // the in-app permission flow asks the user, who can then start the resync again.
                 logE(TAG, e) { "Resync worker stopped: Health Connect permission failure" }
-                Result.failure()
+                Result.success()
             } catch (e: Exception) {
                 logE(TAG, e) { "Resync worker failed" }
                 Result.retry()
@@ -118,6 +122,7 @@ class HealthResyncWorker
             const val KEY_TRIGGER = "trigger"
             const val KEY_TRIGGER_DETAIL = "trigger_detail"
             const val KEY_RUN_ID = "run_id"
+            const val KEY_PENDING_TICKETS_ONLY = "pending_tickets_only"
             const val KEY_RECOMPUTE_START_EPOCH_DAY = "recompute_start_epoch_day"
             const val KEY_RECOMPUTE_END_EPOCH_DAY = "recompute_end_epoch_day"
             const val KEY_RECOMPUTE_MODE = "recompute_mode"
@@ -147,18 +152,26 @@ private fun Data.toRecomputeRequest(): HistoricalRecomputeRequest =
         else ->
             HistoricalRecomputeRequest.Recompute(
                 recomputeOnly = getBoolean(HealthResyncWorker.KEY_RECOMPUTE_ONLY, false),
-                explicitRange = explicitRange(),
+                scope = recomputeScope(),
                 runId = getString(HealthResyncWorker.KEY_RUN_ID),
                 trigger = RecalcTrigger.fromName(getString(HealthResyncWorker.KEY_TRIGGER)),
                 triggerDetail = getString(HealthResyncWorker.KEY_TRIGGER_DETAIL),
             )
     }
 
-private fun Data.explicitRange(): ScoreInvalidation.AffectedRange? {
+/** Work queued by a version that did not state a scope covers full history, the safe reading. */
+private fun Data.recomputeScope(): RecomputeScope {
     val start = getLong(HealthResyncWorker.KEY_RECOMPUTE_START_EPOCH_DAY, -1L)
-    if (start < 0) return null
-    val end = getLong(HealthResyncWorker.KEY_RECOMPUTE_END_EPOCH_DAY, start)
-    return ScoreInvalidation.AffectedRange(LocalDate.ofEpochDay(start), LocalDate.ofEpochDay(end))
+    return when {
+        getBoolean(HealthResyncWorker.KEY_PENDING_TICKETS_ONLY, false) -> RecomputeScope.PendingTickets
+        start < 0 -> RecomputeScope.FullHistory
+        else -> {
+            val end = getLong(HealthResyncWorker.KEY_RECOMPUTE_END_EPOCH_DAY, start)
+            RecomputeScope.Range(
+                ScoreInvalidation.AffectedRange(LocalDate.ofEpochDay(start), LocalDate.ofEpochDay(end)),
+            )
+        }
+    }
 }
 
 private fun buildForegroundInfo(

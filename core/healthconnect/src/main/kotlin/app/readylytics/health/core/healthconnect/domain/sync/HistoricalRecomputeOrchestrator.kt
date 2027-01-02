@@ -1,5 +1,6 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
+import app.readylytics.health.core.model.domain.sync.RecomputeScope
 import app.readylytics.health.core.model.domain.crashreport.RecalcDiagnosticRecorder
 import app.readylytics.health.core.model.domain.model.HealthDataType
 import app.readylytics.health.core.model.domain.preferences.SettingsDefaults
@@ -88,8 +89,7 @@ class HistoricalRecomputeOrchestrator
          *
          * Fix-round-3 (durability): the range to recompute is no longer derived from this attempt's
          * live prune result -- `SelectedSourcePrunerImpl` now journals a durable `dirty_ranges`
-         * ticket per page atomically with that page's own delete, so [drainJournaledRepairTickets]
-         * (the same pending-ticket drain [runNormalRecompute] already uses) picks it up regardless
+         * ticket per page atomically with that page's own delete, so [drainPendingTickets] picks it up regardless
          * of whether THIS attempt's prune found anything left to delete. A worker killed after a
          * page's delete committed but before recompute succeeds therefore retries correctly: the
          * ticket survives even though a retry's prune reports nothing more to prune.
@@ -102,7 +102,7 @@ class HistoricalRecomputeOrchestrator
                 val today = LocalDate.now(clock.withZone(zoneId))
                 val retentionStart = RetentionBounds.resolveResyncStartDate(prefs, today)
                 pruneExcludedWorkoutsIfSelected(prefs, retentionStart, today, zoneId)
-                if (!drainJournaledRepairTickets(onProgress)) return HistoricalRecomputeOutcome.RETRY
+                if (!drainPendingTickets(runId = null, onProgress)) return HistoricalRecomputeOutcome.RETRY
                 settingsRepository.updateSelectedWorkoutRepairCompleted(true)
             }
 
@@ -128,39 +128,26 @@ class HistoricalRecomputeOrchestrator
         }
 
         /**
-         * Drains [DirtyRangeStore.pending] exactly like [runNormalRecompute]'s own drain loop,
-         * stopping (returning `true`) the moment nothing is pending -- unlike that loop, this never
-         * falls back to a full-retained-window recompute on an empty first read, since an untouched
-         * repair (no device ever excluded, nothing ever journaled) must stay a zero-cost no-op.
-         * Returns `false` on a failed recompute so the caller retries.
+         * Recomputes the span of the pending tickets until none are left or a pass makes no progress.
+         * Does nothing when nothing is pending. Returns `false` on a failed recompute so the caller
+         * retries.
          *
-         * Deliberately does NOT call [discardExpiredDirtyRanges] first, unlike [runNormalRecompute].
-         * [DirtyRangeStore.pending] reads globally across every journaling source, not just this
-         * repair's own tickets, so a pre-existing expired ticket written by some other path could
-         * still be picked up here. The consequence is bounded and harmless, though: an expired
-         * ticket only ever widens the drained [ScoreInvalidation.AffectedRange] to also cover a
-         * no-longer-retained span, producing one wider-than-necessary (wasteful, not wrong)
-         * recompute -- never corruption or a skipped date. Leaving the expiry sweep out of this
-         * one-time, best-effort repair path keeps it simple; a dedicated discard pass here would
-         * only trim that waste, which is tracked as follow-up debt rather than fixed in this wave.
+         * The selected-workout repair calls this without [discardExpiredDirtyRanges] first. An expired
+         * ticket can then only widen the span, which costs time but skips and corrupts nothing.
          */
-        private suspend fun drainJournaledRepairTickets(onProgress: RecomputeProgress): Boolean {
+        private suspend fun drainPendingTickets(
+            runId: String?,
+            onProgress: RecomputeProgress,
+        ): Boolean {
             var lastPendingState: List<Pair<Long, LocalDate>>? = null
             while (true) {
                 val pending = dirtyRangeStore.pending(DIRTY_RANGE_BATCH_SIZE)
                 val currentState = pending.map { it.id to it.nextDay }
-                if (pending.isEmpty() || currentState == lastPendingState) return true
+                val range = pendingTicketRange(pending)
+                if (range == null || currentState == lastPendingState) return true
                 lastPendingState = currentState
-                val range =
-                    ScoreInvalidation.AffectedRange(pending.minOf { it.nextDay }, pending.maxOf { it.endInclusive })
-                val result =
-                    fullHistoricalResyncUseCase.execute(
-                        recomputeOnly = true,
-                        rangeOverride = range,
-                        onProgress = onProgress,
-                    )
-                if (!result.isSuccess) return false
-                persistPostRecomputeState(recomputeOnly = true, rangeOverride = range)
+                val request = HistoricalRecomputeRequest.Recompute(recomputeOnly = true, runId = runId)
+                if (!recomputeOnce(request, range, onProgress)) return false
             }
         }
 
@@ -168,56 +155,43 @@ class HistoricalRecomputeOrchestrator
             request: HistoricalRecomputeRequest.Recompute,
             onProgress: RecomputeProgress,
         ): HistoricalRecomputeOutcome {
-            val recomputeOnly = request.recomputeOnly
-            val explicitRange = request.explicitRange
-            val hasExplicitRange = explicitRange != null
             discardExpiredDirtyRanges()
             recordDiagnostic(request)
 
-            var iterated = false
-            var keepDraining = true
-            var lastPendingState: List<Pair<Long, LocalDate>>? = null
+            val scope = request.scope
+            val completed =
+                when {
+                    request.recomputeOnly && scope is RecomputeScope.PendingTickets ->
+                        drainPendingTickets(request.runId, onProgress)
+                    request.recomputeOnly && scope is RecomputeScope.Range ->
+                        recomputeOnce(request, scope.range, onProgress)
+                    else -> recomputeOnce(request, null, onProgress)
+                }
+            return if (completed) HistoricalRecomputeOutcome.COMPLETED else HistoricalRecomputeOutcome.RETRY
+        }
 
-            while (keepDraining) {
-                val pending =
-                    if (recomputeOnly && !hasExplicitRange) {
-                        dirtyRangeStore.pending(DIRTY_RANGE_BATCH_SIZE)
-                    } else {
-                        emptyList()
-                    }
-                val step =
-                    resolveNextRange(
-                        hasExplicitRange = hasExplicitRange,
-                        explicitRange = explicitRange,
-                        recomputeOnly = recomputeOnly,
-                        iterated = iterated,
-                        lastPendingState = lastPendingState,
-                        pending = pending,
-                    ) ?: break
-
-                lastPendingState = step.nextPendingState
-                iterated = true
-
-                val result =
-                    fullHistoricalResyncUseCase.execute(
-                        recomputeOnly = recomputeOnly,
-                        rangeOverride = step.rangeOverride,
-                        runId = request.runId,
-                        onProgress = onProgress,
-                    )
-
-                if (!result.isSuccess) return HistoricalRecomputeOutcome.RETRY
-
-                persistPostRecomputeState(recomputeOnly = recomputeOnly, rangeOverride = step.rangeOverride)
-                keepDraining = recomputeOnly && !hasExplicitRange && step.rangeOverride != null
-            }
-            return HistoricalRecomputeOutcome.COMPLETED
+        private suspend fun recomputeOnce(
+            request: HistoricalRecomputeRequest.Recompute,
+            range: ScoreInvalidation.AffectedRange?,
+            onProgress: RecomputeProgress,
+        ): Boolean {
+            // Read before the run: a setting changed while it runs is not applied to every day.
+            val prefsAtStart = settingsRepository.userPreferences.first()
+            val result =
+                fullHistoricalResyncUseCase.execute(
+                    recomputeOnly = request.recomputeOnly,
+                    rangeOverride = range,
+                    runId = request.runId,
+                    onProgress = onProgress,
+                )
+            if (!result.isSuccess) return false
+            persistPostRecomputeState(request.recomputeOnly, range, prefsAtStart)
+            return true
         }
 
         /**
-         * Recorded before running so a run that is killed mid-way is still attributed. A
-         * recompute-only drain without an explicit range only walks the pending tickets' span
-         * (see [resolveNextRange]), so report that span rather than the full retained window.
+         * Recorded before running so a run that is killed mid-way is still attributed. A drain only
+         * walks the pending tickets' span, so report that span rather than the retained window.
          */
         private suspend fun recordDiagnostic(request: HistoricalRecomputeRequest.Recompute) {
             diagnosticRecorder.recordIfLarge(
@@ -225,16 +199,16 @@ class HistoricalRecomputeOrchestrator
                 triggerDetail = request.triggerDetail,
                 recomputeOnly = request.recomputeOnly,
             ) {
-                val drainRange =
-                    if (request.recomputeOnly && request.explicitRange == null) {
-                        pendingTicketRange(dirtyRangeStore.pending(DIRTY_RANGE_BATCH_SIZE))
-                    } else {
-                        null
-                    }
-                fullHistoricalResyncUseCase.resolveExecutionRange(
-                    request.recomputeOnly,
-                    request.explicitRange ?: drainRange,
-                )
+                when (val scope = request.scope) {
+                    RecomputeScope.FullHistory ->
+                        fullHistoricalResyncUseCase.resolveExecutionRange(request.recomputeOnly, null)
+                    is RecomputeScope.Range ->
+                        fullHistoricalResyncUseCase.resolveExecutionRange(request.recomputeOnly, scope.range)
+                    RecomputeScope.PendingTickets ->
+                        pendingTicketRange(dirtyRangeStore.pending(DIRTY_RANGE_BATCH_SIZE))?.let {
+                            fullHistoricalResyncUseCase.resolveExecutionRange(request.recomputeOnly, it)
+                        }
+                }
             }
         }
 
@@ -246,28 +220,28 @@ class HistoricalRecomputeOrchestrator
             dirtyRangeStore.discardRetiredAgingTickets()
         }
 
+        /**
+         * Scoring version and sleep inputs are recorded as applied only when the run covered all
+         * retained history; otherwise older days still hold scores made with the previous values.
+         */
         private suspend fun persistPostRecomputeState(
             recomputeOnly: Boolean,
             rangeOverride: ScoreInvalidation.AffectedRange?,
+            prefsAtStart: UserPreferences,
         ) {
             try {
-                val prefs = settingsRepository.userPreferences.first()
-                val today = LocalDate.now(clock.withZone(prefs.scoringZone()))
-                if (coversRetainedHistory(recomputeOnly, rangeOverride, prefs, today) &&
-                    prefs.scoringVersion < SettingsDefaults.CURRENT_SCORING_VERSION
-                ) {
-                    settingsRepository.updateScoringVersion(SettingsDefaults.CURRENT_SCORING_VERSION)
+                val today = LocalDate.now(clock.withZone(prefsAtStart.scoringZone()))
+                if (coversRetainedHistory(recomputeOnly, rangeOverride, prefsAtStart, today)) {
+                    if (prefsAtStart.scoringVersion < SettingsDefaults.CURRENT_SCORING_VERSION) {
+                        settingsRepository.updateScoringVersion(SettingsDefaults.CURRENT_SCORING_VERSION)
+                    }
+                    settingsRepository.updateSleepScoreRecalcBaseline(
+                        weightProfile = prefsAtStart.sleepScoreWeightProfile,
+                        goalSleepHours = prefsAtStart.goalSleepHours,
+                        hypersomniaOnsetPercent = prefsAtStart.hypersomniaOnsetPercent,
+                    )
                 }
-                settingsRepository.updateSleepScoreRecalcBaseline(
-                    weightProfile = prefs.sleepScoreWeightProfile,
-                    goalSleepHours = prefs.goalSleepHours,
-                    hypersomniaOnsetPercent = prefs.hypersomniaOnsetPercent,
-                )
-                if (prefs.lastAppliedTrainingReadinessResidualFatigueScale == null ||
-                    prefs.lastAppliedTrainingReadinessLoadBalanceWeight == null
-                ) {
-                    settingsRepository.updateTrainingReadinessConfig(prefs.appliedTrainingReadinessConfig())
-                }
+                settingsRepository.initialiseAppliedTrainingReadinessConfig()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -281,31 +255,15 @@ class HistoricalRecomputeOrchestrator
         }
     }
 
-private data class NextRecomputeStep(
-    val rangeOverride: ScoreInvalidation.AffectedRange?,
-    val nextPendingState: List<Pair<Long, LocalDate>>?,
-)
-
-private fun resolveNextRange(
-    hasExplicitRange: Boolean,
-    explicitRange: ScoreInvalidation.AffectedRange?,
-    recomputeOnly: Boolean,
-    iterated: Boolean,
-    lastPendingState: List<Pair<Long, LocalDate>>?,
-    pending: List<DirtyTicket>,
-): NextRecomputeStep? =
-    when {
-        hasExplicitRange -> NextRecomputeStep(explicitRange, null)
-        !recomputeOnly -> NextRecomputeStep(null, null)
-        else -> {
-            val currentState = pending.map { it.id to it.nextDay }
-            when {
-                pending.isEmpty() || currentState == lastPendingState ->
-                    if (iterated) null else NextRecomputeStep(null, currentState)
-                else -> NextRecomputeStep(pendingTicketRange(pending), currentState)
-            }
-        }
+/** Stores the defaults scoring already falls back to, so a missing value needs no coverage check. */
+private suspend fun SettingsRepository.initialiseAppliedTrainingReadinessConfig() {
+    val prefs = userPreferences.first()
+    if (prefs.lastAppliedTrainingReadinessResidualFatigueScale == null ||
+        prefs.lastAppliedTrainingReadinessLoadBalanceWeight == null
+    ) {
+        updateTrainingReadinessConfig(prefs.appliedTrainingReadinessConfig())
     }
+}
 
 /** The span a recompute-only drain walks for [pending]: earliest cursor through latest end, or null. */
 internal fun pendingTicketRange(pending: List<DirtyTicket>): ScoreInvalidation.AffectedRange? =

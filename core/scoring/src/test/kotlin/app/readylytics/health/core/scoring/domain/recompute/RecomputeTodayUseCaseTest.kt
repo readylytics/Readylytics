@@ -1,5 +1,7 @@
 package app.readylytics.health.core.scoring.domain.recompute
 
+import app.readylytics.health.core.model.domain.sync.ScoreInvalidation.AffectedRange
+import app.readylytics.health.core.model.domain.sync.RecomputeScope
 import app.readylytics.health.core.model.domain.model.Result
 import app.readylytics.health.core.model.domain.repository.ScoringRepository
 import app.readylytics.health.core.model.domain.sync.HealthMutationCoordinator
@@ -37,7 +39,12 @@ class RecomputeTodayUseCaseTest {
         val result = useCase.execute(day)
         assertEquals("MAINTENANCE_PENDING", (result as Result.Failure).code)
         coVerify(exactly = 1) {
-            scheduler.scheduleResyncWorker(true, day, day, RecalcTrigger.SETTINGS_CHANGE, null)
+            scheduler.scheduleResyncWorker(
+                true,
+                RecomputeScope.Range(AffectedRange(day, day)),
+                RecalcTrigger.SETTINGS_CHANGE,
+                null,
+            )
         }
         coVerify(exactly = 0) { scoring.computeAndPersistDailySummary(any()) }
     }
@@ -46,21 +53,21 @@ class RecomputeTodayUseCaseTest {
     fun cancellationPropagatesWithoutScheduling() = runTest {
         coEvery { scoring.computeAndPersistDailySummary(day) } throws CancellationException("cancel")
         assertFailsWith<CancellationException> { useCase.execute(day) }
-        coVerify(exactly = 0) { scheduler.scheduleResyncWorker(any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { scheduler.scheduleResyncWorker(any(), any(), any(), any()) }
     }
 
     @Test
     fun scoringFailureReturnsStableFailure() = runTest {
         coEvery { scoring.computeAndPersistDailySummary(day) } throws IllegalStateException("bad score")
         assertEquals("RECOMPUTE_TODAY_ERROR", (useCase.execute(day) as Result.Failure).code)
-        coVerify(exactly = 0) { scheduler.scheduleResyncWorker(any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { scheduler.scheduleResyncWorker(any(), any(), any(), any()) }
     }
 
     @Test
     fun fallbackSchedulingFailureReturnsStableFailure() = runTest {
         coordinator.maintenancePending = true
         coEvery {
-            scheduler.scheduleResyncWorker(any(), any(), any(), any(), any())
+            scheduler.scheduleResyncWorker(any(), any(), any(), any())
         } throws IllegalStateException("enqueue")
         assertEquals("RECOMPUTE_TODAY_ERROR", (useCase.execute(day) as Result.Failure).code)
     }

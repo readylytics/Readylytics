@@ -1,5 +1,7 @@
 package app.readylytics.health.core.database.data.local
 
+import app.readylytics.health.core.model.domain.sync.ScoreInvalidation.AffectedRange
+import app.readylytics.health.core.model.domain.sync.RecomputeScope
 import app.readylytics.health.core.databaseschema.data.local.dao.HealthMutationStateDao
 import app.readylytics.health.core.databaseschema.data.local.entity.HealthMutationStateEntity
 import app.readylytics.health.core.model.domain.model.Result
@@ -65,7 +67,12 @@ class RecomputeTodayCoordinationTest {
         val result = useCase.execute(day)
         assertEquals("MAINTENANCE_PENDING", (result as Result.Failure).code)
         coVerify(exactly = 1) {
-            scheduler.scheduleResyncWorker(true, day, day, RecalcTrigger.SETTINGS_CHANGE, null)
+            scheduler.scheduleResyncWorker(
+                true,
+                RecomputeScope.Range(AffectedRange(day, day)),
+                RecalcTrigger.SETTINGS_CHANGE,
+                null,
+            )
         }
         coVerify(exactly = 0) { scoring.computeAndPersistDailySummary(any()) }
     }

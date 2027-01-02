@@ -9,12 +9,12 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import app.readylytics.health.core.model.domain.scoring.TrainingReadinessConfig
 import app.readylytics.health.core.model.domain.sync.RecalcTrigger
+import app.readylytics.health.core.model.domain.sync.RecomputeScope
 import app.readylytics.health.core.model.domain.sync.ResyncCheckpointStore
 import app.readylytics.health.core.model.workers.PeriodicWorkScheduler
 import app.readylytics.health.core.model.workers.WorkerScheduler
 import dagger.Lazy
 import kotlinx.coroutines.flow.first
-import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -63,17 +63,11 @@ class WorkerSchedulerImpl
 
         /**
          * Enqueues the historical Health Connect resync (or, if [recomputeOnly], the SCORE-007
-         * recompute-only pass) as a unique one-time foreground worker. Full resyncs use
-         * [ExistingWorkPolicy.KEEP], while settings changes append a durable successor with
+         * recompute-only pass) as a unique one-time foreground worker. Full resyncs pick their
+         * policy in [fullResyncPolicy], while settings changes append a durable successor with
          * [ExistingWorkPolicy.APPEND_OR_REPLACE]. Rapid settings changes may queue redundant local
          * passes, but the final queued pass captures the newest preferences without silently losing
-         * a request. The first sync picks its policy in [firstSyncPolicy]. Expedited so it starts
-         * promptly when explicitly requested.
-         *
-         * R2-CACHE-001: [startDate]/[endDate], when both provided, carry a bounded recompute-only
-         * range (e.g. from `ScoreInvalidation.dependencyClosure`) through to
-         * [HealthResyncWorker]/`FullHistoricalResyncUseCase`. Left `null` (the default), the
-         * recompute-only pass keeps its prior full-retention-window behavior.
+         * a request. Expedited so it starts promptly when explicitly requested.
          *
          * WP-10 review fix: also reads the currently saved [ResyncCheckpointStore] checkpoint (if
          * any) and, when it carries an immutable run identity, threads that same
@@ -84,8 +78,7 @@ class WorkerSchedulerImpl
          */
         override suspend fun scheduleResyncWorker(
             recomputeOnly: Boolean,
-            startDate: LocalDate?,
-            endDate: LocalDate?,
+            scope: RecomputeScope,
             trigger: RecalcTrigger,
             triggerDetail: String?,
         ) {
@@ -97,8 +90,7 @@ class WorkerSchedulerImpl
             triggerDetail?.let {
                 dataBuilder.putString(HealthResyncWorker.KEY_TRIGGER_DETAIL, it.take(MAX_DETAIL_CHARS))
             }
-            startDate?.let { dataBuilder.putLong(HealthResyncWorker.KEY_RECOMPUTE_START_EPOCH_DAY, it.toEpochDay()) }
-            endDate?.let { dataBuilder.putLong(HealthResyncWorker.KEY_RECOMPUTE_END_EPOCH_DAY, it.toEpochDay()) }
+            dataBuilder.putScope(scope)
             resyncCheckpointStore.get().checkpoint.first()?.runIdentity?.runId?.let {
                 dataBuilder.putString(HealthResyncWorker.KEY_RUN_ID, it)
             }
@@ -112,11 +104,7 @@ class WorkerSchedulerImpl
                     .build()
 
             val existingWorkPolicy =
-                when {
-                    recomputeOnly -> ExistingWorkPolicy.APPEND_OR_REPLACE
-                    trigger == RecalcTrigger.FIRST_SYNC -> firstSyncPolicy()
-                    else -> ExistingWorkPolicy.KEEP
-                }
+                if (recomputeOnly) ExistingWorkPolicy.APPEND_OR_REPLACE else fullResyncPolicy(trigger)
 
             workManager.get().enqueueUniqueWork(
                 RESYNC_WORK_NAME,
@@ -126,12 +114,12 @@ class WorkerSchedulerImpl
         }
 
         /**
-         * KEEP alone would lose the first sync: on a new install the startup recompute may still
-         * occupy the chain, and it reads nothing from Health Connect. A first sync waiting out a
-         * retry delay is restarted, because the user is in the app now; its checkpoint makes the
-         * new request continue where the old one stopped.
+         * KEEP alone would lose the request whenever a recompute occupies the chain, and a recompute
+         * reads nothing from Health Connect. Only another full resync makes this one redundant. When
+         * the user asked for it, one waiting out a retry delay is restarted right away; its
+         * checkpoint makes the new request continue where the old one stopped.
          */
-        private suspend fun firstSyncPolicy(): ExistingWorkPolicy {
+        private suspend fun fullResyncPolicy(trigger: RecalcTrigger): ExistingWorkPolicy {
             val unfinished =
                 workManager
                     .get()
@@ -141,7 +129,7 @@ class WorkerSchedulerImpl
             val only = unfinished.singleOrNull()
             return when {
                 unfinished.none { FULL_RESYNC_TAG in it.tags } -> ExistingWorkPolicy.APPEND_OR_REPLACE
-                only?.state == WorkInfo.State.ENQUEUED && only.runAttemptCount > 0 -> ExistingWorkPolicy.REPLACE
+                trigger in USER_INITIATED_TRIGGERS && only?.isWaitingToRetry() == true -> ExistingWorkPolicy.REPLACE
                 else -> ExistingWorkPolicy.KEEP
             }
         }
@@ -201,3 +189,18 @@ class WorkerSchedulerImpl
             )
         }
     }
+
+private val USER_INITIATED_TRIGGERS = setOf(RecalcTrigger.FIRST_SYNC, RecalcTrigger.USER_RESYNC)
+
+private fun WorkInfo.isWaitingToRetry() = state == WorkInfo.State.ENQUEUED && runAttemptCount > 0
+
+private fun Data.Builder.putScope(scope: RecomputeScope) {
+    when (scope) {
+        RecomputeScope.FullHistory -> Unit
+        RecomputeScope.PendingTickets -> putBoolean(HealthResyncWorker.KEY_PENDING_TICKETS_ONLY, true)
+        is RecomputeScope.Range -> {
+            putLong(HealthResyncWorker.KEY_RECOMPUTE_START_EPOCH_DAY, scope.range.start.toEpochDay())
+            putLong(HealthResyncWorker.KEY_RECOMPUTE_END_EPOCH_DAY, scope.range.endInclusive.toEpochDay())
+        }
+    }
+}

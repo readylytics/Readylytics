@@ -11,6 +11,7 @@ import app.readylytics.health.core.model.domain.sync.DirtyTicket
 import app.readylytics.health.core.model.domain.sync.HealthMutationCoordinator
 import app.readylytics.health.core.model.domain.sync.RETIRED_AGING_DIRTY_REASONS
 import app.readylytics.health.core.model.domain.sync.RecalcTrigger
+import app.readylytics.health.core.model.domain.sync.RecomputeScope
 import app.readylytics.health.core.model.domain.util.RetentionBounds
 import app.readylytics.health.core.model.workers.WorkerScheduler
 import app.readylytics.health.core.scoring.domain.scoring.BackfillHistoricalBaselinesUseCase
@@ -122,6 +123,7 @@ class DatabaseReadyStartupInitializerScoringVersionTest {
             assertEquals(StartupInitializationResult.COMPLETE, result)
             assertEquals(1, scheduler.recomputeOnlyRequests)
             assertEquals(RecalcTrigger.STARTUP_PENDING_DIRTY, scheduler.lastTrigger)
+            assertEquals(RecomputeScope.PendingTickets, scheduler.lastScope)
         }
 
     @Test
@@ -454,18 +456,21 @@ class DatabaseReadyStartupInitializerScoringVersionTest {
         var lastTrigger: app.readylytics.health.core.model.domain.sync.RecalcTrigger? = null
             private set
 
+        var lastScope: RecomputeScope? = null
+            private set
+
         override fun scheduleDatabaseMigration() { /* no-op */ }
 
         override suspend fun scheduleResyncWorker(
             recomputeOnly: Boolean,
-            startDate: java.time.LocalDate?,
-            endDate: java.time.LocalDate?,
+            scope: RecomputeScope,
             trigger: app.readylytics.health.core.model.domain.sync.RecalcTrigger,
             triggerDetail: String?,
         ) {
             if (recomputeOnly) {
                 recomputeOnlyRequests++
                 lastTrigger = trigger
+                lastScope = scope
             }
         }
 

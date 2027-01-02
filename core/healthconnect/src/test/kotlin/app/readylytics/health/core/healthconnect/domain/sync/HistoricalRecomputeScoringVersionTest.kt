@@ -1,5 +1,6 @@
 package app.readylytics.health.core.healthconnect.domain.sync
 
+import app.readylytics.health.core.model.domain.sync.RecomputeScope
 import app.readylytics.health.core.model.domain.model.Result
 import app.readylytics.health.core.model.domain.preferences.SettingsDefaults
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
@@ -10,6 +11,8 @@ import app.readylytics.health.core.model.domain.sync.ScoreInvalidation.AffectedR
 import app.readylytics.health.core.model.domain.util.RetentionBounds
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.time.LocalDate
@@ -22,7 +25,9 @@ class HistoricalRecomputeScoringVersionTest : HistoricalRecomputeOrchestratorTes
     private val fullResync = HistoricalRecomputeRequest.Recompute()
     private val recomputeOnly = HistoricalRecomputeRequest.Recompute(recomputeOnly = true)
     private val bounded =
-        recomputeOnly.copy(explicitRange = AffectedRange(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 10)))
+        recomputeOnly.copy(
+            scope = RecomputeScope.Range(AffectedRange(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 10))),
+        )
 
     @Test
     fun `a full resync advances a stale version and marks the sleep baseline`() =
@@ -73,11 +78,38 @@ class HistoricalRecomputeScoringVersionTest : HistoricalRecomputeOrchestratorTes
         }
 
     @Test
-    fun `a bounded pass does not advance the version even on success`() =
+    fun `a bounded pass persists neither the version nor the sleep baseline`() =
         runTest {
             assertEquals(HistoricalRecomputeOutcome.COMPLETED, orchestrator().run(bounded, noProgress))
 
-            verifyVersionBumps(0)
+            verifyNothingPersisted()
+        }
+
+    @Test
+    fun `draining a pending ticket leaves the sleep baseline for a full pass`() =
+        runTest {
+            val store = pendingBatches(listOf(ticket(1, LocalDate.of(2026, 9, 14))))
+            val drain = recomputeOnly.copy(scope = RecomputeScope.PendingTickets)
+
+            assertEquals(HistoricalRecomputeOutcome.COMPLETED, orchestrator(store).run(drain, noProgress))
+
+            verifyNothingPersisted()
+        }
+
+    @Test
+    fun `a sleep setting changed during the run is not recorded as applied`() =
+        runTest {
+            val prefs = MutableStateFlow(UserPreferences(goalSleepHours = 8f))
+            every { settings.userPreferences } returns prefs
+            coEvery { resync.execute(any(), any(), any(), any()) } coAnswers {
+                prefs.value = prefs.value.copy(goalSleepHours = 6f)
+                Result.Success(Unit)
+            }
+
+            orchestrator().run(recomputeOnly, noProgress)
+
+            coVerify(exactly = 1) { settings.updateSleepScoreRecalcBaseline(any(), 8f, any()) }
+            coVerify(exactly = 0) { settings.updateSleepScoreRecalcBaseline(any(), 6f, any()) }
         }
 
     @Test
@@ -91,7 +123,7 @@ class HistoricalRecomputeScoringVersionTest : HistoricalRecomputeOrchestratorTes
     @Test
     fun `a bounded pass spanning the full retention window advances the version`() =
         runTest {
-            orchestrator().run(recomputeOnly.copy(explicitRange = retainedWindow(UserPreferences())), noProgress)
+            orchestrator().run(spanning(UserPreferences()), noProgress)
 
             verifyVersionBumps(1)
         }
@@ -111,7 +143,7 @@ class HistoricalRecomputeScoringVersionTest : HistoricalRecomputeOrchestratorTes
                     )
                 givenPreferences(prefs)
 
-                orchestrator().run(recomputeOnly.copy(explicitRange = retainedWindow(prefs)), noProgress)
+                orchestrator().run(spanning(prefs), noProgress)
 
                 verifyVersionBumps(1)
             } finally {
@@ -177,6 +209,9 @@ class HistoricalRecomputeScoringVersionTest : HistoricalRecomputeOrchestratorTes
 
             coVerify(exactly = 0) { settings.updateTrainingReadinessConfig(any()) }
         }
+
+    private fun spanning(prefs: UserPreferences) =
+        recomputeOnly.copy(scope = RecomputeScope.Range(retainedWindow(prefs)))
 
     private fun retainedWindow(prefs: UserPreferences): AffectedRange {
         val today = LocalDate.now(clock.withZone(prefs.scoringZone()))

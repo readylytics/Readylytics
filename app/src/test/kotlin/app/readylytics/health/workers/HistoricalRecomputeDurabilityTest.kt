@@ -18,6 +18,7 @@ import app.readylytics.health.core.model.domain.model.HealthDataType
 import app.readylytics.health.core.model.domain.model.Result
 import app.readylytics.health.core.model.domain.preferences.SettingsRepository
 import app.readylytics.health.core.model.domain.preferences.UserPreferences
+import app.readylytics.health.core.model.domain.sync.RecomputeScope
 import app.readylytics.health.core.model.domain.sync.ScoreInvalidation.AffectedRange
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -60,7 +61,13 @@ class HistoricalRecomputeDurabilityTest {
             givenPreferences(UserPreferences(retentionDaysEnabled = true, retentionDays = 30, scoringZoneId = "UTC"))
             coEvery { resync.execute(any(), any(), any(), any()) } returns Result.Success(Unit)
 
-            val outcome = run(HistoricalRecomputeRequest.Recompute(recomputeOnly = true))
+            val outcome =
+                run(
+                    HistoricalRecomputeRequest.Recompute(
+                        recomputeOnly = true,
+                        scope = RecomputeScope.PendingTickets,
+                    ),
+                )
 
             assertEquals(HistoricalRecomputeOutcome.COMPLETED, outcome)
             coVerify(exactly = 1) { resync.execute(true, AffectedRange(cutoff, cutoff.plusDays(2)), any(), any()) }
