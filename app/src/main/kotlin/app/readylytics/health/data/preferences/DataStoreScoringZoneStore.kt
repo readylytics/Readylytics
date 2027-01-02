@@ -31,4 +31,8 @@ internal class DataStoreScoringZoneStore
                     .build()
             }
         }
+
+        override suspend fun cancelChange() {
+            dataStore.updateData { it.toBuilder().clearPendingScoringZoneId().build() }
+        }
     }

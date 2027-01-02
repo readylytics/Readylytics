@@ -6,7 +6,7 @@ import java.time.ZoneId
 interface ScoringZoneChanger {
     /**
      * Moves the stored days to [zone], saves it and queues a full resync. Waits for a running sync.
-     * Continues when the caller is cancelled.
+     * Continues when the caller is cancelled. When it throws, nothing has changed.
      */
     suspend fun change(zone: ZoneId)
 
@@ -22,6 +22,9 @@ interface ScoringZoneStore {
     suspend fun beginChange(zone: ZoneId)
 
     suspend fun completeChange(zone: ZoneId)
+
+    /** Forgets a begun change. The stored days must be in the saved zone. */
+    suspend fun cancelChange()
 }
 
 /** Rewrites stored days, which are identified by their midnight, for another zone. */

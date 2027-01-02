@@ -27,7 +27,11 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 
 class ChangeScoringZoneUseCaseTest {
-    private val rekeyer = mockk<DayKeyRekeyer>(relaxed = true)
+    private var daysZone = BERLIN
+    private val rekeyer =
+        mockk<DayKeyRekeyer> {
+            coEvery { rekey(any(), any()) } answers { daysZone = secondArg() }
+        }
     private val dirtyRanges = mockk<DirtyRangeStore>(relaxed = true)
     private val scheduler = mockk<WorkerScheduler>(relaxed = true)
     private val store = FakeZoneStore()
@@ -44,25 +48,68 @@ class ChangeScoringZoneUseCaseTest {
             assertEquals(TOKYO, store.saved)
             assertEquals(null, store.pending)
             coVerifyOrder {
-                rekeyer.rekey(from = BERLIN, to = TOKYO)
                 // 20:00 UTC is already the next day in Tokyo.
                 dirtyRanges.journalDirtyRange(any(), LocalDate.of(2026, 6, 2), any(), any())
+                rekeyer.rekey(from = BERLIN, to = TOKYO)
                 scheduler.scheduleResyncWorker(trigger = RecalcTrigger.SCORING_ZONE_CHANGE)
             }
         }
 
     @Test
-    fun `a failed change keeps the old zone and is finished later`() =
+    fun `a change that fails at any step leaves nothing behind that a later start would finish`() {
+        val failures =
+            listOf<() -> Unit>(
+                { coEvery { dirtyRanges.journalDirtyRange(any(), any(), any(), any()) } throws IOException() },
+                { coEvery { rekeyer.rekey(BERLIN, TOKYO) } throws IOException() },
+                { store.failsToComplete = true },
+            )
+        failures.forEach { arrange ->
+            arrange()
+            runTest {
+                assertTrue(runCatching { useCase().change(TOKYO) }.isFailure)
+                useCase().finishInterruptedChange()
+            }
+            assertEquals(listOf(BERLIN, BERLIN, null), listOf(daysZone, store.saved, store.pending))
+        }
+        coVerify(exactly = 0) { scheduler.scheduleResyncWorker(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `a change that can neither finish nor be undone is finished at the next start`() =
         runTest {
-            coEvery { rekeyer.rekey(any(), any()) } throws IOException("disk full") andThen Unit
+            store.failsToComplete = true
+            coEvery { rekeyer.rekey(TOKYO, BERLIN) } throws IOException()
 
             assertTrue(runCatching { useCase().change(TOKYO) }.isFailure)
-            assertEquals(BERLIN, store.saved)
-            coVerify(exactly = 0) { scheduler.scheduleResyncWorker(any(), any(), any(), any()) }
+            assertEquals(TOKYO, store.pending)
 
+            store.failsToComplete = false
             useCase().finishInterruptedChange()
+            assertEquals(listOf(TOKYO, TOKYO, null), listOf(daysZone, store.saved, store.pending))
+        }
+
+    @Test
+    fun `an unfinished change is completed before the days move on to another zone`() =
+        runTest {
+            store.pending = TOKYO
+
+            useCase().change(NEW_YORK)
+
+            coVerifyOrder {
+                rekeyer.rekey(from = BERLIN, to = TOKYO)
+                rekeyer.rekey(from = TOKYO, to = NEW_YORK)
+            }
+            assertEquals(NEW_YORK, store.saved)
+        }
+
+    @Test
+    fun `a resync that cannot be queued does not make a completed change look failed`() =
+        runTest {
+            coEvery { scheduler.scheduleResyncWorker(any(), any(), any(), any()) } throws IllegalStateException()
+
+            useCase().change(TOKYO)
+
             assertEquals(TOKYO, store.saved)
-            coVerify(exactly = 1) { scheduler.scheduleResyncWorker(trigger = RecalcTrigger.SCORING_ZONE_CHANGE) }
         }
 
     @Test
@@ -96,6 +143,7 @@ class ChangeScoringZoneUseCaseTest {
     private class FakeZoneStore : ScoringZoneStore {
         var saved: ZoneId = BERLIN
         var pending: ZoneId? = null
+        var failsToComplete = false
 
         override suspend fun pendingZone(): ZoneId? = pending
 
@@ -104,13 +152,19 @@ class ChangeScoringZoneUseCaseTest {
         }
 
         override suspend fun completeChange(zone: ZoneId) {
+            if (failsToComplete) throw IOException("disk full")
             saved = zone
+            pending = null
+        }
+
+        override suspend fun cancelChange() {
             pending = null
         }
     }
 
     private companion object {
         val BERLIN: ZoneId = ZoneId.of("Europe/Berlin")
+        val NEW_YORK: ZoneId = ZoneId.of("America/New_York")
         val TOKYO: ZoneId = ZoneId.of("Asia/Tokyo")
     }
 }

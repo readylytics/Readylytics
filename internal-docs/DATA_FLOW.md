@@ -323,15 +323,17 @@ nothing; only the user does. `ScoringZoneViewModel` → `ScoringZoneChanger` por
 `HealthMutationCoordinator`, which every sync holds from reading the zone to writing its last day:
 
 1. Save `pending_scoring_zone_id`.
-2. `DayKeyRekeyer` (`RoomDayKeyRekeyer`) moves `daily_summaries` and `insight_dismissals` to the new
+2. Journal a dirty range over the retention window, so the days are recomputed even if step 5 is lost.
+3. `DayKeyRekeyer` (`RoomDayKeyRekeyer`) moves `daily_summaries` and `insight_dismissals` to the new
    midnights in one Room transaction, keeping each row's calendar date, so step counts and dismissals
    survive. Rows that are already midnights of the new zone are left alone, which makes a repeat safe.
-3. Journal a dirty range over the retention window, so the days are recomputed even if step 5 is lost.
 4. Write `scoring_zone_id` and clear the pending value in one DataStore update.
 5. Enqueue a full resync (`RecalcTrigger.SCORING_ZONE_CHANGE`). A saved checkpoint of another zone is
    not resumed (`HistoricalRunResolver`).
 
 If the process dies before step 4, `HealthDashboardApplication` repeats the change at the next start.
+If a step up to 4 throws, the days are moved back and the pending value is cleared, because Settings
+reports that nothing changed. Only when that fails too does the change stay pending for the next start.
 
 An exported settings file leaves `scoringZoneId` out: it belongs to the day keys of this database, and
 only `ChangeScoringZoneUseCase` may change both together.
