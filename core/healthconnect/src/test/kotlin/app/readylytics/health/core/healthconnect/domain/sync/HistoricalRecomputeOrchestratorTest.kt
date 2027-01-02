@@ -100,6 +100,19 @@ class HistoricalRecomputeOrchestratorTest : HistoricalRecomputeOrchestratorTestB
         }
 
     @Test
+    fun `draining first extends failed days to today, because newer days were scored without them`() =
+        runTest {
+            val store = pendingBatches(listOf(ticket(1, today.minusDays(14))))
+
+            orchestrator(store).run(drainPending, noProgress)
+
+            coVerifyOrder {
+                store.extendTickets("FAILED_DAY", today)
+                store.pending(any())
+            }
+        }
+
+    @Test
     fun `draining stops when a run makes no progress on the tickets`() =
         runTest {
             val stuck = listOf(ticket(1, today))

@@ -11,6 +11,7 @@ import app.readylytics.health.core.model.domain.preferences.scoringZone
 import app.readylytics.health.core.model.domain.scoring.TrainingReadinessConfig
 import app.readylytics.health.core.model.domain.sync.DirtyRangeStore
 import app.readylytics.health.core.model.domain.sync.DirtyTicket
+import app.readylytics.health.core.model.domain.sync.FAILED_DAY_DIRTY_REASON
 import app.readylytics.health.core.model.domain.sync.HealthMutationCoordinator
 import app.readylytics.health.core.model.domain.sync.ResyncPhase
 import app.readylytics.health.core.model.domain.sync.ScoreInvalidation
@@ -139,6 +140,8 @@ class HistoricalRecomputeOrchestrator
             runId: String?,
             onProgress: RecomputeProgress,
         ): Boolean {
+            // The daily sync stops retrying a failed day after a week but keeps scoring new days without it.
+            dirtyRangeStore.extendTickets(FAILED_DAY_DIRTY_REASON, settingsRepository.scoringToday(clock))
             var lastPendingState: List<Pair<Long, LocalDate>>? = null
             while (true) {
                 val pending = dirtyRangeStore.pending(DIRTY_RANGE_BATCH_SIZE)
@@ -254,6 +257,9 @@ class HistoricalRecomputeOrchestrator
             const val TAG = "HistoricalRecomputeOrchestrator"
         }
     }
+
+private suspend fun SettingsRepository.scoringToday(clock: Clock): LocalDate =
+    LocalDate.now(clock.withZone(userPreferences.first().scoringZone()))
 
 /** Stores the defaults scoring already falls back to, so a missing value needs no coverage check. */
 private suspend fun SettingsRepository.initialiseAppliedTrainingReadinessConfig() {

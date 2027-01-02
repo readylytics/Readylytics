@@ -112,6 +112,20 @@ class RoomDirtyRangeRetentionTest {
         }
 
     @Test
+    fun extendingMovesOnlyOpenTicketsOfThatReasonAndNeverShortensOne() =
+        runBlocking {
+            store.append(cutoff, cutoff, "FAILED_DAY", "ACTIVE")
+            store.append(cutoff, cutoff.plusDays(9), "FAILED_DAY", "ACTIVE")
+            store.append(cutoff, cutoff, "WORKOUT", "ACTIVE")
+
+            store.extendTickets("FAILED_DAY", cutoff.plusDays(3))
+
+            val pending = store.pending(100)
+            assertEquals(listOf(3L, 9L, 0L), pending.map { it.endInclusive.toEpochDay() - cutoff.toEpochDay() })
+            assertTrue(pending.all { it.nextDay == cutoff })
+        }
+
+    @Test
     fun retiredAgingTicketsAreDiscardedWhileSyncWorkSurvives() =
         runBlocking {
             store.append(cutoff, cutoff.plusDays(60), "HOT_TIER_ROLLUP", "ACTIVE")

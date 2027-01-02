@@ -27,6 +27,13 @@ class FailedDayJournalTest {
                 tickets += ticket(start, endInclusive, reason)
                 return tickets.size.toLong()
             }
+
+            override suspend fun extendTickets(
+                reason: String,
+                endInclusive: LocalDate,
+            ) = tickets.replaceAll {
+                if (it.reason == reason && it.endInclusive < endInclusive) it.copy(endInclusive = endInclusive) else it
+            }
         }
     private val support =
         DailyRecomputeSupport(
@@ -46,11 +53,11 @@ class FailedDayJournalTest {
         }
 
     @Test
-    fun `a day that keeps failing keeps its one ticket`() =
+    fun `a day that keeps failing keeps its one ticket, which covers every day scored since`() =
         runTest {
-            repeat(3) { run -> support.journalFailedDay(day, day.plusDays(5L + run)) }
+            repeat(3) { run -> support.journalFailedDay(day, day.plusDays(run.toLong())) }
 
-            assertEquals(1, tickets.size)
+            assertEquals(listOf(day to day.plusDays(2)), tickets.map { it.nextDay to it.endInclusive })
         }
 
     @Test

@@ -36,6 +36,13 @@ class RoomDirtyRangeStore
         override suspend fun discardRetiredAgingTickets(): Int =
             dirtyRangeDao.deleteByReasons(RETIRED_AGING_DIRTY_REASONS)
 
+        override suspend fun extendTickets(
+            reason: String,
+            endInclusive: LocalDate,
+        ) {
+            dirtyRangeDao.extendOpen(reason, endInclusive.toEpochDay())
+        }
+
         suspend fun append(
             start: LocalDate,
             endInclusive: LocalDate,

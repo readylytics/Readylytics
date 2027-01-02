@@ -7,7 +7,9 @@ import androidx.room.Transaction
 import app.readylytics.health.core.databaseschema.data.local.entity.DirtyRangeEntity
 
 @Dao
-interface DirtyRangeDao : DirtyRangeRetentionQueries {
+interface DirtyRangeDao :
+    DirtyRangeRetentionQueries,
+    DirtyRangeExtensionQueries {
     @Insert
     suspend fun insert(row: DirtyRangeEntity): Long
 
@@ -72,4 +74,16 @@ interface DirtyRangeRetentionQueries {
 
     @Query("UPDATE dirty_ranges SET nextEpochDay = :cutoffDay WHERE nextEpochDay < :cutoffDay")
     suspend fun trimExpiredPrefixes(cutoffDay: Long)
+}
+
+/** Keeps open work covering days that were scored after it was journaled. */
+interface DirtyRangeExtensionQueries {
+    @Query(
+        "UPDATE dirty_ranges SET endEpochDayInclusive = :endDay " +
+            "WHERE reason = :reason AND endEpochDayInclusive < :endDay AND nextEpochDay <= endEpochDayInclusive",
+    )
+    suspend fun extendOpen(
+        reason: String,
+        endDay: Long,
+    )
 }
